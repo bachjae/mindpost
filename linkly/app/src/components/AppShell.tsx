@@ -84,7 +84,7 @@ export function AppShell({ children, wide = false, requireOnboarded = true }: { 
         </div>
       </header>
       <main id="main" className={cn("mx-auto w-full flex-1 px-4 py-6", wide ? "max-w-none p-0" : "max-w-6xl")}>
-        {ready ? (
+        {ready && (profile.ageConfirmed || !requireOnboarded) ? (
           children
         ) : (
           <div className="flex h-64 items-center justify-center text-text-2">

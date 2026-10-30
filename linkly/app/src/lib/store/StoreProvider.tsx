@@ -56,13 +56,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ---------- loading ----------
   const loadGuest = useCallback(async () => {
     const [nbs, prof] = await Promise.all([idb.get<Notebook[]>(NB_KEY), idb.get<Profile>(PROFILE_KEY)]);
+    // A sign-in may have started while we were reading; never overwrite account data.
+    if (modeRef.current !== "guest") return;
     setNbs(nbs ?? []);
     const p = { ...DEFAULT_PROFILE, ...(prof ?? {}) };
     profileRef.current = p;
     setProfile(p);
   }, [setNbs]);
 
-  const loadCloud = useCallback(
+  const loadCloudInner = useCallback(
     async (s: Session) => {
       const sb = getSupabase()!;
       // Merge guest data created before sign-in into the account.
@@ -100,6 +102,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [setNbs],
   );
 
+  // Sign-in can be reported twice (session restore + auth event). Load once per user,
+  // otherwise a second load can read the already-emptied guest store and race the first.
+  const cloudLoad = useRef<{ id: string; p: Promise<void> } | null>(null);
+  const loadCloud = useCallback(
+    (s: Session) => {
+      if (cloudLoad.current?.id === s.user.id) return cloudLoad.current.p;
+      const p = loadCloudInner(s);
+      cloudLoad.current = { id: s.user.id, p };
+      return p;
+    },
+    [loadCloudInner],
+  );
+
   useEffect(() => {
     const sb = getSupabase();
     let cancelled = false;
@@ -110,7 +125,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSession(s);
         modeRef.current = s ? "cloud" : "guest";
         if (s) await loadCloud(s);
-        else await loadGuest();
+        else {
+          await loadGuest();
+          // The sign-in link can finish just after the first session check.
+          if (cloudLoad.current) await cloudLoad.current.p;
+        }
       } catch (e) {
         setSyncError(String(e));
         await loadGuest().catch(() => {});
@@ -125,6 +144,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSession(s);
         loadCloud(s).catch((e) => setSyncError(String(e)));
       } else if (event === "SIGNED_OUT") {
+        cloudLoad.current = null;
         modeRef.current = "guest";
         setSession(null);
         loadGuest();
@@ -137,28 +157,62 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [loadCloud, loadGuest]);
 
   // ---------- persistence ----------
+  // Guest (on-device) writes happen right away so nothing is lost if the tab closes.
+  // Cloud writes are batched briefly, and flushed when the page is hidden.
+  const pendingCloud = useRef<Map<string, Notebook>>(new Map());
+
+  const writeCloudNotebook = useCallback(
+    async (nb: Notebook) => {
+      if (!session) return;
+      const { error } = await getSupabase()!
+        .from("notebooks")
+        .upsert({ id: nb.id, user_id: session.user.id, data: nb, due_at: dueDates(nb), updated_at: nb.updatedAt });
+      setSyncError(error ? error.message : null);
+    },
+    [session],
+  );
+
   const persistNotebook = useCallback(
     (nb: Notebook) => {
+      if (modeRef.current !== "cloud" || !session) {
+        idb.set(NB_KEY, nbRef.current).catch((e) => setSyncError(String(e)));
+        return;
+      }
       const key = nb.id;
+      pendingCloud.current.set(key, nb);
       const t = timers.current.get(key);
       if (t) clearTimeout(t);
       timers.current.set(
         key,
-        setTimeout(async () => {
+        setTimeout(() => {
           timers.current.delete(key);
-          if (modeRef.current === "cloud" && session) {
-            const { error } = await getSupabase()!
-              .from("notebooks")
-              .upsert({ id: nb.id, user_id: session.user.id, data: nb, due_at: dueDates(nb), updated_at: nb.updatedAt });
-            setSyncError(error ? error.message : null);
-          } else {
-            await idb.set(NB_KEY, nbRef.current);
-          }
+          const latest = pendingCloud.current.get(key);
+          pendingCloud.current.delete(key);
+          if (latest) writeCloudNotebook(latest);
         }, 400),
       );
     },
-    [session],
+    [session, writeCloudNotebook],
   );
+
+  useEffect(() => {
+    const flush = () => {
+      for (const [key, nb] of pendingCloud.current) {
+        const t = timers.current.get(key);
+        if (t) clearTimeout(t);
+        timers.current.delete(key);
+        writeCloudNotebook(nb);
+      }
+      pendingCloud.current.clear();
+    };
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [writeCloudNotebook]);
 
   const saveNotebook = useCallback(
     (nb: Notebook) => {
@@ -187,14 +241,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [setNbs],
   );
 
-  const profileTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const updateProfile = useCallback(
     (fn: (p: Profile) => Profile) => {
       const next = fn(profileRef.current);
       profileRef.current = next;
       setProfile(next);
-      if (profileTimer.current) clearTimeout(profileTimer.current);
-      profileTimer.current = setTimeout(async () => {
+      (async () => {
         if (modeRef.current === "cloud" && session) {
           const { error } = await getSupabase()!
             .from("profiles")
@@ -203,12 +255,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         } else {
           await idb.set(PROFILE_KEY, profileRef.current);
         }
-      }, 300);
+      })().catch((e) => setSyncError(String(e)));
     },
     [session],
   );
 
   const signOut = useCallback(async () => {
+    cloudLoad.current = null;
     await getSupabase()?.auth.signOut();
     setSession(null);
     await loadGuest();

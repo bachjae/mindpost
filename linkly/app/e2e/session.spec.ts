@@ -25,8 +25,10 @@ test("deep session completes, then a due link shows as fading and feeds rescue",
   await expect(page.getByText("1 / 2")).toBeVisible();
   await sendAnswer(page, GOOD_ANSWER);
   await page.getByRole("button", { name: "Continue" }).click();
+  // One "make a connection" card per notebook with loose concepts (Water Cycle + the onboarding sample).
+  const skip = page.getByRole("button", { name: "Skip", exact: true });
   await expect(page.getByRole("heading", { name: "Make a new connection" })).toBeVisible();
-  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  while (await skip.isVisible()) await skip.click();
   await expect(page.getByRole("heading", { name: "Session complete!" })).toBeVisible();
   await expect(page.getByText("reviewed", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Done" })).toBeVisible();

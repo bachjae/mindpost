@@ -6,17 +6,33 @@ Study by connecting ideas: build concept maps from your notes, then Lin the owl 
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)
 - Brand: [`docs/brand/`](docs/brand/)
 - App: [`app/`](app/) (Next.js 16)
-- Database: [`supabase/migrations/`](supabase/migrations/)
+- Database: [`supabase/migrations/`](supabase/migrations/) (cloud), [`local/`](local/) (local Docker copy)
 
-## Run locally
+## Run locally (with a local database)
+
+Needs **Node 20+**, **Git** and **Docker Desktop** (running). On Windows, use Git Bash or WSL.
 
 ```bash
-cd linkly/app
-npm install
-npm run dev
+git clone https://github.com/bachjae/projects.git
+cd projects
+git checkout claude/adoring-johnson-2nxx5g
+./linkly/scripts/dev-local.sh
 ```
 
-Open http://localhost:3000. Without any keys the app runs in **demo AI mode** with on-device storage.
+Then open http://localhost:3000. The script starts a local Supabase (Postgres + Auth) in Docker,
+applies the migrations, writes `linkly/app/.env.local`, and runs the app.
+
+- Sign in with any email: the sign-in link arrives in **Mailpit** at http://localhost:54324
+- Browse the database in **Studio** at http://localhost:54323
+- Stop the database: `cd linkly/local && npx supabase stop`
+
+Without Docker you can still run the app in guest mode (data saved in the browser):
+
+```bash
+cd linkly/app && npm install && npm run dev
+```
+
+No AI key is needed: the app runs in **demo AI mode**. Add `GEMINI_API_KEY=...` to `linkly/app/.env.local` for the real tutor.
 
 ## Tests
 
@@ -25,6 +41,8 @@ cd linkly/app
 npm test          # unit tests (vitest)
 npm run build && npx next start -p 3100 &
 npm run e2e       # end-to-end tests (Playwright) against localhost:3100
+# account + sync tests against the local database (see linkly/local):
+E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 ```
 
 ## Environment variables (`linkly/app/.env.local` or Vercel)

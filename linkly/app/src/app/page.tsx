@@ -35,10 +35,10 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-8 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
-          <div>
+        <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-5 pb-20 pt-8 md:grid-cols-[1.05fr_0.95fr] md:pt-14">
+          <div className="min-w-0">
             <Note className="text-primary">for students who want it to actually click ✎</Note>
-            <h1 className="mt-2 text-5xl sm:text-6xl">
+            <h1 className="mt-2 text-[2.6rem] sm:text-6xl">
               Don&apos;t just reread your notes.{" "}
               <span className="relative inline-block">
                 <span className="marker">Connect them.</span>
@@ -53,7 +53,7 @@ export default function Landing() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md" aria-hidden>
+          <div className="relative mx-auto w-full min-w-0 max-w-md" aria-hidden>
             <Note className="absolute -top-9 right-2 rotate-3 text-primary">you draw this link!</Note>
             <DoodleArrow className="absolute -top-4 right-24 rotate-[100deg] text-primary" />
             <div className="sheet relative rotate-1 p-6">
