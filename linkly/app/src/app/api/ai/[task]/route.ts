@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { TASKS, type Task } from "@/lib/ai/schemas";
+import { runTask, aiMode } from "@/lib/ai/run";
+import { rateLimit } from "@/lib/ai/rateLimit";
+
+export const maxDuration = 60;
+
+export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
+  const { task } = await ctx.params;
+  if (!(task in TASKS)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+  const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+  const heavy = task === "extract" || task === "transcribe";
+  if (!rateLimit(`${ip}:${heavy ? "heavy" : "light"}`, heavy ? 6 : 30, heavy ? 8 : 40)) {
+    return NextResponse.json({ error: "Lin needs a short break. Try again in a minute." }, { status: 429 });
+  }
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const parsed = TASKS[task as Task].in.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
+  }
+  try {
+    const out = await runTask(task as Task, parsed.data as never);
+    return NextResponse.json(out, { headers: { "x-ai-mode": aiMode() } });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "AI error";
+    console.error(`[ai:${task}]`, msg);
+    return NextResponse.json({ error: task === "transcribe" ? msg : "Lin got confused. Please try again." }, { status: 502 });
+  }
+}
+
+export async function GET() {
+  return NextResponse.json({ mode: aiMode() });
+}

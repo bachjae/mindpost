@@ -1,0 +1,182 @@
+// Core data model. A notebook is stored as one JSON document (local or cloud).
+
+export type LinkType =
+  | "causes"
+  | "leads_to"
+  | "produces"
+  | "requires"
+  | "is_part_of"
+  | "is_a"
+  | "example_of"
+  | "used_for"
+  | "opposite_of"
+  | "similar_to";
+
+export const LINK_TYPES: { id: LinkType; label: string; verb: string }[] = [
+  { id: "causes", label: "causes", verb: "causes" },
+  { id: "leads_to", label: "leads to", verb: "leads to" },
+  { id: "produces", label: "produces", verb: "produces" },
+  { id: "requires", label: "requires", verb: "requires" },
+  { id: "is_part_of", label: "is part of", verb: "is part of" },
+  { id: "is_a", label: "is a type of", verb: "is a type of" },
+  { id: "example_of", label: "is an example of", verb: "is an example of" },
+  { id: "used_for", label: "is used for", verb: "is used for" },
+  { id: "opposite_of", label: "is the opposite of", verb: "is the opposite of" },
+  { id: "similar_to", label: "is similar to", verb: "is similar to" },
+];
+
+export function linkVerb(type: LinkType): string {
+  return LINK_TYPES.find((t) => t.id === type)?.verb ?? type;
+}
+
+/** FSRS card with dates serialized as ISO strings. */
+export interface StoredCard {
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps: number;
+  reps: number;
+  lapses: number;
+  state: number;
+  last_review?: string;
+}
+
+export type Rating = 1 | 2 | 3 | 4; // Again, Hard, Good, Easy
+
+export interface ReviewEvent {
+  at: string;
+  rating: Rating;
+  hintsUsed: number;
+  revealed: boolean;
+}
+
+export interface Concept {
+  id: string;
+  label: string;
+  description?: string;
+  sourceQuote?: string;
+  x: number;
+  y: number;
+}
+
+export interface LinkRecord {
+  id: string;
+  source: string; // concept id
+  target: string; // concept id
+  type: LinkType;
+  explanation?: string;
+  card: StoredCard | null; // null = never quizzed
+  history: ReviewEvent[]; // last 12
+  createdAt: string;
+}
+
+export interface SuggestedLink {
+  source: string;
+  target: string;
+  type: LinkType;
+}
+
+export interface ConceptMap {
+  id: string;
+  title: string;
+  concepts: Concept[];
+  links: LinkRecord[];
+  suggestions?: SuggestedLink[]; // from flashcard imports; student must accept
+}
+
+export interface Myth {
+  id: string;
+  title: string; // short name, e.g. "Heat = temperature"
+  statement: string; // the wrong belief, in the student's voice
+  correction: string;
+  conceptIds: string[];
+  mapId?: string;
+  status: "active" | "busted";
+  bustCount: number;
+  card: StoredCard | null;
+  createdAt: string;
+}
+
+export type SourceKind = "text" | "pdf" | "slides" | "speech" | "image" | "quizlet" | "anki" | "share";
+
+export interface SourceInfo {
+  id: string;
+  kind: SourceKind;
+  name: string;
+  chars: number;
+  addedAt: string;
+}
+
+export interface SummaryState {
+  studentText: string;
+  feedback?: {
+    score: number;
+    covered: string[];
+    missing: string[];
+    incorrect: string[];
+    feedback: string;
+  };
+  aiSummary?: string;
+  unlockedAt?: string;
+}
+
+export interface WrongAnswer {
+  at: string;
+  linkId: string;
+  question: string;
+  answer: string;
+}
+
+export interface Notebook {
+  id: string;
+  title: string;
+  subject?: string;
+  createdAt: string;
+  updatedAt: string;
+  notes: string; // combined source text, used for grounding
+  sources: SourceInfo[];
+  maps: ConceptMap[];
+  myths: Myth[];
+  summary?: SummaryState;
+  wrongAnswers: WrongAnswer[]; // last 20, used to spot misconception patterns
+  isDemo?: boolean;
+}
+
+export interface DayStats {
+  reviews: number;
+  correct: number;
+  starsLit: number;
+  mythsBusted: number;
+}
+
+export interface Profile {
+  ageConfirmed: boolean; // 18+ during beta
+  onboarded: boolean;
+  streak: number;
+  longestStreak: number;
+  lastStudyDay: string | null; // YYYY-MM-DD (local)
+  days: Record<string, DayStats>; // last ~60 days
+  emailNudges: boolean;
+  displayName?: string;
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  ageConfirmed: false,
+  onboarded: false,
+  streak: 0,
+  longestStreak: 0,
+  lastStudyDay: null,
+  days: {},
+  emailNudges: false,
+};
+
+export interface ChatMessage {
+  role: "student" | "lin";
+  text: string;
+  sources?: string[];
+  outsideNotes?: boolean;
+  kind?: "question" | "hint" | "reveal" | "check" | "praise" | "nudge";
+  saveable?: { label: string; description: string };
+}

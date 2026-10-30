@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* Linkly design tokens — palette from Lin the owl (navy, cream, teal) */
+:root {
+  --bg: #fbf6ec;
+  --surface: #ffffff;
+  --surface-2: #f5ecdc;
+  --border: #e8dcc6;
+  --text: #1b2a49;
+  --text-2: #4a5878;
+  --muted: #8a93a8;
+  --navy: #1b2a49;
+  --cream: #f7e9d2;
+  --teal: #6b9ea4;
+  --primary: #17766d;
+  --primary-hover: #12635b;
+  --primary-soft: #dcefeb;
+  --on-primary: #ffffff;
+  --gold: #f2b84b;
+  --coral: #d9534a;
+  --coral-soft: #fbe3df;
+  --amber: #d98e1f;
+  --amber-soft: #fbefd9;
+  --green: #2f8f5b;
+  --green-soft: #ddf1e5;
+  --sky-1: #0e1830;
+  --sky-2: #1b2a49;
+  --focus: #17766d;
+  --shadow: 0 1px 2px rgba(27, 42, 73, 0.06), 0 4px 14px rgba(27, 42, 73, 0.07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1729;
+    --surface: #17223a;
+    --surface-2: #1e2b47;
+    --border: #2b3a5a;
+    --text: #f3ead9;
+    --text-2: #c2c9d8;
+    --muted: #8590a8;
+    --primary: #4fb3a6;
+    --primary-hover: #63c2b6;
+    --primary-soft: #1d3b44;
+    --on-primary: #0d1b2a;
+    --coral: #f07a6f;
+    --coral-soft: #44262a;
+    --amber: #f0b14d;
+    --amber-soft: #3e3222;
+    --green: #5cc58a;
+    --green-soft: #1e3a2d;
+    --focus: #63c2b6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-navy: var(--navy);
+  --color-cream: var(--cream);
+  --color-teal: var(--teal);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-gold: var(--gold);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fredoka), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 16px;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--primary-soft);
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: var(--star-o, 1); }
+  50% { opacity: calc(var(--star-o, 1) * 0.6); }
+}
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.animate-pop { animation: pop 0.25s ease-out both; }
+.animate-bob { animation: bob 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* React Flow theming */
+.react-flow {
+  --xy-background-color: var(--bg);
+  --xy-edge-stroke: var(--muted);
+  --xy-handle-background-color: var(--primary);
+  --xy-handle-border-color: var(--surface);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-border-color: var(--border);
+  --xy-minimap-background-color: var(--surface);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow__handle {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.react-flow__node:hover .react-flow__handle,
+.react-flow__node.selected .react-flow__handle,
+.react-flow.connecting .react-flow__handle {
+  opacity: 1;
+}
+@media (hover: none) {
+  .react-flow__handle { opacity: 1; width: 16px; height: 16px; }
+}

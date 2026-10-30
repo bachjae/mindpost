@@ -1,0 +1,119 @@
+// Input/output contracts for every AI task. Shared by server routes and client.
+import { z } from "zod";
+
+const LinkTypeZ = z.enum([
+  "causes", "leads_to", "produces", "requires", "is_part_of", "is_a", "example_of", "used_for", "opposite_of", "similar_to",
+]);
+
+const MAX_NOTES = 60_000;
+const notes = z.string().max(MAX_NOTES);
+const short = z.string().max(2_000);
+
+// ---- extract: notes -> small concept maps ----
+export const ExtractIn = z.object({ notes: z.string().min(20).max(MAX_NOTES), title: z.string().max(200).optional() });
+export const ExtractOut = z.object({
+  title: z.string(),
+  subject: z.string(),
+  maps: z
+    .array(
+      z.object({
+        title: z.string(),
+        concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(2).max(15),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+
+// ---- question: a link -> one Socratic question ----
+export const LinkContext = z.object({
+  source: z.object({ label: short, description: short.optional() }),
+  target: z.object({ label: short, description: short.optional() }),
+  type: LinkTypeZ,
+  explanation: short.optional(),
+});
+export const QuestionIn = z.object({ link: LinkContext, notes });
+export const QuestionOut = z.object({ question: z.string() });
+
+// ---- grade: an answer -> verdict + next hint step ----
+export const GradeIn = z.object({
+  mode: z.enum(["link", "myth"]),
+  link: LinkContext.optional(),
+  myth: z.object({ statement: short, correction: short }).optional(),
+  question: short,
+  answer: short,
+  attempt: z.number().int().min(1).max(3), // real attempts so far, including this one
+  mustReveal: z.boolean(), // last rung of the hint ladder
+  notes,
+  recentWrong: z.array(z.object({ question: short, answer: short })).max(10),
+});
+export const GradeOut = z.object({
+  verdict: z.enum(["correct", "partial", "incorrect", "low_effort"]),
+  excellent: z.boolean(),
+  feedback: z.string(),
+  followUp: z.string(), // next guiding question or bigger hint ("" when correct)
+  reveal: z.object({ answer: z.string(), explanation: z.string(), checkQuestion: z.string() }).nullable(),
+  misconception: z.object({ title: z.string(), statement: z.string(), correction: z.string() }).nullable(),
+  sources: z.array(z.string()).max(3),
+  outsideNotes: z.boolean(),
+});
+
+// ---- chat: Ask Lin (Socratic only) ----
+export const ChatIn = z.object({
+  notes,
+  messages: z.array(z.object({ role: z.enum(["student", "lin"]), text: z.string().max(4_000) })).min(1).max(40),
+  realAttempts: z.number().int().min(0),
+  allowReveal: z.boolean(),
+});
+export const ChatOut = z.object({
+  message: z.string(),
+  kind: z.enum(["question", "hint", "reveal", "check", "praise", "nudge"]),
+  countsAsAttempt: z.boolean(), // did the student's last message genuinely try?
+  sources: z.array(z.string()).max(3),
+  outsideNotes: z.boolean(),
+  saveable: z.object({ label: z.string(), description: z.string() }).nullable(),
+});
+
+// ---- summary feedback (student writes first) ----
+export const SummaryFeedbackIn = z.object({ notes, concepts: z.array(z.string().max(200)).max(120), summary: z.string().min(1).max(8_000) });
+export const SummaryFeedbackOut = z.object({
+  score: z.number().min(0).max(100),
+  covered: z.array(z.string()),
+  missing: z.array(z.string()),
+  incorrect: z.array(z.string()),
+  feedback: z.string(),
+});
+
+// ---- AI summary (unlocked after the student's attempt) ----
+export const SummaryIn = z.object({ notes, title: z.string().max(200) });
+export const SummaryOut = z.object({ summary: z.string() });
+
+// ---- image (handwritten notes) -> text ----
+export const TranscribeIn = z.object({
+  mimeType: z.enum(["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"]),
+  dataBase64: z.string().max(6_000_000),
+});
+export const TranscribeOut = z.object({ text: z.string() });
+
+// ---- suggest links between imported flashcard concepts ----
+export const SuggestIn = z.object({
+  concepts: z.array(z.object({ id: z.string(), label: short, description: short.optional() })).min(2).max(15),
+});
+export const SuggestOut = z.object({
+  links: z.array(z.object({ source: z.string(), target: z.string(), type: LinkTypeZ })).max(20),
+});
+
+export const TASKS = {
+  extract: { in: ExtractIn, out: ExtractOut },
+  question: { in: QuestionIn, out: QuestionOut },
+  grade: { in: GradeIn, out: GradeOut },
+  chat: { in: ChatIn, out: ChatOut },
+  summaryFeedback: { in: SummaryFeedbackIn, out: SummaryFeedbackOut },
+  summary: { in: SummaryIn, out: SummaryOut },
+  transcribe: { in: TranscribeIn, out: TranscribeOut },
+  suggest: { in: SuggestIn, out: SuggestOut },
+} as const;
+
+export type Task = keyof typeof TASKS;
+export type TaskIn<T extends Task> = z.infer<(typeof TASKS)[T]["in"]>;
+export type TaskOut<T extends Task> = z.infer<(typeof TASKS)[T]["out"]>;

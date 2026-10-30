@@ -1,0 +1,126 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
+import { Button, ButtonLink, Card, Input } from "@/components/ui";
+import { useToast } from "@/components/Toast";
+import { useLinkly } from "@/lib/store/StoreProvider";
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const { mode, email, notebooks, profile, updateProfile, signOut, deleteAllData } = useLinkly();
+  const guest = mode === "guest";
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, notebooks }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `linkly-export-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function wipe() {
+    setDeleting(true);
+    try {
+      await deleteAllData();
+      toast("All your data was deleted.", "good");
+      router.push("/");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-2xl space-y-5">
+        <h1 className="font-display text-3xl font-bold">Settings</h1>
+
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Account</h2>
+          {guest ? (
+            <>
+              <p className="text-text-2">You&apos;re using Linkly as a guest. Data lives only on this device.</p>
+              <ButtonLink href="/login">Sign in to sync</ButtonLink>
+            </>
+          ) : (
+            <>
+              <p className="text-text-2">Signed in as <strong className="text-text">{email}</strong></p>
+              <Button variant="secondary" onClick={() => signOut().then(() => router.push("/"))}>Sign out</Button>
+            </>
+          )}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Study reminders</h2>
+          <div className="flex items-center justify-between gap-4">
+            <span id="nudge-label" className="text-text">Email me when stars are fading (max once a day)</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={profile.emailNudges}
+              aria-labelledby="nudge-label"
+              disabled={guest}
+              onClick={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-primary" : "bg-border"}`}
+            >
+              <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
+            </button>
+          </div>
+          {guest && <p className="text-sm text-muted">Sign in to get reminders.</p>}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Your data</h2>
+          <p className="text-text-2">
+            {guest ? "Everything is stored on this device." : "Deleting removes your account and everything in it permanently."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={exportData}>Export everything (JSON)</Button>
+            <Button variant="danger" onClick={() => setConfirming(true)}>Delete all my data</Button>
+          </div>
+          {confirming && (
+            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-xl border border-coral bg-coral-soft p-4">
+              <h3 id="del-title" className="font-bold text-coral">Delete everything?</h3>
+              <p className="text-sm text-text">
+                This removes all notebooks, maps and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
+              </p>
+              <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+              <div className="flex gap-2">
+                <Button variant="danger" disabled={typed !== "DELETE" || deleting} onClick={wipe}>{deleting ? "Deleting…" : "Delete forever"}</Button>
+                <Button variant="ghost" disabled={deleting} onClick={() => { setConfirming(false); setTyped(""); }}>Cancel</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Privacy promises</h2>
+          <ul className="list-disc space-y-1 pl-5 text-text-2">
+            <li>Your notes are private by default.</li>
+            <li>We never sell your data.</li>
+            <li>We don&apos;t train AI on your notes.</li>
+            <li>Export or delete everything, anytime.</li>
+          </ul>
+          <p className="text-sm">
+            <Link href="/privacy" className="underline">Privacy Policy</Link> · <Link href="/terms" className="underline">Terms</Link>
+          </p>
+        </Card>
+
+        <Card className="space-y-1">
+          <h2 className="text-lg font-bold">About</h2>
+          <p className="text-text-2">Linkly beta · 18+ only</p>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
