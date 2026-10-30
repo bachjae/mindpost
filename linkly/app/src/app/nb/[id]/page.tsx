@@ -30,7 +30,7 @@ function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
   const fresh = map.links.filter((l) => !l.card).length;
   const linked = new Set(map.links.flatMap((l) => [l.source, l.target])).size;
   return (
-    <Link href={`/nb/${nbId}/map/${map.id}`} className="group block rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)] transition hover:-translate-y-0.5 hover:border-primary">
+    <Link href={`/nb/${nbId}/map/${map.id}`} className="group block sheet p-4 transition hover:-translate-y-0.5 hover:border-primary">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-bold leading-tight">{map.title}</h3>
         <ChevronRight className="size-5 shrink-0 text-muted group-hover:text-primary" aria-hidden />
@@ -75,7 +75,7 @@ export default function NotebookPage() {
           <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               {nb.subject && <div className="text-sm font-bold uppercase tracking-wide text-primary">{nb.subject}</div>}
-              <h1 className="mt-1 text-3xl font-bold">{nb.title}</h1>
+              <h1 className="mt-1 text-4xl font-bold"><span className="marker">{nb.title}</span></h1>
               <p className="mt-1 text-text-2">
                 {nb.maps.length} maps · {litStars(nb)} stars lit · {Math.round(notebookMastery(nb) * 100)}% mastered
               </p>

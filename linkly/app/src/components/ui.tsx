@@ -7,12 +7,12 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-colors disabled:opacity-50 disabled:pointer-events-none select-none";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-extrabold disabled:opacity-50 disabled:pointer-events-none select-none";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-sm",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-2",
-  ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
-  danger: "bg-coral text-white hover:opacity-90",
+  primary: "btn-ink bg-primary text-on-primary hover:bg-primary-hover",
+  secondary: "btn-ink bg-surface text-text hover:bg-surface-2",
+  ghost: "text-text-2 transition-colors hover:bg-surface-2 hover:text-text",
+  danger: "btn-ink bg-coral text-white",
 };
 const sizes: Record<Size, string> = {
   sm: "h-9 px-3.5 text-sm",
@@ -42,8 +42,13 @@ export function ButtonLink({
   return <Link className={buttonClass(variant, size, className)} {...props} />;
 }
 
-export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-[var(--shadow)]", className)} {...props} />;
+export function Card({ className, tape, children, ...props }: ComponentProps<"div"> & { tape?: "teal" | "gold" | "coral" }) {
+  return (
+    <div className={cn("sheet relative p-5", className)} {...props}>
+      {tape && <span aria-hidden className="tape" style={{ background: `var(--tape-${tape})` }} />}
+      {children}
+    </div>
+  );
 }
 
 export function Chip({
@@ -56,8 +61,8 @@ export function Chip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors",
-        active ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+        "h-9 rounded-xl border-2 px-3.5 text-sm font-bold transition-all",
+        active ? "-rotate-1 border-ink bg-primary-soft text-primary shadow-[2px_2px_0_var(--ink)]" : "border-dashed border-border bg-surface text-text-2 hover:border-ink-soft hover:bg-surface-2",
         className,
       )}
       {...props}
@@ -73,21 +78,24 @@ export function Badge({ tone = "neutral", children, className }: { tone?: "neutr
     bad: "bg-coral-soft text-coral",
     info: "bg-primary-soft text-primary",
   };
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-md border border-current/25 px-2 py-0.5 text-xs font-extrabold", tones[tone], className)}>{children}</span>;
 }
 
 export function ProgressBar({ value, className, label }: { value: number; className?: string; label?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-2", className)}
+      className={cn("h-3 w-full overflow-hidden rounded-full border-[1.5px] border-ink-soft bg-surface", className)}
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div
+        className="h-full rounded-full bg-primary transition-[width] duration-500"
+        style={{ width: `${pct}%`, backgroundImage: "repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255,255,255,0.22) 5px 9px)" }}
+      />
     </div>
   );
 }
@@ -105,7 +113,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full rounded-xl border border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
+        "w-full rounded-xl border-[1.5px] border-ink-soft/40 bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}
@@ -117,7 +125,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-11 w-full rounded-xl border border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
+        "h-11 w-full rounded-xl border-[1.5px] border-ink-soft/40 bg-surface px-4 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}

@@ -41,7 +41,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
   return (
     <form
-      className="mx-auto max-w-md text-center"
+      className="sheet relative mx-auto w-full max-w-md -rotate-[0.4deg] p-8 text-center"
       onSubmit={(e) => {
         e.preventDefault();
         const y = Number(year);
@@ -61,8 +61,11 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         }
       }}
     >
+      <span aria-hidden className="tape" style={{ background: "var(--tape-gold)" }} />
       <Lin size={110} className="animate-bob mx-auto" />
-      <h1 className="mt-4 text-3xl font-bold">Hi, I&apos;m Lin!</h1>
+      <h1 className="mt-4 text-4xl">
+        Hi, I&apos;m <span className="marker">Lin!</span>
+      </h1>
       <p className="mt-2 text-lg text-text-2">I&apos;ll help you connect ideas until they really click. First, a quick question.</p>
       <label htmlFor="birth-year" className="mt-8 block text-left font-bold">
         When were you born?
@@ -161,7 +164,9 @@ function Onboarding() {
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
         <div className="animate-pop mx-auto max-w-lg text-center">
           <Lin size={120} mood="celebrate" className="mx-auto" />
-          <h1 className="mt-4 text-3xl font-bold">That&apos;s the Linkly way!</h1>
+          <h1 className="mt-4 text-4xl">
+            That&apos;s the <span className="marker">Linkly way!</span>
+          </h1>
           <p className="mt-3 text-lg text-text-2">
             You connected two ideas and explained <i>why</i>. That&apos;s active recall, and it sticks far better than rereading. Your first star is in the sky.
           </p>
@@ -185,7 +190,7 @@ function Onboarding() {
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <Lin size={36} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold uppercase tracking-wide text-primary">Try it: 1 minute</div>
+          <div className="font-hand text-lg font-bold leading-none text-primary">try it, 1 minute</div>
           <div className="truncate font-bold">Photosynthesis (sample notes)</div>
         </div>
         <button
@@ -207,7 +212,7 @@ function Onboarding() {
             allowEditConcepts={false}
             onQuizFinished={() => setStep("done")}
             coach={
-              <div className="animate-pop flex max-w-md items-start gap-3 rounded-2xl border-2 border-gold bg-surface px-4 py-3 shadow-[var(--shadow)]">
+              <div className="animate-pop flex max-w-md -rotate-1 items-start gap-3 rounded-md border-2 border-ink bg-[#fff0b3] px-4 py-3 text-navy shadow-[3px_3px_0_var(--ink)]">
                 <Lin size={36} mood="curious" className="shrink-0" />
                 <p className="text-sm font-semibold">
                   {hasLink ? (

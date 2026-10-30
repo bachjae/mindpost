@@ -33,7 +33,8 @@ export default function SettingsPage() {
     try {
       await deleteAllData();
       toast("All your data was deleted.", "good");
-      router.push("/");
+      // Full navigation: resetting the profile makes AppShell redirect to /onboarding, which would otherwise win over router.push.
+      window.location.assign("/");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");
       setDeleting(false);
@@ -43,7 +44,7 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-5">
-        <h1 className="font-display text-3xl font-bold">Settings</h1>
+        <h1 className="font-display text-4xl font-bold">Settings</h1>
 
         <Card className="space-y-3">
           <h2 className="text-lg font-bold">Account</h2>

@@ -93,7 +93,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if secret is null or secret <> (select value from private.settings where key = 'cron_secret') then
+  -- "is distinct from" also rejects when no secret has been configured yet (NULL).
+  if coalesce(secret, '') = '' or secret is distinct from (select value from private.settings where key = 'cron_secret') then
     raise exception 'forbidden';
   end if;
   return query
@@ -117,7 +118,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if secret is null or secret <> (select value from private.settings where key = 'cron_secret') then
+  -- "is distinct from" also rejects when no secret has been configured yet (NULL).
+  if coalesce(secret, '') = '' or secret is distinct from (select value from private.settings where key = 'cron_secret') then
     raise exception 'forbidden';
   end if;
   update public.profiles p set last_nudged_at = now()

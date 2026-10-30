@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flame, Plus, Zap, Brain, Cloud, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Lin } from "@/components/Lin";
+import { DoodleStar, Squiggle, Tape } from "@/components/Doodles";
 import { Sky } from "@/components/Sky";
 import { Badge, ButtonLink, Card, ProgressBar } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -28,10 +29,13 @@ export default function HomePage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           {/* Hero: one primary action */}
-          <Card className="flex flex-col gap-5 overflow-hidden bg-surface sm:flex-row sm:items-center">
-            <Lin size={88} mood={fading ? "curious" : "happy"} className="animate-bob shrink-0" />
+          <Card tape="gold" className="flex flex-col gap-5 sm:flex-row sm:items-center sm:p-7">
+            <div className="relative shrink-0">
+              <Lin size={96} mood={fading ? "curious" : "happy"} className="animate-bob" />
+              {fading > 0 && <DoodleStar className="absolute -right-2 -top-1 size-7 rotate-12 opacity-70" />}
+            </div>
             <div className="flex-1">
-              <p className="text-sm font-bold text-text-2">{greeting()}!</p>
+              <p className="font-hand text-2xl leading-none text-primary">{greeting()}!</p>
               {notebooks.length === 0 ? (
                 <>
                   <h1 className="mt-1 text-2xl font-bold">Let&apos;s turn your notes into a map.</h1>
@@ -92,22 +96,23 @@ export default function HomePage() {
 
           <section aria-labelledby="nb-h">
             <div className="flex items-center justify-between">
-              <h2 id="nb-h" className="text-xl font-bold">
+              <h2 id="nb-h" className="relative text-2xl">
                 Your notebooks
+                <Squiggle className="absolute -bottom-2 left-0 h-2.5 w-full" color="var(--teal)" />
               </h2>
               <ButtonLink href="/new" variant="ghost" size="sm">
                 <Plus className="size-4" aria-hidden /> New
               </ButtonLink>
             </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {notebooks.map((nb) => {
+              {notebooks.map((nb, idx) => {
                 const due = dueLinks([nb]).length;
                 const m = notebookMastery(nb);
                 return (
                   <Link
                     key={nb.id}
                     href={`/nb/${nb.id}`}
-                    className="group rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)] transition hover:-translate-y-0.5 hover:border-primary"
+                    className={cn("group sheet relative p-4 transition hover:-translate-y-1 hover:rotate-0", idx % 3 === 0 ? "-rotate-[0.6deg]" : idx % 3 === 1 ? "rotate-[0.6deg]" : "")}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -130,17 +135,17 @@ export default function HomePage() {
               })}
               <Link
                 href="/new"
-                className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-border p-4 text-text-2 transition hover:border-primary hover:text-primary"
+                className="flex min-h-32 flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] border-2 border-dashed border-ink-soft/40 p-4 text-text-2 transition hover:border-primary hover:text-primary"
               >
                 <Plus className="size-6" aria-hidden />
-                <span className="font-bold">New notebook</span>
+                <span className="font-hand text-2xl font-bold">New notebook</span>
               </Link>
             </div>
           </section>
         </div>
 
         <aside className="space-y-6">
-          <Card>
+          <Card tape="teal">
             <div className="flex items-center gap-3">
               <span className={cn("flex size-12 items-center justify-center rounded-2xl", streak ? "bg-amber-soft text-amber" : "bg-surface-2 text-muted")}>
                 <Flame className="size-7" aria-hidden />
@@ -175,10 +180,13 @@ export default function HomePage() {
             </div>
           </Card>
 
-          <Link href="/sky" className="block overflow-hidden rounded-[var(--radius-card)] border border-border bg-[var(--sky-2)] shadow-[var(--shadow)] transition hover:border-primary">
-            <Sky notebooks={notebooks} compact />
+          <Link href="/sky" className="relative block rotate-1 rounded-[var(--radius-card)] border-2 border-ink bg-[var(--sky-2)] p-2 pb-0 shadow-[var(--shadow)] transition hover:rotate-0">
+            <Tape tone="gold" className="!top-[-12px]" />
+            <div className="overflow-hidden rounded-lg">
+              <Sky notebooks={notebooks} compact />
+            </div>
             <div className="flex items-center justify-between px-4 py-3 text-cream">
-              <span className="font-bold">Your sky</span>
+              <span className="font-hand text-2xl font-bold">Your sky</span>
               <span className="text-sm opacity-80">
                 {lit}/{totalStars} stars lit
               </span>

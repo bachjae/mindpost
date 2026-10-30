@@ -31,26 +31,31 @@ import { cn } from "@/lib/util";
 type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean };
 type LinkData = { label: string; level: MasteryLevel; due: boolean; suggested: boolean; selected: boolean };
 
-const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node<ConceptData>>) {
-  const color = LEVEL_COLORS[data.level];
+function tilt(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return ((Math.abs(h) % 7) - 3) * 0.6; // -1.8deg .. 1.8deg
+}
+
+const ConceptNode = memo(function ConceptNode({ id, data, selected }: NodeProps<Node<ConceptData>>) {
+  const color = data.unlinked ? "var(--muted)" : LEVEL_COLORS[data.level];
   return (
     <div
       className={cn(
-        "relative min-w-28 max-w-52 rounded-2xl border-2 bg-surface px-4 py-2.5 text-center shadow-[var(--shadow)] transition-shadow",
-        selected && "ring-4 ring-primary/25",
-        data.pending && "ring-4 ring-gold",
-        data.focus && "ring-4 ring-gold/70",
+        "relative min-w-28 max-w-52 rounded-[10px] border-2 border-ink bg-surface px-4 pb-2 pt-3 text-center transition-shadow",
+        selected ? "shadow-[4px_4px_0_var(--primary)]" : "shadow-[3px_3px_0_var(--ink)]",
+        data.pending && "outline-4 outline-dashed outline-gold outline-offset-4",
+        data.focus && "outline-4 outline-gold outline-offset-4",
       )}
-      style={{ borderColor: data.level === "new" ? "var(--border)" : color }}
+      style={{ transform: `rotate(${tilt(id)}deg)` }}
     >
+      {/* status tab, like a colored index-card strip */}
+      <span aria-hidden className="absolute inset-x-0 top-0 h-2 rounded-t-[8px]" style={{ background: data.level === "new" && !data.unlinked ? "var(--teal)" : color }} />
       {(["Top", "Right", "Bottom", "Left"] as const).map((p) => (
         <Handle key={p} id={p} type="source" position={Position[p]} />
       ))}
-      <div className="text-[15px] font-bold leading-tight">{data.label}</div>
-      <div className="mt-1 flex items-center justify-center gap-1 text-[11px] font-bold text-text-2">
-        <span className="inline-block size-2 rounded-full" style={{ background: data.unlinked ? "var(--muted)" : color }} aria-hidden />
-        {data.unlinked ? "Not connected" : LEVEL_LABELS[data.level]}
-      </div>
+      <div className="font-display text-[17px] font-bold leading-tight">{data.label}</div>
+      <div className="mt-0.5 font-hand text-[17px] leading-none text-text-2">{data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase()}</div>
     </div>
   );
 });
@@ -65,20 +70,26 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
         id={id}
         path={path}
         markerEnd={markerEnd}
-        style={{ stroke: color, strokeWidth: data?.selected ? 3.5 : 2.5, strokeDasharray: data?.suggested ? "6 6" : data?.due ? "2 5" : undefined }}
+        style={{
+          stroke: color,
+          strokeWidth: data?.selected ? 3.5 : 2.6,
+          strokeLinecap: "round",
+          strokeDasharray: data?.suggested ? "7 7" : data?.due ? "2 6" : undefined,
+          filter: "url(#sketchy)",
+        }}
         interactionWidth={24}
       />
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-bold shadow-sm",
-            data?.suggested ? "border-dashed border-muted bg-bg text-text-2" : "border-border bg-surface text-text",
-            data?.selected && "ring-2 ring-primary",
+            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md px-2 font-hand text-[19px] font-bold leading-snug",
+            data?.suggested ? "border-2 border-dashed border-muted bg-bg text-text-2" : "bg-bg text-text",
+            data?.selected && "marker",
           )}
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
         >
           {data?.suggested ? `${data.label}?` : data?.label}
-          {data?.due && !data.suggested ? <span className="ml-1 text-amber">· fading</span> : null}
+          {data?.due && !data.suggested ? <span className="ml-1 text-amber">(fading)</span> : null}
         </div>
       </EdgeLabelRenderer>
     </>
@@ -210,7 +221,7 @@ function Canvas(props: CanvasProps) {
       proOptions={{ hideAttribution: true }}
       className={cn(linkMode && "cursor-crosshair")}
     >
-      <Background gap={24} size={1.5} color="var(--border)" />
+      <Background gap={22} size={1.4} color="var(--dot)" />
       <Controls position="bottom-left" showInteractive={false} />
       <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--teal)"} maskColor="rgba(27,42,73,0.08)" />
     </ReactFlow>

@@ -163,7 +163,7 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
         </p>
       )}
       <div className="flex flex-1 items-center justify-center">
-        <div className="w-full overflow-y-auto rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)] sm:p-5" style={{ height: "min(640px, 70dvh)" }}>
+        <div className="w-full overflow-y-auto sheet p-4 sm:p-5" style={{ height: "min(640px, 70dvh)" }}>
           {item.kind === "link" ? (
             <LinkTutor key={item.linkId} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} onFinished={onLink(item)} onSkip={next} />
           ) : item.kind === "myth" ? (

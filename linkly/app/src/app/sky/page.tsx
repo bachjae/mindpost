@@ -93,7 +93,7 @@ export default function SkyPage() {
       <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-3xl text-text">Your sky</h1>
+            <h1 className="font-display text-4xl text-text">Your <span className="marker">sky</span></h1>
             <p className="mt-1 max-w-xl text-text-2">
               Every notebook is a constellation. Stars glow as you remember your links, and dim as they come due.
             </p>

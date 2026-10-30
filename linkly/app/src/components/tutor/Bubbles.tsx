@@ -48,7 +48,7 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
   if (msg.role === "student") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-navy px-4 py-2.5 text-[15px] text-cream dark:bg-primary dark:text-on-primary">
+        <div className="max-w-[85%] rotate-[0.6deg] whitespace-pre-wrap rounded-md rounded-br-sm border-2 border-ink bg-[#fff0b3] px-4 py-2.5 text-[15px] font-semibold text-navy shadow-[2px_2px_0_var(--ink)]">
           {msg.text}
         </div>
       </div>
@@ -60,11 +60,11 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
       <Lin size={32} mood={msg.kind === "praise" ? "celebrate" : msg.kind === "hint" ? "thinking" : "happy"} className="shrink-0" />
       <div
         className={cn(
-          "max-w-[88%] rounded-2xl rounded-bl-md border px-4 py-2.5 text-[15px]",
-          msg.kind === "reveal" ? "border-amber bg-amber-soft" : msg.kind === "praise" ? "border-green bg-green-soft" : "border-border bg-surface-2",
+          "max-w-[88%] rounded-xl rounded-bl-sm border-2 px-4 py-2.5 text-[15px] shadow-[2px_2px_0_var(--ink)]",
+          msg.kind === "reveal" ? "border-ink bg-amber-soft" : msg.kind === "praise" ? "border-ink bg-green-soft" : "border-ink bg-surface",
         )}
       >
-        {label && <div className="mb-0.5 text-xs font-extrabold uppercase tracking-wide text-text-2">{label}</div>}
+        {label && <div className="-mt-0.5 mb-0.5 font-hand text-lg font-bold leading-none text-primary">{label}</div>}
         <div className="whitespace-pre-wrap">{msg.text}</div>
         <Sources sources={msg.sources} outsideNotes={msg.outsideNotes} />
       </div>
@@ -76,7 +76,7 @@ export function Typing() {
   return (
     <div className="flex items-end gap-2" aria-label="Lin is thinking">
       <Lin size={32} mood="thinking" className="shrink-0" />
-      <div className="flex gap-1 rounded-2xl rounded-bl-md border border-border bg-surface-2 px-4 py-3.5">
+      <div className="flex gap-1 rounded-xl rounded-bl-sm border-2 border-ink bg-surface px-4 py-3.5 shadow-[2px_2px_0_var(--ink)]">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-2 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />
         ))}

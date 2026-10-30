@@ -7,6 +7,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
 import { cn } from "@/lib/util";
 import { Lin } from "./Lin";
+import { Squiggle } from "./Doodles";
 import { Spinner } from "./ui";
 
 const NAV = [
@@ -31,11 +32,14 @@ export function AppShell({ children, wide = false, requireOnboarded = true }: { 
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-2 border-dashed border-ink-soft/30 bg-bg/90 backdrop-blur">
         <div className={cn("mx-auto flex h-14 items-center gap-2 px-4", wide ? "max-w-none" : "max-w-6xl")}>
-          <Link href="/home" className="mr-2 flex items-center gap-2 font-display text-xl font-bold" aria-label="Linkly home">
-            <Lin size={30} />
-            <span className="hidden sm:inline">Linkly</span>
+          <Link href="/home" className="group mr-2 flex items-center gap-2 font-display text-2xl font-bold" aria-label="Linkly home">
+            <Lin size={32} className="transition-transform group-hover:-rotate-6" />
+            <span className="relative hidden sm:inline">
+              Linkly
+              <Squiggle className="absolute -bottom-1.5 left-0 h-2 w-full" />
+            </span>
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1">
             {NAV.map(({ href, label, icon: Icon }) => {
@@ -46,19 +50,22 @@ export function AppShell({ children, wide = false, requireOnboarded = true }: { 
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition-colors",
-                    active ? "bg-primary-soft text-primary" : "text-text-2 hover:bg-surface-2",
+                    "flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-extrabold transition-colors",
+                    active ? "text-text" : "text-text-2 hover:bg-surface-2 hover:text-text",
                   )}
                 >
-                  <Icon className="size-4" aria-hidden />
-                  <span className={href === "/new" ? "hidden sm:inline" : "hidden md:inline"}>{label}</span>
+                  <Icon className={cn("size-4", active && "text-primary")} aria-hidden />
+                  <span className={cn(href === "/new" ? "hidden sm:inline" : "hidden md:inline", active && "marker")}>{label}</span>
                 </Link>
               );
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span
-              className={cn("flex h-9 items-center gap-1 rounded-full px-3 text-sm font-extrabold", streak ? "bg-amber-soft text-amber" : "bg-surface-2 text-muted")}
+              className={cn(
+                "flex h-9 rotate-2 items-center gap-1 rounded-lg border-2 px-2.5 text-sm font-extrabold",
+                streak ? "border-ink bg-gold text-navy shadow-[2px_2px_0_var(--ink)]" : "border-dashed border-border text-muted",
+              )}
               title={`${streak}-day streak`}
               aria-label={`${streak} day streak`}
             >
@@ -66,7 +73,7 @@ export function AppShell({ children, wide = false, requireOnboarded = true }: { 
               {streak}
             </span>
             {mode === "guest" ? (
-              <Link href="/login" className="h-9 rounded-full border border-border bg-surface px-3.5 text-sm font-bold leading-9 hover:bg-surface-2">
+              <Link href="/login" className="btn-ink h-9 rounded-xl bg-surface px-3.5 text-sm font-extrabold leading-[32px]">
                 Sign in
               </Link>
             ) : null}

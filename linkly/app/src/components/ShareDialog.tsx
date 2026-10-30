@@ -58,7 +58,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="w-full max-w-md space-y-4 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow)]">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="w-full max-w-md space-y-4 sheet p-6">
         <h2 id="share-title" className="font-display text-xl font-bold">Share this notebook</h2>
         {mode === "guest" ? (
           <>
