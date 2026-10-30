@@ -47,9 +47,15 @@ export default function Landing() {
             <p className="mt-6 max-w-xl text-lg text-text-2">
               Linkly turns your notes into concept maps that <b className="text-text">you</b> draw. Then Lin, your owl tutor, asks <i>why</i> each connection holds, so you understand it instead of memorizing it.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex w-full max-w-sm flex-col gap-3">
               <StartButton>Try it free, no signup</StartButton>
-              <span className="font-hand text-xl text-text-2">takes 1 minute · 18+ during beta</span>
+              <Link
+                href="/login"
+                className="btn-ink inline-flex h-13 items-center justify-center rounded-xl bg-surface px-7 text-base font-extrabold text-primary"
+              >
+                I already have an account
+              </Link>
+              <span className="text-center font-hand text-xl text-text-2">takes 1 minute · 18+ during beta</span>
             </div>
           </div>
 

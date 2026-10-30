@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const share = process.env.E2E_SHARE_URL;
+
 export default defineConfig({
+  globalSetup: "./e2e/global-setup.ts",
   testDir: "e2e",
   outputDir: "e2e/.results",
   fullyParallel: false,
@@ -8,7 +11,8 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3100",
+    baseURL: process.env.E2E_BASE_URL ?? (share ? new URL(share).origin : "http://localhost:3100"),
+    storageState: share ? "e2e/.auth/share.json" : undefined,
     trace: "retain-on-failure",
   },
   projects: [
