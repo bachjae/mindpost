@@ -6,7 +6,7 @@ import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, conceptById } from "@/lib/notebook";
 import { linkLevel, LEVEL_LABELS, ratingFromAttempt } from "@/lib/srs";
-import { linkVerb, type ChatMessage, type Rating } from "@/lib/types";
+import { linkVerb, whyQuestion, type ChatMessage, type Rating } from "@/lib/types";
 import { isLowEffort, recordStudy } from "@/lib/util";
 import { useToast } from "../Toast";
 import { Button, Badge } from "../ui";
@@ -81,7 +81,7 @@ export function LinkTutor({
     const ctx = linkCtx()!;
     callAi("question", { link: ctx, notes })
       .then((r) => r.question)
-      .catch(() => `Why does ${src.label} ${linkVerb(link.type)} ${tgt.label}?`)
+      .catch(() => whyQuestion(src.label, link.type, tgt.label))
       .then((q) => {
         setQuestion(q);
         setMessages([{ role: "lin", text: q, kind: "question" }]);

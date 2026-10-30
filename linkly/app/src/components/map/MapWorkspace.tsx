@@ -135,7 +135,7 @@ export function MapWorkspace({
           </Button>
         </div>
         {coach ? (
-          <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center">{coach}</div>
+          <div className="pointer-events-none absolute inset-x-3 bottom-16 z-10 flex justify-center md:bottom-6">{coach}</div>
         ) : map.links.length === 0 ? (
           <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center">
             <div className="animate-pop rounded-2xl border border-border bg-surface/95 px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow)]">

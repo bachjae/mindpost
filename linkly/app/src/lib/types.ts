@@ -180,3 +180,20 @@ export interface ChatMessage {
   kind?: "question" | "hint" | "reveal" | "check" | "praise" | "nudge";
   saveable?: { label: string; description: string };
 }
+
+/** A grammatical "why" question for a link, used when the AI is unavailable. */
+export function whyQuestion(a: string, type: LinkType, b: string): string {
+  const q: Record<LinkType, string> = {
+    causes: `Why does ${a} cause ${b}?`,
+    leads_to: `How does ${a} lead to ${b}?`,
+    produces: `How does ${a} produce ${b}?`,
+    requires: `Why does ${a} need ${b}?`,
+    is_part_of: `Why is ${a} part of ${b}? What role does it play?`,
+    is_a: `What makes ${a} a type of ${b}?`,
+    example_of: `Why is ${a} an example of ${b}?`,
+    used_for: `How is ${a} used for ${b}?`,
+    opposite_of: `In what way is ${a} the opposite of ${b}?`,
+    similar_to: `How is ${a} similar to ${b}, and how is it different?`,
+  };
+  return q[type];
+}

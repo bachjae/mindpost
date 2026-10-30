@@ -83,7 +83,8 @@ function buildLayout(notebooks: Notebook[]) {
   const constellations: ConstellationModel[] = order.map((nb, idx) => {
     const col = idx % cols;
     const row = Math.floor(idx / cols);
-    const ox = col * CELL_W + (CELL_W - REGION_W) / 2;
+    // A lone constellation sits centered in a 2-cell-wide sky so it isn't blown up.
+    const ox = n === 1 ? (2 * CELL_W - REGION_W) / 2 : col * CELL_W + (CELL_W - REGION_W) / 2;
     const oy = row * CELL_H + 14;
     const all = nb.maps.flatMap((m) => m.concepts);
     const minX = Math.min(...all.map((c) => c.x));
@@ -119,9 +120,9 @@ function buildLayout(notebooks: Notebook[]) {
           mapTitle: m.title,
           x: r2(x),
           y: r2(y),
-          r: connected ? r2(Math.min(6, 2.5 + touching.length * 0.7)) : 1.8,
+          r: connected ? r2(Math.min(6, 2.5 + touching.length * 0.7)) : 2.4,
           mastery,
-          opacity: connected ? r2(Math.max(0.18, 0.25 + 0.75 * mastery)) : 0.35,
+          opacity: connected ? r2(Math.max(0.18, 0.25 + 0.75 * mastery)) : 0.6,
           lit,
           fading,
           connected,
@@ -155,7 +156,7 @@ function buildLayout(notebooks: Notebook[]) {
     };
   });
 
-  return { constellations, cols, rows, width: Math.max(1, cols) * CELL_W, height: rows * CELL_H };
+  return { constellations, cols, rows, width: Math.max(2, cols) * CELL_W, height: rows * CELL_H };
 }
 
 const EMPTY_W = 640;
@@ -218,7 +219,7 @@ export function Sky({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
-      preserveAspectRatio={compact ? "xMidYMid slice" : "xMidYMid meet"}
+      preserveAspectRatio="xMidYMid meet"
       className={cn("block rounded-[inherit]", compact && "aspect-[16/9] h-auto", className)}
       aria-hidden={compact ? true : undefined}
       role={compact ? undefined : "group"}
@@ -280,6 +281,7 @@ export function Sky({
             const body = (
               <>
                 {s.lit && <circle cx={s.x} cy={s.y} r={s.r * 2.2} fill="#f2b84b" opacity={0.55} filter={`url(#${glowId})`} />}
+                {!s.connected && <circle cx={s.x} cy={s.y} r={s.r + 3} fill="none" stroke="#9aa3b5" strokeOpacity={0.45} strokeWidth={0.8} />}
                 {s.fading && (
                   <circle
                     cx={s.x}

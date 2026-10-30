@@ -1,7 +1,7 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES } from "../types";
+import { LINK_TYPES, whyQuestion } from "../types";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -103,14 +103,7 @@ function verb(type: string) {
 
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
-  const v = verb(type);
-  const q =
-    type === "opposite_of" || type === "similar_to"
-      ? `How is ${source.label} different from or alike to ${target.label}, and why does that matter?`
-      : type === "is_part_of" || type === "is_a" || type === "example_of"
-        ? `What makes ${source.label} ${v} ${target.label}? Explain in your own words.`
-        : `Why does ${source.label} ${v} ${target.label}? Walk me through how it happens.`;
-  return { question: q };
+  return { question: `${whyQuestion(source.label, type, target.label)} Walk me through it in your own words.` };
 }
 
 function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
