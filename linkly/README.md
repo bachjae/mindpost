@@ -1,6 +1,12 @@
 # Linkly
 
-Study by connecting ideas: build concept maps from your notes, then Lin the owl questions every link.
+Study by connecting ideas. Lin the owl turns your notes into a map of how ideas connect (dashed "ghost" links),
+explains it visually (diagrams and a narrated walkthrough), then asks you why each link holds until it clicks.
+
+- **Study** is one button (5, 15 or 25 minutes) that rides a route through your links, station to station.
+- **Metro map**: every notebook is a line, every idea a station; stations light up as you master them.
+- **Exam date** per notebook paces new links and unlocks a practice test.
+- Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)

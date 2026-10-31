@@ -218,7 +218,7 @@ export function Metro({
       </defs>
       {!compact && <rect width={W} height={H} fill={`url(#${uid}grid)`} />}
       {!districts.length && (
-        <text x={W / 2} y={H / 2} textAnchor="middle" fill="var(--text-2)" fontSize={18} fontWeight={800}>
+        <text x={W / 2} y={H / 2} textAnchor="middle" fill="var(--text-2)" fontSize={compact ? 30 : 18} fontWeight={800}>
           No lines yet. Add notes to open your first line.
         </text>
       )}

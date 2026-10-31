@@ -109,6 +109,7 @@ export default function HomePage() {
             </div>
           )}
 
+          {notebooks.length > 0 && (
           <section aria-labelledby="nb-h">
             <div className="flex items-end justify-between border-b-4 border-ink pb-2">
               <h2 id="nb-h" className="text-2xl">
@@ -124,6 +125,7 @@ export default function HomePage() {
               ))}
             </ul>
           </section>
+          )}
         </div>
 
         <aside className="space-y-8">

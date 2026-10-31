@@ -57,8 +57,8 @@ export function WalkMap({ map, current, visited, className }: { map: ConceptMap;
             y1={p1.y}
             x2={p2.x}
             y2={p2.y}
-            stroke={isCur ? "var(--primary)" : seen ? "var(--diagram-line)" : "var(--border)"}
-            strokeWidth={isCur ? 6 : 3}
+            stroke={isCur ? "var(--primary)" : seen ? "var(--ink)" : "var(--border)"}
+            strokeWidth={isCur ? 8 : 5}
             strokeDasharray={!isCur && !seen ? "8 8" : isGhost(l) && !isCur ? "10 6" : undefined}
             strokeLinecap="round"
             markerEnd={isCur ? `url(#${arrow}c)` : seen ? `url(#${arrow}s)` : undefined}
@@ -76,10 +76,10 @@ export function WalkMap({ map, current, visited, className }: { map: ConceptMap;
               y={n.cy - NODE_H / 2}
               width={n.w}
               height={NODE_H}
-              rx={14}
+              rx={6}
               fill={on ? "var(--primary-soft)" : "var(--surface)"}
-              stroke={on ? "var(--primary)" : "var(--border)"}
-              strokeWidth={on ? 4 : 2}
+              stroke={on ? "var(--primary)" : seenNodes.has(n.id) ? "var(--ink)" : "var(--border)"}
+              strokeWidth={on ? 5 : 3}
             />
             <text x={n.cx} y={n.cy + 6} textAnchor="middle" fontSize={17} fontWeight={800} fill="var(--text)">
               {n.label}
