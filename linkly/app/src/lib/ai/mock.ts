@@ -54,12 +54,17 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   // Candidate concepts: "Term:" / "Term -" definitions, capitalized phrases, frequent words.
   const counts = new Map<string, number>();
   const firstSentence = new Map<string, string>();
+  const defined = new Set<string>();
   const add = (term: string, s: string, weight = 1) => {
     const t = term.trim().replace(/[^\w\s'-]/g, "").replace(/\s+/g, " ");
     if (t.length < 3 || t.split(" ").length > 4 || STOP.has(t.toLowerCase())) return;
     const key = t.toLowerCase();
     counts.set(key, (counts.get(key) ?? 0) + weight);
-    if (!firstSentence.has(key)) firstSentence.set(key, s);
+    // A definition ("Term: ...") beats the first sentence that merely mentions the term.
+    if (!firstSentence.has(key) || (weight >= 3 && !defined.has(key))) {
+      firstSentence.set(key, s);
+      if (weight >= 3) defined.add(key);
+    }
   };
   for (const s of sents) {
     const def = s.match(/^([A-Za-z][\w\s'-]{2,40}?)\s*(?::| - | – | is | are | means )/);
@@ -105,6 +110,8 @@ function guessType(sentence: string): LinkType {
   if (/\b(example|such as|for instance)\b/.test(t)) return "example_of";
   if (/\b(type of|kind of|form of)\b/.test(t)) return "is_a";
   if (/\b(part of|inside|contain|made of|consists?)\b/.test(t)) return "is_part_of";
+  if (/\b(decrease|decreases|decreasing|lowers?|reduces?)\b/.test(t)) return "decreases";
+  if (/\b(increase|increases|increasing|raises?)\b/.test(t)) return "increases";
   if (/\b(need|needs|require|requires|depend|depends)\b/.test(t)) return "requires";
   if (/\b(produce|produces|release|releases|form|forms|make|makes|create|creates)\b/.test(t)) return "produces";
   if (/\b(cause|causes|heat|heats|drive|drives|turn|turns)\b/.test(t)) return "causes";
@@ -139,6 +146,7 @@ function verb(type: string) {
 }
 
 const CAUSAL = new Set<LinkType>(["causes", "leads_to", "produces", "requires"]);
+const TREND = new Set<LinkType>(["increases", "decreases"]);
 
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
@@ -153,7 +161,13 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
       `What's the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
       `If you had to teach a friend why ${a} ${v} ${b}, what would you say?`,
     ],
-    apply: CAUSAL.has(type)
+    apply: TREND.has(type)
+      ? [
+          `Predict: two examples, one with a lot of ${a} and one with very little. Which has more ${b}, and why?`,
+          `Your notes say more ${a} ${type === "increases" ? "means more" : "means less"} ${b}. Pick a real example and use that to explain it.`,
+          `If ${a} went down instead of up, what would happen to ${b}? Explain the reason, not just the direction.`,
+        ]
+      : CAUSAL.has(type)
       ? [
           `Imagine there's suddenly much more ${a}. What happens to ${b}, and why?`,
           `Give a real-world example where ${a} ${v} ${b}. What's happening in it?`,
@@ -165,7 +179,11 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
           `Where would you see "${a} ${v} ${b}" outside your notes? Describe it.`,
         ],
     transfer: [
-      CAUSAL.has(type) ? `What would happen to ${b} if ${a} stopped completely? Why?` : `What would be missing from ${b} without ${a}?`,
+      TREND.has(type)
+        ? `Is there a case where more ${a} would NOT ${type === "increases" ? "raise" : "lower"} ${b}? What else in your notes could change the result?`
+        : CAUSAL.has(type)
+          ? `What would happen to ${b} if ${a} stopped completely? Why?`
+          : `What would be missing from ${b} without ${a}?`,
       related ? `How is "${a} ${v} ${b}" similar to or different from "${related}"?` : `Which matters more for ${b}: ${a}, or something else in your map? Defend your pick.`,
       `What's a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
     ],
@@ -379,11 +397,152 @@ function suggest(input: TaskIn<"suggest">): TaskOut<"suggest"> {
   return { links };
 }
 
+/** Demo diagram: pick a template from words in the notes, then fill it with the concepts. */
+function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
+  const notesLower = input.notes.toLowerCase();
+  const pos = (label: string) => {
+    const i = notesLower.indexOf(label.toLowerCase());
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const focus = (input.focus ?? "").trim();
+  const parsed = input.links
+    .map((st) => {
+      for (const t of LINK_TYPES) {
+        const at = st.indexOf(` ${t.verb} `);
+        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb };
+      }
+      return null;
+    })
+    .filter((x): x is { from: string; to: string; label: string } => !!x);
+
+  let concepts = [...input.concepts];
+  let edges = parsed;
+  if (focus) {
+    const f = parsed.find((e) => focus.startsWith(e.from) && focus.endsWith(e.to)) ?? parsed[0];
+    const near = f ? parsed.filter((e) => [e.from, e.to].some((x) => x === f.from || x === f.to)).slice(0, 4) : [];
+    edges = f ? [f, ...near.filter((e) => e !== f)] : [];
+    const names = new Set(edges.flatMap((e) => [e.from, e.to]));
+    concepts = input.concepts.filter((c) => names.has(c.label));
+    if (concepts.length < 2) concepts = input.concepts.slice(0, 2);
+  }
+  concepts = concepts.slice(0, 8);
+  // Prefer the sentence that defines the term ("Equity: ..." / "Equity is ...").
+  const definition = (label: string) => sentences(input.notes).find((x) => x.toLowerCase().startsWith(label.toLowerCase()) && /^[^:]{0,40}(:| is | are )/i.test(x));
+  const detail = (c: { label: string; description?: string }) => c.description || definition(c.label) || bestSentences(input.notes, c.label, 1)[0] || c.label;
+  const item = (c: { label: string; description?: string }) => ({
+    label: c.label,
+    detail: detail(c),
+    parent: "",
+    side: "both" as "left" | "right" | "both",
+    when: "",
+    value: "",
+    row: 0,
+    col: 0,
+  });
+  const blank = { sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [] as TaskOut<"diagram">["trends"] };
+
+  // Trends: "<quantity> increases/decreases across a period ... and increases/decreases down a group".
+  if (!focus && /\bacross\b.*\b(period|row)\b|\bdown\b.*\b(group|column)\b/.test(notesLower)) {
+    const trends: TaskOut<"diagram">["trends"] = [];
+    for (const s of sentences(input.notes)) {
+      const m = s.match(/^(?:the\s+)?([A-Za-z][\w\s-]{2,40}?)\s+(?=(?:increases|decreases)\b)/i);
+      if (!m) continue;
+      let across: "increases" | "decreases" | "none" = "none";
+      let down: "increases" | "decreases" | "none" = "none";
+      // Each "increases/decreases" is followed by the direction it applies to.
+      for (const v of s.slice(m[0].length).matchAll(/\b(increases|decreases)\b(.*?)(?=\b(?:increases|decreases)\b|$)/gi)) {
+        const change = v[1].toLowerCase() as "increases" | "decreases";
+        const ctx = v[2].toLowerCase();
+        if (/across|period|left to right|\brow/.test(ctx)) across = change;
+        else if (/down|group|column|top to bottom/.test(ctx)) down = change;
+      }
+      if (across === "none" && down === "none") continue;
+      const why = sentences(input.notes).find((x) => /because|since|due to|pull|shield/i.test(x) && overlap(x, m[1]) > 0) ?? "";
+      trends.push({ quantity: titleCase(m[1].trim()), across, down, why });
+      if (trends.length >= 6) break;
+    }
+    if (trends.length) {
+      return {
+        ...blank,
+        kind: "trend",
+        title: input.title,
+        caption: `Each quantity changes in a pattern as you move across and down. Tap a trend to see its direction.`,
+        items: concepts.map(item).slice(0, 8),
+        edges: [],
+        axes: { x: "Across a period →", y: "Down a group ↓" },
+        trends,
+      };
+    }
+  }
+
+  // Balance: "Assets = Liabilities + Equity".
+  const eq = !focus && input.notes.match(/([A-Za-z][\w ]{1,30}?)\s*=\s*([A-Za-z][\w ]{1,30}?(?:\s*\+\s*[A-Za-z][\w ]{1,30}?)+)\s*(?:[.\n]|$)/);
+  if (eq) {
+    const left = [eq[1].trim()];
+    const right = eq[2].split("+").map((x) => x.trim());
+    const all = [...left.map((l) => ({ l, side: "left" as const })), ...right.map((l) => ({ l, side: "right" as const }))];
+    return {
+      ...blank,
+      kind: "balance",
+      title: `${left.join(" + ")} = ${right.join(" + ")}`,
+      caption: "Both sides must always stay equal: every change on one side is matched by a change on the other.",
+      items: all.map(({ l, side }) => {
+        const c = input.concepts.find((x) => x.label.toLowerCase() === l.toLowerCase());
+        return { ...item(c ?? { label: titleCase(l) }), side };
+      }),
+      edges: [],
+      relation: "=",
+    };
+  }
+
+  const kind: TaskOut<"diagram">["kind"] = focus
+    ? "cause_effect"
+    : /\bcycle\b|\brepeats?\b|\bloop\b/.test(notesLower)
+      ? "cycle"
+      : /\b(1[0-9]{3}|20[0-9]{2})\b|\bcentury\b/.test(notesLower)
+        ? "timeline"
+        : /\b(first|then|next|finally|step)\b/.test(notesLower)
+          ? "process"
+          : edges.length
+            ? "cause_effect"
+            : "process";
+  const ordered = kind === "cycle" || kind === "process" || kind === "timeline" ? [...concepts].sort((a, b) => pos(a.label) - pos(b.label)) : concepts;
+  const items = ordered.map(item);
+  if (kind === "timeline") {
+    for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
+  }
+  const names = new Set(items.map((i) => i.label));
+  const firstSentence = sentences(input.notes)[0] ?? input.title;
+  return {
+    ...blank,
+    kind,
+    title: focus || input.title,
+    caption: focus ? `${focus}. Follow the arrows to see how one idea leads to the next.` : `The big picture: ${firstSentence}`,
+    items,
+    edges: kind === "cause_effect" ? edges.filter((e) => names.has(e.from) && names.has(e.to)) : [],
+  };
+}
+
+/** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
+function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
+  const steps = input.links.map((l) => {
+    const evidence = bestSentences(input.notes, l.statement, 1)[0];
+    return { id: l.id, say: evidence ? `${l.statement}. Your notes put it this way: "${quote(evidence)}"` : `${l.statement}.` };
+  });
+  return {
+    intro: `Let's walk through ${input.title} one connection at a time.`,
+    steps,
+    outro: "That's the whole picture. Now let's see if you can explain these links yourself.",
+  };
+}
+
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const fns: Record<Task, (i: never) => unknown> = {
     extract,
     question,
     challenge,
+    diagram,
+    walkthrough,
     grade,
     chat,
     summaryFeedback,

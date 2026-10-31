@@ -14,6 +14,7 @@ import { emptyNotebook, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
+import { SAMPLES } from "@/lib/samples";
 
 const TABS = [
   { id: "paste", label: "Type or paste", icon: Keyboard },
@@ -310,7 +311,8 @@ function NewNotebook() {
         if (!nb.maps.length) throw new Error("Lin couldn't find clear ideas in these notes. Try adding a bit more detail.");
       }
       saveNotebook(nb);
-      router.push(`/nb/${nb.id}`);
+      // Learn first: Lin explains the first map visually, then the quiz starts.
+      router.push(nb.maps[0]?.links.length ? `/nb/${nb.id}/learn/${nb.maps[0].id}` : `/nb/${nb.id}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Something went wrong. Please try again.";
       setError(msg);
@@ -384,6 +386,24 @@ function NewNotebook() {
             </label>
             <Textarea id="paste-text" className="min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
             <CharCount n={pasteText.trim().length} />
+            {!pasteText.trim() && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold text-text-2">No notes handy? Try a sample:</span>
+                {SAMPLES.map((sm) => (
+                  <button
+                    key={sm.id}
+                    type="button"
+                    onClick={() => {
+                      setPasteText(sm.notes);
+                      if (!title.trim()) setTitle(sm.title);
+                    }}
+                    className="h-8 rounded-full border border-border bg-surface px-3 font-bold text-primary hover:bg-surface-2"
+                  >
+                    {sm.title} <span className="font-semibold text-text-2">({sm.subject})</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

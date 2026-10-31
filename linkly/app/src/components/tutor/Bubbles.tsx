@@ -4,6 +4,7 @@ import { BookOpen, Globe } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { Lin } from "../Lin";
 import { cn } from "@/lib/util";
+import { DiagramView } from "../learn/DiagramView";
 
 const KIND_LABEL: Partial<Record<NonNullable<ChatMessage["kind"]>, string>> = {
   hint: "Hint",
@@ -54,32 +55,35 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
       </div>
     );
   }
-  const label = hintLabel ?? (msg.kind ? KIND_LABEL[msg.kind] : undefined);
+  const label = msg.diagram ? "Picture" : (hintLabel ?? (msg.kind ? KIND_LABEL[msg.kind] : undefined));
   return (
     <div className="flex items-end gap-2">
       <Lin size={32} mood={msg.kind === "praise" ? "celebrate" : msg.kind === "hint" ? "thinking" : "happy"} className="shrink-0" />
       <div
         className={cn(
           "max-w-[88%] rounded-xl rounded-bl-sm border-2 px-4 py-2.5 text-[15px] shadow-[2px_2px_0_var(--ink)]",
+          msg.diagram && "w-full",
           msg.kind === "reveal" ? "border-ink bg-amber-soft" : msg.kind === "praise" ? "border-ink bg-green-soft" : "border-ink bg-surface",
         )}
       >
         {label && <div className="-mt-0.5 mb-0.5 font-hand text-lg font-bold leading-none text-primary">{label}</div>}
         <div className="whitespace-pre-wrap">{msg.text}</div>
+        {msg.diagram && <DiagramView diagram={msg.diagram} compact className="mt-2 border-0 bg-surface-2/40 !p-2 sm:!p-3" />}
         <Sources sources={msg.sources} outsideNotes={msg.outsideNotes} />
       </div>
     </div>
   );
 }
 
-export function Typing() {
+export function Typing({ label }: { label?: string }) {
   return (
-    <div className="flex items-end gap-2" aria-label="Lin is thinking">
+    <div className="flex items-end gap-2" aria-label={label ?? "Lin is thinking"}>
       <Lin size={32} mood="thinking" className="shrink-0" />
       <div className="flex gap-1 rounded-xl rounded-bl-sm border-2 border-ink bg-surface px-4 py-3.5 shadow-[2px_2px_0_var(--ink)]">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-2 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />
         ))}
+        {label && <span className="ml-1.5 text-sm font-semibold text-text-2">{label}</span>}
       </div>
     </div>
   );

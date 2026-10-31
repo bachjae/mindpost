@@ -32,7 +32,21 @@ function Tile({ value, label, tone }: { value: string | number; label: string; t
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function Recap({ data, profile, notebooks, moreToDo, onAgain }: { data: RecapData; profile: Profile; notebooks: Notebook[]; moreToDo: boolean; onAgain: () => void }) {
+export function Recap({
+  data,
+  profile,
+  notebooks,
+  moreToDo,
+  onAgain,
+  nextLesson,
+}: {
+  data: RecapData;
+  profile: Profile;
+  notebooks: Notebook[];
+  moreToDo: boolean;
+  onAgain: () => void;
+  nextLesson?: { href: string; title: string } | null;
+}) {
   const week = weekStats(profile);
   const streak = currentStreak(profile);
   const accuracy = data.reviewed ? Math.round((data.correct / data.reviewed) * 100) : 0;
@@ -104,7 +118,12 @@ export function Recap({ data, profile, notebooks, moreToDo, onAgain }: { data: R
         </Card>
       )}
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-        <ButtonLink href="/home" size="lg" autoFocus>
+        {nextLesson && (
+          <ButtonLink href={nextLesson.href} size="lg" autoFocus>
+            Learn next: {nextLesson.title}
+          </ButtonLink>
+        )}
+        <ButtonLink href="/home" size="lg" variant={nextLesson ? "secondary" : "primary"} autoFocus={!nextLesson}>
           Done
         </ButtonLink>
         {moreToDo && (

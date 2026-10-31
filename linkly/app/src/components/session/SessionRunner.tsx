@@ -8,25 +8,29 @@ import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
 import { MythTutor, type MythResult } from "../tutor/MythTutor";
 import { Recap, type RecapData } from "./Recap";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { litStars, practiceTest, studyPlan, type QueueItem } from "@/lib/srs";
+import { litStars, mapQuiz, practiceTest, studyPlan, type QueueItem } from "@/lib/srs";
 import { DEFAULT_DAILY_NEW, type Notebook } from "@/lib/types";
 import { cn } from "@/lib/util";
 
-export type SessionKind = { kind: "study"; minutes: 5 | 15 | 25; more?: boolean } | { kind: "test"; notebookId: string };
+export type SessionKind =
+  | { kind: "study"; minutes: 5 | 15 | 25; more?: boolean }
+  | { kind: "test"; notebookId: string }
+  | { kind: "map"; notebookId: string; mapId: string };
 
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 const totalLit = (nbs: Notebook[]) => nbs.reduce((n, nb) => n + litStars(nb), 0);
 
 export function SessionRunner({ session }: { session: SessionKind }) {
   const [round, setRound] = useState(0);
-  const key = session.kind === "study" ? `s-${session.minutes}-${session.more}` : `t-${session.notebookId}`;
+  const key = session.kind === "study" ? `s-${session.minutes}-${session.more}` : session.kind === "map" ? `m-${session.mapId}` : `t-${session.notebookId}`;
   return <Session key={`${key}-${round}`} session={session} onAgain={() => setRound((r) => r + 1)} />;
 }
 
 function buildQueue(session: SessionKind, notebooks: Notebook[], dailyNew: number | undefined): QueueItem[] {
-  if (session.kind === "test") {
+  if (session.kind === "test" || session.kind === "map") {
     const nb = notebooks.find((n) => n.id === session.notebookId);
-    return nb ? practiceTest(nb) : [];
+    if (!nb) return [];
+    return session.kind === "test" ? practiceTest(nb) : mapQuiz(nb, session.mapId);
   }
   // "Learn more anyway" lifts today's new-link cap by 5 for this session.
   const cap = (dailyNew ?? DEFAULT_DAILY_NEW) + (session.more ? 5 : 0);
@@ -37,6 +41,7 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
   const router = useRouter();
   const { notebooks, profile, getNotebook } = useLinkly();
   const test = session.kind === "test";
+  const timed = session.kind === "study";
   // Built once on mount (AppShell only renders children when the store is ready).
   const [queue] = useState<QueueItem[]>(() => buildQueue(session, notebooks, profile.dailyNew));
   const [litBefore] = useState(() => totalLit(notebooks));
@@ -50,7 +55,7 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
 
   const done = forceDone || idx >= queue.length;
   const goal = session.kind === "study" ? session.minutes * 60 : 0;
-  const timeUp = !test && elapsed >= goal;
+  const timeUp = timed && elapsed >= goal;
 
   useEffect(() => {
     if (paused || done || queue.length === 0) return;
@@ -64,7 +69,12 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
     else setIdx((i) => i + 1);
   }, [timeUp]);
 
-  const title = test ? `Practice test: ${getNotebook((session as { notebookId: string }).notebookId)?.title ?? ""}` : `${(session as { minutes: number }).minutes}-minute study`;
+  const title =
+    session.kind === "test"
+      ? `Practice test: ${getNotebook(session.notebookId)?.title ?? ""}`
+      : session.kind === "map"
+        ? `Quiz: ${getNotebook(session.notebookId)?.maps.find((m) => m.id === session.mapId)?.title ?? ""}`
+        : `${session.minutes}-minute study`;
 
   const onLink = useCallback(
     (item: Extract<QueueItem, { kind: "link" }>) => (r: TutorResult) => {
@@ -112,7 +122,8 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
   if (done) {
     const data: RecapData = { ...stats, seconds: elapsed, litBefore, litAfter: totalLit(notebooks), weak, test };
     const more = buildQueue(session.kind === "study" ? { ...session, more: false } : session, notebooks, profile.dailyNew).length > 0;
-    return <Recap data={data} profile={profile} notebooks={notebooks} moreToDo={!test && more} onAgain={onAgain} />;
+    const nextMap = session.kind === "map" ? nextMapToLearn(notebooks, session.notebookId, session.mapId) : null;
+    return <Recap data={data} profile={profile} notebooks={notebooks} moreToDo={!test && more} onAgain={onAgain} nextLesson={nextMap} />;
   }
 
   const item = queue[idx];
@@ -121,17 +132,17 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col gap-3 px-4 py-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={exit} aria-label="Exit session" className="size-9 px-0">
+        <Button variant="ghost" size="icon" onClick={exit} aria-label="Exit session">
           <X className="size-5" aria-hidden />
         </Button>
         <h1 className="min-w-0 truncate font-display text-lg">{title}</h1>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {!test && (
+          {timed && (
             <>
               <span className={cn("font-mono text-sm font-bold tabular-nums", timeUp && "text-amber")} role="timer" aria-label="Time left">
                 {fmt(goal - elapsed)}
               </span>
-              <Button variant="ghost" size="sm" className="size-9 px-0" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
+              <Button variant="ghost" size="icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
                 {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
               </Button>
             </>
@@ -186,13 +197,24 @@ function Session({ session, onAgain }: { session: SessionKind; onAgain: () => vo
   );
 }
 
+/** The next map in the notebook that still has links to learn, for "Learn the next map". */
+function nextMapToLearn(notebooks: Notebook[], nbId: string, mapId: string): { href: string; title: string } | null {
+  const nb = notebooks.find((n) => n.id === nbId);
+  if (!nb) return null;
+  const at = nb.maps.findIndex((m) => m.id === mapId);
+  const next = [...nb.maps.slice(at + 1), ...nb.maps.slice(0, Math.max(0, at))].find((m) => m.links.some((l) => l.status === "ghost" || !l.card));
+  return next ? { href: `/nb/${nb.id}/learn/${next.id}`, title: next.title } : null;
+}
+
 function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; notebooks: Notebook[]; dailyNew?: number }) {
-  if (session.kind === "test") {
+  if (session.kind !== "study") {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
-        <Lin mood="sleepy" size={96} />
-        <h1 className="font-display text-2xl">Nothing to test yet</h1>
-        <p className="text-text-2">This notebook has no links yet. Add notes or draw a link first.</p>
+        <Lin mood="happy" size={96} />
+        <h1 className="font-display text-2xl">{session.kind === "test" ? "Nothing to test yet" : "Nothing to quiz here right now"}</h1>
+        <p className="text-text-2">
+          {session.kind === "test" ? "This notebook has no links yet. Add notes or draw a link first." : "Every link in this map is learned and nothing is fading. Nice!"}
+        </p>
         <ButtonLink href={`/nb/${session.notebookId}`}>Back to notebook</ButtonLink>
       </div>
     );

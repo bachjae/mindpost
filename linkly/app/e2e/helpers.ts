@@ -33,10 +33,21 @@ export async function createNotebookFromText(page: Page, title: string, notes: s
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Your notes").fill(notes);
   await page.getByRole("button", { name: "Build my maps" }).click();
-  await page.waitForURL(/\/nb\/[^/]+$/);
-  await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  const id = page.url().split("/nb/")[1];
+  // New notebooks open on the first map's lesson (or the notebook page if Lin found no links).
+  await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
+  const id = page.url().split("/nb/")[1].split("/")[0];
   await waitForNotebookSaved(page, id);
+  if (page.url().includes("/learn/")) await page.goto(`/nb/${id}`);
+  await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  return id;
+}
+
+/** After "Build my maps": wait for the lesson (or notebook) page, then open the notebook page. Returns the id. */
+export async function landOnNotebook(page: Page): Promise<string> {
+  await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
+  const id = page.url().split("/nb/")[1].split("/")[0];
+  await waitForNotebookSaved(page, id);
+  if (page.url().includes("/learn/")) await page.goto(`/nb/${id}`);
   return id;
 }
 

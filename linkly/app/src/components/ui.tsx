@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/util";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
   "inline-flex items-center justify-center gap-2 rounded-xl font-extrabold disabled:opacity-50 disabled:pointer-events-none select-none";
@@ -18,6 +18,7 @@ const sizes: Record<Size, string> = {
   sm: "h-9 px-3.5 text-sm",
   md: "h-11 px-5 text-[15px]",
   lg: "h-13 px-7 text-base",
+  icon: "size-9 shrink-0 p-0",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {

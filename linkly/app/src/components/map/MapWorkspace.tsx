@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { GraduationCap, List, Plus, Spline, X, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { GraduationCap, List, Plus, Presentation, Spline, X, Pencil, Trash2 } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
 import { isDue, linkLevel, LEVEL_LABELS, conceptLevel } from "@/lib/srs";
@@ -9,7 +10,7 @@ import { cn, uid } from "@/lib/util";
 import { ConceptMapCanvas } from "./ConceptMapCanvas";
 import { ConceptDialog, LinkDialog } from "./Dialogs";
 import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
-import { Badge, Button } from "../ui";
+import { Badge, Button, buttonClass } from "../ui";
 import { useToast } from "../Toast";
 
 type Panel = { kind: "tutor"; linkId: string } | { kind: "link"; linkId: string } | { kind: "list" } | null;
@@ -134,6 +135,11 @@ export function MapWorkspace({
             <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
               <GraduationCap className="size-4" aria-hidden /> Quiz me
             </Button>
+          )}
+          {allowEditConcepts && map.links.length > 0 && (
+            <Link href={`/nb/${nbId}/learn/${mapId}`} className={buttonClass("secondary", "sm")}>
+              <Presentation className="size-4" aria-hidden /> Learn
+            </Link>
           )}
           <Button variant="ghost" size="sm" className="ml-auto bg-surface/80" aria-pressed={panel?.kind === "list"} onClick={() => setPanel(panel?.kind === "list" ? null : { kind: "list" })}>
             <List className="size-4" aria-hidden /> List view

@@ -15,7 +15,8 @@ export const TASK_PROMPTS: Record<Task, string> = {
 - sourceQuote: a short exact quote from the notes (max 20 words) where the concept appears.
 - links: the most important relationships between concepts IN THE SAME MAP, as the notes state or clearly imply.
   from/to = concept labels exactly as you wrote them. type = one of the allowed link types, read as "<from> <type> <to>"
-  (e.g. from "Sunlight", type "causes", to "Evaporation"). Aim for about 1-1.5 links per concept, every concept in at least one link if the notes support it.
+  (e.g. from "Sunlight", type "causes", to "Evaporation"). For trends and quantities use "increases" (more from → more to)
+  or "decreases" (more from → less to), e.g. "Nuclear charge" decreases "Atomic radius", "Expenses" decreases "Equity". Aim for about 1-1.5 links per concept, every concept in at least one link if the notes support it.
   Only include links the notes support. The student will be asked to explain each one, and can challenge it.
 - title: a short notebook title. subject: the academic subject (e.g. "Biology").`,
 
@@ -25,6 +26,28 @@ Match the depth:
 - "apply": give a short new example or scenario and ask the student to use the link to explain or predict it.
 - "transfer": ask a what-if ("What would happen to <target> if <source> stopped?") or ask how this link compares with one of the "related" links.
 NEVER repeat or closely rephrase any question in "previous". Use the student's explanation if given.`,
+
+  diagram: `Draw a simple diagram that TEACHES the topic visually, for a student whose teacher only explained it in words.
+If "focus" is set, explain just that one link (with the 2-5 nearby ideas that make it make sense). Otherwise show the whole set of concepts.
+Pick the ONE template that fits the content best:
+- "process": ordered steps (items in order).
+- "cycle": steps that loop back to the start (items in order).
+- "cause_effect": things that cause or lead to other things. Use "edges" (from/to = item labels, label = short verb like "causes").
+- "hierarchy": a whole and its parts, or a category and its types. Set "parent" to the parent's label ("" for the top item).
+- "compare": two things side by side. Set sides.left / sides.right, and each item's "side" (left, right or both = shared).
+- "timeline": events or stages in time order. Set "when" for each item.
+- "trend": patterns across a grid or table (e.g. periodic trends). axes.x = what moving right means (e.g. "Across a period"),
+  axes.y = what moving down means (e.g. "Down a group"). trends: one entry per quantity (e.g. "Atomic radius") with
+  across / down = "increases", "decreases" or "none", and why = the reason in one sentence. items = example members
+  placed on the grid with row/col (1-based) and an optional value.
+- "balance": two sides that must stay equal or that react (e.g. "Assets = Liabilities + Equity", a chemical equation).
+  relation = "=" or "→". Each item has side "left" or "right"; value = how it changes in the example (e.g. "+$5,000").
+Rules: 3-8 items. Labels 1-4 words. detail = one plain sentence from the notes. caption = the big idea in 1-2 sentences.
+Fields that don't apply to the chosen template: use "" (or [] for edges/trends, "both" for side, 0 for row/col).`,
+
+  walkthrough: `Narrate the student's concept map like a friendly tutor drawing it on a whiteboard, one link at a time.
+Order the steps so the story makes sense (causes before effects, whole before parts). Use every link id exactly once.
+intro: 1 sentence on what this map is about. Each step "say": 1-2 short sentences explaining HOW or WHY that link holds, in plain words, using the notes. outro: 1 sentence tying it together.`,
 
   challenge: `Lin drew the link "<source> <type> <target>" from the student's notes. The student argues it is wrong or not related.
 Judge the argument against the notes.

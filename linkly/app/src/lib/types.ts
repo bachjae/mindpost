@@ -1,10 +1,14 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
+import type { Diagram, Walkthrough } from "./ai/schemas";
+export type { Diagram, Walkthrough };
 
 export type LinkType =
   | "causes"
   | "leads_to"
   | "produces"
   | "requires"
+  | "increases" // more A means more B (trends: as A goes up, B goes up)
+  | "decreases" // more A means less B
   | "is_part_of"
   | "is_a"
   | "example_of"
@@ -12,11 +16,13 @@ export type LinkType =
   | "opposite_of"
   | "similar_to";
 
-export const LINK_TYPES: { id: LinkType; label: string; verb: string }[] = [
+export const LINK_TYPES: { id: LinkType; label: string; verb: string; hint?: string }[] = [
   { id: "causes", label: "causes", verb: "causes" },
   { id: "leads_to", label: "leads to", verb: "leads to" },
   { id: "produces", label: "produces", verb: "produces" },
   { id: "requires", label: "requires", verb: "requires" },
+  { id: "increases", label: "increases", verb: "increases", hint: "More of the first means more of the second" },
+  { id: "decreases", label: "decreases", verb: "decreases", hint: "More of the first means less of the second" },
   { id: "is_part_of", label: "is part of", verb: "is part of" },
   { id: "is_a", label: "is a type of", verb: "is a type of" },
   { id: "example_of", label: "is an example of", verb: "is an example of" },
@@ -73,6 +79,8 @@ export interface LinkRecord {
   history: ReviewEvent[]; // last 12
   /** Questions Lin already asked about this link (last 8), so it doesn't repeat itself. */
   asked?: string[];
+  /** Diagram Lin drew as a hint for this link (kept so it isn't redrawn). */
+  hintDiagram?: Diagram;
   createdAt: string;
 }
 
@@ -95,6 +103,14 @@ export interface ConceptMap {
   concepts: Concept[];
   links: LinkRecord[];
   suggestions?: SuggestedLink[]; // legacy: older flashcard imports. Turned into ghost links on load.
+  /** Lin's visual lesson for this map (big-picture diagram + narrated walkthrough). */
+  lesson?: Lesson;
+}
+
+export interface Lesson {
+  diagram?: Diagram;
+  walk?: Walkthrough;
+  createdAt: string;
 }
 
 export interface Myth {
@@ -198,6 +214,8 @@ export interface ChatMessage {
   outsideNotes?: boolean;
   kind?: "question" | "hint" | "reveal" | "check" | "praise" | "nudge";
   saveable?: { label: string; description: string };
+  /** A picture Lin shows with this message. */
+  diagram?: Diagram;
 }
 
 /** A grammatical "why" question for a link, used when the AI is unavailable. */
@@ -213,6 +231,8 @@ export function whyQuestion(a: string, type: LinkType, b: string): string {
     used_for: `How is ${a} used for ${b}?`,
     opposite_of: `In what way is ${a} the opposite of ${b}?`,
     similar_to: `How is ${a} similar to ${b}, and how is it different?`,
+    increases: `Why does more ${a} mean more ${b}?`,
+    decreases: `Why does more ${a} mean less ${b}?`,
   };
   return q[type];
 }

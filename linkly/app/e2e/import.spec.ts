@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { passAgeGate, readKv } from "./helpers";
+import { passAgeGate, readKv, landOnNotebook } from "./helpers";
 import { deflateSync } from "node:zlib";
 
 const CARDS: [string, string][] = [
@@ -46,7 +46,7 @@ test("Quizlet paste creates a notebook with the terms as concepts", async ({ pag
   await page.getByLabel("Quizlet export").fill(CARDS.map((c) => c.join("\t")).join("\n"));
   await expect(page.getByText("Found 6 cards")).toBeVisible();
   await page.getByRole("button", { name: "Build my maps" }).click();
-  await page.waitForURL(/\/nb\/[^/]+$/);
+  await landOnNotebook(page);
   await expect(page.getByRole("heading", { name: "Cell biology", level: 1 })).toBeVisible();
   await expect.poll(async () => ((await readKv(page, "notebooks")) ?? []).some((n: any) => n.title === "Cell biology")).toBe(true);
   const nbs = await readKv(page, "notebooks");
@@ -71,7 +71,7 @@ test("plain .txt upload works", async ({ page }) => {
   await expect(text).toHaveValue(/Evaporation: the sun heats water/);
   await page.getByLabel("Title").fill("Uploaded notes");
   await page.getByRole("button", { name: "Build my maps" }).click();
-  await page.waitForURL(/\/nb\/[^/]+$/);
+  await landOnNotebook(page);
   await expect(page.getByRole("heading", { name: "Uploaded notes", level: 1 })).toBeVisible();
   await expect(page.getByText("water.txt")).toBeVisible();
 });

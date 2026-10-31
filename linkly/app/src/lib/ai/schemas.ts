@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 const LinkTypeZ = z.enum([
-  "causes", "leads_to", "produces", "requires", "is_part_of", "is_a", "example_of", "used_for", "opposite_of", "similar_to",
+  "causes", "leads_to", "produces", "requires", "increases", "decreases", "is_part_of", "is_a", "example_of", "used_for", "opposite_of", "similar_to",
 ]);
 
 const MAX_NOTES = 60_000;
@@ -77,6 +77,57 @@ export const ChallengeOut = z.object({
   outsideNotes: z.boolean(),
 });
 
+// ---- diagram: a visual explanation drawn from a fixed set of templates ----
+export const DIAGRAM_KINDS = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "trend", "balance"] as const;
+const Change = z.enum(["increases", "decreases", "none"]);
+export const DiagramZ = z.object({
+  kind: z.enum(DIAGRAM_KINDS),
+  title: z.string(),
+  caption: z.string(), // 1-2 sentences: the big idea the picture shows
+  items: z
+    .array(
+      z.object({
+        label: z.string(), // 1-4 words
+        detail: z.string(), // 1 sentence, shown when tapped
+        parent: z.string(), // hierarchy: label of the parent ("" for the top)
+        side: z.enum(["left", "right", "both"]), // compare / balance: which side
+        when: z.string(), // timeline: date or stage name
+        value: z.string(), // balance: the change or amount ("+$500"); trend: an example value
+        row: z.number().int().min(0).max(12), // trend: grid row of an example (1 = top, 0 = not placed)
+        col: z.number().int().min(0).max(20), // trend: grid column of an example (1 = left, 0 = not placed)
+      }),
+    )
+    .min(2)
+    .max(12),
+  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string() })).max(14), // cause_effect arrows
+  sides: z.object({ left: z.string(), right: z.string() }), // compare: the two things compared
+  relation: z.string(), // balance: what joins the two sides, e.g. "=" or "→"
+  axes: z.object({ x: z.string(), y: z.string() }), // trend: what moving right / moving down means
+  trends: z
+    .array(z.object({ quantity: z.string(), across: Change, down: Change, why: z.string() }))
+    .max(6), // trend: how each quantity changes moving right (across) and moving down
+});
+export const DiagramIn = z.object({
+  notes,
+  title: z.string().max(200),
+  concepts: z.array(z.object({ label: short, description: short.optional() })).min(1).max(15),
+  links: z.array(short).max(24), // "A causes B" statements
+  focus: short.default(""), // a single link to explain, or "" for the whole map
+});
+
+// ---- walkthrough: Lin narrates a map one link at a time ----
+export const WalkthroughIn = z.object({
+  notes,
+  title: z.string().max(200),
+  concepts: z.array(z.object({ label: short, description: short.optional() })).max(15),
+  links: z.array(z.object({ id: z.string().max(40), statement: short })).min(1).max(24),
+});
+export const WalkthroughOut = z.object({
+  intro: z.string(),
+  steps: z.array(z.object({ id: z.string(), say: z.string() })).max(24),
+  outro: z.string(),
+});
+
 // ---- chat: Ask Lin (Socratic only) ----
 export const ChatIn = z.object({
   notes,
@@ -126,6 +177,8 @@ export const TASKS = {
   extract: { in: ExtractIn, out: ExtractOut },
   question: { in: QuestionIn, out: QuestionOut },
   challenge: { in: ChallengeIn, out: ChallengeOut },
+  diagram: { in: DiagramIn, out: DiagramZ },
+  walkthrough: { in: WalkthroughIn, out: WalkthroughOut },
   grade: { in: GradeIn, out: GradeOut },
   chat: { in: ChatIn, out: ChatOut },
   summaryFeedback: { in: SummaryFeedbackIn, out: SummaryFeedbackOut },
@@ -135,6 +188,8 @@ export const TASKS = {
 } as const;
 
 export type Task = keyof typeof TASKS;
+export type Diagram = z.infer<typeof DiagramZ>;
+export type Walkthrough = z.infer<typeof WalkthroughOut>;
 /** What callers send (fields with defaults are optional). */
 export type TaskIn<T extends Task> = z.input<(typeof TASKS)[T]["in"]>;
 export type TaskOut<T extends Task> = z.infer<(typeof TASKS)[T]["out"]>;

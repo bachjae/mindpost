@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn } from "@/lib/ai/schemas";
-import { addMyth, addWrongAnswer, applyLinkReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
+import { addMyth, addWrongAnswer, applyLinkReview, conceptById, recordAsked, relatedStatements, removeLink, updateMap } from "@/lib/notebook";
+import { diagramInput } from "@/lib/lesson";
 import { linkLevel, LEVEL_LABELS, questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type ChatMessage, type QuestionDepth, type Rating } from "@/lib/types";
 import { isLowEffort, recordStudy } from "@/lib/util";
@@ -73,6 +74,7 @@ export function LinkTutor({
   const [checkPending, setCheckPending] = useState(false);
   const [challenging, setChallenging] = useState(false);
   const [challenged, setChallenged] = useState(false);
+  const [picture, setPicture] = useState<"none" | "loading" | "shown" | "failed">("none");
   const started = useRef(false);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -132,6 +134,20 @@ export function LinkTutor({
     setResult({ rating, starsLit, correct: opts.correct, mythTitle });
   };
 
+  /** A diagram of this link and its neighbours, as a visual hint. Drawn once, then kept on the link. */
+  const showPicture = async () => {
+    if (!nb || !map || !link || picture === "loading" || picture === "shown") return;
+    setPicture("loading");
+    try {
+      const d = link.hintDiagram ?? (await callAi("diagram", diagramInput(nb, map, linkId)));
+      if (!link.hintDiagram) updateNotebook(nbId, (cur) => updateMap(cur, mapId, (m) => ({ ...m, links: m.links.map((l) => (l.id === linkId ? { ...l, hintDiagram: d } : l)) })));
+      setMessages((m) => [...m, { role: "lin", text: "Here's a picture of how these ideas fit together. Tap the boxes, then try again.", diagram: d }]);
+      setPicture("shown");
+    } catch {
+      setPicture("failed");
+    }
+  };
+
   const grade = async (answer: string, mustReveal: boolean, attemptNo: number) => {
     if (!nb) return;
     setBusy(true);
@@ -187,6 +203,8 @@ export function LinkTutor({
           { role: "lin", text: out.feedback, kind: "nudge" },
           { role: "lin", text: out.followUp, kind: "hint", sources: out.sources, outsideNotes: out.outsideNotes },
         ]);
+        // First miss: words alone didn't do it, so show a picture too.
+        if (hints === 0) void showPicture();
       }
     } catch (e) {
       setMessages((m) => [...m, { role: "lin", text: e instanceof Error ? e.message : "Something went wrong.", kind: "nudge" }]);
@@ -262,6 +280,7 @@ export function LinkTutor({
     : challenging
       ? [{ label: "Never mind, I'll explain it", onClick: () => { setChallenging(false); setMessages((m) => [...m, { role: "lin", text: question, kind: "question" }]); } }]
       : [
+          ...(!test && attempts >= 1 && (picture === "none" || picture === "failed") ? [{ label: "Show me a picture", onClick: () => void showPicture() }] : []),
           ...(!test && attempts >= 2 ? [{ label: "Show me the answer", onClick: () => void grade(lastAnswer || "(no answer)", true, MAX_ATTEMPTS) }] : []),
           ...(canChallenge ? [{ label: "These aren't related", onClick: startChallenge }] : []),
           ...(onSkip ? [{ label: "Skip for now", onClick: onSkip }] : []),
@@ -288,7 +307,7 @@ export function LinkTutor({
         {messages.map((m, i) => (
           <Bubble key={i} msg={m} hintLabel={hintLabels[i]} />
         ))}
-        {busy && <Typing />}
+        {(busy || picture === "loading") && <Typing label={picture === "loading" && !busy ? "Lin is drawing a picture…" : undefined} />}
         {result && !checkPending && (
           <div className="animate-pop rounded-2xl border border-border bg-surface p-4">
             {result.removed ? (

@@ -5,6 +5,7 @@ import { applyLinkReview, applyMythReview, addMyth, newLink, notebookFromFlashca
 import { demoNotebook } from "@/lib/demo";
 import { runMock } from "@/lib/ai/mock";
 import { TASKS } from "@/lib/ai/schemas";
+import { parseTaskOutput } from "@/lib/ai/json";
 import { DEFAULT_PROFILE, whyQuestion, type Notebook } from "@/lib/types";
 
 function withLink(nb: Notebook): { nb: Notebook; linkId: string } {
@@ -336,5 +337,91 @@ Transpiration is when plants release water vapor from their leaves.`;
 
   it("refuses handwriting without a real model", async () => {
     await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/Gemini/);
+  });
+});
+
+describe("visual lessons", () => {
+  it("demo AI picks a template and only uses known labels", async () => {
+    const nb = demoNotebook();
+    const { diagramInput } = await import("@/lib/lesson");
+    const whole = await runMock("diagram", diagramInput(nb, nb.maps[0]));
+    expect(TASKS.diagram.out.safeParse(whole).success).toBe(true);
+    const labels = new Set(whole.items.map((i) => i.label));
+    for (const e of whole.edges) expect(labels.has(e.from) && labels.has(e.to)).toBe(true);
+    const focused = await runMock("diagram", diagramInput(nb, nb.maps[0], "l_sun_glu"));
+    expect(focused.kind).toBe("cause_effect");
+    expect(focused.title).toBe("Sunlight leads to Glucose");
+    expect(focused.items.map((i) => i.label)).toEqual(expect.arrayContaining(["Sunlight", "Glucose"]));
+    const cycle = await runMock("diagram", { notes: "The water cycle repeats. Evaporation then condensation then rain.", title: "Water", concepts: [{ label: "Rain" }, { label: "Evaporation" }, { label: "Condensation" }], links: [] });
+    expect(cycle.kind).toBe("cycle");
+    expect(cycle.items.map((i) => i.label)).toEqual(["Evaporation", "Condensation", "Rain"]);
+  });
+
+  it("walkthrough covers every link once, in the AI's order, with fallbacks", async () => {
+    const { walkSteps } = await import("@/lib/lesson");
+    const map = demoNotebook().maps[0];
+    const steps = walkSteps(map, {
+      intro: "",
+      outro: "",
+      steps: [
+        { id: "l_co2_glu", say: "CO2 becomes sugar." },
+        { id: "nope", say: "made up" },
+        { id: "l_co2_glu", say: "again" },
+      ],
+    });
+    expect(steps.map((s) => s.linkId)).toEqual(["l_co2_glu", "l_sun_glu", "l_h2o_o2", "l_chl_sun"]);
+    expect(steps[0].say).toBe("CO2 becomes sugar.");
+    expect(steps[1].say).toMatch(/^Sunlight leads to Glucose\./);
+  });
+
+  it("repairs a sloppy diagram from a small model", () => {
+    const fixed = parseTaskOutput(
+      "diagram",
+      JSON.stringify({ kind: "Cause_Effect", title: "t", items: [{ label: "A" }, { label: "B", detail: "b" }], edges: [{ from: "A", to: "B" }] }),
+    );
+    expect(fixed.kind).toBe("cause_effect");
+    expect(fixed.items[0]).toEqual({ label: "A", detail: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
+    expect(fixed.sides).toEqual({ left: "", right: "" });
+    expect(fixed.trends).toEqual([]);
+  });
+});
+
+describe("baselines: chemistry trends and accounting", () => {
+  it("periodic trends: increase/decrease links and a trend grid", async () => {
+    const { PERIODIC_TRENDS } = await import("@/lib/samples");
+    const { diagramInput } = await import("@/lib/lesson");
+    const out = await runMock("extract", { notes: PERIODIC_TRENDS.notes, title: PERIODIC_TRENDS.title });
+    const maps = mapsFromExtract(out);
+    const types = maps.flatMap((m) => m.links.map((l) => l.type));
+    expect(types).toEqual(expect.arrayContaining(["increases"]));
+    const nb = { ...demoNotebook(), id: "chem", notes: PERIODIC_TRENDS.notes, maps };
+    const d = await runMock("diagram", diagramInput(nb, maps[0]));
+    expect(d.kind).toBe("trend");
+    const radius = d.trends.find((t) => t.quantity === "Atomic Radius");
+    expect(radius).toMatchObject({ across: "decreases", down: "increases" });
+    expect(d.trends.find((t) => t.quantity === "Ionization Energy")).toMatchObject({ across: "increases", down: "decreases" });
+    expect(d.trends.find((t) => t.quantity === "Shielding")).toMatchObject({ across: "none", down: "increases" });
+    expect(TASKS.diagram.out.safeParse(d).success).toBe(true);
+  });
+
+  it("accounting: a balance diagram for the accounting equation", async () => {
+    const { ACCOUNTING_BASICS } = await import("@/lib/samples");
+    const { diagramInput } = await import("@/lib/lesson");
+    const out = await runMock("extract", { notes: ACCOUNTING_BASICS.notes, title: ACCOUNTING_BASICS.title });
+    const maps = mapsFromExtract(out);
+    const nb = { ...demoNotebook(), id: "acct", notes: ACCOUNTING_BASICS.notes, maps };
+    const d = await runMock("diagram", diagramInput(nb, maps[0]));
+    expect(d.kind).toBe("balance");
+    expect(d.relation).toBe("=");
+    expect(d.items.filter((i) => i.side === "left").map((i) => i.label)).toEqual(["Assets"]);
+    expect(d.items.filter((i) => i.side === "right").map((i) => i.label)).toEqual(["Liabilities", "Equity"]);
+    expect(TASKS.diagram.out.safeParse(d).success).toBe(true);
+  });
+
+  it("trend links get prediction questions", async () => {
+    const link = { source: { label: "Nuclear charge" }, target: { label: "Atomic radius" }, type: "decreases" as const };
+    expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does more Nuclear charge mean less Atomic radius?");
+    const q = await runMock("question", { link, notes: "", depth: "apply" });
+    expect(q.question).toMatch(/^Predict/);
   });
 });

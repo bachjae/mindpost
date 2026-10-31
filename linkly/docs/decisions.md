@@ -47,3 +47,14 @@ Decisions made while building v1, especially legal and compliance calls. Revisit
 | S4 | **One Study button** with 5 / 15 / 25 minutes (remembered). Queue = due links (exam notebooks first) → due myths (max 3) → new links, sized by rough minutes per item (review 1, myth 1.5, new 2). When time runs out, the current item finishes, then the recap. Old `?mode=rescue/deep` links still work. | One clear action; time-boxing matches how students study. |
 | S5 | **Daily new-link cap** (default 10, counted from each link's first review today). "Learn 5 more" lifts it for one session. | Stops review pile-ups, the main reason people quit spaced repetition. |
 | S6 | **Exam date per notebook.** Pace = unseen links ÷ (days left − 1), which can raise the daily cap. Reviews that would land after the exam move to 6 pm the day before (also applied to existing cards when the date is set). Practice test: weakest learned links first, then unseen ones, one try each. | Smallest change that makes the app feel built for exams. |
+
+## Visual teaching (Learn)
+
+| # | Decision | Why |
+|---|---|---|
+| V1 | **Diagram templates, not generated images.** The AI picks one of 8 templates (process, cycle, cause and effect, hierarchy, compare, timeline, trend grid, balance) and only fills in data; the app draws it. Boxes are tappable for a one-line explanation. | Reliable even with a small local model; accurate (no made-up pictures); readable on phones. |
+| V2 | **Learn → Quiz.** New notes open the first map's lesson: big-picture diagram, then a narrated walkthrough that lights up one link at a time (optional read-aloud), then a quiz on that map. The recap offers "Learn next: …" for the next map. | Many students struggle because the topic was only explained in words. Teach visually first, then test. |
+| V3 | **Lessons are saved on the map** (`map.lesson`), with a Redraw button. Hint diagrams are saved on the link (`link.hintDiagram`). | Local AI is slow; don't redraw the same picture. |
+| V4 | **Picture hints.** After the first miss on a link, Lin also shows a small diagram of that link and its neighbours. "Show me a picture" is available after any attempt. | A visual step on the hint ladder, not only more words. |
+| V5 | **Narrow layouts follow the container, not the screen.** Below ~520 px, cause and effect becomes stacked "A → B" pairs and hierarchy becomes an indented tree. | Readable inside chat bubbles and on phones. |
+| V6 | **Baselines: periodic trends and accounting.** New link types `increases` / `decreases` ("more A → more/less B") with prediction questions; a trend grid (shaded by direction, switch between quantities, with the reason) and a balance diagram (A = B + C, with +/− changes). Both are sample notes on "New notebook" and run as tests. | Trends and balance are the core of chemistry trends and accounting; the app couldn't express them before. Positioning for accounting: understand *why the numbers move*, not a homework calculator. |

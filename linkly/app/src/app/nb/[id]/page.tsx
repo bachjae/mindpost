@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookOpenText, MessageCircleQuestion, Share2, ShieldAlert, Trash2, FileText, Mic, Image as ImageIcon, Upload, Layers, ChevronRight } from "lucide-react";
+import { Presentation, BookOpenText, MessageCircleQuestion, Share2, ShieldAlert, Trash2, FileText, Mic, Image as ImageIcon, Upload, Layers, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ShareDialog } from "@/components/ShareDialog";
 import { Modal } from "@/components/Modal";
@@ -33,9 +33,14 @@ function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
   const real = map.links.filter((l) => !isGhost(l));
   const linked = new Set(real.flatMap((l) => [l.source, l.target])).size;
   return (
-    <Link href={`/nb/${nbId}/map/${map.id}`} className="group block sheet p-4 transition hover:-translate-y-0.5 hover:border-primary">
+    <div className="group relative flex flex-col sheet p-4 transition hover:-translate-y-0.5 hover:border-primary">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-bold leading-tight">{map.title}</h3>
+        <h3 className="font-bold leading-tight">
+          {/* The whole card opens the map; the Learn button sits above this link. */}
+          <Link href={`/nb/${nbId}/map/${map.id}`} className="after:absolute after:inset-0 after:content-['']">
+            {map.title}
+          </Link>
+        </h3>
         <ChevronRight className="size-5 shrink-0 text-muted group-hover:text-primary" aria-hidden />
       </div>
       <p className="mt-1 text-sm text-text-2">
@@ -48,7 +53,15 @@ function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
         {ghosts > 0 && <Badge tone="info">{ghosts} to explain</Badge>}
         {fresh > 0 && <Badge>{fresh} to quiz</Badge>}
       </div>
-    </Link>
+      {map.links.length > 0 && (
+        <Link
+          href={`/nb/${nbId}/learn/${map.id}`}
+          className="relative z-10 mt-3 inline-flex h-9 w-fit items-center gap-1.5 rounded-xl bg-primary-soft px-3 text-sm font-extrabold text-primary hover:brightness-95"
+        >
+          <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this map" : "Watch the lesson"}
+        </Link>
+      )}
+    </div>
   );
 }
 

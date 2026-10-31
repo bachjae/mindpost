@@ -82,7 +82,7 @@ export function LinkDialog({
           </legend>
           <div className="flex flex-wrap gap-2">
             {LINK_TYPES.map((t) => (
-              <Chip key={t.id} active={type === t.id} onClick={() => setType(t.id)}>
+              <Chip key={t.id} active={type === t.id} onClick={() => setType(t.id)} title={t.hint}>
                 {t.label}
               </Chip>
             ))}

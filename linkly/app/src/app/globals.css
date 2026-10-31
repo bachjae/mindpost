@@ -241,3 +241,36 @@ h1 { line-height: 1.12; }
 
 .react-flow__controls { border: 1.5px solid var(--ink-soft); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
 .react-flow__minimap { border: 1.5px solid var(--ink-soft); border-radius: 12px; box-shadow: var(--shadow); }
+
+/* Diagrams: soft color per box, readable in light and dark */
+:root {
+  --diagram-line: #6b7a99;
+  --d1-bg: #dff1ee; --d1-bd: #8fcfc4; --d1-fg: #0f5a52;
+  --d2-bg: #fdecd2; --d2-bd: #f0c27a; --d2-fg: #7a4b06;
+  --d3-bg: #e6e4fb; --d3-bd: #b3adf0; --d3-fg: #3f3794;
+  --d4-bg: #fde3df; --d4-bd: #f2aaa1; --d4-fg: #8e2f26;
+  --d5-bg: #e1f1e6; --d5-bd: #9fd3b0; --d5-fg: #1f6b3d;
+  --d6-bg: #e0ecfb; --d6-bd: #9dc0ef; --d6-fg: #1d4f8f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --diagram-line: #8f9bb8;
+    --d1-bg: #17393a; --d1-bd: #2f7d74; --d1-fg: #bdeee6;
+    --d2-bg: #3d2f18; --d2-bd: #9a7330; --d2-fg: #fbdca8;
+    --d3-bg: #2a2850; --d3-bd: #6b64c2; --d3-fg: #d8d5ff;
+    --d4-bg: #43231f; --d4-bd: #a65a50; --d4-fg: #ffd2cb;
+    --d5-bg: #1b3a27; --d5-bd: #3f8e5c; --d5-fg: #c3f0d2;
+    --d6-bg: #1b2f4b; --d6-bd: #4a78b3; --d6-fg: #cfe2ff;
+  }
+}
+.diagram-d1 { background: var(--d1-bg); border-color: var(--d1-bd); color: var(--d1-fg); }
+.diagram-d2 { background: var(--d2-bg); border-color: var(--d2-bd); color: var(--d2-fg); }
+.diagram-d3 { background: var(--d3-bg); border-color: var(--d3-bd); color: var(--d3-fg); }
+.diagram-d4 { background: var(--d4-bg); border-color: var(--d4-bd); color: var(--d4-fg); }
+.diagram-d5 { background: var(--d5-bg); border-color: var(--d5-bd); color: var(--d5-fg); }
+.diagram-d6 { background: var(--d6-bg); border-color: var(--d6-bd); color: var(--d6-fg); }
+.diagram-dot-d1 { background: var(--d1-bd); } .diagram-dot-d2 { background: var(--d2-bd); } .diagram-dot-d3 { background: var(--d3-bd); }
+.diagram-dot-d4 { background: var(--d4-bd); } .diagram-dot-d5 { background: var(--d5-bd); } .diagram-dot-d6 { background: var(--d6-bd); }
+
+@keyframes walk-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.55; } }
+.walk-current { animation: walk-pulse 1.6s ease-in-out infinite; }

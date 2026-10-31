@@ -284,6 +284,24 @@ export function studyPlan(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
   return { queue, due: due.length + myths.length, fresh: fresh.length, freshAllowed };
 }
 
+/** After a lesson: the map's fading links, then the ones still to learn (Lin's ghost links first). */
+export function mapQuiz(nb: Notebook, mapId: string, now = new Date(), size = 12): QueueItem[] {
+  const map = nb.maps.find((m) => m.id === mapId);
+  if (!map) return [];
+  const due = realLinks(map)
+    .filter((l) => isDue(l.card, now))
+    .map((l) => ({ kind: "link" as const, notebookId: nb.id, mapId, linkId: l.id, urgency: 1 }));
+  const fresh = [...map.links.filter(isGhost), ...realLinks(map).filter((l) => !l.card)].map((l) => ({
+    kind: "link" as const,
+    notebookId: nb.id,
+    mapId,
+    linkId: l.id,
+    urgency: 0.5,
+    fresh: true,
+  }));
+  return [...due, ...fresh].slice(0, size);
+}
+
 /** Exam practice test: weakest learned links first, then unseen ones, mixed across maps. */
 export function practiceTest(nb: Notebook, now = new Date(), size = 10): QueueItem[] {
   const learned = nb.maps
