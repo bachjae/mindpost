@@ -5,6 +5,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
   Handle,
@@ -25,31 +26,50 @@ import {
 } from "@xyflow/react";
 import type { ConceptMap } from "@/lib/types";
 import { isGhost, linkVerb } from "@/lib/types";
-import { conceptLevel, conceptMastery, isDue, linkLevel, LEVEL_COLORS, LEVEL_LABELS, type MasteryLevel } from "@/lib/srs";
+import { conceptLevel, conceptMastery, isDue, linkLevel, LEVEL_LABELS, type MasteryLevel } from "@/lib/srs";
+import { linkLine } from "@/lib/lines";
+
+/** React Flow arrow markers need a real color, not a CSS variable. */
+function lineHex(type: Parameters<typeof linkLine>[0]): string {
+  const name = linkLine(type).name;
+  return name.startsWith("Cause") ? "#e23b2e" : name.startsWith("Structure") ? "#1f5fd1" : name.startsWith("Trend") ? "#c99600" : "#12945a";
+}
 import { cn } from "@/lib/util";
 
 type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean; ghostOnly: boolean };
-type LinkData = { label: string; level: MasteryLevel; due: boolean; ghost: boolean; selected: boolean };
+type LinkData = { label: string; level: MasteryLevel; due: boolean; ghost: boolean; selected: boolean; color: string };
 
+const DOT: Record<MasteryLevel, { fill: string; stroke: string }> = {
+  strong: { fill: "var(--line-green)", stroke: "var(--ink)" },
+  learning: { fill: "var(--surface)", stroke: "var(--ink)" },
+  weak: { fill: "var(--surface)", stroke: "var(--coral)" },
+  new: { fill: "var(--surface)", stroke: "var(--muted)" },
+};
+
+/** A concept as a station sign: status dot + name. */
 const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node<ConceptData>>) {
-  const color = data.unlinked ? "var(--border-strong)" : LEVEL_COLORS[data.level];
+  const dot = DOT[data.level];
+  const dashed = data.ghostOnly || data.unlinked;
   const status = data.ghostOnly ? "to explain" : data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase();
   return (
     <div
       className={cn(
-        "relative min-w-28 max-w-52 overflow-hidden rounded-2xl border-2 bg-surface py-2.5 pl-5 pr-4 text-left transition-shadow",
-        selected ? "border-primary shadow-[var(--shadow-lift)]" : "border-border shadow-[var(--shadow)]",
-        data.pending && "outline-4 outline-dashed outline-gold outline-offset-4",
-        data.focus && "outline-4 outline-gold outline-offset-4",
+        "relative flex min-w-28 max-w-56 items-center gap-2.5 rounded-md border-[3px] bg-surface py-2 pl-2.5 pr-3.5",
+        selected ? "border-primary" : "border-ink",
+        data.pending && "outline-4 outline-dashed outline-primary outline-offset-4",
+        data.focus && "outline-4 outline-line-yellow outline-offset-4",
       )}
     >
-      {/* status stripe */}
-      <span aria-hidden className="absolute inset-y-0 left-0 w-2" style={{ background: data.ghostOnly ? "var(--teal)" : color }} />
       {(["Top", "Right", "Bottom", "Left"] as const).map((p) => (
         <Handle key={p} id={p} type="source" position={Position[p]} />
       ))}
-      <div className="text-[16px] font-extrabold leading-tight">{data.label}</div>
-      <div className="mt-0.5 text-xs font-bold text-text-2">{status}</div>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden className="shrink-0">
+        <circle cx="9" cy="9" r="6.5" fill={dashed ? "var(--surface)" : dot.fill} stroke={data.ghostOnly ? "var(--primary)" : dashed ? "var(--muted)" : dot.stroke} strokeWidth="3" strokeDasharray={dashed ? "3 2.5" : undefined} />
+      </svg>
+      <div className="min-w-0">
+        <div className="text-[15px] font-extrabold leading-tight">{data.label}</div>
+        <div className="font-mono text-[10px] font-bold uppercase tracking-wide text-text-2">{status}</div>
+      </div>
     </div>
   );
 });
@@ -57,7 +77,7 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
 const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, markerEnd } = props;
   const [path, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
-  const color = data?.ghost ? "var(--muted)" : data?.level === "new" ? "var(--text-2)" : LEVEL_COLORS[data?.level ?? "new"];
+  const color = data?.color ?? "var(--ink)";
   return (
     <>
       <BaseEdge
@@ -66,20 +86,21 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
         markerEnd={markerEnd}
         style={{
           stroke: color,
-          strokeWidth: data?.selected ? 3.5 : 2.5,
+          strokeWidth: data?.selected ? 9 : 6,
           strokeLinecap: "round",
-          strokeDasharray: data?.ghost ? "8 7" : data?.due ? "2 6" : undefined,
+          strokeOpacity: data?.ghost ? 0.75 : 1,
+          strokeDasharray: data?.ghost ? "10 9" : data?.due ? "2 9" : undefined,
         }}
         interactionWidth={24}
       />
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-full px-2.5 py-0.5 text-[13px] font-extrabold leading-snug shadow-[var(--shadow)]",
-            data?.ghost ? "border-2 border-dashed border-border-strong bg-bg text-text-2" : "border border-border bg-surface text-text",
-            data?.selected && "border-primary bg-primary-soft text-primary",
+            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-sm border-2 bg-surface px-1.5 py-px font-mono text-[11px] font-bold uppercase leading-snug tracking-wide",
+            data?.ghost ? "border-dashed text-text-2" : "text-text",
+            data?.selected && "bg-ink text-bg",
           )}
-          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
+          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, borderColor: color }}
         >
           {data?.ghost ? `${data.label}?` : data?.label}
           {data?.due && !data.ghost ? <span className="ml-1 text-amber">(fading)</span> : null}
@@ -146,8 +167,8 @@ function Canvas(props: CanvasProps) {
         source: l.source,
         target: l.target,
         type: "link",
-        markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: ghost || LEVEL_COLORS[linkLevel(l, now)] === "var(--muted)" ? "#8a93a8" : undefined },
-        data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), ghost, selected: l.id === selectedLinkId },
+        markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12, color: lineHex(l.type) },
+        data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), ghost, selected: l.id === selectedLinkId, color: linkLine(l.type).color },
         ariaLabel: ghost ? `Lin's suggested link: ${linkVerb(l.type)}. Not explained yet` : `Link: ${linkVerb(l.type)}. ${LEVEL_LABELS[linkLevel(l, now)]}`,
       };
     });
@@ -206,9 +227,9 @@ function Canvas(props: CanvasProps) {
       proOptions={{ hideAttribution: true }}
       className={cn(linkMode && "cursor-crosshair")}
     >
-      <Background gap={24} size={1.4} color="var(--border)" />
+      <Background variant={BackgroundVariant.Lines} gap={24} lineWidth={1} color="var(--surface-2)" />
       <Controls position="bottom-left" showInteractive={false} />
-      <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--teal)"} maskColor="rgba(21,32,58,0.06)" />
+      <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--ink)"} maskColor="rgba(17,20,24,0.05)" />
     </ReactFlow>
   );
 }

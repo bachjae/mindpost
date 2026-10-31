@@ -60,7 +60,7 @@ export function Lin({ mood = "happy", size = 64, className = "", title }: { mood
       <path d="M60 30 q-30 -6 -36 22 q-4 26 36 30 q40 -4 36 -30 q-6 -28 -36 -22z" fill="#f7e9d2" />
       {eyes}
       {/* beak */}
-      <path d="M55 66 q5 -4 10 0 q-5 8 -10 0z" fill="#e0b98a" />
+      <path d="M55 66 q5 -4 10 0 q-5 8 -10 0z" fill="#f2b705" />
       {mood === "celebrate" && (
         <g fill="#f2b84b">
           <circle cx="12" cy="20" r="3" />

@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { passAgeGate, readNotebooks, sendAnswer, WATER_NOTES } from "./helpers";
+import { board, passAgeGate, readNotebooks, sendAnswer, WATER_NOTES } from "./helpers";
 
 test("new notes open a visual lesson: diagram, walkthrough, then a quiz with picture hints", async ({ page }) => {
   await passAgeGate(page);
@@ -36,6 +36,7 @@ test("new notes open a visual lesson: diagram, walkthrough, then a quiz with pic
   // Then the quiz on this map.
   await page.getByRole("link", { name: "Quiz me" }).click();
   await page.waitForURL(/\/session\?nb=/);
+  await board(page);
   await expect(page.getByRole("heading", { name: /^Quiz: / })).toBeVisible();
   await expect(page.getByText("Lin thinks these are linked")).toBeVisible();
   // A miss brings a picture of the link as a hint.

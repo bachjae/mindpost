@@ -1,7 +1,7 @@
 "use client";
 import { Flame } from "lucide-react";
 import { Lin } from "../Lin";
-import { Sky } from "../Sky";
+import { Metro } from "../Metro";
 import { Button, ButtonLink, Card } from "../ui";
 import { cn, currentStreak, weekStats } from "@/lib/util";
 import type { Notebook, Profile } from "@/lib/types";
@@ -62,7 +62,7 @@ export function Recap({
         </div>
       ) : (
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-5">
-          <Tile value={`+${data.starsLit}`} label="stars lit" tone="text-amber" />
+          <Tile value={`+${data.starsLit}`} label="stations lit" tone="text-line-red" />
           <Tile value={data.learned} label={data.learned === 1 ? "new link" : "new links"} tone="text-primary" />
           <Tile value={data.reviewed} label="reviewed" />
           <Tile value={`${accuracy}%`} label="accuracy" tone="text-green" />
@@ -104,9 +104,11 @@ export function Recap({
         </div>
       </Card>
       <Card className="w-full overflow-hidden p-0">
-        <Sky notebooks={notebooks} compact />
+        <div className="p-2">
+          <Metro notebooks={notebooks} compact />
+        </div>
         <p className="px-4 py-3 text-sm text-text-2">
-          Your sky now: <strong>{data.litAfter}</strong> stars lit (was {data.litBefore}).
+          Your metro map now: <strong>{data.litAfter}</strong> stations lit (was {data.litBefore}).
         </p>
       </Card>
       {data.weak.length > 0 && (

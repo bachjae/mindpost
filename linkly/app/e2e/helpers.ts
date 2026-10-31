@@ -149,3 +149,11 @@ export function writeNotebooks(page: Page, fn: (nbs: any[]) => any[]) {
     fn.toString(),
   );
 }
+
+/** Sessions open on the route card; board the train to start the questions. */
+export async function board(page: Page) {
+  const btn = page.getByRole("button", { name: "Board the train" });
+  await expect(btn).toBeVisible();
+  await expect(page.getByRole("list", { name: "Today's route" })).toBeVisible();
+  await btn.click();
+}

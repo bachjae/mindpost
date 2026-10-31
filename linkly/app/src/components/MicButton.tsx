@@ -118,9 +118,9 @@ export function MicButton({
         aria-label={listening ? "Stop recording" : label}
         title={listening ? "Stop recording" : label}
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+          "flex shrink-0 items-center justify-center rounded-md border-[3px] transition-colors",
           dim,
-          listening ? "animate-pulse border-coral bg-coral text-white" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+          listening ? "animate-pulse border-coral bg-coral text-white" : "border-ink bg-surface text-text hover:bg-surface-2",
           className,
         )}
       >

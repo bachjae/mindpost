@@ -6,7 +6,7 @@ test("notebook: build, link, wrong answers, reveal, weak, myth, bust", async ({ 
   await expect(page.getByRole("heading", { name: "Concept maps" })).toBeVisible();
   const mapCards = page.locator('a[href*="/map/"]');
   expect(await mapCards.count()).toBeGreaterThan(0);
-  await expect(page.getByText(/\d+ concepts · \d+ links/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ stations · \d+ links/).first()).toBeVisible();
 
   await openFirstMap(page);
   const nodeCount = await page.locator(".react-flow__node").count();

@@ -13,15 +13,15 @@ export function NotebookTabs({ nbId, className }: { nbId: string; className?: st
     { href: `/nb/${nbId}/summary`, label: "Summary", icon: BookOpenText, active: pathname.endsWith("/summary") },
   ];
   return (
-    <nav aria-label="Notebook" className={cn("flex gap-1 overflow-x-auto rounded-2xl bg-surface-2 p-1", className)}>
+    <nav aria-label="Notebook" className={cn("flex gap-1 overflow-x-auto border-b-2 border-border [scrollbar-width:none]", className)}>
       {tabs.map(({ href, label, icon: Icon, active }) => (
         <Link
           key={href}
           href={href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition-colors",
-            active ? "bg-surface text-text shadow-[var(--shadow)]" : "text-text-2 hover:text-text",
+            "-mb-0.5 flex h-11 items-center justify-center gap-1.5 whitespace-nowrap border-b-4 px-3 text-sm font-extrabold uppercase tracking-wide transition-colors",
+            active ? "border-primary text-text" : "border-transparent text-text-2 hover:text-text",
           )}
         >
           <Icon className="size-4" aria-hidden />

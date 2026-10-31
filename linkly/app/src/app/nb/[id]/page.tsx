@@ -10,7 +10,9 @@ import { Modal } from "@/components/Modal";
 import { NotebookTabs } from "@/components/NotebookTabs";
 import { ShareDialog } from "@/components/ShareDialog";
 import { MythTutor } from "@/components/tutor/MythTutor";
-import { Badge, Button, ButtonLink, Card, EmptyState, ProgressBar } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, EmptyState, buttonClass } from "@/components/ui";
+import { LineBullet, StationRun } from "@/components/LineBullet";
+import { notebookLine } from "@/lib/lines";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptMastery, isDue, litStars, notebookMastery, LIT_THRESHOLD } from "@/lib/srs";
 import { isGhost, type ConceptMap, type Notebook, type SourceKind } from "@/lib/types";
@@ -26,45 +28,43 @@ const SOURCE_ICON: Record<SourceKind, typeof FileText> = {
   share: Share2,
 };
 
-function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
+function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
   const now = new Date();
+  const line = notebookLine(nb);
   const lit = map.concepts.filter((c) => conceptMastery(map, c.id, now) >= LIT_THRESHOLD).length;
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card, now)).length;
   const ghosts = map.links.filter(isGhost).length;
   const fresh = map.links.filter((l) => !isGhost(l) && !l.card).length;
   const real = map.links.filter((l) => !isGhost(l));
-  const learned = real.filter((l) => l.card).length;
   return (
-    <div className="group relative flex flex-col sheet p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
-      <div className="flex items-start justify-between gap-2">
+    <li className="flex flex-col gap-3 border-b-2 border-ink py-4 sm:flex-row sm:items-center sm:gap-5">
+      <div className="min-w-0 flex-1">
         <h3 className="text-lg leading-tight">
-          {/* The whole card opens the map; the Learn button sits above this link. */}
-          <Link href={`/nb/${nbId}/map/${map.id}`} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] after:content-['']">
+          <Link href={`/nb/${nb.id}/map/${map.id}`} className="hover:underline">
             {map.title}
           </Link>
         </h3>
-        <ChevronRight className="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+        <p className="mt-1 font-mono text-xs font-bold uppercase text-text-2">
+          {map.concepts.length} stations · {real.length} links · {lit} lit
+          {due > 0 && <span className="text-amber"> · {due} fading</span>}
+          {ghosts > 0 && <span className="text-primary"> · {ghosts} to explain</span>}
+          {fresh > 0 && <span> · {fresh} to quiz</span>}
+        </p>
+        <div className="mt-2 max-w-sm">
+          <StationRun done={lit} total={map.concepts.length} color={line.color} />
+        </div>
       </div>
-      <p className="mt-1 text-sm text-text-2">
-        {map.concepts.length} concepts · {real.length} links · {lit} stars lit
-      </p>
-      <ProgressBar className="mt-3" value={map.links.length ? learned / map.links.length : 0} label={`${map.title}: links learned`} />
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {map.links.length === 0 && <Badge tone="info">Start connecting</Badge>}
-        {due > 0 && <Badge tone="warn">{due} fading</Badge>}
-        {ghosts > 0 && <Badge tone="info">{ghosts} to explain</Badge>}
-        {fresh > 0 && <Badge>{fresh} to quiz</Badge>}
-        {map.links.length > 0 && !ghosts && !fresh && !due && <Badge tone="good">All learned</Badge>}
-      </div>
-      {map.links.length > 0 && (
-        <Link
-          href={`/nb/${nbId}/learn/${map.id}`}
-          className="relative z-10 mt-4 inline-flex h-10 w-fit items-center gap-1.5 rounded-2xl bg-primary-soft px-3.5 text-sm font-extrabold text-primary hover:brightness-95"
-        >
-          <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this map" : "Watch the lesson"}
+      <div className="flex shrink-0 gap-2">
+        {map.links.length > 0 && (
+          <Link href={`/nb/${nb.id}/learn/${map.id}`} className={buttonClass(ghosts > 0 ? "primary" : "secondary", "sm")}>
+            <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this map" : "Watch the lesson"}
+          </Link>
+        )}
+        <Link href={`/nb/${nb.id}/map/${map.id}`} className={buttonClass("secondary", "sm")} aria-label={`Open map: ${map.title}`}>
+          Map <ChevronRight className="size-4" aria-hidden />
         </Link>
-      )}
-    </div>
+      </div>
+    </li>
   );
 }
 
@@ -74,10 +74,11 @@ function NextStep({ nb }: { nb: Notebook }) {
   const due = nb.maps.reduce((n, m) => n + m.links.filter((l) => !isGhost(l) && isDue(l.card)).length, 0);
   if (!learnMap && !due) return null;
   return (
-    <div className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-primary-soft p-5 sm:flex-row sm:items-center">
-      <Lin size={56} mood="curious" className="hidden shrink-0 sm:block" />
+    <div className="flex flex-col gap-4 rounded-md border-[3px] border-ink p-5 sm:flex-row sm:items-center">
+      <Lin size={52} mood="curious" className="hidden shrink-0 sm:block" />
       <div className="min-w-0 flex-1">
-        <div className="font-extrabold">{learnMap ? `Next: learn "${learnMap.title}"` : `${due} ${due === 1 ? "link is" : "links are"} fading`}</div>
+        <div className="sign">Next stop</div>
+        <div className="mt-1 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link is" : "links are"} fading`}</div>
         <p className="text-sm text-text-2">
           {learnMap ? "Lin explains it with a picture and a walkthrough, then asks you to explain each link." : "A quick review brings them back before you forget."}
         </p>
@@ -117,16 +118,19 @@ export default function NotebookPage() {
       {nb && (
         <div className="space-y-8">
           <header className="space-y-4">
-            <Link href="/home" className="-ml-2 inline-flex h-9 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">
+            <Link href="/home" className="-ml-1 inline-flex h-9 items-center gap-1 text-sm font-bold text-text-2 hover:text-text">
               <ChevronLeft className="size-4" aria-hidden /> Home
             </Link>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="min-w-0">
-                {nb.subject && <div className="text-sm font-extrabold uppercase tracking-wider text-primary">{nb.subject}</div>}
+              <div className="flex min-w-0 items-center gap-4">
+                <LineBullet nb={nb} size={56} />
+                <div className="min-w-0">
+                {nb.subject && <div className="sign">{nb.subject} line</div>}
                 <h1 className="mt-1 text-3xl sm:text-4xl">{nb.title}</h1>
-                <p className="mt-1 text-text-2">
-                  {nb.maps.length} {nb.maps.length === 1 ? "map" : "maps"} · {litStars(nb)} stars lit · {Math.round(notebookMastery(nb) * 100)}% mastered
+                <p className="mt-1 font-mono text-sm font-bold text-text-2">
+                  {nb.maps.length} {nb.maps.length === 1 ? "MAP" : "MAPS"} · {litStars(nb)} LIT · {Math.round(notebookMastery(nb) * 100)}% MASTERED
                 </p>
+                </div>
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" onClick={() => setShare(true)}>
@@ -143,14 +147,14 @@ export default function NotebookPage() {
           <NextStep nb={nb} />
 
           <section aria-labelledby="maps-h">
-            <h2 id="maps-h" className="text-xl">
+            <h2 id="maps-h" className="border-b-4 border-ink pb-2 text-2xl">
               Concept maps
             </h2>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul>
               {nb.maps.map((m) => (
-                <MapCard key={m.id} nbId={nb.id} map={m} />
+                <MapRow key={m.id} nb={nb} map={m} />
               ))}
-            </div>
+            </ul>
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -165,7 +169,7 @@ export default function NotebookPage() {
               ) : (
                 <ul className="mt-3 space-y-2">
                   {nb.myths.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3">
+                    <li key={m.id} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0">
                       <div className="min-w-0">
                         <div className="font-bold">{m.title}</div>
                         <div className="truncate text-sm text-text-2">“{m.statement}”</div>
@@ -192,14 +196,14 @@ export default function NotebookPage() {
               {nb.sources.map((s) => {
                 const Icon = SOURCE_ICON[s.kind] ?? FileText;
                 return (
-                  <li key={s.id} className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-sm">
+                  <li key={s.id} className="flex items-center gap-1.5 rounded-md border-2 border-border px-3 py-1.5 text-sm">
                     <Icon className="size-4 text-text-2" aria-hidden /> {s.name}
                     {s.chars > 0 && <span className="text-text-2">· {Math.round(s.chars / 100) / 10}k chars</span>}
                   </li>
                 );
               })}
             </ul>
-            <details className="mt-3 rounded-2xl border border-border bg-surface p-4">
+            <details className="mt-3 rounded-md border-2 border-ink bg-surface p-4">
               <summary className="cursor-pointer font-bold">View notes text</summary>
               <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap font-sans text-sm text-text-2">{nb.notes}</pre>
             </details>

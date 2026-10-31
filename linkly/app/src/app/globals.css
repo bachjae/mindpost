@@ -1,104 +1,90 @@
 @import "tailwindcss";
 
-/* Linkly design tokens: playful and clean.
-   Cool white paper, teal for actions, sunny gold for stars and streaks, navy ink. One rounded face (Nunito). */
+/* Linkly design tokens: transit map.
+   White paper, ink-black signage type (Overpass), flat blue for actions, and line colors that carry meaning:
+   each notebook is a line, and on a concept map the color says what kind of link it is. */
 :root {
-  --bg: #f5f7fb;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #edf1f7;
-  --border: #dbe2ec;
-  --border-strong: #c3cddb;
-  --ink: #15203a;
-  --ink-soft: rgba(21, 32, 58, 0.8);
-  --text: #15203a;
-  --text-2: #4f5b74;
-  --muted: #8691a7;
-  --navy: #15203a;
-  --cream: #f7efe0;
-  --teal: #4fb3a6;
-  --primary: #0b7f72;
-  --primary-hover: #0a7367;
-  --primary-deep: #06584f;
-  --primary-soft: #dcf3ef;
+  --surface-2: #f1f2f4;
+  --border: #d5d8de;
+  --border-strong: #111418;
+  --ink: #111418;
+  --ink-soft: rgba(17, 20, 24, 0.8);
+  --text: #111418;
+  --text-2: #4f5663;
+  --muted: #7c8391;
+  --navy: #111418;
+  --cream: #f1f2f4;
+  --teal: #0f8a82;
+  --primary: #1f5fd1;
+  --primary-hover: #1a50b3;
+  --primary-deep: #133f8f;
+  --primary-soft: #e6eefc;
   --on-primary: #ffffff;
-  --gold: #ffb020;
-  --gold-deep: #c97f00;
-  --gold-soft: #fff1d6;
-  --highlight: rgba(255, 176, 32, 0.35);
-  --coral: #d6383e;
-  --coral-soft: #fde6e6;
-  --amber: #a85a06;
-  --amber-soft: #fdefd9;
-  --green: #1b8a4b;
-  --green-soft: #dcf2e4;
-  --sky-1: #0b1224;
-  --sky-2: #172446;
-  --focus: #0b7f72;
-  --shadow: 0 1px 2px rgba(21, 32, 58, 0.06), 0 4px 14px rgba(21, 32, 58, 0.06);
-  --shadow-lift: 0 2px 4px rgba(21, 32, 58, 0.08), 0 12px 28px rgba(21, 32, 58, 0.1);
-  --lin-body: #1b2a49;
+  --gold: #f2b705;
+  --gold-deep: #8a6400;
+  --gold-soft: #fdf3d2;
+  --highlight: rgba(242, 183, 5, 0.4);
+  --coral: #c9281c;
+  --coral-soft: #fde8e6;
+  --amber: #9a5600;
+  --amber-soft: #fdf0dc;
+  --green: #0e7a49;
+  --green-soft: #ddf3e7;
+  --focus: #1f5fd1;
+  --shadow: none;
+  --shadow-lift: 0 6px 0 rgba(17, 20, 24, 0.08);
+  --lin-body: #111418;
+  /* line colors */
+  --line-red: #e23b2e;
+  --line-blue: #1f5fd1;
+  --line-yellow: #f2b705;
+  --line-green: #12945a;
+  --line-purple: #7b3fbf;
+  --line-orange: #f07c1c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1424;
-    --surface: #151f35;
-    --surface-2: #1c2842;
-    --border: #2a3a58;
-    --border-strong: #3a4d72;
-    --ink: #e9eef8;
-    --ink-soft: rgba(233, 238, 248, 0.8);
-    --text: #eef2fa;
-    --text-2: #b3bdd2;
-    --muted: #7e8aa5;
-    --primary: #2fc2ad;
-    --primary-hover: #45cfbb;
-    --primary-deep: #17897a;
-    --primary-soft: #133a37;
-    --on-primary: #05221e;
-    --gold: #ffbe45;
-    --gold-deep: #c98a17;
-    --gold-soft: #3a2d14;
-    --highlight: rgba(255, 190, 69, 0.3);
-    --coral: #ff7a7f;
-    --coral-soft: #43222a;
+    --bg: #101216;
+    --surface: #171a20;
+    --surface-2: #20242c;
+    --border: #343a45;
+    --border-strong: #e9ebef;
+    --ink: #e9ebef;
+    --ink-soft: rgba(233, 235, 239, 0.8);
+    --text: #f2f3f5;
+    --text-2: #b4bac6;
+    --muted: #868d9b;
+    --navy: #f2f3f5;
+    --cream: #20242c;
+    --primary: #5b8ff0;
+    --primary-hover: #77a3f4;
+    --primary-deep: #3a6fd0;
+    --primary-soft: #1b2a4a;
+    --on-primary: #0b1020;
+    --gold: #f6c53b;
+    --gold-deep: #f6c53b;
+    --gold-soft: #3a3014;
+    --highlight: rgba(246, 197, 59, 0.3);
+    --coral: #ff7a70;
+    --coral-soft: #43201d;
     --amber: #ffb44d;
     --amber-soft: #3b2c18;
-    --green: #5fd492;
-    --green-soft: #173827;
-    --focus: #45cfbb;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
-    --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
-    --lin-body: #3a5590;
+    --green: #4fd08f;
+    --green-soft: #15362a;
+    --focus: #77a3f4;
+    --shadow-lift: 0 6px 0 rgba(0, 0, 0, 0.35);
+    --lin-body: #3a4256;
+    --line-red: #ff6257;
+    --line-blue: #5b8ff0;
+    --line-yellow: #f6c53b;
+    --line-green: #3cc184;
+    --line-purple: #a87ae6;
+    --line-orange: #ff9a45;
     color-scheme: dark;
   }
-}
-
-/* The Sky screen is always night. */
-.night {
-  --bg: #0b1224;
-  --surface: #131d36;
-  --surface-2: #1b2848;
-  --border: #2a3a5e;
-  --border-strong: #3b4f7a;
-  --text: #f1f4fb;
-  --text-2: #b9c3da;
-  --muted: #8592b0;
-  --primary: #2fc2ad;
-  --primary-hover: #45cfbb;
-  --primary-deep: #17897a;
-  --primary-soft: #143c39;
-  --on-primary: #05221e;
-  --green-soft: #173827;
-  --green: #5fd492;
-  --amber: #ffb44d;
-  --amber-soft: #3b2c18;
-  --coral: #ff7a7f;
-  --coral-soft: #43222a;
-  --lin-body: #3a5590;
-  color-scheme: dark;
-  background: radial-gradient(120% 70% at 50% 0%, #1a2a52 0%, #0b1224 60%) fixed, #0b1224;
-  color: var(--text);
 }
 
 @theme inline {
@@ -128,10 +114,21 @@
   --color-amber-soft: var(--amber-soft);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
-  --font-sans: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
-  --font-hand: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 20px;
+  --color-line-red: var(--line-red);
+  --color-line-blue: var(--line-blue);
+  --color-line-yellow: var(--line-yellow);
+  --color-line-green: var(--line-green);
+  --font-sans: var(--font-overpass), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-overpass), "Helvetica Neue", Arial, sans-serif;
+  --font-hand: var(--font-overpass), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-overpass-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius-card: 6px;
+  /* Signage corners: square-ish everywhere */
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
 }
 
 html {
@@ -148,11 +145,21 @@ body {
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-weight: 900;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
-h1 { line-height: 1.1; }
+h1 { line-height: 1.02; }
+
+/* Small uppercase signage label */
+.sign {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
 
 /* Soft highlight behind a word */
 .marker {
@@ -162,28 +169,24 @@ h1 { line-height: 1.1; }
   box-decoration-break: clone;
 }
 
-/* Card surface */
+/* A framed panel: thin ink frame, no shadow */
 .sheet {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
 }
 
-/* Chunky press-down buttons: a solid "edge" under the button that it sinks into when pressed */
+/* Buttons: flat signage blocks that dip slightly when pressed */
 .btn-3d {
-  box-shadow: 0 4px 0 var(--btn-edge, var(--border-strong));
-  transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.15s;
+  transition: transform 0.06s ease, background-color 0.15s, color 0.15s;
 }
 .btn-3d:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--btn-edge, var(--border-strong));
+  transform: translateY(2px);
 }
 
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 10px;
 }
 
 ::selection {
@@ -250,25 +253,25 @@ h1 { line-height: 1.1; }
 .react-flow__controls { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
 .react-flow__minimap { border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
 
-/* Diagrams: soft color per box, readable in light and dark */
+/* Diagrams: one transit line color per box */
 :root {
-  --diagram-line: #6b7a99;
-  --d1-bg: #dff1ee; --d1-bd: #8fcfc4; --d1-fg: #0f5a52;
-  --d2-bg: #fdecd2; --d2-bd: #f0c27a; --d2-fg: #7a4b06;
-  --d3-bg: #e6e4fb; --d3-bd: #b3adf0; --d3-fg: #3f3794;
-  --d4-bg: #fde3df; --d4-bd: #f2aaa1; --d4-fg: #8e2f26;
-  --d5-bg: #e1f1e6; --d5-bd: #9fd3b0; --d5-fg: #1f6b3d;
-  --d6-bg: #e0ecfb; --d6-bd: #9dc0ef; --d6-fg: #1d4f8f;
+  --diagram-line: #111418;
+  --d1-bg: #fde8e6; --d1-bd: #e23b2e; --d1-fg: #8f1d14;
+  --d2-bg: #e6eefc; --d2-bd: #1f5fd1; --d2-fg: #133f8f;
+  --d3-bg: #fdf3d2; --d3-bd: #c99600; --d3-fg: #6b4c00;
+  --d4-bg: #ddf3e7; --d4-bd: #12945a; --d4-fg: #0b5b37;
+  --d5-bg: #efe6fa; --d5-bd: #7b3fbf; --d5-fg: #4d2380;
+  --d6-bg: #fdecdd; --d6-bd: #f07c1c; --d6-fg: #8a420a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --diagram-line: #8f9bb8;
-    --d1-bg: #17393a; --d1-bd: #2f7d74; --d1-fg: #bdeee6;
-    --d2-bg: #3d2f18; --d2-bd: #9a7330; --d2-fg: #fbdca8;
-    --d3-bg: #2a2850; --d3-bd: #6b64c2; --d3-fg: #d8d5ff;
-    --d4-bg: #43231f; --d4-bd: #a65a50; --d4-fg: #ffd2cb;
-    --d5-bg: #1b3a27; --d5-bd: #3f8e5c; --d5-fg: #c3f0d2;
-    --d6-bg: #1b2f4b; --d6-bd: #4a78b3; --d6-fg: #cfe2ff;
+    --diagram-line: #b4bac6;
+    --d1-bg: #3a1c19; --d1-bd: #ff6257; --d1-fg: #ffd0cb;
+    --d2-bg: #1b2a4a; --d2-bd: #5b8ff0; --d2-fg: #d3e1ff;
+    --d3-bg: #3a3014; --d3-bd: #f6c53b; --d3-fg: #fde8a6;
+    --d4-bg: #15362a; --d4-bd: #3cc184; --d4-fg: #c4f2da;
+    --d5-bg: #2c2040; --d5-bd: #a87ae6; --d5-fg: #e6d6fb;
+    --d6-bg: #3d2614; --d6-bd: #ff9a45; --d6-fg: #ffdcbd;
   }
 }
 .diagram-d1 { background: var(--d1-bg); border-color: var(--d1-bd); color: var(--d1-fg); }

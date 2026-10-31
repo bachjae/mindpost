@@ -15,12 +15,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 sm:bottom-4 flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-[var(--shadow)] ${
-              t.tone === "bad" ? "border-coral bg-coral-soft text-coral" : t.tone === "good" ? "border-green bg-green-soft text-green" : "border-border bg-surface text-text"
+            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-md border-[3px] bg-surface px-4 py-3 text-sm font-bold ${
+              t.tone === "bad" ? "border-coral text-coral" : t.tone === "good" ? "border-line-green text-text" : "border-ink text-text"
             }`}
           >
             <Lin size={28} mood={t.tone === "bad" ? "thinking" : "happy"} />

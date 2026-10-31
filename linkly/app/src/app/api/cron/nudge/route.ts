@@ -10,7 +10,7 @@ function emailHtml(origin: string, r: Row) {
   const unsub = `${origin}/unsubscribe?token=${encodeURIComponent(r.unsubscribe_token)}`;
   const streak = r.streak > 0 ? `<p style="margin:0 0 16px">You're on a <strong>${r.streak}-day streak</strong>. Five minutes keeps it going.</p>` : "";
   return `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1b2a49">
-<h2 style="margin:0 0 12px">${r.fading} ${r.fading === 1 ? "star is" : "stars are"} fading</h2>
+<h2 style="margin:0 0 12px">${r.fading} ${r.fading === 1 ? "station is" : "stations are"} fading</h2>
 <p style="margin:0 0 16px">Hi, it's Lin. A few of your links are due for a quick refresh before they slip away.</p>
 ${streak}
 <p style="margin:0 0 24px"><a href="${esc(origin)}/session?min=5" style="background:#17766d;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;display:inline-block">Start a 5-minute study session</a></p>
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
         body: JSON.stringify({
           from,
           to: r.email,
-          subject: `${r.fading} stars are fading. 5-minute rescue?`,
+          subject: `${r.fading} stations are fading. 5-minute review?`,
           html: emailHtml(origin, r),
           headers: { "List-Unsubscribe": `<${origin}/unsubscribe?token=${r.unsubscribe_token}>` },
         }),

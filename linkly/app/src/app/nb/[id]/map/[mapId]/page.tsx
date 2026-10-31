@@ -18,7 +18,7 @@ function MapPageInner() {
   const map = nb?.maps.find((m) => m.id === mapId);
   const defaultView = useDefaultView();
   const [chosen, setChosen] = useState<MapView | null>(null);
-  // A star tapped in the Sky should show that concept on the map, even on a phone.
+  // A station tapped on the Metro map should show that concept on the map, even on a phone.
   const view = chosen ?? (focus ? "canvas" : defaultView);
 
   if (!nb || !map) {

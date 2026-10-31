@@ -456,3 +456,44 @@ describe("auto layout", () => {
     expect(autoLayout(ids, edges)).toEqual(pos);
   });
 });
+
+describe("metro lines", () => {
+  it("gives notebooks distinct colors, oldest first, and keeps assigned ones", async () => {
+    const { assignLineColors, nextLineColor, notebookLine } = await import("@/lib/lines");
+    const mk = (id: string, at: string, lineColor?: number) => ({ ...demoNotebook(), id, createdAt: at, lineColor });
+    const out = assignLineColors([mk("b", "2026-02-01"), mk("a", "2026-01-01"), mk("c", "2026-03-01", 0)]);
+    expect(out.map((n) => n.lineColor)).toEqual([2, 1, 0]);
+    expect(nextLineColor(out)).toBe(3);
+    expect(notebookLine({ ...out[0], subject: "Biology" }).letter).toBe("B");
+  });
+});
+
+describe("session routes", () => {
+  it("rides real links from a random start, changing trains only when the track ends", async () => {
+    const { planRoute, seededRandom } = await import("@/lib/route");
+    const nb = demoNotebook(); // sun-glu, h2o-o2, co2-glu, chl-sun (two separate pieces of track)
+    const items = studyPlan([nb], {}, 25).queue;
+    const myth = { kind: "myth" as const, notebookId: nb.id, mythId: "m1", urgency: 0.8 };
+    for (const seed of ["a", "b", "c", "d"]) {
+      const r = planRoute([...items, myth], [nb], seededRandom(seed));
+      expect(r.queue).toHaveLength(5);
+      expect(r.queue[4]).toBe(myth);
+      expect(r.arrivals[4]).toBe(-1);
+      // Every link appears once.
+      expect(new Set(r.queue.slice(0, 4).map((q) => (q as { linkId: string }).linkId)).size).toBe(4);
+      // Each ride goes from the stop before its arrival to its arrival, along that link.
+      const links = nb.maps[0].links;
+      r.queue.slice(0, 4).forEach((q, i) => {
+        const link = links.find((l) => l.id === (q as { linkId: string }).linkId)!;
+        const to = r.stops[r.arrivals[i]].key.split(":")[2];
+        const from = r.stops[r.arrivals[i] - 1].key.split(":")[2];
+        expect([link.source, link.target].sort()).toEqual([from, to].sort());
+      });
+      // Two separate pieces of track: exactly one change of trains.
+      expect(r.stops.filter((s) => s.transfer)).toHaveLength(1);
+    }
+    // The start really is random across seeds.
+    const starts = new Set(["a", "b", "c", "d", "e", "f"].map((s) => planRoute(items, [nb], seededRandom(s)).stops[0].label));
+    expect(starts.size).toBeGreaterThan(1);
+  });
+});

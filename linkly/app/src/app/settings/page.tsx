@@ -72,7 +72,7 @@ export default function SettingsPage() {
         <Card className="space-y-3">
           <h2 className="text-lg font-bold">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
-            <span id="nudge-label" className="text-text">Email me when stars are fading (max once a day)</span>
+            <span id="nudge-label" className="text-text">Email me when stations are fading (max once a day)</span>
             <button
               type="button"
               role="switch"

@@ -171,6 +171,8 @@ export interface Notebook {
   isDemo?: boolean;
   /** Exam day (YYYY-MM-DD, local). Paces new links and pulls reviews in before it. */
   examDate?: string;
+  /** Index into the metro line colors; assigned once so every notebook keeps a distinct color. */
+  lineColor?: number;
 }
 
 export interface DayStats {

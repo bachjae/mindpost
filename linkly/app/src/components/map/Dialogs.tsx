@@ -36,7 +36,7 @@ export function LinkDialog({
             aria-label="From concept"
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface px-3 font-bold"
+            className="h-12 min-w-0 flex-1 rounded-md border-[3px] border-ink bg-surface px-3 font-bold"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (
@@ -52,7 +52,7 @@ export function LinkDialog({
               setSource(target);
               setTarget(source);
             }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-border hover:bg-surface-2"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md border-[3px] border-ink hover:bg-surface-2"
           >
             <ArrowLeftRight className="size-4" />
           </button>
@@ -60,7 +60,7 @@ export function LinkDialog({
             aria-label="To concept"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface px-3 font-bold"
+            className="h-12 min-w-0 flex-1 rounded-md border-[3px] border-ink bg-surface px-3 font-bold"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (

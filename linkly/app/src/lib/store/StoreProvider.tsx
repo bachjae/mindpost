@@ -5,6 +5,7 @@ import { getSupabase } from "../supabase";
 import { idb } from "./idb";
 import { DEFAULT_PROFILE, type Notebook, type Profile } from "../types";
 import { normalizeNotebook } from "../notebook";
+import { assignLineColors, nextLineColor } from "../lines";
 
 const NB_KEY = "notebooks";
 const PROFILE_KEY = "profile";
@@ -59,7 +60,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const [nbs, prof] = await Promise.all([idb.get<Notebook[]>(NB_KEY), idb.get<Profile>(PROFILE_KEY)]);
     // A sign-in may have started while we were reading; never overwrite account data.
     if (modeRef.current !== "guest") return;
-    setNbs((nbs ?? []).map(normalizeNotebook));
+    setNbs(assignLineColors((nbs ?? []).map(normalizeNotebook)));
     const p = { ...DEFAULT_PROFILE, ...(prof ?? {}) };
     profileRef.current = p;
     setProfile(p);
@@ -81,7 +82,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         sb.from("profiles").select("data,email_nudges").maybeSingle(),
       ]);
       if (nbErr) setSyncError(nbErr.message);
-      setNbs((rows ?? []).map((r) => normalizeNotebook(r.data as Notebook)));
+      setNbs(assignLineColors((rows ?? []).map((r) => normalizeNotebook(r.data as Notebook))));
       let p: Profile = { ...DEFAULT_PROFILE, ...((profRow?.data as Profile) ?? {}) };
       if (localProfile) {
         // Keep the better streak and the confirmations from guest mode.
@@ -217,8 +218,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const saveNotebook = useCallback(
     (nb: Notebook) => {
-      const updated = { ...nb, updatedAt: new Date().toISOString() };
       const exists = nbRef.current.some((n) => n.id === nb.id);
+      // A new notebook gets the least-used line color so lines stay distinct on the metro map.
+      const lineColor = nb.lineColor ?? nbRef.current.find((n) => n.id === nb.id)?.lineColor ?? nextLineColor(nbRef.current);
+      const updated = { ...nb, lineColor, updatedAt: new Date().toISOString() };
       setNbs(exists ? nbRef.current.map((n) => (n.id === nb.id ? updated : n)) : [updated, ...nbRef.current]);
       persistNotebook(updated);
     },

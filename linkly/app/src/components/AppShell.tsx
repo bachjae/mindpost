@@ -2,16 +2,27 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Flame, Home, Play, Plus, Sparkles, Settings } from "lucide-react";
+import { Flame, Home, Plus, Route, Settings, TrainFront } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
 import { cn } from "@/lib/util";
-import { Lin } from "./Lin";
 import { Spinner } from "./ui";
+
+/** The Linkly wordmark: a line bullet and the name. */
+export function Logo({ className }: { className?: string }) {
+  return (
+    <span className={cn("flex items-center gap-2", className)}>
+      <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-ink text-[17px] font-black text-bg">
+        L
+      </span>
+      <span className="text-[22px] font-black tracking-tight">Linkly</span>
+    </span>
+  );
+}
 
 const NAV = [
   { href: "/home", label: "Home", icon: Home },
-  { href: "/sky", label: "Sky", icon: Sparkles },
+  { href: "/metro", label: "Metro", icon: Route },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -20,8 +31,8 @@ function isActive(pathname: string, href: string) {
 }
 
 /**
- * App chrome. Three places: Home (study + notebooks), a notebook, and the Sky.
- * Phones get a bottom tab bar; `focus` hides it during sessions and lessons.
+ * App chrome. Three places: Home (study + notebooks), a notebook, and the Metro map.
+ * Phones get a bottom bar; `focus` hides it during sessions, lessons, chat and the map.
  * Redirects to onboarding until age is confirmed.
  */
 export function AppShell({
@@ -29,13 +40,11 @@ export function AppShell({
   wide = false,
   requireOnboarded = true,
   focus = false,
-  night = false,
 }: {
   children: React.ReactNode;
   wide?: boolean;
   requireOnboarded?: boolean;
   focus?: boolean;
-  night?: boolean;
 }) {
   const { ready, profile, mode } = useLinkly();
   const pathname = usePathname();
@@ -48,17 +57,16 @@ export function AppShell({
   }, [ready, requireOnboarded, profile.ageConfirmed, router]);
 
   return (
-    <div className={cn("flex min-h-dvh flex-col", night && "night")}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+    <div className="flex min-h-dvh flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className={cn("sticky top-0 z-30 border-b backdrop-blur", night ? "border-white/10 bg-[#0b1224]/80" : "border-border bg-bg/85")}>
+      <header className="sticky top-0 z-30 border-b-4 border-ink bg-bg">
         <div className={cn("mx-auto flex h-16 items-center gap-2 px-4", wide ? "max-w-none" : "max-w-6xl")}>
-          <Link href="/home" className="mr-3 flex items-center gap-2" aria-label="Linkly home">
-            <Lin size={34} />
-            <span className="text-[22px] font-black tracking-tight">Linkly</span>
+          <Link href="/home" className="mr-4" aria-label="Linkly home">
+            <Logo />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+          <nav aria-label="Main" className="hidden h-full items-stretch gap-1 sm:flex">
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
@@ -67,9 +75,10 @@ export function AppShell({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-2 rounded-2xl px-3.5 text-sm font-extrabold transition-colors",
-                    active ? "bg-primary-soft text-primary" : "text-text-2 hover:bg-surface-2 hover:text-text",
+                    "flex items-center gap-2 border-b-4 px-3 pt-1 text-sm font-extrabold uppercase tracking-wide transition-colors",
+                    active ? "border-primary text-text" : "border-transparent text-text-2 hover:text-text",
                   )}
+                  style={{ marginBottom: -4 }}
                 >
                   <Icon className="size-[18px]" aria-hidden />
                   {label}
@@ -80,29 +89,30 @@ export function AppShell({
               href="/new"
               aria-current={pathname === "/new" ? "page" : undefined}
               className={cn(
-                "flex h-10 items-center gap-2 rounded-2xl px-3.5 text-sm font-extrabold transition-colors",
-                pathname === "/new" ? "bg-primary-soft text-primary" : "text-text-2 hover:bg-surface-2 hover:text-text",
+                "flex items-center gap-2 border-b-4 px-3 pt-1 text-sm font-extrabold uppercase tracking-wide transition-colors",
+                pathname === "/new" ? "border-primary text-text" : "border-transparent text-text-2 hover:text-text",
               )}
+              style={{ marginBottom: -4 }}
             >
               <Plus className="size-[18px]" aria-hidden />
               New notebook
             </Link>
           </nav>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-1">
             <span
-              className={cn("flex h-10 items-center gap-1 rounded-2xl px-3 text-sm font-black tabular-nums", streak ? "bg-gold-soft text-gold-deep" : "text-muted")}
+              className={cn("flex h-10 items-center gap-1.5 px-2 font-mono text-sm font-bold tabular-nums", streak ? "text-text" : "text-muted")}
               title={`${streak}-day streak`}
               aria-label={`${streak} day streak`}
             >
-              <Flame className={cn("size-5", streak > 0 && "fill-gold text-gold-deep")} aria-hidden />
-              {streak}
+              <Flame className={cn("size-5", streak > 0 ? "fill-line-red text-line-red" : "")} aria-hidden />
+              {streak} {streak === 1 ? "DAY" : "DAYS"}
             </span>
             {mode === "guest" ? (
-              <Link href="/login" className="flex h-10 items-center rounded-2xl px-3.5 text-sm font-extrabold text-primary hover:bg-primary-soft">
+              <Link href="/login" className="flex h-10 items-center px-3 text-sm font-extrabold text-primary hover:underline">
                 Sign in
               </Link>
             ) : null}
-            <Link href="/settings" className="flex size-10 items-center justify-center rounded-2xl text-text-2 hover:bg-surface-2" aria-label="Settings">
+            <Link href="/settings" className="flex size-10 items-center justify-center text-text-2 hover:text-text" aria-label="Settings">
               <Settings className="size-5" aria-hidden />
             </Link>
           </div>
@@ -118,22 +128,18 @@ export function AppShell({
         )}
       </main>
       {!focus && (
-        <nav
-          aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur sm:hidden"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-        >
-          <div className="mx-auto flex h-16 max-w-md items-center justify-around px-4">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-ink bg-bg sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+          <div className="mx-auto grid h-16 max-w-md grid-cols-3">
             <TabLink href="/home" label="Home" active={isActive(pathname, "/home")} icon={<Home className="size-6" aria-hidden />} />
             <Link
               href={`/session?min=${minutes}`}
-              className="btn-3d -mt-7 flex size-16 flex-col items-center justify-center rounded-full bg-primary text-on-primary [--btn-edge:var(--primary-deep)]"
+              className="flex flex-col items-center justify-center gap-0.5 bg-primary text-[11px] font-black uppercase tracking-wide text-on-primary"
               aria-label={`Study for ${minutes} minutes`}
             >
-              <Play className="size-6 fill-current" aria-hidden />
-              <span className="text-[11px] font-black leading-none">Study</span>
+              <TrainFront className="size-6" aria-hidden />
+              Study {minutes}m
             </Link>
-            <TabLink href="/sky" label="Sky" active={isActive(pathname, "/sky")} icon={<Sparkles className="size-6" aria-hidden />} />
+            <TabLink href="/metro" label="Metro" active={isActive(pathname, "/metro")} icon={<Route className="size-6" aria-hidden />} />
           </div>
         </nav>
       )}
@@ -146,7 +152,7 @@ function TabLink({ href, label, active, icon }: { href: string; label: string; a
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex w-20 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-xs font-extrabold", active ? "text-primary" : "text-text-2")}
+      className={cn("flex flex-col items-center justify-center gap-0.5 text-[11px] font-black uppercase tracking-wide", active ? "text-text shadow-[inset_0_-4px_0_var(--primary)]" : "text-text-2")}
     >
       {icon}
       {label}

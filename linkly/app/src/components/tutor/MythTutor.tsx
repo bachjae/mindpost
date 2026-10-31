@@ -88,7 +88,7 @@ export function MythTutor({ nbId, mythId, onFinished, onSkip }: { nbId: string; 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+      <div className="flex items-center gap-2 border-b-[3px] border-ink px-4 py-3">
         <ShieldAlert className="size-5 text-coral" aria-hidden />
         <div>
           <div className="text-xs font-bold uppercase tracking-wide text-text-2">Myth card</div>
@@ -102,7 +102,7 @@ export function MythTutor({ nbId, mythId, onFinished, onSkip }: { nbId: string; 
         ))}
         {busy && <Typing />}
         {result && (
-          <div className="animate-pop rounded-2xl border border-border bg-surface p-4">
+          <div className="animate-pop rounded-md border-[3px] border-ink bg-surface p-4">
             <div className="font-bold">{result.busted ? "Myth busted for good!" : result.correct ? "Nice! One more time on another day to bust it." : "This myth is still standing. We'll try again soon."}</div>
             {onFinished && (
               <Button className="mt-3 w-full" onClick={() => onFinished(result)} autoFocus>

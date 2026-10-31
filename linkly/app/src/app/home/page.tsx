@@ -1,67 +1,53 @@
 "use client";
 import Link from "next/link";
-import { CalendarClock, ChevronRight, Cloud, Flame, Plus } from "lucide-react";
+import { ChevronRight, Cloud, Plus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { LineBullet, StationRun } from "@/components/LineBullet";
 import { Lin } from "@/components/Lin";
-import { Sky } from "@/components/Sky";
+import { Metro } from "@/components/Metro";
 import { StudyLauncher } from "@/components/StudyLauncher";
-import { Badge, ButtonLink, Card, ProgressBar } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { countFading, daysUntilExam, dueLinks, litStars, notebookMastery, unseenLinks } from "@/lib/srs";
+import { notebookLine } from "@/lib/lines";
+import { daysUntilExam, dueLinks, litStars, unseenLinks } from "@/lib/srs";
 import { isGhost, type Notebook } from "@/lib/types";
 import { currentStreak, weekStats, cn } from "@/lib/util";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
-
 function examLabel(days: number) {
-  return days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return days === 0 ? "TODAY" : days === 1 ? "1 DAY" : `${days} DAYS`;
 }
 
-function NotebookCard({ nb }: { nb: Notebook }) {
+function LineRow({ nb }: { nb: Notebook }) {
+  const line = notebookLine(nb);
+  const total = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
+  const lit = litStars(nb);
   const due = dueLinks([nb]).length;
   const toLearn = nb.maps.reduce((n, m) => n + m.links.filter(isGhost).length, 0);
-  const m = notebookMastery(nb);
-  const days = daysUntilExam(nb);
-  const myths = nb.myths.filter((x) => x.status === "active").length;
+  const status = due > 0 ? `${due} fading` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "sample" : "all learned";
   return (
-    <Link href={`/nb/${nb.id}`} className="group sheet flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          {nb.subject && <div className="text-xs font-extrabold uppercase tracking-wider text-primary">{nb.subject}</div>}
-          <h3 className="mt-0.5 truncate text-lg">{nb.title}</h3>
-        </div>
-        <ChevronRight className="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
-      </div>
-      <div className="mt-4 flex items-center gap-3">
-        <ProgressBar value={m} label={`${nb.title} mastery`} />
-        <span className="w-10 shrink-0 text-right text-sm font-extrabold tabular-nums text-text-2">{Math.round(m * 100)}%</span>
-      </div>
-      <p className="mt-2 text-sm text-text-2">
-        {nb.maps.length} {nb.maps.length === 1 ? "map" : "maps"} · {litStars(nb)} stars lit
-      </p>
-      {(due > 0 || toLearn > 0 || myths > 0 || nb.isDemo || (days !== null && days >= 0)) && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {days !== null && days >= 0 && <Badge tone="warn">Exam {examLabel(days)}</Badge>}
-          {due > 0 && <Badge tone="warn">{due} fading</Badge>}
-          {toLearn > 0 && <Badge tone="info">{toLearn} to learn</Badge>}
-          {myths > 0 && <Badge tone="bad">{myths} {myths === 1 ? "myth" : "myths"}</Badge>}
-          {nb.isDemo && <Badge>Sample</Badge>}
-        </div>
-      )}
-    </Link>
+    <li>
+      <Link href={`/nb/${nb.id}`} className="group flex items-center gap-3 border-b-2 border-ink py-3.5">
+        <LineBullet nb={nb} />
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="flex items-baseline gap-2">
+            <span className="truncate text-[17px] font-extrabold group-hover:underline">{nb.title}</span>
+            <span className={cn("shrink-0 font-mono text-[11px] font-bold uppercase", due > 0 ? "text-amber" : "text-text-2")}>{status}</span>
+          </span>
+          <StationRun done={lit} total={total} color={line.color} />
+        </span>
+        <span className="w-12 shrink-0 text-right font-mono text-sm font-bold tabular-nums text-text-2">
+          {lit}/{total}
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-text-2" aria-hidden />
+      </Link>
+    </li>
   );
 }
 
 export default function HomePage() {
   const { notebooks, profile, mode, syncError } = useLinkly();
-  const fading = countFading(notebooks);
   const streak = currentStreak(profile);
   const week = weekStats(profile);
-  const totalStars = notebooks.reduce((s, nb) => s + nb.maps.reduce((a, m) => a + m.concepts.length, 0), 0);
-  const lit = notebooks.reduce((s, nb) => s + litStars(nb), 0);
   const exams = notebooks
     .map((nb) => ({ nb, days: daysUntilExam(nb) }))
     .filter((x): x is { nb: Notebook; days: number } => x.days !== null && x.days >= 0)
@@ -69,57 +55,38 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="min-w-0 space-y-8">
-          <section className="sheet relative overflow-hidden p-6 sm:p-8" aria-labelledby="study-h">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="flex-1">
-                <p className="text-sm font-extrabold uppercase tracking-wider text-primary">{greeting()}!</p>
-                {notebooks.length === 0 ? (
-                  <>
-                    <h1 id="study-h" className="mt-1 text-3xl">
-                      Let&apos;s turn your notes into a map.
-                    </h1>
-                    <p className="mt-2 max-w-md text-text-2">Paste notes, upload slides, snap a photo of handwriting, or import flashcards. Lin finds how the ideas connect and explains it.</p>
-                    <ButtonLink href="/new" size="lg" className="mt-5">
-                      <Plus className="size-5" aria-hidden /> Add my notes
-                    </ButtonLink>
-                  </>
-                ) : (
-                  <>
-                    <h1 id="study-h" className="mt-1 text-3xl">
-                      {fading > 0 ? `${fading} ${fading === 1 ? "star is" : "stars are"} fading.` : "Ready when you are."}
-                    </h1>
-                    <p className="mb-5 mt-2 max-w-md text-text-2">Pick how long you have. Lin reviews what&apos;s fading first, then teaches new links.</p>
-                    <StudyLauncher className="max-w-md" />
-                  </>
-                )}
-              </div>
-              <Lin size={120} mood={fading ? "curious" : "happy"} className="animate-bob mx-auto hidden shrink-0 sm:block" />
-            </div>
-          </section>
+      <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0 space-y-10">
+          {notebooks.length === 0 ? (
+            <section className="flex flex-col gap-4">
+              <div className="sign">First stop</div>
+              <h1 className="text-4xl sm:text-5xl">Turn your notes into a map of ideas.</h1>
+              <p className="max-w-lg text-lg text-text-2">Paste notes, upload slides, snap a photo of handwriting, or import flashcards. Lin finds how the ideas connect and explains it.</p>
+              <ButtonLink href="/new" size="lg" className="w-fit">
+                <Plus className="size-5" aria-hidden /> Add my notes
+              </ButtonLink>
+            </section>
+          ) : (
+            <StudyLauncher />
+          )}
 
           {exams.length > 0 && (
-            <section aria-labelledby="exam-h">
-              <h2 id="exam-h" className="mb-3 flex items-center gap-2 text-xl">
-                <CalendarClock className="size-5 text-primary" aria-hidden /> Coming up
-              </h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
+            <section aria-label="Upcoming exams" className="rounded-md bg-ink px-4 py-3 font-mono text-bg">
+              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">
+                <span>Departures</span>
+                <span>Time to exam</span>
+              </div>
+              <ul className="mt-1 divide-y divide-white/15">
                 {exams.map(({ nb, days }) => {
                   const left = unseenLinks(nb).length;
                   return (
-                    <li key={nb.id} className="sheet flex items-center gap-4 p-4">
-                      <div className={cn("flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl font-black", days <= 3 ? "bg-amber-soft text-amber" : "bg-primary-soft text-primary")}>
-                        <span className="text-xl leading-none tabular-nums">{days}</span>
-                        <span className="text-[10px] uppercase tracking-wider">{days === 1 ? "day" : "days"}</span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-extrabold">{nb.title} exam</div>
-                        <div className="text-sm text-text-2">{left ? `${left} links still to learn` : "Everything seen once. Keep reviewing."}</div>
-                      </div>
-                      <ButtonLink href={`/session?test=${nb.id}`} size="sm" variant="secondary">
-                        Practice test
-                      </ButtonLink>
+                    <li key={nb.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                      <span className="text-base font-bold uppercase text-line-yellow">{nb.title}</span>
+                      <span className="text-base font-bold text-line-yellow">{examLabel(days)}</span>
+                      <span className="w-full text-[13px] font-semibold opacity-85 sm:w-auto sm:flex-1">{left ? `${left} links still to learn` : "Everything seen once"}</span>
+                      <Link href={`/session?test=${nb.id}`} className="text-[13px] font-bold text-line-yellow underline-offset-2 hover:underline">
+                        Practice test →
+                      </Link>
                     </li>
                   );
                 })}
@@ -128,7 +95,7 @@ export default function HomePage() {
           )}
 
           {mode === "guest" && notebooks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 border-l-4 border-primary bg-primary-soft px-4 py-3 text-sm">
               <Cloud className="size-5 shrink-0 text-primary" aria-hidden />
               <span className="min-w-0 flex-1">Your notebooks are saved on this device only. Sign in to keep them safe and use them anywhere.</span>
               <Link href="/login" className="font-extrabold text-primary underline-offset-2 hover:underline">
@@ -137,81 +104,69 @@ export default function HomePage() {
             </div>
           )}
           {syncError && (
-            <div role="alert" className="rounded-2xl bg-coral-soft px-4 py-3 text-sm font-semibold text-coral">
+            <div role="alert" className="border-l-4 border-coral bg-coral-soft px-4 py-3 text-sm font-semibold text-coral">
               Couldn&apos;t sync: {syncError}. Your latest changes are kept in this tab. Check your connection.
             </div>
           )}
 
           <section aria-labelledby="nb-h">
-            <div className="flex items-center justify-between">
-              <h2 id="nb-h" className="text-xl">
-                Your notebooks
+            <div className="flex items-end justify-between border-b-4 border-ink pb-2">
+              <h2 id="nb-h" className="text-2xl">
+                Your lines
               </h2>
-              <ButtonLink href="/new" variant="ghost" size="sm">
-                <Plus className="size-4" aria-hidden /> New
-              </ButtonLink>
-            </div>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {notebooks.map((nb) => (
-                <NotebookCard key={nb.id} nb={nb} />
-              ))}
-              <Link
-                href="/new"
-                className="flex min-h-36 flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border-2 border-dashed border-border-strong p-4 font-extrabold text-text-2 transition hover:border-primary hover:bg-primary-soft hover:text-primary"
-              >
-                <Plus className="size-7" aria-hidden />
-                New notebook
+              <Link href="/new" className="flex items-center gap-1 text-sm font-extrabold text-primary hover:underline">
+                <Plus className="size-4" aria-hidden /> New notebook
               </Link>
             </div>
+            <ul>
+              {notebooks.map((nb) => (
+                <LineRow key={nb.id} nb={nb} />
+              ))}
+            </ul>
           </section>
         </div>
 
-        <aside className="space-y-6">
-          <Card>
+        <aside className="space-y-8">
+          <section aria-labelledby="streak-h" className="border-t-4 border-ink pt-3">
             <div className="flex items-center gap-3">
-              <span className={cn("flex size-12 items-center justify-center rounded-2xl", streak ? "bg-gold-soft text-gold-deep" : "bg-surface-2 text-muted")}>
-                <Flame className={cn("size-7", streak > 0 && "fill-gold")} aria-hidden />
-              </span>
+              <Lin size={44} mood={streak ? "happy" : "sleepy"} />
               <div>
-                <div className="text-2xl font-black">
-                  {streak} day{streak === 1 ? "" : "s"}
-                </div>
+                <h2 id="streak-h" className="font-mono text-2xl font-bold">
+                  {streak} {streak === 1 ? "DAY" : "DAYS"}
+                </h2>
                 <div className="text-sm text-text-2">Study streak · best {profile.longestStreak}</div>
               </div>
             </div>
-            <ol className="mt-4 flex justify-between" aria-label="This week">
+            <ol className="mt-4 flex items-center" aria-label="This week">
               {week.dots.map((d, i) => {
                 const label = new Date(d.key + "T12:00").toLocaleDateString(undefined, { weekday: "narrow" });
                 const today = i === week.dots.length - 1;
                 return (
-                  <li key={d.key} className="flex flex-col items-center gap-1 text-xs font-bold text-text-2">
-                    <span
-                      className={cn(
-                        "flex size-8 items-center justify-center rounded-full text-sm font-black",
-                        d.active ? "bg-gold text-navy" : "bg-surface-2",
-                        today && !d.active && "ring-2 ring-primary",
-                      )}
-                      aria-label={`${d.key}${d.active ? ": studied" : ""}`}
-                    >
-                      {d.active ? "✓" : ""}
+                  <li key={d.key} className="flex flex-1 flex-col items-center gap-1 last:flex-none">
+                    <span className="flex w-full items-center">
+                      <span
+                        className={cn("size-5 shrink-0 rounded-full border-[3px]", d.active ? "border-ink bg-line-red" : today ? "border-primary bg-surface" : "border-border bg-surface")}
+                        aria-label={`${d.key}${d.active ? ": studied" : ""}`}
+                      />
+                      {i < week.dots.length - 1 && <span className={cn("h-1 flex-1", d.active && week.dots[i + 1].active ? "bg-line-red" : "bg-border")} />}
                     </span>
-                    {label}
+                    <span className="self-start pl-1 font-mono text-[11px] font-bold text-text-2">{label}</span>
                   </li>
                 );
               })}
             </ol>
-            <p className="mt-4 text-sm text-text-2">
-              This week: <b className="text-text">{week.reviews}</b> reviews · <b className="text-text">+{week.starsLit}</b> stars · <b className="text-text">{week.mythsBusted}</b> myths busted
+            <p className="mt-3 text-sm text-text-2">
+              This week: <b className="text-text">{week.reviews}</b> reviews · <b className="text-text">+{week.starsLit}</b> stations · <b className="text-text">{week.mythsBusted}</b> myths busted
             </p>
-          </Card>
+          </section>
 
-          <Link href="/sky" className="night block overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow)] transition hover:-translate-y-0.5">
-            <Sky notebooks={notebooks} compact />
-            <div className="flex items-center justify-between px-5 py-3.5">
-              <span className="font-extrabold">Your sky</span>
-              <span className="text-sm text-text-2">
-                {lit}/{totalStars} stars lit
-              </span>
+          <Link href="/metro" className="group block border-t-4 border-ink pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-lg font-black group-hover:underline">Your metro map</span>
+              <ChevronRight className="size-5 text-text-2" aria-hidden />
+            </div>
+            <div className="mt-2 rounded-md border-2 border-border bg-surface p-2">
+              <Metro notebooks={notebooks} compact />
             </div>
           </Link>
         </aside>

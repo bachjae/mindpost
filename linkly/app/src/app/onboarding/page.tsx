@@ -72,7 +72,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-md border-[3px] border-ink bg-surface px-4 text-base font-semibold"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -86,7 +86,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-md border-[3px] border-ink bg-surface px-4 text-base font-semibold"
       >
         <option value="">Year</option>
         {years.map((y) => (

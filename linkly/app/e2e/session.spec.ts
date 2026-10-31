@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { createNotebookFromText, GOOD_ANSWER, readNotebooks, sendAnswer, waitForNotebookSaved, writeNotebooks } from "./helpers";
+import { board, createNotebookFromText, GOOD_ANSWER, readNotebooks, sendAnswer, waitForNotebookSaved, writeNotebooks } from "./helpers";
 
 test("study: pick a length, explain Lin's ghost links, challenge one, then reviews come back first", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water Cycle");
@@ -13,9 +13,13 @@ test("study: pick a length, explain Lin's ghost links, challenge one, then revie
   await page.goto("/home");
   await page.getByRole("radio", { name: "5 min", exact: true }).click();
   await expect(page.getByText(/new ready/)).toBeVisible();
-  await page.getByRole("button", { name: "Study", exact: true }).click();
+  await page.getByRole("button", { name: "Start studying" }).click();
   await page.waitForURL("**/session?min=5");
+  // The session is a trip: from a station to another along real links.
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(" to ");
+  await board(page);
   await expect(page.getByRole("heading", { name: "5-minute study" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Session route" })).toBeVisible();
   await expect(page.getByRole("timer", { name: "Time left" })).toContainText(/^[45]:\d\d$/);
 
   // First item: a ghost link to explain.
@@ -56,10 +60,18 @@ test("study: pick a length, explain Lin's ghost links, challenge one, then revie
     return all;
   });
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /1 star is fading/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /1 station is fading/ })).toBeVisible();
   await expect(page.getByText(/1 to review/)).toBeVisible();
-  await page.getByRole("button", { name: "Study", exact: true }).click();
-  await expect(page.getByText("Lin is asking about")).toBeVisible();
+  await page.getByRole("button", { name: "Start studying" }).click();
+  await board(page);
+  // The route mixes the review in with new links; ride until we reach it.
+  const review = page.getByText("Lin is asking about");
+  for (let i = 0; i < 12 && !(await review.isVisible()); i++) {
+    await expect(page.getByText(/Lin thinks these are linked|Lin is asking about/)).toBeVisible();
+    if (await review.isVisible()) break;
+    await page.getByRole("button", { name: "Skip for now" }).click();
+  }
+  await expect(review).toBeVisible();
   // A link answered once before gets an "apply it" question, not the same "why" again.
   await expect(page.getByText("Apply it", { exact: true })).toBeVisible();
 });
@@ -94,5 +106,6 @@ test("exam date paces learning and unlocks a practice test", async ({ page }) =>
 test("old session links still work", async ({ page }) => {
   await createNotebookFromText(page, "Water Cycle");
   await page.goto("/session?mode=deep");
+  await board(page);
   await expect(page.getByRole("heading", { name: "25-minute study" })).toBeVisible();
 });

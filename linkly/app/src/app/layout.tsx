@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito } from "next/font/google";
+import { Overpass, Overpass_Mono } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
 
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: ["400", "600", "700", "800", "900"], display: "swap" });
+const overpass = Overpass({ variable: "--font-overpass", subsets: ["latin"], weight: ["400", "600", "700", "800", "900"], display: "swap" });
+const overpassMono = Overpass_Mono({ variable: "--font-overpass-mono", subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Linkly: study by connecting ideas", template: "%s · Linkly" },
@@ -14,14 +15,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f7fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1424" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#101216" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${nunito.variable} h-full`}>
+    <html lang="en" className={`${overpass.variable} ${overpassMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <StoreProvider>
           <ToastProvider>{children}</ToastProvider>

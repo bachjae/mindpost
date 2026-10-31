@@ -8,6 +8,7 @@ import { addMyth, addWrongAnswer, applyLinkReview, conceptById, recordAsked, rel
 import { diagramInput } from "@/lib/lesson";
 import { linkLevel, LEVEL_LABELS, questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type ChatMessage, type QuestionDepth, type Rating } from "@/lib/types";
+import { linkLine } from "@/lib/lines";
 import { isLowEffort, recordStudy } from "@/lib/util";
 import { useToast } from "../Toast";
 import { Button, Badge } from "../ui";
@@ -130,7 +131,7 @@ export function LinkTutor({
       return r.nb;
     });
     updateProfile((p) => recordStudy(p, { reviews: 1, correct: opts.correct ? 1 : 0, starsLit }));
-    if (starsLit > 0) toast(`+${starsLit} star${starsLit > 1 ? "s" : ""} lit in your sky!`, "good");
+    if (starsLit > 0) toast(`+${starsLit} station${starsLit > 1 ? "s" : ""} lit on your metro map!`, "good");
     setResult({ rating, starsLit, correct: opts.correct, mythTitle });
   };
 
@@ -288,19 +289,23 @@ export function LinkTutor({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border px-4 py-3">
+      <div className="border-b-[3px] border-ink px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-text-2">{ghost ? "Lin thinks these are linked" : "Lin is asking about"}</span>
+          <span className="sign !text-[11px]">{ghost ? "Lin thinks these are linked" : "Lin is asking about"}</span>
           <Badge tone={depth === "explain" ? "info" : depth === "apply" ? "warn" : "good"} className="ml-auto">
             {test ? "Practice test" : DEPTH_LABEL[depth]}
           </Badge>
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 font-bold">
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{srcLabel}</span>
-          <ArrowRight className="size-4 text-muted" aria-hidden />
-          <span className="text-sm text-primary">{link ? linkVerb(link.type) : "…"}</span>
-          <ArrowRight className="size-4 text-muted" aria-hidden />
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{tgtLabel}</span>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 font-extrabold">
+          <span className="rounded-md border-[3px] border-ink px-2 py-0.5">{srcLabel}</span>
+          <span
+            className="rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-white"
+            style={{ background: link ? linkLine(link.type).color : "var(--ink)", opacity: ghost ? 0.8 : 1 }}
+          >
+            {link ? linkVerb(link.type) : "…"}
+          </span>
+          <ArrowRight className="size-4 text-text-2" aria-hidden />
+          <span className="rounded-md border-[3px] border-ink px-2 py-0.5">{tgtLabel}</span>
         </div>
       </div>
       <div ref={logRef} role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -309,7 +314,7 @@ export function LinkTutor({
         ))}
         {(busy || picture === "loading") && <Typing label={picture === "loading" && !busy ? "Lin is drawing a picture…" : undefined} />}
         {result && !checkPending && (
-          <div className="animate-pop rounded-2xl border border-border bg-surface p-4">
+          <div className="animate-pop rounded-md border-[3px] border-ink bg-surface p-4">
             {result.removed ? (
               <>
                 <span className="font-bold">Link removed</span>

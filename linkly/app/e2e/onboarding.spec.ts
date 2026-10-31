@@ -30,9 +30,9 @@ test("adult completes onboarding: demo map, connect, tutor, done, home", async (
   await expect(page.getByRole("heading", { name: "That's the Linkly way!" })).toBeVisible();
   await page.getByRole("link", { name: "Look around first" }).click();
   await page.waitForURL("**/home");
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
   await expect(page.getByLabel("1 day streak")).toBeVisible();
-  await expect(page.getByText("1 day", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 DAY" })).toBeVisible();
 });
 
 test("under-18 is blocked and stays blocked after reload", async ({ page }) => {
