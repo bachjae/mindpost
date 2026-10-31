@@ -7,10 +7,11 @@ import { AppShell } from "@/components/AppShell";
 import { ShareDialog } from "@/components/ShareDialog";
 import { Modal } from "@/components/Modal";
 import { MythTutor } from "@/components/tutor/MythTutor";
+import { ExamCard } from "@/components/ExamCard";
 import { Badge, Button, ButtonLink, Card, EmptyState, ProgressBar } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptMastery, isDue, litStars, notebookMastery, LIT_THRESHOLD } from "@/lib/srs";
-import type { ConceptMap, SourceKind } from "@/lib/types";
+import { isGhost, type ConceptMap, type SourceKind } from "@/lib/types";
 
 const SOURCE_ICON: Record<SourceKind, typeof FileText> = {
   text: FileText,
@@ -26,9 +27,11 @@ const SOURCE_ICON: Record<SourceKind, typeof FileText> = {
 function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
   const now = new Date();
   const lit = map.concepts.filter((c) => conceptMastery(map, c.id, now) >= LIT_THRESHOLD).length;
-  const due = map.links.filter((l) => isDue(l.card, now)).length;
-  const fresh = map.links.filter((l) => !l.card).length;
-  const linked = new Set(map.links.flatMap((l) => [l.source, l.target])).size;
+  const due = map.links.filter((l) => !isGhost(l) && isDue(l.card, now)).length;
+  const ghosts = map.links.filter(isGhost).length;
+  const fresh = map.links.filter((l) => !isGhost(l) && !l.card).length;
+  const real = map.links.filter((l) => !isGhost(l));
+  const linked = new Set(real.flatMap((l) => [l.source, l.target])).size;
   return (
     <Link href={`/nb/${nbId}/map/${map.id}`} className="group block sheet p-4 transition hover:-translate-y-0.5 hover:border-primary">
       <div className="flex items-start justify-between gap-2">
@@ -36,14 +39,14 @@ function MapCard({ nbId, map }: { nbId: string; map: ConceptMap }) {
         <ChevronRight className="size-5 shrink-0 text-muted group-hover:text-primary" aria-hidden />
       </div>
       <p className="mt-1 text-sm text-text-2">
-        {map.concepts.length} concepts · {map.links.length} links · {lit} stars lit
+        {map.concepts.length} concepts · {real.length} links · {lit} stars lit
       </p>
       <ProgressBar className="mt-3" value={map.concepts.length ? linked / map.concepts.length : 0} label={`${map.title}: concepts connected`} />
       <div className="mt-3 flex flex-wrap gap-1.5">
         {map.links.length === 0 && <Badge tone="info">Start connecting</Badge>}
         {due > 0 && <Badge tone="warn">{due} fading</Badge>}
+        {ghosts > 0 && <Badge tone="info">{ghosts} to explain</Badge>}
         {fresh > 0 && <Badge>{fresh} to quiz</Badge>}
-        {!!map.suggestions?.length && <Badge tone="info">{map.suggestions.length} suggested</Badge>}
       </div>
     </Link>
   );
@@ -104,7 +107,8 @@ export default function NotebookPage() {
             </div>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-3">
+            <ExamCard nb={nb} />
             <Card>
               <div className="flex items-center gap-2">
                 <BookOpenText className="size-5 text-primary" aria-hidden />

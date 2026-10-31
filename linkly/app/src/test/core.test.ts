@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { schedule, retrievability, isDue, linkMastery, linkLevel, ratingFromAttempt, rescueQueue, deepQueue, conceptMastery, LIT_THRESHOLD } from "@/lib/srs";
+import { schedule, retrievability, isDue, linkMastery, linkLevel, ratingFromAttempt, conceptMastery, LIT_THRESHOLD, studyPlan, questionDepth, newAllowance, examPace, fitToExam, practiceTest, daysUntilExam, litStars } from "@/lib/srs";
 import { recordStudy, currentStreak, addDays, dayKey, isLowEffort, weekStats } from "@/lib/util";
-import { applyLinkReview, applyMythReview, addMyth, newLink, notebookFromFlashcards, shareableCopy, copyAsNew, mapsFromExtract } from "@/lib/notebook";
+import { applyLinkReview, applyMythReview, addMyth, newLink, notebookFromFlashcards, shareableCopy, copyAsNew, mapsFromExtract, normalizeNotebook, recordAsked, removeLink, setExamDate, withGhostLinks } from "@/lib/notebook";
 import { demoNotebook } from "@/lib/demo";
 import { runMock } from "@/lib/ai/mock";
 import { TASKS } from "@/lib/ai/schemas";
@@ -44,15 +44,152 @@ describe("spaced repetition", () => {
     expect(linkMastery(bad.nb.maps[0].links[0])).toBeLessThan(linkMastery(map.links[0]));
   });
 
-  it("builds rescue and deep queues", () => {
-    const { nb, linkId } = withLink(demoNotebook());
-    expect(rescueQueue([nb])).toHaveLength(0);
-    const deep = deepQueue([nb]);
-    expect(deep.some((i) => i.kind === "link" && i.linkId === linkId)).toBe(true);
-    expect(deep.some((i) => i.kind === "connect")).toBe(true);
-    const reviewed = applyLinkReview(nb, "m_demo", linkId, { rating: 3, hintsUsed: 0, revealed: false }).nb;
-    const future = new Date(Date.now() + 90 * 86_400_000);
-    expect(rescueQueue([reviewed], future)).toHaveLength(1);
+  it("fills a study session: due reviews first, then new links within the daily cap", () => {
+    const nb = demoNotebook(); // 4 ghost links
+    const fresh = studyPlan([nb], {}, 15);
+    expect(fresh.due).toBe(0);
+    expect(fresh.fresh).toBe(4);
+    expect(fresh.queue.every((i) => i.kind === "link" && i.fresh)).toBe(true);
+    // 5 minutes only fits 3 new links (about 2 minutes each).
+    expect(studyPlan([nb], {}, 5).queue).toHaveLength(3);
+    // Learn one, make it due: it comes first.
+    const first = fresh.queue[0] as { linkId: string };
+    const learned = applyLinkReview(nb, "m_demo", first.linkId, { rating: 3, hintsUsed: 0, revealed: false }).nb;
+    const later = new Date(Date.now() + 90 * 86_400_000);
+    const plan = studyPlan([learned], { dailyNew: 10 }, 15, later);
+    expect(plan.due).toBe(1);
+    expect(plan.queue[0]).toMatchObject({ kind: "link", linkId: first.linkId });
+    expect(plan.queue[0]).not.toHaveProperty("fresh", true);
+  });
+
+  it("caps new links per day", () => {
+    let nb = demoNotebook();
+    expect(newAllowance([nb], { dailyNew: 2 })).toBe(2);
+    for (const id of ["l_sun_glu", "l_h2o_o2"]) nb = applyLinkReview(nb, "m_demo", id, { rating: 3, hintsUsed: 0, revealed: false }).nb;
+    expect(newAllowance([nb], { dailyNew: 2 })).toBe(0);
+    expect(studyPlan([nb], { dailyNew: 2 }, 25).queue).toHaveLength(0);
+    expect(studyPlan([nb], { dailyNew: 2 }, 25).fresh).toBe(2);
+  });
+});
+
+describe("ghost links", () => {
+  it("become real once explained, and don't count toward mastery before", () => {
+    const nb = demoNotebook();
+    const map = nb.maps[0];
+    expect(map.links.every((l) => l.status === "ghost")).toBe(true);
+    expect(conceptMastery(map, "c_sun")).toBe(0);
+    expect(litStars(nb)).toBe(0);
+    const r = applyLinkReview(nb, "m_demo", "l_sun_glu", { rating: 3, hintsUsed: 0, revealed: false });
+    const link = r.nb.maps[0].links.find((l) => l.id === "l_sun_glu")!;
+    expect(link.status).toBe("real");
+    expect(r.starsLit).toBe(2);
+    // Revealed answers still make it real, but weak.
+    const shown = applyLinkReview(nb, "m_demo", "l_h2o_o2", { rating: 1, hintsUsed: 2, revealed: true }).nb.maps[0].links.find((l) => l.id === "l_h2o_o2")!;
+    expect(shown.status).toBe("real");
+    expect(linkLevel(shown)).toBe("weak");
+  });
+
+  it("come from extraction, skipping unknown labels, self-links and duplicates", () => {
+    const maps = mapsFromExtract({
+      title: "t",
+      subject: "s",
+      maps: [
+        {
+          title: "m",
+          concepts: [
+            { label: "Sun", description: "", sourceQuote: "" },
+            { label: "Rain", description: "", sourceQuote: "" },
+          ],
+          links: [
+            { from: "sun", to: "Rain", type: "causes" },
+            { from: "Rain", to: "Sun", type: "leads_to" },
+            { from: "Sun", to: "Sun", type: "causes" },
+            { from: "Moon", to: "Rain", type: "causes" },
+          ],
+        },
+      ],
+    });
+    expect(maps[0].links).toHaveLength(1);
+    expect(maps[0].links[0]).toMatchObject({ type: "causes", status: "ghost", card: null });
+  });
+
+  it("migrates old flashcard suggestions", () => {
+    const nb = demoNotebook();
+    const old = { ...nb, maps: [{ ...nb.maps[0], links: [], suggestions: [{ source: "c_sun", target: "c_glu", type: "leads_to" as const }] }] };
+    const fixed = normalizeNotebook(old);
+    expect(fixed.maps[0].suggestions).toBeUndefined();
+    expect(fixed.maps[0].links[0]).toMatchObject({ source: "c_sun", status: "ghost" });
+    expect(withGhostLinks(fixed.maps[0], [{ source: "c_glu", target: "c_sun", type: "causes" }]).links).toHaveLength(1);
+  });
+
+  it("can be removed and remember asked questions", () => {
+    let nb = recordAsked(demoNotebook(), "m_demo", "l_sun_glu", "Why?");
+    expect(nb.maps[0].links.find((l) => l.id === "l_sun_glu")!.asked).toEqual(["Why?"]);
+    nb = removeLink(nb, "m_demo", "l_sun_glu");
+    expect(nb.maps[0].links.find((l) => l.id === "l_sun_glu")).toBeUndefined();
+  });
+});
+
+describe("question depth", () => {
+  it("goes explain → apply → transfer as memory gets stronger, and back after a miss", () => {
+    const nb = demoNotebook();
+    const ghost = nb.maps[0].links[0];
+    expect(questionDepth(ghost)).toBe("explain");
+    let cur = applyLinkReview(nb, "m_demo", ghost.id, { rating: 3, hintsUsed: 0, revealed: false }).nb;
+    let link = cur.maps[0].links.find((l) => l.id === ghost.id)!;
+    expect(questionDepth(link)).toBe("apply");
+    // One great answer isn't enough for what-ifs; a strong memory that held up twice is.
+    link = { ...link, card: { ...link.card!, stability: 30 } };
+    expect(questionDepth(link)).toBe("apply");
+    link = { ...link, history: [...link.history, { at: new Date().toISOString(), rating: 3, hintsUsed: 0, revealed: false }] };
+    expect(questionDepth(link)).toBe("transfer");
+    cur = applyLinkReview(cur, "m_demo", ghost.id, { rating: 1, hintsUsed: 2, revealed: true }).nb;
+    expect(questionDepth(cur.maps[0].links.find((l) => l.id === ghost.id)!)).toBe("explain");
+  });
+});
+
+describe("exams", () => {
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return dayKey(d);
+  };
+
+  it("counts days and paces new links to finish a day early", () => {
+    const nb = { ...demoNotebook(), examDate: inDays(3) };
+    expect(daysUntilExam(nb)).toBe(3);
+    expect(examPace(nb)).toBe(2); // 4 links over 2 days
+    // The exam pace beats a low daily cap.
+    expect(newAllowance([nb], { dailyNew: 1 })).toBe(2);
+    expect(examPace({ ...nb, examDate: inDays(-1) })).toBe(0);
+  });
+
+  it("pulls reviews in to the evening before the exam", () => {
+    const exam = inDays(4);
+    const card = schedule(null, 4, new Date());
+    const far = { ...card, due: new Date(Date.now() + 30 * 86_400_000).toISOString() };
+    const fitted = fitToExam(far, exam);
+    const eve = new Date(fitted.due);
+    expect(dayKey(eve)).toBe(inDays(3));
+    expect(eve.getHours()).toBe(18);
+    // Already before the exam: unchanged.
+    const soon = { ...card, due: new Date(Date.now() + 86_400_000).toISOString() };
+    expect(fitToExam(soon, exam).due).toBe(soon.due);
+    // Setting the date moves existing reviews too.
+    const nb = applyLinkReview(demoNotebook(), "m_demo", "l_sun_glu", { rating: 4, hintsUsed: 0, revealed: false }).nb;
+    const withFar = { ...nb, maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => (l.card ? { ...l, card: far } : l)) })) };
+    const set = setExamDate(withFar, exam);
+    expect(dayKey(new Date(set.maps[0].links.find((l) => l.id === "l_sun_glu")!.card!.due))).toBe(inDays(3));
+  });
+
+  it("builds a practice test: weakest learned links first", () => {
+    let nb = demoNotebook();
+    nb = applyLinkReview(nb, "m_demo", "l_sun_glu", { rating: 4, hintsUsed: 0, revealed: false }).nb;
+    nb = applyLinkReview(nb, "m_demo", "l_h2o_o2", { rating: 1, hintsUsed: 2, revealed: true }).nb;
+    const t = practiceTest(nb);
+    expect(t).toHaveLength(4);
+    expect(t[0]).toMatchObject({ linkId: "l_h2o_o2" });
+    expect(t[1]).toMatchObject({ linkId: "l_sun_glu" });
   });
 });
 
@@ -148,6 +285,26 @@ Transpiration is when plants release water vapor from their leaves.`;
     const labels = out.maps.flatMap((m) => m.concepts.map((c) => c.label.toLowerCase()));
     expect(labels).toEqual(expect.arrayContaining(["evaporation", "condensation"]));
     expect(mapsFromExtract(out)[0].concepts[0]).toHaveProperty("x");
+    // The demo AI also proposes links (they become ghost links).
+    expect(out.maps.some((m) => m.links.length > 0)).toBe(true);
+  });
+
+  it("asks deeper questions and never repeats one", async () => {
+    const link = { source: { label: "Evaporation" }, target: { label: "Condensation" }, type: "leads_to" as const };
+    const explain = await runMock("question", { link, notes });
+    const again = await runMock("question", { link, notes, previous: [explain.question] });
+    expect(again.question).not.toBe(explain.question);
+    const apply = await runMock("question", { link, notes, depth: "apply" });
+    const transfer = await runMock("question", { link, notes, depth: "transfer" });
+    expect(new Set([explain.question, apply.question, transfer.question]).size).toBe(3);
+  });
+
+  it("judges a challenge against the notes", async () => {
+    const keep = await runMock("challenge", { link: { source: { label: "Condensation" }, target: { label: "Clouds" }, type: "produces" }, argument: "they are unrelated", notes });
+    expect(keep.verdict).toBe("keep");
+    const remove = await runMock("challenge", { link: { source: { label: "Transpiration" }, target: { label: "Precipitation" }, type: "causes" }, argument: "notes never say that", notes });
+    expect(remove.verdict).toBe("remove");
+    expect(TASKS.challenge.out.safeParse(remove).success).toBe(true);
   });
 
   it("grades with a hint ladder and reveals on the last rung", async () => {

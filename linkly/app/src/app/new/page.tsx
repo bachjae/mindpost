@@ -10,7 +10,7 @@ import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
-import { emptyNotebook, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, type Flashcard } from "@/lib/notebook";
+import { emptyNotebook, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -282,16 +282,17 @@ function NewNotebook() {
       if (tab === "import") {
         const deckTitle = title.trim() || (importMode === "anki" ? ankiTitle : "Quizlet set") || "Flashcards";
         nb = notebookFromFlashcards(deckTitle, cards, importMode);
-        await Promise.all(
+        // Lin proposes links between the cards; they show up as dashed links to explain.
+        nb.maps = await Promise.all(
           nb.maps.map(async (map) => {
-            if (map.concepts.length < 2) return;
+            if (map.concepts.length < 2) return map;
             try {
               const { links } = await callAi("suggest", {
                 concepts: map.concepts.slice(0, 15).map((c) => ({ id: c.id, label: c.label, description: c.description?.slice(0, 500) })),
               });
-              map.suggestions = links;
+              return withGhostLinks(map, links);
             } catch {
-              /* suggestions are optional */
+              return map; // links are optional; the student can draw their own
             }
           }),
         );
@@ -332,7 +333,7 @@ function NewNotebook() {
     <>
       <div className="mb-5">
         <h1 className="font-display text-4xl font-bold">New <span className="marker">notebook</span></h1>
-        <p className="mt-1 text-text-2">Bring in your notes. Lin will pull out the key ideas, and you&apos;ll connect them.</p>
+        <p className="mt-1 text-text-2">Bring in your notes. Lin pulls out the key ideas and how they connect, then you explain each link.</p>
       </div>
 
       <div className="mb-4">

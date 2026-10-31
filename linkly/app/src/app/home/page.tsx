@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { Flame, Plus, Zap, Brain, Cloud, ChevronRight } from "lucide-react";
+import { Flame, Plus, Cloud, ChevronRight } from "lucide-react";
+import { StudyLauncher } from "@/components/StudyLauncher";
 import { AppShell } from "@/components/AppShell";
 import { Lin } from "@/components/Lin";
 import { DoodleStar, Squiggle, Tape } from "@/components/Doodles";
@@ -22,7 +23,6 @@ export default function HomePage() {
   const week = weekStats(profile);
   const totalStars = notebooks.reduce((s, nb) => s + nb.maps.reduce((a, m) => a + m.concepts.length, 0), 0);
   const lit = notebooks.reduce((s, nb) => s + litStars(nb), 0);
-  const hasLinks = notebooks.some((nb) => nb.maps.some((m) => m.links.length));
 
   return (
     <AppShell>
@@ -44,36 +44,13 @@ export default function HomePage() {
                     <Plus className="size-5" aria-hidden /> Add my notes
                   </ButtonLink>
                 </>
-              ) : fading > 0 ? (
-                <>
-                  <h1 className="mt-1 text-2xl font-bold">
-                    {fading} {fading === 1 ? "star is" : "stars are"} fading.
-                  </h1>
-                  <p className="mt-1 text-text-2">A quick rescue brings them back before you forget.</p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <ButtonLink href="/session?mode=rescue" size="lg">
-                      <Zap className="size-5" aria-hidden /> 5-min rescue
-                    </ButtonLink>
-                    <ButtonLink href="/session?mode=deep" size="lg" variant="secondary">
-                      <Brain className="size-5" aria-hidden /> Deep session
-                    </ButtonLink>
-                  </div>
-                </>
-              ) : !hasLinks ? (
-                <>
-                  <h1 className="mt-1 text-2xl font-bold">Connect your first ideas.</h1>
-                  <p className="mt-1 text-text-2">Open a map, link two concepts, and Lin will ask you why.</p>
-                  <ButtonLink href={`/nb/${notebooks[0].id}/map/${notebooks[0].maps[0]?.id}`} size="lg" className="mt-4">
-                    Open {notebooks[0].title}
-                  </ButtonLink>
-                </>
               ) : (
                 <>
-                  <h1 className="mt-1 text-2xl font-bold">All your stars are bright.</h1>
-                  <p className="mt-1 text-text-2">Go deeper: quiz new links, bust myths, and connect more ideas.</p>
-                  <ButtonLink href="/session?mode=deep" size="lg" className="mt-4">
-                    <Brain className="size-5" aria-hidden /> Deep session (~25 min)
-                  </ButtonLink>
+                  <h1 className="mt-1 text-2xl font-bold">
+                    {fading > 0 ? `${fading} ${fading === 1 ? "star is" : "stars are"} fading.` : "Ready when you are."}
+                  </h1>
+                  <p className="mb-4 mt-1 text-text-2">Pick how long you have. Lin reviews what&apos;s fading first, then teaches new links.</p>
+                  <StudyLauncher className="max-w-sm" />
                 </>
               )}
             </div>

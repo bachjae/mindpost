@@ -1,7 +1,7 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES, whyQuestion } from "../types";
+import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -82,7 +82,7 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   const maps: TaskOut<"extract">["maps"] = [];
   for (let i = 0; i < concepts.length; i += perMap) {
     const chunk = concepts.slice(i, i + perMap);
-    if (chunk.length >= 2) maps.push({ title: `${chunk[0].label} & more`, concepts: chunk });
+    if (chunk.length >= 2) maps.push({ title: `${chunk[0].label} & more`, concepts: chunk, links: guessLinks(chunk, sents) });
   }
   if (!maps.length) {
     maps.push({
@@ -91,19 +91,108 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
         { label: "Main idea", description: sents[0] ?? "", sourceQuote: quote(sents[0] ?? "") },
         { label: "Details", description: sents[1] ?? "", sourceQuote: quote(sents[1] ?? "") },
       ],
+      links: [{ from: "Main idea", to: "Details", type: "leads_to" }],
     });
   }
   if (maps.length === 1) maps[0].title = input.title || "Key ideas";
   return { title: input.title || concepts[0]?.label || "My notes", subject: "General", maps: maps.slice(0, 8) };
 }
 
+/** Guess the relationship from the words in the sentence that mentions both concepts. */
+function guessType(sentence: string): LinkType {
+  const t = sentence.toLowerCase();
+  if (/\b(opposite|unlike|whereas|in contrast)\b/.test(t)) return "opposite_of";
+  if (/\b(example|such as|for instance)\b/.test(t)) return "example_of";
+  if (/\b(type of|kind of|form of)\b/.test(t)) return "is_a";
+  if (/\b(part of|inside|contain|made of|consists?)\b/.test(t)) return "is_part_of";
+  if (/\b(need|needs|require|requires|depend|depends)\b/.test(t)) return "requires";
+  if (/\b(produce|produces|release|releases|form|forms|make|makes|create|creates)\b/.test(t)) return "produces";
+  if (/\b(cause|causes|heat|heats|drive|drives|turn|turns)\b/.test(t)) return "causes";
+  if (/\b(used for|use|uses)\b/.test(t)) return "used_for";
+  if (/\b(similar|like)\b/.test(t)) return "similar_to";
+  return "leads_to";
+}
+
+/** Demo links: a concept links to another when its sentence in the notes mentions it. */
+function guessLinks(concepts: { label: string; description: string }[], sents: string[]): TaskOut<"extract">["maps"][number]["links"] {
+  const out: TaskOut<"extract">["maps"][number]["links"] = [];
+  const has = (a: string, b: string) => out.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
+  const mentions = (text: string, label: string) => overlap(text, label) >= 0.5;
+  for (const a of concepts) {
+    for (const b of concepts) {
+      if (a === b || has(a.label, b.label)) continue;
+      if (mentions(a.description, b.label)) out.push({ from: a.label, to: b.label, type: guessType(a.description) });
+    }
+  }
+  // Concepts with no link yet: join them to a concept they share a sentence with.
+  for (const a of concepts) {
+    if (out.some((l) => l.from === a.label || l.to === a.label)) continue;
+    const s = sents.find((x) => mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
+    const b = s ? concepts.find((c) => c !== a && mentions(s, c.label)) : undefined;
+    if (s && b && !has(a.label, b.label)) out.push({ from: a.label, to: b.label, type: guessType(s) });
+  }
+  return out.slice(0, Math.min(24, Math.ceil(concepts.length * 1.5)));
+}
+
 function verb(type: string) {
   return LINK_TYPES.find((t) => t.id === type)?.verb ?? type;
 }
 
+const CAUSAL = new Set<LinkType>(["causes", "leads_to", "produces", "requires"]);
+
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
-  return { question: `${whyQuestion(source.label, type, target.label)} Walk me through it in your own words.` };
+  const a = source.label;
+  const b = target.label;
+  const v = verb(type);
+  const depth: QuestionDepth = input.depth ?? "explain";
+  const related = input.related?.[0];
+  const templates: Record<QuestionDepth, string[]> = {
+    explain: [
+      `${whyQuestion(a, type, b)} Walk me through it in your own words.`,
+      `What's the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
+      `If you had to teach a friend why ${a} ${v} ${b}, what would you say?`,
+    ],
+    apply: CAUSAL.has(type)
+      ? [
+          `Imagine there's suddenly much more ${a}. What happens to ${b}, and why?`,
+          `Give a real-world example where ${a} ${v} ${b}. What's happening in it?`,
+          `A classmate's experiment changes ${a}. Use this link to predict what happens to ${b}.`,
+        ]
+      : [
+          `Give another example that fits the same pattern as "${a} ${v} ${b}". Why does it fit?`,
+          `Someone says ${a} has nothing to do with ${b}. How would you use your notes to correct them?`,
+          `Where would you see "${a} ${v} ${b}" outside your notes? Describe it.`,
+        ],
+    transfer: [
+      CAUSAL.has(type) ? `What would happen to ${b} if ${a} stopped completely? Why?` : `What would be missing from ${b} without ${a}?`,
+      related ? `How is "${a} ${v} ${b}" similar to or different from "${related}"?` : `Which matters more for ${b}: ${a}, or something else in your map? Defend your pick.`,
+      `What's a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
+    ],
+  };
+  const seen = new Set((input.previous ?? []).map((q) => q.trim().toLowerCase()));
+  const options = templates[depth];
+  const fresh = options.find((q) => !seen.has(q.toLowerCase())) ?? options[(input.previous?.length ?? 0) % options.length];
+  return { question: fresh };
+}
+
+function challenge(input: TaskIn<"challenge">): TaskOut<"challenge"> {
+  const { source, target } = input.link;
+  const both = sentences(input.notes).find((s) => overlap(s, source.label) >= 0.5 && overlap(s, target.label) >= 0.5);
+  if (both) {
+    return {
+      verdict: "keep",
+      feedback: `Good instinct to question it, but your notes do connect them: "${quote(both)}". Try explaining how.`,
+      sources: [quote(both)],
+      outsideNotes: false,
+    };
+  }
+  return {
+    verdict: "remove",
+    feedback: `You're right, your notes never connect ${source.label} and ${target.label} directly. Nice catch, I'll remove that link.`,
+    sources: [],
+    outsideNotes: false,
+  };
 }
 
 function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
@@ -284,7 +373,7 @@ function suggest(input: TaskIn<"suggest">): TaskOut<"suggest"> {
     for (let j = 0; j < cs.length && links.length < 8; j++) {
       if (i === j) continue;
       const a = cs[i], b = cs[j];
-      if (overlap(a.description ?? "", b.label) > 0) links.push({ source: a.id, target: b.id, type: "requires" });
+      if (overlap(a.description ?? "", b.label) > 0) links.push({ source: a.id, target: b.id, type: guessType(a.description ?? "") });
     }
   }
   return { links };
@@ -294,6 +383,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
   const fns: Record<Task, (i: never) => unknown> = {
     extract,
     question,
+    challenge,
     grade,
     chat,
     summaryFeedback,

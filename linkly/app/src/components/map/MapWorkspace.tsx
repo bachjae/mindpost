@@ -1,10 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GraduationCap, List, Plus, Spline, X, Pencil, Trash2 } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
 import { isDue, linkLevel, LEVEL_LABELS, conceptLevel } from "@/lib/srs";
-import { linkVerb, type LinkType } from "@/lib/types";
+import { isGhost, linkVerb, type LinkType } from "@/lib/types";
 import { cn, uid } from "@/lib/util";
 import { ConceptMapCanvas } from "./ConceptMapCanvas";
 import { ConceptDialog, LinkDialog } from "./Dialogs";
@@ -13,7 +13,7 @@ import { Badge, Button } from "../ui";
 import { useToast } from "../Toast";
 
 type Panel = { kind: "tutor"; linkId: string } | { kind: "link"; linkId: string } | { kind: "list" } | null;
-type LinkDraft = { source?: string; target?: string; type?: LinkType; explanation?: string; editing?: string; fromSuggestion?: boolean } | null;
+type LinkDraft = { source?: string; target?: string; type?: LinkType; explanation?: string; editing?: string } | null;
 
 export function MapWorkspace({
   nbId,
@@ -22,6 +22,7 @@ export function MapWorkspace({
   onQuizFinished,
   coach,
   allowEditConcepts = true,
+  openTutorFor,
 }: {
   nbId: string;
   mapId: string;
@@ -29,6 +30,8 @@ export function MapWorkspace({
   onQuizFinished?: (r: TutorResult) => void;
   coach?: React.ReactNode;
   allowEditConcepts?: boolean;
+  /** Open the tutor on this link (e.g. from a coach button). */
+  openTutorFor?: string | null;
 }) {
   const { getNotebook, updateNotebook } = useLinkly();
   const toast = useToast();
@@ -39,10 +42,15 @@ export function MapWorkspace({
   const [linkDraft, setLinkDraft] = useState<LinkDraft>(null);
   const [conceptDraft, setConceptDraft] = useState<{ id?: string } | null>(null);
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a parent asked to open the tutor
+    if (openTutorFor) setPanel({ kind: "tutor", linkId: openTutorFor });
+  }, [openTutorFor]);
+
   const nextQuizLink = useMemo(() => {
     if (!map) return null;
     const now = new Date();
-    return map.links.find((l) => isDue(l.card, now)) ?? map.links.find((l) => !l.card) ?? null;
+    return map.links.find((l) => !isGhost(l) && isDue(l.card, now)) ?? map.links.find((l) => isGhost(l)) ?? map.links.find((l) => !l.card) ?? null;
   }, [map]);
 
   if (!nb || !map) return null;
@@ -55,17 +63,15 @@ export function MapWorkspace({
       setLinkDraft(null);
       return;
     }
-    if (map.links.some((l) => (l.source === v.source && l.target === v.target) || (l.source === v.target && l.target === v.source))) {
+    const existing = map.links.find((l) => (l.source === v.source && l.target === v.target) || (l.source === v.target && l.target === v.source));
+    if (existing && !isGhost(existing)) {
       toast("These two are already connected. Click the link to change it.", "info");
       setLinkDraft(null);
       return;
     }
+    // Drawing over one of Lin's dashed links replaces it with the student's own version.
     const link = newLink(v.source, v.target, v.type, v.explanation);
-    setMap((m) => ({
-      ...m,
-      links: [...m.links, link],
-      suggestions: (m.suggestions ?? []).filter((s) => !((s.source === v.source && s.target === v.target) || (s.source === v.target && s.target === v.source))),
-    }));
+    setMap((m) => ({ ...m, links: [...m.links.filter((l) => l.id !== existing?.id), link] }));
     setLinkDraft(null);
     setLinkMode(false);
     setPanel({ kind: "tutor", linkId: link.id });
@@ -93,7 +99,6 @@ export function MapWorkspace({
       ...m,
       concepts: m.concepts.filter((c) => c.id !== id),
       links: m.links.filter((l) => l.source !== id && l.target !== id),
-      suggestions: (m.suggestions ?? []).filter((s) => s.source !== id && s.target !== id),
     }));
     setConceptDraft(null);
     setPanel(null);
@@ -102,7 +107,7 @@ export function MapWorkspace({
   const selectedLinkId = panel && (panel.kind === "tutor" || panel.kind === "link") ? panel.linkId : null;
   const panelLink = selectedLinkId ? map.links.find((l) => l.id === selectedLinkId) : undefined;
   const draftConcept = conceptDraft?.id ? conceptById(map, conceptDraft.id) : undefined;
-  const hasSuggestions = !!map.suggestions?.length;
+  const ghostCount = map.links.filter(isGhost).length;
 
   return (
     <div className="relative flex h-full min-h-0 w-full">
@@ -142,10 +147,10 @@ export function MapWorkspace({
               Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>). Then Lin asks why.
             </div>
           </div>
-        ) : hasSuggestions ? (
+        ) : ghostCount > 0 && !panel ? (
           <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center">
             <div className="rounded-2xl border border-dashed border-muted bg-surface/95 px-4 py-2 text-sm font-semibold">
-              Lin suggested {map.suggestions!.length} links from your flashcards. Click a dashed link to confirm it.
+              {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} Lin&apos;s guess. Tap one to explain it, or argue it&apos;s wrong.
             </div>
           </div>
         ) : null}
@@ -156,10 +161,6 @@ export function MapWorkspace({
           linkMode={linkMode}
           onConnect={(source, target) => setLinkDraft({ source, target })}
           onSelectLink={(linkId) => setPanel({ kind: "link", linkId })}
-          onSelectSuggestion={(source, target) => {
-            const s = map.suggestions?.find((x) => x.source === source && x.target === target);
-            setLinkDraft({ source, target, type: s?.type, fromSuggestion: true });
-          }}
           onMoveConcept={(id, x, y) => setMap((m) => ({ ...m, concepts: m.concepts.map((c) => (c.id === id ? { ...c, x, y } : c)) }))}
           onEditConcept={(id) => allowEditConcepts && setConceptDraft({ id })}
         />
@@ -198,13 +199,19 @@ export function MapWorkspace({
                   {conceptById(map, panelLink.source)?.label} <span className="text-primary">{linkVerb(panelLink.type)}</span> {conceptById(map, panelLink.target)?.label}
                 </div>
                 {panelLink.explanation && <p className="rounded-xl bg-surface-2 p-3 text-text-2">“{panelLink.explanation}”</p>}
-                <div className="flex flex-wrap gap-2">
-                  <Badge tone={{ new: "neutral", weak: "bad", learning: "warn", strong: "good" }[linkLevel(panelLink)] as "neutral"}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
-                  {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
-                  {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
-                </div>
+                {isGhost(panelLink) ? (
+                  <p className="rounded-xl border border-dashed border-muted p-3 text-sm text-text-2">
+                    Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={{ new: "neutral", weak: "bad", learning: "warn", strong: "good" }[linkLevel(panelLink)] as "neutral"}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
+                    {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
+                    {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
+                  </div>
+                )}
                 <Button className="w-full" onClick={() => setPanel({ kind: "tutor", linkId: panelLink.id })}>
-                  <GraduationCap className="size-4" aria-hidden /> Quiz me on this link
+                  <GraduationCap className="size-4" aria-hidden /> {isGhost(panelLink) ? "Explain this link" : "Quiz me on this link"}
                 </Button>
                 <div className="flex gap-2">
                   <Button
@@ -240,7 +247,7 @@ export function MapWorkspace({
                     <li key={l.id}>
                       <button type="button" className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-2" onClick={() => setPanel({ kind: "link", linkId: l.id })}>
                         <b>{conceptById(map, l.source)?.label}</b> {linkVerb(l.type)} <b>{conceptById(map, l.target)?.label}</b>{" "}
-                        <span className="text-text-2">· {LEVEL_LABELS[linkLevel(l)]}{isDue(l.card) ? " · fading" : ""}</span>
+                        <span className="text-text-2">· {isGhost(l) ? "Lin's guess, not explained yet" : LEVEL_LABELS[linkLevel(l)]}{isDue(l.card) ? " · fading" : ""}</span>
                       </button>
                     </li>
                   ))}

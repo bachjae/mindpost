@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Sky } from "@/components/Sky";
 import { Badge, ButtonLink, Card } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { isGhost } from "@/lib/types";
 import { conceptMastery, countFading, isDue, LIT_THRESHOLD } from "@/lib/srs";
 
 type Status = "Mastered" | "Learning" | "Weak" | "Not connected";
@@ -64,7 +65,7 @@ export default function SkyPage() {
       const rows: Row[] = [];
       for (const m of nb.maps) {
         for (const c of m.concepts) {
-          const touching = m.links.filter((l) => l.source === c.id || l.target === c.id);
+          const touching = m.links.filter((l) => !isGhost(l) && (l.source === c.id || l.target === c.id));
           const mastery = conceptMastery(m, c.id, now);
           const connected = touching.length > 0;
           const status: Status = !connected ? "Not connected" : mastery >= LIT_THRESHOLD ? "Mastered" : mastery >= 0.25 ? "Learning" : "Weak";
@@ -99,7 +100,7 @@ export default function SkyPage() {
             </p>
           </div>
           {data.fading > 0 ? (
-            <ButtonLink href="/session?mode=rescue">Rescue fading stars</ButtonLink>
+            <ButtonLink href="/session?min=5">Rescue fading stars</ButtonLink>
           ) : (
             <Badge tone="good">All stars bright</Badge>
           )}

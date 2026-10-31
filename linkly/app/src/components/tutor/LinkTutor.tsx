@@ -4,9 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn } from "@/lib/ai/schemas";
-import { addMyth, addWrongAnswer, applyLinkReview, conceptById } from "@/lib/notebook";
-import { linkLevel, LEVEL_LABELS, ratingFromAttempt } from "@/lib/srs";
-import { linkVerb, whyQuestion, type ChatMessage, type Rating } from "@/lib/types";
+import { addMyth, addWrongAnswer, applyLinkReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
+import { linkLevel, LEVEL_LABELS, questionDepth, ratingFromAttempt } from "@/lib/srs";
+import { isGhost, linkVerb, whyQuestion, type ChatMessage, type QuestionDepth, type Rating } from "@/lib/types";
 import { isLowEffort, recordStudy } from "@/lib/util";
 import { useToast } from "../Toast";
 import { Button, Badge } from "../ui";
@@ -18,9 +18,13 @@ export interface TutorResult {
   starsLit: number;
   correct: boolean;
   mythTitle?: string;
+  /** The student argued Lin's link away. */
+  removed?: boolean;
 }
 
 const MAX_ATTEMPTS = 3;
+
+const DEPTH_LABEL: Record<QuestionDepth, string> = { explain: "Explain", apply: "Apply it", transfer: "What if?" };
 
 function dueText(iso?: string) {
   if (!iso) return "";
@@ -30,19 +34,21 @@ function dueText(iso?: string) {
   return `in ${days} days`;
 }
 
-/** Socratic questioning on one link, with the hint ladder. */
+/** Socratic questioning on one link, with the hint ladder. `test` mode: one try, then the answer. */
 export function LinkTutor({
   nbId,
   mapId,
   linkId,
   onFinished,
   onSkip,
+  test = false,
 }: {
   nbId: string;
   mapId: string;
   linkId: string;
   onFinished?: (r: TutorResult) => void;
   onSkip?: () => void;
+  test?: boolean;
 }) {
   const { getNotebook, updateNotebook, updateProfile } = useLinkly();
   const toast = useToast();
@@ -52,6 +58,11 @@ export function LinkTutor({
   const src = map && link ? conceptById(map, link.source) : undefined;
   const tgt = map && link ? conceptById(map, link.target) : undefined;
 
+  // Fixed for the whole exchange, even after the review changes the link.
+  const [ghost] = useState(() => (link ? isGhost(link) : false));
+  const [depth] = useState<QuestionDepth>(() => (link ? (test && link.card ? "apply" : questionDepth(link)) : "explain"));
+  const maxAttempts = test ? 1 : MAX_ATTEMPTS;
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(true);
@@ -60,6 +71,8 @@ export function LinkTutor({
   const [lastAnswer, setLastAnswer] = useState("");
   const [result, setResult] = useState<TutorResult | null>(null);
   const [checkPending, setCheckPending] = useState(false);
+  const [challenging, setChallenging] = useState(false);
+  const [challenged, setChallenged] = useState(false);
   const started = useRef(false);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -76,15 +89,20 @@ export function LinkTutor({
   const notes = nb && src && tgt ? notesContext(nb.notes, [src.label, tgt.label]) : "";
 
   useEffect(() => {
-    if (started.current || !src || !tgt || !link) return;
+    if (started.current || !src || !tgt || !link || !map) return;
     started.current = true;
     const ctx = linkCtx()!;
-    callAi("question", { link: ctx, notes })
+    const previous = (link.asked ?? []).slice(-8);
+    callAi("question", { link: ctx, notes, depth, previous, related: relatedStatements(map, link.id) })
       .then((r) => r.question)
       .catch(() => whyQuestion(src.label, link.type, tgt.label))
       .then((q) => {
         setQuestion(q);
-        setMessages([{ role: "lin", text: q, kind: "question" }]);
+        const intro: ChatMessage[] = ghost
+          ? [{ role: "lin", text: `I think ${src.label} ${linkVerb(link.type)} ${tgt.label}. Explain it in your own words to make this link yours.`, kind: "nudge" }]
+          : [];
+        setMessages([...intro, { role: "lin", text: q, kind: "question" }]);
+        updateNotebook(nbId, (cur) => recordAsked(cur, mapId, linkId, q));
         setBusy(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,9 +112,12 @@ export function LinkTutor({
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
 
-  if (!nb || !map || !link || !src || !tgt) {
+  if (!result && (!nb || !map || !link || !src || !tgt)) {
     return <p className="p-4 text-text-2">This link no longer exists.</p>;
   }
+  // After a successful challenge the link is gone; keep showing the exchange.
+  const srcLabel = src?.label ?? "";
+  const tgtLabel = tgt?.label ?? "";
 
   const finish = (opts: { correct: boolean; revealed: boolean; excellent?: boolean; hintsUsed: number }, mythTitle?: string) => {
     const rating = ratingFromAttempt({ hintsUsed: opts.hintsUsed, revealed: opts.revealed, excellent: opts.excellent });
@@ -112,6 +133,7 @@ export function LinkTutor({
   };
 
   const grade = async (answer: string, mustReveal: boolean, attemptNo: number) => {
+    if (!nb) return;
     setBusy(true);
     try {
       const out = await callAi("grade", {
@@ -121,6 +143,7 @@ export function LinkTutor({
         answer,
         attempt: Math.min(MAX_ATTEMPTS, Math.max(1, attemptNo)),
         mustReveal,
+        depth,
         notes,
         recentWrong: nb.wrongAnswers.slice(-6).map((w) => ({ question: w.question, answer: w.answer })),
       });
@@ -132,7 +155,7 @@ export function LinkTutor({
       let mythTitle: string | undefined;
       if (out.verdict !== "correct") {
         updateNotebook(nbId, (cur) => addWrongAnswer(cur, linkId, question, answer));
-        if (out.misconception) {
+        if (out.misconception && src && tgt) {
           updateNotebook(nbId, (cur) => {
             const res = addMyth(cur, out.misconception!, [src.id, tgt.id], mapId);
             if (res) mythTitle = res.myth.title;
@@ -149,9 +172,13 @@ export function LinkTutor({
           ...m,
           { role: "lin", text: out.feedback, kind: "nudge" },
           { role: "lin", text: `${out.reveal!.answer}\n\n${out.reveal!.explanation}`, kind: "reveal", sources: out.sources, outsideNotes: out.outsideNotes },
-          { role: "lin", text: out.reveal!.checkQuestion, kind: "check" },
+          ...(test ? [] : [{ role: "lin" as const, text: out.reveal!.checkQuestion, kind: "check" as const }]),
         ]);
-        setCheckPending(true);
+        if (!test) setCheckPending(true);
+        finish({ correct: false, revealed: true, hintsUsed: hints }, mythTitle);
+      } else if (mustReveal) {
+        // The model forgot the reveal on the last rung; don't leave the student stuck.
+        setMessages((m) => [...m, { role: "lin", text: out.feedback, kind: "nudge" }, { role: "lin", text: out.followUp || "Let's look at this one again next time.", kind: "reveal" }]);
         finish({ correct: false, revealed: true, hintsUsed: hints }, mythTitle);
       } else {
         setHints((h) => h + 1);
@@ -169,6 +196,31 @@ export function LinkTutor({
     }
   };
 
+  const argue = async (argument: string) => {
+    setBusy(true);
+    try {
+      const out = await callAi("challenge", { link: linkCtx()!, argument, notes });
+      setChallenging(false);
+      setChallenged(true);
+      if (out.verdict === "remove") {
+        setMessages((m) => [...m, { role: "lin", text: out.feedback, kind: "praise", sources: out.sources, outsideNotes: out.outsideNotes }]);
+        updateNotebook(nbId, (cur) => removeLink(cur, mapId, linkId));
+        updateProfile((p) => recordStudy(p, { reviews: 1, correct: 1 }));
+        setResult({ rating: 3, starsLit: 0, correct: true, removed: true });
+      } else {
+        setMessages((m) => [
+          ...m,
+          { role: "lin", text: out.feedback, kind: "hint", sources: out.sources, outsideNotes: out.outsideNotes },
+          { role: "lin", text: question, kind: "question" },
+        ]);
+      }
+    } catch (e) {
+      setMessages((m) => [...m, { role: "lin", text: e instanceof Error ? e.message : "Something went wrong.", kind: "nudge" }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = (answer: string) => {
     setMessages((m) => [...m, { role: "student", text: answer }]);
     if (checkPending) {
@@ -177,33 +229,59 @@ export function LinkTutor({
       return;
     }
     if (isLowEffort(answer)) {
-      setMessages((m) => [...m, { role: "lin", text: "Give it a real try. Even a rough guess helps me help you!", kind: "nudge" }]);
+      const text = challenging ? "Tell me why you think they don't belong together. A rough reason is fine." : "Give it a real try. Even a rough guess helps me help you!";
+      setMessages((m) => [...m, { role: "lin", text, kind: "nudge" }]);
+      return;
+    }
+    if (challenging) {
+      void argue(answer);
       return;
     }
     const next = attempts + 1;
     setAttempts(next);
     setLastAnswer(answer);
-    grade(answer, next >= MAX_ATTEMPTS, next);
+    void grade(answer, next >= maxAttempts, next);
+  };
+
+  const startChallenge = () => {
+    setChallenging(true);
+    setMessages((m) => [...m, { role: "lin", text: `Okay, convince me! Why don't ${srcLabel} and ${tgtLabel} belong together like this?`, kind: "question" }]);
   };
 
   const hintLabels = (() => {
     let n = 0;
-    return messages.map((m) => (m.kind === "hint" ? `Hint ${++n} of ${MAX_ATTEMPTS - 1}` : undefined));
+    return messages.map((m) => (m.kind === "hint" && !challenged ? `Hint ${++n} of ${MAX_ATTEMPTS - 1}` : m.kind === "hint" ? "Hint" : undefined));
   })();
 
   const updated = getNotebook(nbId)?.maps.find((m) => m.id === mapId)?.links.find((l) => l.id === linkId);
   const level = updated ? linkLevel(updated) : "new";
+  const canChallenge = ghost && !challenged && !challenging && attempts === 0 && !result;
+
+  const chips = checkPending
+    ? [{ label: "Skip", onClick: () => setCheckPending(false) }]
+    : challenging
+      ? [{ label: "Never mind, I'll explain it", onClick: () => { setChallenging(false); setMessages((m) => [...m, { role: "lin", text: question, kind: "question" }]); } }]
+      : [
+          ...(!test && attempts >= 2 ? [{ label: "Show me the answer", onClick: () => void grade(lastAnswer || "(no answer)", true, MAX_ATTEMPTS) }] : []),
+          ...(canChallenge ? [{ label: "These aren't related", onClick: startChallenge }] : []),
+          ...(onSkip ? [{ label: "Skip for now", onClick: onSkip }] : []),
+        ];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-border px-4 py-3">
-        <div className="text-xs font-bold uppercase tracking-wide text-text-2">Lin is asking about</div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide text-text-2">{ghost ? "Lin thinks these are linked" : "Lin is asking about"}</span>
+          <Badge tone={depth === "explain" ? "info" : depth === "apply" ? "warn" : "good"} className="ml-auto">
+            {test ? "Practice test" : DEPTH_LABEL[depth]}
+          </Badge>
+        </div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 font-bold">
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{src.label}</span>
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{srcLabel}</span>
           <ArrowRight className="size-4 text-muted" aria-hidden />
-          <span className="text-sm text-primary">{linkVerb(link.type)}</span>
+          <span className="text-sm text-primary">{link ? linkVerb(link.type) : "…"}</span>
           <ArrowRight className="size-4 text-muted" aria-hidden />
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{tgt.label}</span>
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{tgtLabel}</span>
         </div>
       </div>
       <div ref={logRef} role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -213,11 +291,20 @@ export function LinkTutor({
         {busy && <Typing />}
         {result && !checkPending && (
           <div className="animate-pop rounded-2xl border border-border bg-surface p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-bold">{result.correct ? "Link strengthened" : "We'll practice this one again"}</span>
-              <Badge tone={level === "strong" ? "good" : level === "learning" ? "warn" : level === "weak" ? "bad" : "neutral"}>{LEVEL_LABELS[level]}</Badge>
-            </div>
-            <p className="mt-1 text-sm text-text-2">Next review {dueText(updated?.card?.due)}.</p>
+            {result.removed ? (
+              <>
+                <span className="font-bold">Link removed</span>
+                <p className="mt-1 text-sm text-text-2">Questioning a link is real thinking too. Nice work.</p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold">{result.correct ? (ghost ? "Link added to your map" : "Link strengthened") : "We'll practice this one again"}</span>
+                  <Badge tone={level === "strong" ? "good" : level === "learning" ? "warn" : level === "weak" ? "bad" : "neutral"}>{LEVEL_LABELS[level]}</Badge>
+                </div>
+                <p className="mt-1 text-sm text-text-2">Next review {dueText(updated?.card?.due)}.</p>
+              </>
+            )}
             {onFinished && (
               <Button className="mt-3 w-full" onClick={() => onFinished(result)} autoFocus>
                 Continue
@@ -231,15 +318,8 @@ export function LinkTutor({
           onSubmit={submit}
           disabled={busy || !question}
           autoFocus
-          placeholder={checkPending ? "Say it back in your own words…" : "Explain why…"}
-          chips={
-            checkPending
-              ? [{ label: "Skip", onClick: () => setCheckPending(false) }]
-              : [
-                  ...(attempts >= 2 ? [{ label: "Show me the answer", onClick: () => grade(lastAnswer || "(no answer)", true, MAX_ATTEMPTS) }] : []),
-                  ...(onSkip ? [{ label: "Skip for now", onClick: onSkip }] : []),
-                ]
-          }
+          placeholder={checkPending ? "Say it back in your own words…" : challenging ? "Why aren't they related?" : depth === "apply" ? "Use the link to explain…" : "Explain why…"}
+          chips={chips}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
-import type { Notebook } from "@/lib/types";
+import { isGhost, type Notebook } from "@/lib/types";
 import { conceptMastery, isDue, linkMastery, LIT_THRESHOLD } from "@/lib/srs";
 import { cn } from "@/lib/util";
 
@@ -105,7 +105,7 @@ function buildLayout(notebooks: Notebook[]) {
         const x = ox + offX + (c.x - minX) * scale;
         const y = oy + offY + (c.y - minY) * scale;
         pos.set(c.id, { x, y });
-        const touching = m.links.filter((l) => l.source === c.id || l.target === c.id);
+        const touching = m.links.filter((l) => !isGhost(l) && (l.source === c.id || l.target === c.id));
         const mastery = conceptMastery(m, c.id, now);
         const connected = touching.length > 0;
         const fading = touching.some((l) => isDue(l.card, now));
@@ -131,6 +131,7 @@ function buildLayout(notebooks: Notebook[]) {
         });
       }
       for (const l of m.links) {
+        if (isGhost(l)) continue;
         const a = pos.get(l.source);
         const b = pos.get(l.target);
         if (!a || !b) continue;

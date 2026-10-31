@@ -1,5 +1,12 @@
 // The instant-demo notebook new users try before uploading anything.
-import type { Notebook } from "./types";
+import type { LinkRecord, LinkType, Notebook } from "./types";
+
+/** The demo link onboarding asks new users to explain first. */
+export const DEMO_FIRST_LINK = "l_sun_glu";
+
+function ghost(id: string, source: string, target: string, type: LinkType, at: string): LinkRecord {
+  return { id, source, target, type, status: "ghost", card: null, history: [], createdAt: at };
+}
 
 export const DEMO_NOTES = `Photosynthesis
 Photosynthesis is how plants make their own food using light energy.
@@ -44,7 +51,12 @@ export function demoNotebook(): Notebook {
           { id: "c_glu", label: "Glucose", description: "Sugar the plant uses for energy and to build cellulose.", sourceQuote: "turn carbon dioxide into glucose", x: 350, y: 330 },
           { id: "c_sto", label: "Stomata", description: "Tiny leaf pores where carbon dioxide enters.", sourceQuote: "tiny pores called stomata", x: 40, y: 430 },
         ],
-        links: [],
+        links: [
+          ghost(DEMO_FIRST_LINK, "c_sun", "c_glu", "leads_to", now),
+          ghost("l_h2o_o2", "c_h2o", "c_o2", "produces", now),
+          ghost("l_co2_glu", "c_co2", "c_glu", "leads_to", now),
+          ghost("l_chl_sun", "c_chl", "c_sun", "requires", now),
+        ],
       },
     ],
     myths: [],

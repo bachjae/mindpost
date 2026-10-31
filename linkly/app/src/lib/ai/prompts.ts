@@ -13,14 +13,28 @@ export const TASK_PROMPTS: Record<Task, string> = {
 - Concept labels: 1-4 words, noun phrases, as they appear in the notes.
 - description: one plain sentence explaining the concept from the notes.
 - sourceQuote: a short exact quote from the notes (max 20 words) where the concept appears.
-- Do NOT create links between concepts; the student draws links themselves.
+- links: the most important relationships between concepts IN THE SAME MAP, as the notes state or clearly imply.
+  from/to = concept labels exactly as you wrote them. type = one of the allowed link types, read as "<from> <type> <to>"
+  (e.g. from "Sunlight", type "causes", to "Evaporation"). Aim for about 1-1.5 links per concept, every concept in at least one link if the notes support it.
+  Only include links the notes support. The student will be asked to explain each one, and can challenge it.
 - title: a short notebook title. subject: the academic subject (e.g. "Biology").`,
 
-  question: `Write ONE Socratic question that checks whether the student understands WHY the link holds:
-"<source> <type> <target>". Use the student's explanation if given. Ask "why" or "how", not yes/no. Max 25 words.`,
+  question: `Write ONE Socratic question about the link "<source> <type> <target>". Max 30 words. Never yes/no.
+Match the depth:
+- "explain": ask WHY or HOW the link holds (the mechanism).
+- "apply": give a short new example or scenario and ask the student to use the link to explain or predict it.
+- "transfer": ask a what-if ("What would happen to <target> if <source> stopped?") or ask how this link compares with one of the "related" links.
+NEVER repeat or closely rephrase any question in "previous". Use the student's explanation if given.`,
+
+  challenge: `Lin drew the link "<source> <type> <target>" from the student's notes. The student argues it is wrong or not related.
+Judge the argument against the notes.
+- verdict "remove": the student is right. The notes don't support this link, or it is reversed or mislabeled. Praise the careful thinking.
+- verdict "keep": the link does hold. Explain kindly, in 1-2 sentences, what in the notes supports it, then encourage them to explain it.
+feedback: 1-2 sentences.`,
 
   grade: `Grade the student's answer to the question.
 mode "link": the student explains a link between two concepts. mode "myth": the student explains why a common wrong belief (myth) is wrong.
+depth (link mode): "explain" = they must give the reason the link holds; "apply" = they must use the link correctly on the example in the question; "transfer" = they must reason correctly about the what-if or comparison.
 verdict:
 - "low_effort": no real attempt ("idk", random text, off-topic). Do not count it.
 - "correct": the core reasoning is right (wording can be loose).
@@ -57,5 +71,5 @@ Compare it with the notes and the key concepts list.
 
   transcribe: `Transcribe the handwritten or printed notes in this image into plain text. Keep the structure (headings, bullets, arrows as "->"). Describe diagrams briefly in [brackets]. Output only the notes text in "text".`,
 
-  suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will confirm each one, so only suggest links you are confident about.`,
+  suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will be asked to explain each one (and can challenge it), so only suggest links you are confident about.`,
 };

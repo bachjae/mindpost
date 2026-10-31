@@ -24,12 +24,12 @@ import {
   type Connection,
 } from "@xyflow/react";
 import type { ConceptMap } from "@/lib/types";
-import { linkVerb } from "@/lib/types";
+import { isGhost, linkVerb } from "@/lib/types";
 import { conceptLevel, conceptMastery, isDue, linkLevel, LEVEL_COLORS, LEVEL_LABELS, type MasteryLevel } from "@/lib/srs";
 import { cn } from "@/lib/util";
 
-type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean };
-type LinkData = { label: string; level: MasteryLevel; due: boolean; suggested: boolean; selected: boolean };
+type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean; ghostOnly: boolean };
+type LinkData = { label: string; level: MasteryLevel; due: boolean; ghost: boolean; selected: boolean };
 
 function tilt(id: string) {
   let h = 0;
@@ -55,7 +55,7 @@ const ConceptNode = memo(function ConceptNode({ id, data, selected }: NodeProps<
         <Handle key={p} id={p} type="source" position={Position[p]} />
       ))}
       <div className="font-display text-[17px] font-bold leading-tight">{data.label}</div>
-      <div className="mt-0.5 font-hand text-[17px] leading-none text-text-2">{data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase()}</div>
+      <div className="mt-0.5 font-hand text-[17px] leading-none text-text-2">{data.ghostOnly ? "to explain" : data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase()}</div>
     </div>
   );
 });
@@ -63,7 +63,7 @@ const ConceptNode = memo(function ConceptNode({ id, data, selected }: NodeProps<
 const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, markerEnd } = props;
   const [path, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
-  const color = data?.suggested ? "var(--muted)" : data?.level === "new" ? "var(--text-2)" : LEVEL_COLORS[data?.level ?? "new"];
+  const color = data?.ghost ? "var(--muted)" : data?.level === "new" ? "var(--text-2)" : LEVEL_COLORS[data?.level ?? "new"];
   return (
     <>
       <BaseEdge
@@ -74,7 +74,7 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
           stroke: color,
           strokeWidth: data?.selected ? 3.5 : 2.6,
           strokeLinecap: "round",
-          strokeDasharray: data?.suggested ? "7 7" : data?.due ? "2 6" : undefined,
+          strokeDasharray: data?.ghost ? "7 7" : data?.due ? "2 6" : undefined,
           filter: "url(#sketchy)",
         }}
         interactionWidth={24}
@@ -83,13 +83,13 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
         <div
           className={cn(
             "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md px-2 font-hand text-[19px] font-bold leading-snug",
-            data?.suggested ? "border-2 border-dashed border-muted bg-bg text-text-2" : "bg-bg text-text",
+            data?.ghost ? "border-2 border-dashed border-muted bg-bg text-text-2" : "bg-bg text-text",
             data?.selected && "marker",
           )}
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
         >
-          {data?.suggested ? `${data.label}?` : data?.label}
-          {data?.due && !data.suggested ? <span className="ml-1 text-amber">(fading)</span> : null}
+          {data?.ghost ? `${data.label}?` : data?.label}
+          {data?.due && !data.ghost ? <span className="ml-1 text-amber">(fading)</span> : null}
         </div>
       </EdgeLabelRenderer>
     </>
@@ -106,20 +106,20 @@ export interface CanvasProps {
   linkMode: boolean;
   onConnect: (source: string, target: string) => void;
   onSelectLink: (linkId: string) => void;
-  onSelectSuggestion: (source: string, target: string) => void;
   onMoveConcept: (id: string, x: number, y: number) => void;
   onEditConcept: (id: string) => void;
   onPaneClick?: () => void;
 }
 
 function Canvas(props: CanvasProps) {
-  const { map, selectedLinkId, focusConceptId, linkMode, onConnect, onSelectLink, onSelectSuggestion, onMoveConcept, onEditConcept, onPaneClick } = props;
+  const { map, selectedLinkId, focusConceptId, linkMode, onConnect, onSelectLink, onMoveConcept, onEditConcept, onPaneClick } = props;
   const [pendingSource, setPendingSource] = useState<string | null>(null);
   const flow = useReactFlow();
 
   const derived = useMemo<Node<ConceptData>[]>(() => {
     const now = new Date();
-    const linked = new Set(map.links.flatMap((l) => [l.source, l.target]));
+    const linked = new Set(map.links.filter((l) => !isGhost(l)).flatMap((l) => [l.source, l.target]));
+    const ghosted = new Set(map.links.filter(isGhost).flatMap((l) => [l.source, l.target]));
     return map.concepts.map((c) => ({
       id: c.id,
       type: "concept",
@@ -131,8 +131,9 @@ function Canvas(props: CanvasProps) {
         pending: pendingSource === c.id,
         focus: focusConceptId === c.id,
         unlinked: !linked.has(c.id),
+        ghostOnly: !linked.has(c.id) && ghosted.has(c.id),
       },
-      ariaLabel: `${c.label}. ${linked.has(c.id) ? LEVEL_LABELS[conceptLevel(map, c.id, now)] : "Not connected yet"}`,
+      ariaLabel: `${c.label}. ${linked.has(c.id) ? LEVEL_LABELS[conceptLevel(map, c.id, now)] : ghosted.has(c.id) ? "Links to explain" : "Not connected yet"}`,
     }));
   }, [map, pendingSource, focusConceptId]);
 
@@ -145,24 +146,18 @@ function Canvas(props: CanvasProps) {
 
   const edges = useMemo<Edge<LinkData>[]>(() => {
     const now = new Date();
-    const real: Edge<LinkData>[] = map.links.map((l) => ({
-      id: l.id,
-      source: l.source,
-      target: l.target,
-      type: "link",
-      markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: LEVEL_COLORS[linkLevel(l, now)] === "var(--muted)" ? "#4a5878" : undefined },
-      data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), suggested: false, selected: l.id === selectedLinkId },
-      ariaLabel: `Link: ${linkVerb(l.type)}. ${LEVEL_LABELS[linkLevel(l, now)]}`,
-    }));
-    const sugg: Edge<LinkData>[] = (map.suggestions ?? []).map((s) => ({
-      id: `s:${s.source}:${s.target}`,
-      source: s.source,
-      target: s.target,
-      type: "link",
-      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
-      data: { label: linkVerb(s.type), level: "new", due: false, suggested: true, selected: false },
-    }));
-    return [...real, ...sugg];
+    return map.links.map((l) => {
+      const ghost = isGhost(l);
+      return {
+        id: l.id,
+        source: l.source,
+        target: l.target,
+        type: "link",
+        markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: ghost || LEVEL_COLORS[linkLevel(l, now)] === "var(--muted)" ? "#8a93a8" : undefined },
+        data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), ghost, selected: l.id === selectedLinkId },
+        ariaLabel: ghost ? `Lin's suggested link: ${linkVerb(l.type)}. Not explained yet` : `Link: ${linkVerb(l.type)}. ${LEVEL_LABELS[linkLevel(l, now)]}`,
+      };
+    });
   }, [map, selectedLinkId]);
 
   useEffect(() => {
@@ -204,10 +199,7 @@ function Canvas(props: CanvasProps) {
         }
       }}
       onNodeDoubleClick={(_, n) => onEditConcept(n.id)}
-      onEdgeClick={(_, e) => {
-        if (e.id.startsWith("s:")) onSelectSuggestion(e.source, e.target);
-        else onSelectLink(e.id);
-      }}
+      onEdgeClick={(_, e) => onSelectLink(e.id)}
       onPaneClick={() => {
         setPendingSource(null);
         onPaneClick?.();

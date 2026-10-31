@@ -1,6 +1,7 @@
 // Spaced repetition (FSRS) on links, plus mastery / star brightness helpers.
 import { createEmptyCard, fsrs, type Card, type Grade } from "ts-fsrs";
-import type { ConceptMap, LinkRecord, Myth, Notebook, Rating, StoredCard } from "./types";
+import { DEFAULT_DAILY_NEW, isGhost, type ConceptMap, type LinkRecord, type Myth, type Notebook, type Profile, type QuestionDepth, type Rating, type StoredCard } from "./types";
+import { dayKey } from "./util";
 
 const scheduler = fsrs({ enable_fuzz: true, request_retention: 0.9 });
 
@@ -56,6 +57,24 @@ export function linkMastery(link: { card: StoredCard | null }, now = new Date())
 
 export type MasteryLevel = "new" | "weak" | "learning" | "strong";
 
+/** Links the student has made their own (ghost links don't count toward mastery yet). */
+export function realLinks(map: ConceptMap): LinkRecord[] {
+  return map.links.filter((l) => !isGhost(l));
+}
+
+/**
+ * Question depth grows with memory strength: explain a new or shaky link,
+ * apply a link you're learning, reason about what-ifs on a strong one.
+ */
+export function questionDepth(link: LinkRecord, now = new Date()): QuestionDepth {
+  if (isGhost(link) || !link.card?.last_review) return "explain";
+  const last = link.history[link.history.length - 1];
+  if (last && last.rating <= 2) return "explain";
+  // What-ifs only once the link has held up at least twice.
+  if (linkLevel(link, now) === "strong" && link.history.filter((h) => h.rating >= 3).length >= 2) return "transfer";
+  return "apply";
+}
+
 export function linkLevel(link: LinkRecord, now = new Date()): MasteryLevel {
   if (!link.card || !link.card.last_review) return "new";
   const last = link.history[link.history.length - 1];
@@ -79,15 +98,15 @@ export const LEVEL_LABELS: Record<MasteryLevel, string> = {
   strong: "Mastered",
 };
 
-/** Concept mastery = average of its links. No links = 0. */
+/** Concept mastery = average of its (real) links. No links = 0. */
 export function conceptMastery(map: ConceptMap, conceptId: string, now = new Date()): number {
-  const links = map.links.filter((l) => l.source === conceptId || l.target === conceptId);
+  const links = realLinks(map).filter((l) => l.source === conceptId || l.target === conceptId);
   if (!links.length) return 0;
   return links.reduce((s, l) => s + linkMastery(l, now), 0) / links.length;
 }
 
 export function conceptLevel(map: ConceptMap, conceptId: string, now = new Date()): MasteryLevel {
-  const links = map.links.filter((l) => l.source === conceptId || l.target === conceptId);
+  const links = realLinks(map).filter((l) => l.source === conceptId || l.target === conceptId);
   if (!links.length || links.every((l) => !l.card)) return "new";
   const m = conceptMastery(map, conceptId, now);
   if (m < 0.35) return "weak";
@@ -111,18 +130,83 @@ export function notebookMastery(nb: Notebook, now = new Date()): number {
 }
 
 export type QueueItem =
-  | { kind: "link"; notebookId: string; mapId: string; linkId: string; urgency: number }
-  | { kind: "myth"; notebookId: string; mythId: string; urgency: number }
-  | { kind: "connect"; notebookId: string; mapId: string; urgency: number };
+  | { kind: "link"; notebookId: string; mapId: string; linkId: string; urgency: number; fresh?: boolean }
+  | { kind: "myth"; notebookId: string; mythId: string; urgency: number };
 
-/** Links that are due (fading) across notebooks, most faded first. */
+// ---------- exams ----------
+
+/** Local midnight of a YYYY-MM-DD day. */
+function dayStart(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Whole days from today until the exam (0 = exam is today, negative = past). Null if no exam. */
+export function daysUntilExam(nb: Pick<Notebook, "examDate">, now = new Date()): number | null {
+  if (!nb.examDate) return null;
+  const today = dayStart(dayKey(now));
+  return Math.round((dayStart(nb.examDate).getTime() - today.getTime()) / 86_400_000);
+}
+
+/** Exams within this many days change pacing and scheduling. */
+export const EXAM_WINDOW_DAYS = 45;
+
+function upcomingExam(nb: Notebook, now: Date): number | null {
+  const d = daysUntilExam(nb, now);
+  return d !== null && d >= 0 && d <= EXAM_WINDOW_DAYS ? d : null;
+}
+
+/**
+ * Reviews shouldn't land after the exam. If the next review would come later than the
+ * evening before the exam, pull it in to then, so memory peaks on exam day.
+ */
+export function fitToExam(card: StoredCard, examDate: string | undefined, now = new Date()): StoredCard {
+  if (!examDate) return card;
+  const eve = new Date(dayStart(examDate).getTime() - 6 * 3_600_000); // 6 pm the day before
+  if (eve.getTime() <= now.getTime() + 3_600_000) return card;
+  if (new Date(card.due).getTime() <= eve.getTime()) return card;
+  return { ...card, due: eve.toISOString() };
+}
+
+/** Links still to learn (ghost or never quizzed). */
+export function unseenLinks(nb: Notebook): { mapId: string; link: LinkRecord }[] {
+  return nb.maps.flatMap((m) => m.links.filter((l) => isGhost(l) || !l.card).map((link) => ({ mapId: m.id, link })));
+}
+
+/** New links per day needed to see everything once, with the last day before the exam left for review. */
+export function examPace(nb: Notebook, now = new Date()): number {
+  const d = upcomingExam(nb, now);
+  if (d === null) return 0;
+  const unseen = unseenLinks(nb).length;
+  if (!unseen) return 0;
+  return Math.ceil(unseen / Math.max(1, d - 1));
+}
+
+// ---------- queues ----------
+
+function introducedOn(link: LinkRecord, day: string): boolean {
+  const first = link.history[0];
+  return !!first && dayKey(new Date(first.at)) === day;
+}
+
+/** How many links were learned for the first time today. */
+export function newToday(notebooks: Notebook[], now = new Date()): number {
+  const day = dayKey(now);
+  let n = 0;
+  for (const nb of notebooks) for (const m of nb.maps) for (const l of m.links) if (introducedOn(l, day)) n++;
+  return n;
+}
+
+/** Links that are due (fading) across notebooks, most faded first. Exams coming up go first. */
 export function dueLinks(notebooks: Notebook[], now = new Date()): QueueItem[] {
   const items: QueueItem[] = [];
   for (const nb of notebooks) {
+    const exam = upcomingExam(nb, now);
+    const boost = exam === null ? 0 : 1 + (EXAM_WINDOW_DAYS - exam) / EXAM_WINDOW_DAYS;
     for (const m of nb.maps) {
       for (const l of m.links) {
-        if (isDue(l.card, now)) {
-          items.push({ kind: "link", notebookId: nb.id, mapId: m.id, linkId: l.id, urgency: 1 - retrievability(l.card, now) });
+        if (!isGhost(l) && isDue(l.card, now)) {
+          items.push({ kind: "link", notebookId: nb.id, mapId: m.id, linkId: l.id, urgency: boost + 1 - retrievability(l.card, now) });
         }
       }
     }
@@ -130,12 +214,12 @@ export function dueLinks(notebooks: Notebook[], now = new Date()): QueueItem[] {
   return items.sort((a, b) => b.urgency - a.urgency);
 }
 
-export function newLinks(notebooks: Notebook[]): QueueItem[] {
+/** Links to learn: Lin's ghost links and student links never quizzed. Notebooks with the nearest exam first. */
+export function newLinks(notebooks: Notebook[], now = new Date()): QueueItem[] {
+  const ordered = [...notebooks].sort((a, b) => (upcomingExam(a, now) ?? 999) - (upcomingExam(b, now) ?? 999));
   const items: QueueItem[] = [];
-  for (const nb of notebooks)
-    for (const m of nb.maps)
-      for (const l of m.links)
-        if (!l.card) items.push({ kind: "link", notebookId: nb.id, mapId: m.id, linkId: l.id, urgency: 0.5 });
+  for (const nb of ordered)
+    for (const { mapId, link } of unseenLinks(nb)) items.push({ kind: "link", notebookId: nb.id, mapId, linkId: link.id, urgency: 0.5, fresh: true });
   return items;
 }
 
@@ -151,29 +235,63 @@ export function dueMyths(notebooks: Notebook[], now = new Date()): QueueItem[] {
   return items;
 }
 
-/** 5-minute rescue: only fading links + due myths, capped. */
-export function rescueQueue(notebooks: Notebook[], now = new Date(), cap = 8): QueueItem[] {
-  const links = dueLinks(notebooks, now);
-  const myths = dueMyths(notebooks, now).slice(0, 2);
-  return [...myths, ...links].slice(0, cap);
+/** Rough minutes per item, used to fill a time-boxed session. */
+export const ITEM_MINUTES = { review: 1, myth: 1.5, fresh: 2 } as const;
+
+/** How many new links may still be learned today: the daily cap, raised if an exam needs a faster pace. */
+export function newAllowance(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, now = new Date()): number {
+  const cap = profile.dailyNew ?? DEFAULT_DAILY_NEW;
+  const base = Math.max(0, cap - newToday(notebooks, now));
+  const day = dayKey(now);
+  let exam = 0;
+  for (const nb of notebooks) {
+    const pace = examPace(nb, now);
+    if (!pace) continue;
+    let today = 0;
+    for (const m of nb.maps) for (const l of m.links) if (introducedOn(l, day)) today++;
+    exam += Math.max(0, pace - today);
+  }
+  return Math.max(base, exam);
 }
 
-/** Deep session: due links, myths, new links, plus prompts to connect unlinked concepts. */
-export function deepQueue(notebooks: Notebook[], now = new Date(), cap = 16): QueueItem[] {
-  const out: QueueItem[] = [...dueLinks(notebooks, now).slice(0, 8), ...dueMyths(notebooks, now).slice(0, 3)];
-  const fresh = newLinks(notebooks).slice(0, 6);
-  out.push(...fresh);
-  // Maps with unlinked concepts get a "make a connection" step.
-  for (const nb of notebooks) {
-    for (const m of nb.maps) {
-      const linked = new Set(m.links.flatMap((l) => [l.source, l.target]));
-      if (m.concepts.some((c) => !linked.has(c.id))) {
-        out.push({ kind: "connect", notebookId: nb.id, mapId: m.id, urgency: 0.3 });
-        break;
-      }
-    }
-  }
-  return out.slice(0, cap);
+export interface StudyPlan {
+  queue: QueueItem[];
+  due: number; // fading links + myths available
+  fresh: number; // new links available in total
+  freshAllowed: number; // new links allowed today
+}
+
+/**
+ * One Study button: fill the chosen minutes with due links first, then due myths,
+ * then new links (within today's allowance).
+ */
+export function studyPlan(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, minutes: number, now = new Date()): StudyPlan {
+  const due = dueLinks(notebooks, now);
+  const myths = dueMyths(notebooks, now);
+  const fresh = newLinks(notebooks, now);
+  const freshAllowed = Math.min(fresh.length, newAllowance(notebooks, profile, now));
+  const queue: QueueItem[] = [];
+  let budget = minutes;
+  const take = (item: QueueItem, cost: number) => {
+    if (budget <= 0) return false;
+    queue.push(item);
+    budget -= cost;
+    return true;
+  };
+  for (const d of due) if (!take(d, ITEM_MINUTES.review)) break;
+  for (const m of myths.slice(0, 3)) if (!take(m, ITEM_MINUTES.myth)) break;
+  for (const f of fresh.slice(0, freshAllowed)) if (!take(f, ITEM_MINUTES.fresh)) break;
+  return { queue, due: due.length + myths.length, fresh: fresh.length, freshAllowed };
+}
+
+/** Exam practice test: weakest learned links first, then unseen ones, mixed across maps. */
+export function practiceTest(nb: Notebook, now = new Date(), size = 10): QueueItem[] {
+  const learned = nb.maps
+    .flatMap((m) => realLinks(m).filter((l) => l.card?.last_review).map((l) => ({ m, l, r: linkMastery(l, now) })))
+    .sort((a, b) => a.r - b.r)
+    .map(({ m, l }) => ({ kind: "link" as const, notebookId: nb.id, mapId: m.id, linkId: l.id, urgency: 1 }));
+  const unseen = unseenLinks(nb).map(({ mapId, link }) => ({ kind: "link" as const, notebookId: nb.id, mapId, linkId: link.id, urgency: 0.5, fresh: true }));
+  return [...learned, ...unseen].slice(0, size);
 }
 
 export function countFading(notebooks: Notebook[], now = new Date()): number {

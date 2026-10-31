@@ -1,7 +1,7 @@
 // Pure helpers that create and update notebooks.
 import type { TaskOut } from "./ai/schemas";
-import { schedule, conceptMastery, LIT_THRESHOLD } from "./srs";
-import type { Concept, ConceptMap, LinkRecord, LinkType, Myth, Notebook, Rating, SourceInfo, SourceKind, SuggestedLink } from "./types";
+import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
+import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type SuggestedLink } from "./types";
 import { uid } from "./util";
 
 export const MAX_NOTES_CHARS = 200_000;
@@ -44,8 +44,31 @@ export function mapsFromExtract(out: TaskOut<"extract">): ConceptMap[] {
       x: c.x,
       y: c.y,
     }));
-    return { id: uid(8), title: m.title, concepts, links: [] };
+    const byLabel = new Map(concepts.map((c) => [c.label.toLowerCase(), c.id]));
+    const map: ConceptMap = { id: uid(8), title: m.title, concepts, links: [] };
+    return withGhostLinks(
+      map,
+      (m.links ?? []).map((l) => ({ source: byLabel.get(l.from.trim().toLowerCase()) ?? "", target: byLabel.get(l.to.trim().toLowerCase()) ?? "", type: l.type })),
+    );
   });
+}
+
+/** Add Lin's proposed links as ghost links, skipping bad ids, self-links and pairs already linked. */
+export function withGhostLinks(map: ConceptMap, proposed: SuggestedLink[]): ConceptMap {
+  const ids = new Set(map.concepts.map((c) => c.id));
+  const links = [...map.links];
+  for (const p of proposed) {
+    if (!ids.has(p.source) || !ids.has(p.target) || p.source === p.target) continue;
+    if (links.some((l) => (l.source === p.source && l.target === p.target) || (l.source === p.target && l.target === p.source))) continue;
+    links.push({ ...newLink(p.source, p.target, p.type), status: "ghost" });
+  }
+  return { ...map, links, suggestions: undefined };
+}
+
+/** Bring older saved notebooks up to date (flashcard "suggestions" became ghost links). */
+export function normalizeNotebook(nb: Notebook): Notebook {
+  if (!nb.maps.some((m) => m.suggestions?.length)) return nb;
+  return { ...nb, maps: nb.maps.map((m) => (m.suggestions?.length ? withGhostLinks(m, m.suggestions) : m)) };
 }
 
 export interface Flashcard {
@@ -111,7 +134,9 @@ export function applyLinkReview(
   const now = new Date();
   const updatedLink: LinkRecord = {
     ...link,
-    card: schedule(link.card, r.rating, now),
+    // Explaining (or being shown) a ghost link makes it the student's own.
+    status: "real",
+    card: fitToExam(schedule(link.card, r.rating, now), nb.examDate, now),
     history: [...link.history, { at: now.toISOString(), rating: r.rating, hintsUsed: r.hintsUsed, revealed: r.revealed }].slice(-12),
   };
   const newMap = { ...map, links: map.links.map((l) => (l.id === linkId ? updatedLink : l)) };
@@ -164,19 +189,45 @@ export function applyMythReview(nb: Notebook, mythId: string, correct: boolean):
   return { nb: { ...nb, myths }, busted };
 }
 
-export function acceptSuggestion(nb: Notebook, mapId: string, s: SuggestedLink, type: LinkType): Notebook {
+/** Set or clear the exam date. Reviews already scheduled after the exam move to the evening before. */
+export function setExamDate(nb: Notebook, date: string | undefined, now = new Date()): Notebook {
+  const examDate = date || undefined;
+  return {
+    ...nb,
+    examDate,
+    maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => (l.card ? { ...l, card: fitToExam(l.card, examDate, now) } : l)) })),
+  };
+}
+
+/** Remember the question Lin asked, so the next one is different. */
+export function recordAsked(nb: Notebook, mapId: string, linkId: string, question: string): Notebook {
   return updateMap(nb, mapId, (m) => ({
     ...m,
-    links: [...m.links, newLink(s.source, s.target, type)],
-    suggestions: (m.suggestions ?? []).filter((x) => !(x.source === s.source && x.target === s.target)),
+    links: m.links.map((l) => (l.id === linkId ? { ...l, asked: [...(l.asked ?? []), question].slice(-8) } : l)),
   }));
 }
+
+export function removeLink(nb: Notebook, mapId: string, linkId: string): Notebook {
+  return updateMap(nb, mapId, (m) => ({ ...m, links: m.links.filter((l) => l.id !== linkId) }));
+}
+
+/** Other links in the same map, written out, for compare / what-if questions. */
+export function relatedStatements(map: ConceptMap, linkId: string, max = 4): string[] {
+  const link = map.links.find((l) => l.id === linkId);
+  if (!link) return [];
+  const label = (id: string) => map.concepts.find((c) => c.id === id)?.label ?? "";
+  return map.links
+    .filter((l) => l.id !== linkId && !isGhost(l) && [l.source, l.target].some((c) => c === link.source || c === link.target))
+    .slice(0, max)
+    .map((l) => `${label(l.source)} ${linkVerb(l.type)} ${label(l.target)}`);
+}
+
 
 /** Copy of a notebook for sharing: maps + notes, no progress, myths, or answers. */
 export function shareableCopy(nb: Notebook): Notebook {
   return {
     ...nb,
-    maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, card: null, history: [] })), suggestions: [] })),
+    maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, card: null, history: [], asked: undefined })), suggestions: undefined })),
     myths: [],
     summary: undefined,
     wrongAnswers: [],

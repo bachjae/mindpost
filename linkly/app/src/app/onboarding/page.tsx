@@ -6,7 +6,7 @@ import { Lin } from "@/components/Lin";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { Button, ButtonLink, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { demoNotebook } from "@/lib/demo";
+import { demoNotebook, DEMO_FIRST_LINK } from "@/lib/demo";
 
 const BLOCK_KEY = "linkly:age-blocked";
 const MIN_AGE = 18;
@@ -122,6 +122,7 @@ function Onboarding() {
   const router = useRouter();
   const next = useSearchParams().get("next");
   const [step, setStep] = useState<"age" | "demo" | "done">("age");
+  const [explaining, setExplaining] = useState(false);
   const demo = demoNotebook();
 
   useEffect(() => {
@@ -168,7 +169,7 @@ function Onboarding() {
             That&apos;s the <span className="marker">Linkly way!</span>
           </h1>
           <p className="mt-3 text-lg text-text-2">
-            You connected two ideas and explained <i>why</i>. That&apos;s active recall, and it sticks far better than rereading. Your first star is in the sky.
+            You explained <i>why</i> two ideas connect. That&apos;s active recall, and it sticks far better than rereading. Lin will bring this link back right before you&apos;d forget it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <ButtonLink href="/new" size="lg" onClick={() => updateProfile((p) => ({ ...p, onboarded: true }))}>
@@ -184,7 +185,6 @@ function Onboarding() {
   }
 
   const nb = getNotebook(demo.id);
-  const hasLink = !!nb?.maps[0]?.links.length;
   return (
     <main className="flex h-dvh flex-col">
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -210,20 +210,23 @@ function Onboarding() {
             nbId={nb.id}
             mapId={nb.maps[0].id}
             allowEditConcepts={false}
+            openTutorFor={explaining ? DEMO_FIRST_LINK : null}
             onQuizFinished={() => setStep("done")}
             coach={
-              <div className="animate-pop flex max-w-md -rotate-1 items-start gap-3 rounded-md border-2 border-ink bg-[#fff0b3] px-4 py-3 text-navy shadow-[3px_3px_0_var(--ink)]">
-                <Lin size={36} mood="curious" className="shrink-0" />
-                <p className="text-sm font-semibold">
-                  {hasLink ? (
-                    <>Great! Now answer Lin&apos;s question in the panel. Explain it in your own words.</>
-                  ) : (
-                    <>
-                      <b>Connect two ideas:</b> drag from <b>Sunlight</b> to <b>Glucose</b> (or tap <b>Connect</b>, then both). Pick how they&apos;re related.
-                    </>
-                  )}
-                </p>
-              </div>
+              explaining ? undefined : (
+                <div className="animate-pop pointer-events-auto flex max-w-md -rotate-1 items-start gap-3 rounded-md border-2 border-ink bg-[#fff0b3] px-4 py-3 text-navy shadow-[3px_3px_0_var(--ink)]">
+                  <Lin size={36} mood="curious" className="shrink-0" />
+                  <div className="text-sm font-semibold">
+                    <p>
+                      I read the notes and drew <b>dashed links</b> where I think ideas connect. Your job: explain them. Let&apos;s start with{" "}
+                      <b>Sunlight → Glucose</b>.
+                    </p>
+                    <Button size="sm" className="mt-2" onClick={() => setExplaining(true)}>
+                      Explain it
+                    </Button>
+                  </div>
+                </div>
+              )
             }
           />
         ) : (

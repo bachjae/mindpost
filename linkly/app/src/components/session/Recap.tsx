@@ -16,6 +16,9 @@ export interface RecapData {
   litBefore: number;
   litAfter: number;
   weak: string[];
+  learned: number; // new links made real this session
+  removed: number; // ghost links argued away
+  test?: boolean;
 }
 
 function Tile({ value, label, tone }: { value: string | number; label: string; tone?: string }) {
@@ -29,7 +32,7 @@ function Tile({ value, label, tone }: { value: string | number; label: string; t
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function Recap({ data, profile, notebooks, moreDue, onAgain }: { data: RecapData; profile: Profile; notebooks: Notebook[]; moreDue: boolean; onAgain: () => void }) {
+export function Recap({ data, profile, notebooks, moreToDo, onAgain }: { data: RecapData; profile: Profile; notebooks: Notebook[]; moreToDo: boolean; onAgain: () => void }) {
   const week = weekStats(profile);
   const streak = currentStreak(profile);
   const accuracy = data.reviewed ? Math.round((data.correct / data.reviewed) * 100) : 0;
@@ -37,14 +40,27 @@ export function Recap({ data, profile, notebooks, moreDue, onAgain }: { data: Re
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 px-4 py-6" aria-live="polite">
       <Lin mood="celebrate" size={96} />
-      <h1 className="font-display text-3xl">Session complete!</h1>
-      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-5">
-        <Tile value={`+${data.starsLit}`} label="stars lit" tone="text-amber" />
-        <Tile value={data.reviewed} label="reviewed" />
-        <Tile value={`${accuracy}%`} label="accuracy" tone="text-green" />
-        <Tile value={`${data.mythsBusted}${data.mythsSpotted ? `/${data.mythsSpotted}` : ""}`} label="myths busted" />
-        <Tile value={minutes} label={minutes === 1 ? "minute" : "minutes"} />
-      </div>
+      <h1 className="font-display text-3xl">{data.test ? "Practice test done!" : "Session complete!"}</h1>
+      {data.test ? (
+        <div className="grid w-full grid-cols-2 gap-3">
+          <Tile value={`${data.correct} / ${data.reviewed}`} label="correct on the first try" tone="text-green" />
+          <Tile value={`${accuracy}%`} label="score" tone={accuracy >= 70 ? "text-green" : "text-amber"} />
+        </div>
+      ) : (
+        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-5">
+          <Tile value={`+${data.starsLit}`} label="stars lit" tone="text-amber" />
+          <Tile value={data.learned} label={data.learned === 1 ? "new link" : "new links"} tone="text-primary" />
+          <Tile value={data.reviewed} label="reviewed" />
+          <Tile value={`${accuracy}%`} label="accuracy" tone="text-green" />
+          <Tile value={minutes} label={minutes === 1 ? "minute" : "minutes"} />
+        </div>
+      )}
+      {(data.mythsSpotted > 0 || data.removed > 0) && (
+        <p className="text-sm font-semibold text-text-2">
+          {data.mythsSpotted > 0 && `${data.mythsBusted} of ${data.mythsSpotted} myth${data.mythsSpotted === 1 ? "" : "s"} busted. `}
+          {data.removed > 0 && `You argued ${data.removed} wrong link${data.removed === 1 ? "" : "s"} off the map.`}
+        </p>
+      )}
       <Card className="w-full">
         <div className="flex items-center gap-3">
           <span className={cn("flex items-center gap-1 text-xl font-extrabold", streak ? "text-amber" : "text-muted")}>
@@ -91,9 +107,9 @@ export function Recap({ data, profile, notebooks, moreDue, onAgain }: { data: Re
         <ButtonLink href="/home" size="lg" autoFocus>
           Done
         </ButtonLink>
-        {moreDue && (
+        {moreToDo && (
           <Button variant="secondary" size="lg" onClick={onAgain}>
-            Another round
+            Keep going
           </Button>
         )}
       </div>

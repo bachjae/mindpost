@@ -19,6 +19,8 @@ export const ExtractOut = z.object({
       z.object({
         title: z.string(),
         concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(2).max(15),
+        // Lin's proposed links (become dashed "ghost" links the student explains). Uses concept labels.
+        links: z.array(z.object({ from: z.string(), to: z.string(), type: LinkTypeZ })).max(24),
       }),
     )
     .min(1)
@@ -32,7 +34,14 @@ export const LinkContext = z.object({
   type: LinkTypeZ,
   explanation: short.optional(),
 });
-export const QuestionIn = z.object({ link: LinkContext, notes });
+const Depth = z.enum(["explain", "apply", "transfer"]);
+export const QuestionIn = z.object({
+  link: LinkContext,
+  notes,
+  depth: Depth.default("explain"),
+  previous: z.array(short).max(8).default([]), // questions already asked about this link
+  related: z.array(short).max(6).default([]), // other links in the map, for compare / what-if questions
+});
 export const QuestionOut = z.object({ question: z.string() });
 
 // ---- grade: an answer -> verdict + next hint step ----
@@ -44,6 +53,7 @@ export const GradeIn = z.object({
   answer: short,
   attempt: z.number().int().min(1).max(3), // real attempts so far, including this one
   mustReveal: z.boolean(), // last rung of the hint ladder
+  depth: Depth.default("explain"),
   notes,
   recentWrong: z.array(z.object({ question: short, answer: short })).max(10),
 });
@@ -54,6 +64,15 @@ export const GradeOut = z.object({
   followUp: z.string(), // next guiding question or bigger hint ("" when correct)
   reveal: z.object({ answer: z.string(), explanation: z.string(), checkQuestion: z.string() }).nullable(),
   misconception: z.object({ title: z.string(), statement: z.string(), correction: z.string() }).nullable(),
+  sources: z.array(z.string()).max(3),
+  outsideNotes: z.boolean(),
+});
+
+// ---- challenge: the student argues one of Lin's ghost links is wrong ----
+export const ChallengeIn = z.object({ link: LinkContext, argument: short, notes });
+export const ChallengeOut = z.object({
+  verdict: z.enum(["remove", "keep"]), // remove = the student is right, the link doesn't hold
+  feedback: z.string(),
   sources: z.array(z.string()).max(3),
   outsideNotes: z.boolean(),
 });
@@ -106,6 +125,7 @@ export const SuggestOut = z.object({
 export const TASKS = {
   extract: { in: ExtractIn, out: ExtractOut },
   question: { in: QuestionIn, out: QuestionOut },
+  challenge: { in: ChallengeIn, out: ChallengeOut },
   grade: { in: GradeIn, out: GradeOut },
   chat: { in: ChatIn, out: ChatOut },
   summaryFeedback: { in: SummaryFeedbackIn, out: SummaryFeedbackOut },
@@ -115,5 +135,6 @@ export const TASKS = {
 } as const;
 
 export type Task = keyof typeof TASKS;
-export type TaskIn<T extends Task> = z.infer<(typeof TASKS)[T]["in"]>;
+/** What callers send (fields with defaults are optional). */
+export type TaskIn<T extends Task> = z.input<(typeof TASKS)[T]["in"]>;
 export type TaskOut<T extends Task> = z.infer<(typeof TASKS)[T]["out"]>;

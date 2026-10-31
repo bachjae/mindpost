@@ -36,3 +36,14 @@ Decisions made while building v1, especially legal and compliance calls. Revisit
 | T13 | **Separate Supabase project in the Jae org** (not the Broduction project, which holds business/financial data). | Isolation and security. |
 | T14 | **Next.js 16 defaults trimmed**: `cacheComponents` off (the app is client-heavy and local-first). Security headers added (nosniff, frame deny, referrer policy, permissions policy). | Simpler and safer. |
 | T15 | **Free local AI for testing = Ollama + Gemma 4 E4B** (`AI_PROVIDER=ollama`). Ollama gets the output JSON schema in `format`, so small models still return valid JSON; output is then repaired (missing fields filled, long lists trimmed) and validated, with one retry that tells the model what was wrong. Gemma on the Gemini API works too (no system prompt or JSON mode there, so the instructions go in the user turn). | Owner wants free, no-login testing before paying for a model. |
+
+## Study system v2 (from the Oct 31 planning session)
+
+| # | Decision | Why |
+|---|---|---|
+| S1 | **Ghost links.** Lin draws links when notes are added (all inputs, including flashcards). They show dashed and don't count toward mastery or stars. Explaining one (or being shown the answer) makes it the student's own link and schedules it. Drawing over a ghost link replaces it. | Removes the setup wall (students had to draw every link before any studying). Explaining keeps the thinking with the student. |
+| S2 | **"These aren't related"** on a ghost link: the student argues; the AI (`challenge` task) either removes the link (counts as a correct review) or explains what in the notes supports it and goes back to the question. | Arguing is active thinking, and it protects against AI mistakes. |
+| S3 | **Question depth ladder**: explain (new, ghost, or last answer was weak) → apply (learning) → what-if/compare (strong *and* held up at least twice). The last 8 questions per link are stored and sent as "don't repeat". | Repeated "why" questions felt shallow; exams test application. |
+| S4 | **One Study button** with 5 / 15 / 25 minutes (remembered). Queue = due links (exam notebooks first) → due myths (max 3) → new links, sized by rough minutes per item (review 1, myth 1.5, new 2). When time runs out, the current item finishes, then the recap. Old `?mode=rescue/deep` links still work. | One clear action; time-boxing matches how students study. |
+| S5 | **Daily new-link cap** (default 10, counted from each link's first review today). "Learn 5 more" lifts it for one session. | Stops review pile-ups, the main reason people quit spaced repetition. |
+| S6 | **Exam date per notebook.** Pace = unseen links ÷ (days left − 1), which can raise the daily cap. Reviews that would land after the exam move to 6 pm the day before (also applied to existing cards when the date is set). Practice test: weakest learned links first, then unseen ones, one try each. | Smallest change that makes the app feel built for exams. |

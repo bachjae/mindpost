@@ -13,7 +13,7 @@ function emailHtml(origin: string, r: Row) {
 <h2 style="margin:0 0 12px">${r.fading} ${r.fading === 1 ? "star is" : "stars are"} fading</h2>
 <p style="margin:0 0 16px">Hi, it's Lin. A few of your links are due for a quick refresh before they slip away.</p>
 ${streak}
-<p style="margin:0 0 24px"><a href="${esc(origin)}/session?mode=rescue" style="background:#17766d;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;display:inline-block">Start a 5-minute rescue</a></p>
+<p style="margin:0 0 24px"><a href="${esc(origin)}/session?min=5" style="background:#17766d;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;display:inline-block">Start a 5-minute study session</a></p>
 <p style="font-size:12px;color:#8a93a8;margin:0">You're getting this because you turned on study reminders. <a href="${esc(unsub)}" style="color:#8a93a8">Unsubscribe</a></p>
 </div>`;
 }

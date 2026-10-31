@@ -6,41 +6,51 @@ import { Lin } from "../Lin";
 import { Button, ButtonLink, ProgressBar } from "../ui";
 import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
 import { MythTutor, type MythResult } from "../tutor/MythTutor";
-import { ConnectCard } from "./ConnectCard";
 import { Recap, type RecapData } from "./Recap";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { countFading, deepQueue, litStars, rescueQueue, type QueueItem } from "@/lib/srs";
-import type { Notebook } from "@/lib/types";
+import { litStars, practiceTest, studyPlan, type QueueItem } from "@/lib/srs";
+import { DEFAULT_DAILY_NEW, type Notebook } from "@/lib/types";
 import { cn } from "@/lib/util";
 
-type Mode = "rescue" | "deep";
-const GOAL = { rescue: 300, deep: 1500 } as const;
+export type SessionKind = { kind: "study"; minutes: 5 | 15 | 25; more?: boolean } | { kind: "test"; notebookId: string };
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 const totalLit = (nbs: Notebook[]) => nbs.reduce((n, nb) => n + litStars(nb), 0);
 
-export function SessionRunner({ mode }: { mode: Mode }) {
+export function SessionRunner({ session }: { session: SessionKind }) {
   const [round, setRound] = useState(0);
-  return <Session key={`${mode}-${round}`} mode={mode} onAgain={() => setRound((r) => r + 1)} />;
+  const key = session.kind === "study" ? `s-${session.minutes}-${session.more}` : `t-${session.notebookId}`;
+  return <Session key={`${key}-${round}`} session={session} onAgain={() => setRound((r) => r + 1)} />;
 }
 
-function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
+function buildQueue(session: SessionKind, notebooks: Notebook[], dailyNew: number | undefined): QueueItem[] {
+  if (session.kind === "test") {
+    const nb = notebooks.find((n) => n.id === session.notebookId);
+    return nb ? practiceTest(nb) : [];
+  }
+  // "Learn more anyway" lifts today's new-link cap by 5 for this session.
+  const cap = (dailyNew ?? DEFAULT_DAILY_NEW) + (session.more ? 5 : 0);
+  return studyPlan(notebooks, { dailyNew: cap }, session.minutes).queue;
+}
+
+function Session({ session, onAgain }: { session: SessionKind; onAgain: () => void }) {
   const router = useRouter();
   const { notebooks, profile, getNotebook } = useLinkly();
+  const test = session.kind === "test";
   // Built once on mount (AppShell only renders children when the store is ready).
-  const [queue] = useState<QueueItem[]>(() => (mode === "rescue" ? rescueQueue(notebooks) : deepQueue(notebooks)));
+  const [queue] = useState<QueueItem[]>(() => buildQueue(session, notebooks, profile.dailyNew));
   const [litBefore] = useState(() => totalLit(notebooks));
   const [idx, setIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [forceDone, setForceDone] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [stats, setStats] = useState({ reviewed: 0, correct: 0, starsLit: 0, mythsBusted: 0, mythsSpotted: 0 });
+  const [stats, setStats] = useState({ reviewed: 0, correct: 0, starsLit: 0, mythsBusted: 0, mythsSpotted: 0, learned: 0, removed: 0 });
   const [weak, setWeak] = useState<string[]>([]);
 
   const done = forceDone || idx >= queue.length;
-  const goal = GOAL[mode];
-  const timeUp = mode === "rescue" && elapsed >= goal;
+  const goal = session.kind === "study" ? session.minutes * 60 : 0;
+  const timeUp = !test && elapsed >= goal;
 
   useEffect(() => {
     if (paused || done || queue.length === 0) return;
@@ -48,12 +58,24 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
     return () => clearInterval(t);
   }, [paused, done, queue.length]);
 
-  const next = useCallback(() => setIdx((i) => i + 1), []);
-  const title = mode === "rescue" ? "5-min rescue" : "Deep session";
+  // When time is up, wrap up after the item in progress instead of starting another.
+  const next = useCallback(() => {
+    if (timeUp) setForceDone(true);
+    else setIdx((i) => i + 1);
+  }, [timeUp]);
+
+  const title = test ? `Practice test: ${getNotebook((session as { notebookId: string }).notebookId)?.title ?? ""}` : `${(session as { minutes: number }).minutes}-minute study`;
 
   const onLink = useCallback(
     (item: Extract<QueueItem, { kind: "link" }>) => (r: TutorResult) => {
-      setStats((s) => ({ ...s, reviewed: s.reviewed + 1, correct: s.correct + (r.correct ? 1 : 0), starsLit: s.starsLit + r.starsLit }));
+      setStats((s) => ({
+        ...s,
+        reviewed: s.reviewed + 1,
+        correct: s.correct + (r.correct ? 1 : 0),
+        starsLit: s.starsLit + r.starsLit,
+        learned: s.learned + (item.fresh && !r.removed ? 1 : 0),
+        removed: s.removed + (r.removed ? 1 : 0),
+      }));
       if (!r.correct) {
         const map = getNotebook(item.notebookId)?.maps.find((m) => m.id === item.mapId);
         const link = map?.links.find((l) => l.id === item.linkId);
@@ -84,32 +106,17 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
   );
 
   if (queue.length === 0) {
-    return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
-        <Lin mood={mode === "rescue" ? "happy" : "sleepy"} size={96} />
-        <h1 className="font-display text-2xl">{mode === "rescue" ? "No fading stars right now! Your sky is bright." : "Nothing to study yet"}</h1>
-        {mode === "rescue" ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <ButtonLink href="/session?mode=deep">Deep session</ButtonLink>
-            <ButtonLink href="/home" variant="secondary">
-              Back home
-            </ButtonLink>
-          </div>
-        ) : (
-          <ButtonLink href="/new">Add notes to start</ButtonLink>
-        )}
-      </div>
-    );
+    return <EmptySession session={session} notebooks={notebooks} dailyNew={profile.dailyNew} />;
   }
 
   if (done) {
-    const data: RecapData = { ...stats, seconds: elapsed, litBefore, litAfter: totalLit(notebooks), weak };
-    return <Recap data={data} profile={profile} notebooks={notebooks} moreDue={mode === "rescue" && countFading(notebooks) > 0} onAgain={onAgain} />;
+    const data: RecapData = { ...stats, seconds: elapsed, litBefore, litAfter: totalLit(notebooks), weak, test };
+    const more = buildQueue(session.kind === "study" ? { ...session, more: false } : session, notebooks, profile.dailyNew).length > 0;
+    return <Recap data={data} profile={profile} notebooks={notebooks} moreToDo={!test && more} onAgain={onAgain} />;
   }
 
   const item = queue[idx];
   const exit = () => (stats.reviewed > 0 ? setConfirmExit(true) : router.push("/home"));
-  const timerText = mode === "rescue" ? fmt(goal - elapsed) : `${fmt(elapsed)} / ${fmt(goal)}`;
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col gap-3 px-4 py-4">
@@ -117,14 +124,18 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
         <Button variant="ghost" size="sm" onClick={exit} aria-label="Exit session" className="size-9 px-0">
           <X className="size-5" aria-hidden />
         </Button>
-        <h1 className="font-display text-lg">{title}</h1>
-        <div className="ml-auto flex items-center gap-1">
-          <span className={cn("font-mono text-sm font-bold tabular-nums", timeUp && "text-amber")} role="timer" aria-label={mode === "rescue" ? "Time left" : "Time elapsed"}>
-            {timerText}
-          </span>
-          <Button variant="ghost" size="sm" className="size-9 px-0" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
-            {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
-          </Button>
+        <h1 className="min-w-0 truncate font-display text-lg">{title}</h1>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {!test && (
+            <>
+              <span className={cn("font-mono text-sm font-bold tabular-nums", timeUp && "text-amber")} role="timer" aria-label="Time left">
+                {fmt(goal - elapsed)}
+              </span>
+              <Button variant="ghost" size="sm" className="size-9 px-0" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
+                {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+              </Button>
+            </>
+          )}
           {(timeUp || stats.reviewed > 0) && (
             <Button variant={timeUp ? "primary" : "secondary"} size="sm" onClick={() => setForceDone(true)}>
               Finish
@@ -134,7 +145,7 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
       </div>
       <div className="flex items-center gap-3">
         <ProgressBar value={idx / queue.length} label="Session progress" />
-        <span className="text-sm font-bold tabular-nums text-text-2">
+        <span className="shrink-0 text-sm font-bold tabular-nums text-text-2">
           {idx + 1} / {queue.length}
         </span>
       </div>
@@ -154,7 +165,7 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
       )}
       {timeUp && (
         <p role="status" className="rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber">
-          Time&apos;s up! Finish this one, then wrap up.
+          Time&apos;s up! Finish this one, then we&apos;ll wrap up.
         </p>
       )}
       {paused && (
@@ -163,16 +174,62 @@ function Session({ mode, onAgain }: { mode: Mode; onAgain: () => void }) {
         </p>
       )}
       <div className="flex flex-1 items-center justify-center">
-        <div className="w-full overflow-y-auto sheet p-4 sm:p-5" style={{ height: "min(640px, 70dvh)" }}>
+        <div className="w-full overflow-y-auto sheet p-0" style={{ height: "min(660px, 72dvh)" }}>
           {item.kind === "link" ? (
-            <LinkTutor key={item.linkId} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} onFinished={onLink(item)} onSkip={next} />
-          ) : item.kind === "myth" ? (
-            <MythTutor key={item.mythId} nbId={item.notebookId} mythId={item.mythId} onFinished={onMyth(item)} onSkip={next} />
+            <LinkTutor key={item.linkId} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} test={test} onFinished={onLink(item)} onSkip={next} />
           ) : (
-            <ConnectCard key={`c-${item.mapId}`} nb={getNotebook(item.notebookId)} mapId={item.mapId} onOpen={next} onSkip={next} />
+            <MythTutor key={item.mythId} nbId={item.notebookId} mythId={item.mythId} onFinished={onMyth(item)} onSkip={next} />
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; notebooks: Notebook[]; dailyNew?: number }) {
+  if (session.kind === "test") {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+        <Lin mood="sleepy" size={96} />
+        <h1 className="font-display text-2xl">Nothing to test yet</h1>
+        <p className="text-text-2">This notebook has no links yet. Add notes or draw a link first.</p>
+        <ButtonLink href={`/nb/${session.notebookId}`}>Back to notebook</ButtonLink>
+      </div>
+    );
+  }
+  const plan = studyPlan(notebooks, { dailyNew }, session.minutes);
+  const capped = plan.fresh > 0 && plan.freshAllowed === 0;
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+      <Lin mood={notebooks.length ? "happy" : "sleepy"} size={96} />
+      {notebooks.length === 0 ? (
+        <>
+          <h1 className="font-display text-2xl">Nothing to study yet</h1>
+          <ButtonLink href="/new">Add notes to start</ButtonLink>
+        </>
+      ) : capped ? (
+        <>
+          <h1 className="font-display text-2xl">You&apos;ve learned {dailyNew ?? DEFAULT_DAILY_NEW} new links today!</h1>
+          <p className="text-text-2">Nothing is fading right now. Stopping here keeps tomorrow&apos;s reviews small, but you can keep going.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <ButtonLink href={`/session?min=${session.minutes}&more=1`}>Learn 5 more</ButtonLink>
+            <ButtonLink href="/home" variant="secondary">
+              Back home
+            </ButtonLink>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1 className="font-display text-2xl">All caught up! Your sky is bright.</h1>
+          <p className="text-text-2">No links are fading and there&apos;s nothing new to learn. Add more notes to keep growing.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <ButtonLink href="/new">Add notes</ButtonLink>
+            <ButtonLink href="/home" variant="secondary">
+              Back home
+            </ButtonLink>
+          </div>
+        </>
+      )}
     </div>
   );
 }

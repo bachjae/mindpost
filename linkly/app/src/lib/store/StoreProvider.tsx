@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "../supabase";
 import { idb } from "./idb";
 import { DEFAULT_PROFILE, type Notebook, type Profile } from "../types";
+import { normalizeNotebook } from "../notebook";
 
 const NB_KEY = "notebooks";
 const PROFILE_KEY = "profile";
@@ -58,7 +59,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const [nbs, prof] = await Promise.all([idb.get<Notebook[]>(NB_KEY), idb.get<Profile>(PROFILE_KEY)]);
     // A sign-in may have started while we were reading; never overwrite account data.
     if (modeRef.current !== "guest") return;
-    setNbs(nbs ?? []);
+    setNbs((nbs ?? []).map(normalizeNotebook));
     const p = { ...DEFAULT_PROFILE, ...(prof ?? {}) };
     profileRef.current = p;
     setProfile(p);
@@ -80,7 +81,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         sb.from("profiles").select("data,email_nudges").maybeSingle(),
       ]);
       if (nbErr) setSyncError(nbErr.message);
-      setNbs((rows ?? []).map((r) => r.data as Notebook));
+      setNbs((rows ?? []).map((r) => normalizeNotebook(r.data as Notebook)));
       let p: Profile = { ...DEFAULT_PROFILE, ...((profRow?.data as Profile) ?? {}) };
       if (localProfile) {
         // Keep the better streak and the confirmations from guest mode.

@@ -8,19 +8,14 @@ test("adult completes onboarding: demo map, connect, tutor, done, home", async (
     await expect(page.locator(".react-flow__node").filter({ hasText: l }).first()).toBeVisible();
   }
 
-  // Connect mode: click Sunlight then Glucose.
-  await page.getByRole("button", { name: "Connect", exact: true }).click();
-  await page.locator(".react-flow__node").filter({ hasText: "Sunlight" }).click();
-  await page.locator(".react-flow__node").filter({ hasText: "Glucose" }).click();
-  const dlg = page.getByRole("dialog");
-  await expect(dlg.getByLabel("From concept")).toHaveText(/Sunlight/);
-  await expect(dlg.getByLabel("To concept")).toHaveText(/Glucose/);
-  await dlg.getByRole("button", { name: "leads to", exact: true }).click();
-  await dlg.getByRole("button", { name: "Connect & quiz me" }).click();
+  // Lin already drew dashed links; the coach asks the student to explain the first one.
+  await expect(page.getByText("dashed links")).toBeVisible();
+  await page.getByRole("button", { name: "Explain it" }).click();
 
   const panel = page.getByRole("complementary", { name: "Lin tutor" });
   await expect(panel).toBeVisible();
-  await expect(panel.getByText("Lin is asking about")).toBeVisible();
+  await expect(panel.getByText("Lin thinks these are linked")).toBeVisible();
+  await expect(panel.getByText("I think Sunlight leads to Glucose")).toBeVisible();
 
   // Low-effort answer: nudged, not counted as an attempt (no hint, no reveal).
   await sendAnswer(page, "idk");

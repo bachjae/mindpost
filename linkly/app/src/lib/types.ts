@@ -67,10 +67,21 @@ export interface LinkRecord {
   target: string; // concept id
   type: LinkType;
   explanation?: string;
+  /** "ghost" = drawn by Lin, not yet explained by the student. Missing = a real link. */
+  status?: "ghost" | "real";
   card: StoredCard | null; // null = never quizzed
   history: ReviewEvent[]; // last 12
+  /** Questions Lin already asked about this link (last 8), so it doesn't repeat itself. */
+  asked?: string[];
   createdAt: string;
 }
+
+export function isGhost(link: Pick<LinkRecord, "status">): boolean {
+  return link.status === "ghost";
+}
+
+/** How deep Lin's question goes: explain the link → apply it → reason about what-ifs. */
+export type QuestionDepth = "explain" | "apply" | "transfer";
 
 export interface SuggestedLink {
   source: string;
@@ -83,7 +94,7 @@ export interface ConceptMap {
   title: string;
   concepts: Concept[];
   links: LinkRecord[];
-  suggestions?: SuggestedLink[]; // from flashcard imports; student must accept
+  suggestions?: SuggestedLink[]; // legacy: older flashcard imports. Turned into ghost links on load.
 }
 
 export interface Myth {
@@ -142,6 +153,8 @@ export interface Notebook {
   summary?: SummaryState;
   wrongAnswers: WrongAnswer[]; // last 20, used to spot misconception patterns
   isDemo?: boolean;
+  /** Exam day (YYYY-MM-DD, local). Paces new links and pulls reviews in before it. */
+  examDate?: string;
 }
 
 export interface DayStats {
@@ -160,7 +173,13 @@ export interface Profile {
   days: Record<string, DayStats>; // last ~60 days
   emailNudges: boolean;
   displayName?: string;
+  /** Max new links to learn per day (keeps reviews from piling up). */
+  dailyNew?: number;
+  /** Last study length picked on the Study button, in minutes. */
+  sessionMinutes?: 5 | 15 | 25;
 }
+
+export const DEFAULT_DAILY_NEW = 10;
 
 export const DEFAULT_PROFILE: Profile = {
   ageConfirmed: false,
