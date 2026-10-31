@@ -1,8 +1,8 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
-import { z } from "zod";
-import { TASKS, type Task, type TaskIn, type TaskOut } from "./schemas";
+import { type Task, type TaskIn, type TaskOut } from "./schemas";
 import { PERSONA, TASK_PROMPTS } from "./prompts";
+import { parseTaskOutput, schemaFor } from "./json";
 
 let client: GoogleGenAI | null = null;
 function ai() {
@@ -10,35 +10,29 @@ function ai() {
   return client;
 }
 
-/** Strip JSON-schema keywords Gemini doesn't accept. */
-function schemaFor(task: Task): unknown {
-  const raw = z.toJSONSchema(TASKS[task].out) as Record<string, unknown>;
-  const clean = (node: unknown): unknown => {
-    if (Array.isArray(node)) return node.map(clean);
-    if (node && typeof node === "object") {
-      const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(node)) {
-        if (k === "$schema" || k === "additionalProperties") continue;
-        out[k] = clean(v);
-      }
-      return out;
-    }
-    return node;
-  };
-  return clean(raw);
+export function geminiModel(): string {
+  return process.env.GEMINI_MODEL || "gemini-flash-latest";
+}
+
+/** Gemma models on the Gemini API don't accept system instructions or JSON mode. */
+function isGemma(model: string) {
+  return /^gemma/i.test(model);
 }
 
 export async function runGemini<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
-  const system = `${PERSONA}\n\nTASK:\n${TASK_PROMPTS[task]}\n\nRespond with JSON only, matching the schema.`;
+  const model = geminiModel();
+  const gemma = isGemma(model);
+  const schema = schemaFor(task);
+  const system = gemma
+    ? `${PERSONA}\n\nTASK:\n${TASK_PROMPTS[task]}\n\nRespond with one JSON object only (no markdown), matching this JSON schema:\n${JSON.stringify(schema)}`
+    : `${PERSONA}\n\nTASK:\n${TASK_PROMPTS[task]}\n\nRespond with JSON only, matching the schema.`;
 
-  let contents: unknown;
-  if (task === "transcribe") {
-    const t = input as TaskIn<"transcribe">;
-    contents = [{ role: "user", parts: [{ inlineData: { mimeType: t.mimeType, data: t.dataBase64 } }, { text: "Transcribe these notes." }] }];
-  } else {
-    contents = [{ role: "user", parts: [{ text: `INPUT (JSON):\n${JSON.stringify(input)}` }] }];
-  }
+  const userParts: unknown[] =
+    task === "transcribe"
+      ? [{ inlineData: { mimeType: (input as TaskIn<"transcribe">).mimeType, data: (input as TaskIn<"transcribe">).dataBase64 } }, { text: "Transcribe these notes." }]
+      : [{ text: `INPUT (JSON):\n${JSON.stringify(input)}` }];
+  // Gemma: put the instructions at the start of the user turn instead.
+  const contents = [{ role: "user", parts: gemma ? [{ text: system }, ...userParts] : userParts }];
 
   let lastErr: unknown;
   for (let i = 0; i < 2; i++) {
@@ -47,14 +41,11 @@ export async function runGemini<T extends Task>(task: T, input: TaskIn<T>): Prom
         model,
         contents: contents as never,
         config: {
-          systemInstruction: system,
-          responseMimeType: "application/json",
-          responseJsonSchema: schemaFor(task),
+          ...(gemma ? {} : { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: schema }),
           temperature: task === "grade" ? 0.2 : 0.6,
         },
       });
-      const parsed = TASKS[task].out.parse(JSON.parse(res.text ?? "{}"));
-      return parsed as TaskOut<T>;
+      return parseTaskOutput(task, res.text ?? "");
     } catch (e) {
       lastErr = e;
     }

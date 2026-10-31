@@ -32,7 +32,26 @@ Without Docker you can still run the app in guest mode (data saved in the browse
 cd linkly/app && npm install && npm run dev
 ```
 
-No AI key is needed: the app runs in **demo AI mode**. Add `GEMINI_API_KEY=...` to `linkly/app/.env.local` for the real tutor.
+No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
+
+## Free local AI (Ollama + Gemma), no account needed
+
+1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`).
+2. Download the model once (about 10 GB):
+   ```bash
+   ollama pull gemma4:e4b
+   ```
+3. Add these lines to `linkly/app/.env.local`, then restart `npm run dev`:
+   ```
+   AI_PROVIDER=ollama
+   OLLAMA_MODEL=gemma4:e4b
+   ```
+4. Check **Settings → About**: it should say *Tutor AI: Local (Ollama · gemma4:e4b)*.
+
+Tips: on a laptop without a GPU each answer can take 10–60 seconds. For faster testing use a smaller model
+(`ollama pull gemma3:1b`, then `OLLAMA_MODEL=gemma3:1b`). This only works on your own computer:
+friends using the Vercel site can't reach your Ollama. For them, use the same Gemma model through a free
+Google AI Studio key (`GEMINI_API_KEY=...`, `GEMINI_MODEL=gemma-3-27b-it` or the newest Gemma listed there), then a paid model before launch.
 
 ## Tests
 
@@ -49,8 +68,13 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 
 | Name | Needed for | Notes |
 |---|---|---|
+| `AI_PROVIDER` | optional | `ollama`, `gemini` or `demo`. Unset: Gemini if `GEMINI_API_KEY` is set, else demo. |
+| `OLLAMA_MODEL` | Local AI | Default `gemma4:e4b`. Any Ollama model works. |
+| `OLLAMA_URL` | Local AI | Default `http://localhost:11434`. |
+| `OLLAMA_TIMEOUT_MS` | optional | Default `180000` (slow CPUs need time). |
+| `OLLAMA_NUM_CTX` | optional | Largest context window to request. Default `32768`. Lower it if your computer runs out of memory. |
 | `GEMINI_API_KEY` | Real AI (tutor, extraction, handwriting) | From Google AI Studio. Use a paid tier before public launch (see decisions L2). |
-| `GEMINI_MODEL` | optional | Default `gemini-flash-latest`. |
+| `GEMINI_MODEL` | optional | Default `gemini-flash-latest`. Gemma models (`gemma-…`) work too. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Accounts + sync + sharing | Supabase → Settings → API. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts + sync + sharing | Publishable/anon key (public). Never use the service_role key here. |
 | `CRON_SECRET` | Daily reminder emails | Any long random string. Also store it in the DB (below). |

@@ -1,0 +1,129 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { conform, extractJson, parseTaskOutput, schemaFor } from "@/lib/ai/json";
+import { contextSize, runOllama } from "@/lib/ai/ollama";
+import { aiMode } from "@/lib/ai/run";
+
+describe("extractJson", () => {
+  it("reads plain, fenced and chatty JSON", () => {
+    expect(extractJson('{"a":1}')).toEqual({ a: 1 });
+    expect(extractJson('```json\n{"a":2}\n```')).toEqual({ a: 2 });
+    expect(extractJson('Sure! Here it is: {"a":{"b":"}"}} hope that helps')).toEqual({ a: { b: "}" } });
+  });
+  it("throws when there is no JSON", () => {
+    expect(() => extractJson("no json here")).toThrow();
+  });
+});
+
+describe("conform", () => {
+  it("fills missing fields, trims arrays, fixes enum casing and nulls", () => {
+    const fixed = conform(schemaFor("grade"), {
+      verdict: "Correct",
+      feedback: "Nice",
+      sources: ["a", "b", "c", "d", "e"],
+      reveal: "null",
+    }) as Record<string, unknown>;
+    expect(fixed.verdict).toBe("correct");
+    expect(fixed.sources).toHaveLength(3);
+    expect(fixed.reveal).toBeNull();
+    expect(fixed.misconception).toBeNull();
+    expect(fixed.excellent).toBe(false);
+    expect(fixed.followUp).toBe("");
+  });
+  it("clamps numbers", () => {
+    const out = parseTaskOutput("summaryFeedback", '{"score": 140, "covered": [], "missing": "x", "incorrect": [], "feedback": "ok"}');
+    expect(out.score).toBe(100);
+    expect(out.missing).toEqual(["x"]);
+  });
+  it("still rejects output it can't repair", () => {
+    expect(() => parseTaskOutput("extract", '{"title":"t","subject":"s","maps":[]}')).toThrow(/schema/);
+  });
+});
+
+describe("AI provider switch", () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    delete process.env.AI_PROVIDER;
+    delete process.env.GEMINI_API_KEY;
+  });
+  afterAll(() => {
+    process.env = saved;
+  });
+  it("picks demo, gemini or ollama", () => {
+    expect(aiMode()).toBe("demo");
+    process.env.GEMINI_API_KEY = "x";
+    expect(aiMode()).toBe("gemini");
+    process.env.AI_PROVIDER = "ollama";
+    expect(aiMode()).toBe("ollama");
+    process.env.AI_PROVIDER = "demo";
+    expect(aiMode()).toBe("demo");
+  });
+});
+
+describe("Ollama provider (fake local server)", () => {
+  let server: Server;
+  const calls: { model: string; format: unknown; messages: { role: string; content: string }[] }[] = [];
+  let replies: string[] = [];
+  let status = 200;
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        calls.push(JSON.parse(body));
+        res.statusCode = status;
+        res.setHeader("content-type", "application/json");
+        if (status !== 200) return res.end(JSON.stringify({ error: `model "gemma4:e4b" not found, try pulling it first` }));
+        res.end(JSON.stringify({ message: { role: "assistant", content: replies.shift() ?? "{}" }, done: true }));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    process.env.OLLAMA_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => {
+    server.close();
+    delete process.env.OLLAMA_URL;
+  });
+  beforeEach(() => {
+    calls.length = 0;
+    status = 200;
+  });
+
+  const question = { link: { source: { label: "Sun" }, target: { label: "Rain" }, type: "causes" as const }, notes: "The sun heats water." };
+
+  it("sends the schema as `format` and uses Gemma 4 by default", async () => {
+    replies = ['{"question":"Why does the sun lead to rain?"}'];
+    const out = await runOllama("question", question);
+    expect(out.question).toBe("Why does the sun lead to rain?");
+    expect(calls[0].model).toBe("gemma4:e4b");
+    expect(calls[0].format).toMatchObject({ type: "object" });
+    expect(calls[0].messages[0].role).toBe("system");
+  });
+
+  it("sizes the context window to fit long notes", () => {
+    expect(contextSize([{ role: "user", content: "short" }])).toBe(8192);
+    expect(contextSize([{ role: "user", content: "x".repeat(60_000) }])).toBe(32_768);
+  });
+
+  it("retries once with the error when the JSON is broken", async () => {
+    replies = ["not json at all", '{"question":"How?"}'];
+    const out = await runOllama("question", question);
+    expect(out.question).toBe("How?");
+    expect(calls).toHaveLength(2);
+    expect(calls[1].messages.at(-1)?.content).toMatch(/invalid/);
+  });
+
+  it("explains how to pull a missing model", async () => {
+    status = 404;
+    await expect(runOllama("question", question)).rejects.toThrow(/ollama pull gemma4:e4b/);
+  });
+
+  it("explains when Ollama isn't running", async () => {
+    const url = process.env.OLLAMA_URL;
+    process.env.OLLAMA_URL = "http://127.0.0.1:1";
+    await expect(runOllama("question", question)).rejects.toThrow(/ollama serve/);
+    process.env.OLLAMA_URL = url;
+  });
+});

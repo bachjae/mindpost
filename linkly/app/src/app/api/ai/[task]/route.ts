@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { TASKS, type Task } from "@/lib/ai/schemas";
-import { runTask, aiMode } from "@/lib/ai/run";
+import { runTask, aiMode, aiModel } from "@/lib/ai/run";
 import { rateLimit } from "@/lib/ai/rateLimit";
 
 export const maxDuration = 60;
@@ -29,10 +29,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "AI error";
     console.error(`[ai:${task}]`, msg);
-    return NextResponse.json({ error: task === "transcribe" ? msg : "Lin got confused. Please try again." }, { status: 502 });
+    // Local Ollama setup problems ("not running", "model not pulled") are worth showing as-is.
+    const showRaw = task === "transcribe" || (aiMode() === "ollama" && msg.startsWith("Ollama"));
+    return NextResponse.json({ error: showRaw ? msg : "Lin got confused. Please try again." }, { status: 502 });
   }
 }
 
 export async function GET() {
-  return NextResponse.json({ mode: aiMode() });
+  return NextResponse.json({ mode: aiMode(), model: await aiModel() });
 }

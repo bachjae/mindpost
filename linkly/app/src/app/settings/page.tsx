@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
@@ -15,6 +15,14 @@ export default function SettingsPage() {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/ai/status")
+      .then((r) => r.json())
+      .then(setAi)
+      .catch(() => setAi(null));
+  }, []);
 
   function exportData() {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, notebooks }, null, 2)], { type: "application/json" });
@@ -120,6 +128,14 @@ export default function SettingsPage() {
         <Card className="space-y-1">
           <h2 className="text-lg font-bold">About</h2>
           <p className="text-text-2">Linkly beta · 18+ only</p>
+          {ai && (
+            <p className="text-sm text-text-2" data-testid="ai-status">
+              Tutor AI:{" "}
+              <strong className="text-text">
+                {ai.mode === "ollama" ? `Local (Ollama · ${ai.model})` : ai.mode === "gemini" ? `Google (${ai.model})` : "Demo mode (no AI model connected)"}
+              </strong>
+            </p>
+          )}
         </Card>
       </div>
     </AppShell>
