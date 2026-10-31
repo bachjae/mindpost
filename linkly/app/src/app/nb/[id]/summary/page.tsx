@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Check, Lock, RotateCcw, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, Lock, RotateCcw, Sparkles } from "lucide-react";
+import { NotebookTabs } from "@/components/NotebookTabs";
 import { AppShell } from "@/components/AppShell";
 import { Lin } from "@/components/Lin";
 import { MicButton } from "@/components/MicButton";
@@ -100,14 +101,12 @@ function SummaryView({ nb }: { nb: Notebook }) {
   };
 
   const header = (
-    <div className="mb-5 flex items-center gap-2">
-      <Link href={`/nb/${nb.id}`} className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold text-text-2 hover:bg-surface-2">
-        <ArrowLeft className="size-4" aria-hidden /> Back
+    <div className="mb-6 space-y-3">
+      <Link href={`/nb/${nb.id}`} className="-ml-2 inline-flex h-9 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">
+        <ChevronLeft className="size-4" aria-hidden /> <span className="max-w-48 truncate">{nb.title}</span>
       </Link>
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-bold">Earned summary</h1>
-        <p className="truncate text-sm text-text-2">{nb.title}</p>
-      </div>
+      <h1 className="text-3xl">Earned summary</h1>
+      <NotebookTabs nbId={nb.id} className="max-w-md" />
     </div>
   );
 

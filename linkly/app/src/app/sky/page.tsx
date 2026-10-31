@@ -22,8 +22,8 @@ interface Row {
 
 function Stat({ value, label }: { value: string | number; label: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <div className="font-display text-2xl text-text">{value}</div>
+    <div className="rounded-2xl border border-border bg-surface px-4 py-3">
+      <div className="text-2xl font-black tabular-nums text-text">{value}</div>
       <div className="text-xs font-semibold text-text-2">{label}</div>
     </div>
   );
@@ -90,20 +90,22 @@ export default function SkyPage() {
   const constellations = data.tables.length;
 
   return (
-    <AppShell wide>
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+    <AppShell wide night>
+      <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 sm:pb-10">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-4xl text-text">Your <span className="marker">sky</span></h1>
+            <h1 className="text-4xl text-text">Your sky</h1>
             <p className="mt-1 max-w-xl text-text-2">
               Every notebook is a constellation. Stars glow as you remember your links, and dim as they come due.
             </p>
           </div>
           {data.fading > 0 ? (
             <ButtonLink href="/session?min=5">Rescue fading stars</ButtonLink>
-          ) : (
-            <Badge tone="good">All stars bright</Badge>
-          )}
+          ) : data.lit > 0 ? (
+            <Badge tone="good">Nothing fading</Badge>
+          ) : data.total > 0 ? (
+            <ButtonLink href="/session?min=15">Light your first stars</ButtonLink>
+          ) : null}
         </header>
 
         <div className="mt-5 grid grid-cols-3 gap-3">
@@ -112,7 +114,7 @@ export default function SkyPage() {
           <Stat value={data.fading} label="Fading links" />
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-border shadow-[var(--shadow)] md:min-h-[60vh]" style={{ background: "#0e1830" }}>
+        <div className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-border md:min-h-[60vh]" style={{ background: "#0e1830" }}>
           {ready ? (
             <Sky
               notebooks={notebooks}
@@ -133,7 +135,7 @@ export default function SkyPage() {
         <section className="mt-8">
           <button
             type="button"
-            className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex h-11 items-center rounded-2xl border-2 border-border bg-surface px-4 text-sm font-bold text-text hover:bg-surface-2"
             aria-expanded={showList}
             aria-controls="sky-list"
             onClick={() => setShowList((v) => !v)}

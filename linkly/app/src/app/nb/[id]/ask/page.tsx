@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ChevronLeft, RotateCcw } from "lucide-react";
+import { NotebookTabs } from "@/components/NotebookTabs";
 import { AppShell } from "@/components/AppShell";
 import { Lin } from "@/components/Lin";
 import { useToast } from "@/components/Toast";
@@ -117,25 +118,25 @@ export default function AskPage() {
   };
 
   return (
-    <AppShell wide>
-      <div className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-3xl flex-col">
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-          <Link href={`/nb/${id}`} className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold text-text-2 hover:bg-surface-2">
-            <ArrowLeft className="size-4" aria-hidden /> Back
-          </Link>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-extrabold">Ask Lin</h1>
-            <p className="truncate text-xs text-text-2">{nb.title}</p>
+    <AppShell wide focus>
+      <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-3xl flex-col">
+        <div className="space-y-3 border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Link href={`/nb/${id}`} className="-ml-2 flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">
+              <ChevronLeft className="size-4" aria-hidden /> <span className="max-w-40 truncate">{nb.title}</span>
+            </Link>
+            <h1 className="sr-only">Ask Lin about {nb.title}</h1>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={reset}
+                className="ml-auto flex h-9 items-center gap-1.5 rounded-xl border-2 border-border bg-surface px-3 text-sm font-bold hover:bg-surface-2"
+              >
+                <RotateCcw className="size-4" aria-hidden /> New question
+              </button>
+            )}
           </div>
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={reset}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-bold hover:bg-surface-2"
-            >
-              <RotateCcw className="size-4" aria-hidden /> New question
-            </button>
-          )}
+          <NotebookTabs nbId={id} />
         </div>
 
         <div role="log" aria-live="polite" aria-label="Conversation with Lin" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -158,7 +159,7 @@ export default function AskPage() {
           ))}
           {busy && <Typing />}
           {error && (
-            <p role="alert" className="rounded-xl border border-coral bg-coral-soft px-3 py-2 text-sm font-semibold text-coral">
+            <p role="alert" className="rounded-2xl bg-coral-soft px-3 py-2 text-sm font-semibold text-coral">
               {error}
             </p>
           )}

@@ -23,7 +23,7 @@ export default function LearnPage() {
   const nb = getNotebook(id);
   const map = nb?.maps.find((m) => m.id === mapId);
   return (
-    <AppShell>
+    <AppShell focus>
       {nb && map ? (
         <Lesson key={map.id} nb={nb} map={map} />
       ) : (
@@ -121,7 +121,7 @@ function Lesson({ nb, map }: { nb: Notebook; map: ConceptMap }) {
           <StepDots step={step} />
         </div>
       </div>
-      <h1 className="font-display text-3xl font-bold leading-tight">
+      <h1 className="text-3xl leading-tight">
         <span className="text-text-2">Learn:</span> {map.title}
       </h1>
 

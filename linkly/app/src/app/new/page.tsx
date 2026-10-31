@@ -15,6 +15,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
 import { SAMPLES } from "@/lib/samples";
+import { tidyMap } from "@/lib/layout";
 
 const TABS = [
   { id: "paste", label: "Type or paste", icon: Keyboard },
@@ -291,7 +292,7 @@ function NewNotebook() {
               const { links } = await callAi("suggest", {
                 concepts: map.concepts.slice(0, 15).map((c) => ({ id: c.id, label: c.label, description: c.description?.slice(0, 500) })),
               });
-              return withGhostLinks(map, links);
+              return tidyMap(withGhostLinks(map, links));
             } catch {
               return map; // links are optional; the student can draw their own
             }
@@ -334,7 +335,7 @@ function NewNotebook() {
   return (
     <>
       <div className="mb-5">
-        <h1 className="font-display text-4xl font-bold">New <span className="marker">notebook</span></h1>
+        <h1 className="text-4xl">New notebook</h1>
         <p className="mt-1 text-text-2">Bring in your notes. Lin pulls out the key ideas and how they connect, then you explain each link.</p>
       </div>
 
@@ -345,7 +346,7 @@ function NewNotebook() {
         <Input id="nb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Photosynthesis, Chapter 4" />
       </div>
 
-      <div role="tablist" aria-label="How do you want to add notes?" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pt-1">
+      <div role="tablist" aria-label="How do you want to add notes?" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
         {TABS.map((t, i) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -367,8 +368,8 @@ function NewNotebook() {
               }}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-2 rounded-t-xl border-2 border-b-0 px-4 text-sm font-extrabold transition-all",
-                active ? "translate-y-0.5 border-ink bg-surface text-text" : "border-dashed border-border bg-surface-2/60 text-text-2 hover:bg-surface-2",
+                "flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-extrabold transition-colors",
+                active ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -378,7 +379,7 @@ function NewNotebook() {
         })}
       </div>
 
-      <Card className="rounded-tl-none" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <Card role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === "paste" && (
           <div>
             <label htmlFor="paste-text" className="sr-only">

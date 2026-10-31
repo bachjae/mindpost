@@ -41,7 +41,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
   return (
     <form
-      className="sheet relative mx-auto w-full max-w-md -rotate-[0.4deg] p-8 text-center"
+      className="sheet relative mx-auto w-full max-w-md p-8 text-center"
       onSubmit={(e) => {
         e.preventDefault();
         const y = Number(year);
@@ -61,11 +61,8 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         }
       }}
     >
-      <span aria-hidden className="tape" style={{ background: "var(--tape-gold)" }} />
       <Lin size={110} className="animate-bob mx-auto" />
-      <h1 className="mt-4 text-4xl">
-        Hi, I&apos;m <span className="marker">Lin!</span>
-      </h1>
+      <h1 className="mt-4 text-4xl">Hi, I&apos;m Lin!</h1>
       <p className="mt-2 text-lg text-text-2">I&apos;ll help you connect ideas until they really click. First, a quick question.</p>
       <label htmlFor="birth-year" className="mt-8 block text-left font-bold">
         When were you born?
@@ -75,7 +72,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="h-12 flex-1 rounded-xl border border-border bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface px-4 text-base font-semibold"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -89,7 +86,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="h-12 flex-1 rounded-xl border border-border bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface px-4 text-base font-semibold"
       >
         <option value="">Year</option>
         {years.map((y) => (
@@ -165,9 +162,7 @@ function Onboarding() {
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
         <div className="animate-pop mx-auto max-w-lg text-center">
           <Lin size={120} mood="celebrate" className="mx-auto" />
-          <h1 className="mt-4 text-4xl">
-            That&apos;s the <span className="marker">Linkly way!</span>
-          </h1>
+          <h1 className="mt-4 text-4xl">That&apos;s the Linkly way!</h1>
           <p className="mt-3 text-lg text-text-2">
             You explained <i>why</i> two ideas connect. That&apos;s active recall, and it sticks far better than rereading. Lin will bring this link back right before you&apos;d forget it.
           </p>
@@ -190,7 +185,7 @@ function Onboarding() {
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <Lin size={36} />
         <div className="min-w-0 flex-1">
-          <div className="font-hand text-lg font-bold leading-none text-primary">try it, 1 minute</div>
+          <div className="text-xs font-black uppercase tracking-wider text-primary">Try it · 1 minute</div>
           <div className="truncate font-bold">Photosynthesis (sample notes)</div>
         </div>
         <button
@@ -214,9 +209,9 @@ function Onboarding() {
             onQuizFinished={() => setStep("done")}
             coach={
               explaining ? undefined : (
-                <div className="animate-pop pointer-events-auto flex max-w-md -rotate-1 items-start gap-3 rounded-md border-2 border-ink bg-[#fff0b3] px-4 py-3 text-navy shadow-[3px_3px_0_var(--ink)]">
+                <div className="animate-pop pointer-events-auto flex max-w-md items-start gap-3 rounded-3xl border border-border bg-surface px-4 py-4 shadow-[var(--shadow-lift)]">
                   <Lin size={36} mood="curious" className="shrink-0" />
-                  <div className="text-sm font-semibold">
+                  <div className="text-[15px] font-semibold">
                     <p>
                       I read the notes and drew <b>dashed links</b> where I think ideas connect. Your job: explain them. Let&apos;s start with{" "}
                       <b>Sunlight → Glucose</b>.

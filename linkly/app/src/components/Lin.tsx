@@ -54,7 +54,7 @@ export function Lin({ mood = "happy", size = 64, className = "", title }: { mood
       {/* body + ear tufts */}
       <path
         d="M22 34 q-1 -14 9 -14 q6 0 9 9 q20 -9 40 0 q3 -9 9 -9 q10 0 9 14 q12 16 12 40 q0 40 -50 40 q-50 0 -50 -40 q0 -24 12 -40z"
-        fill="#1b2a49"
+        fill="var(--lin-body, #1b2a49)"
       />
       {/* face */}
       <path d="M60 30 q-30 -6 -36 22 q-4 26 36 30 q40 -4 36 -30 q-6 -28 -36 -22z" fill="#f7e9d2" />

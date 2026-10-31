@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { LINK_TYPES, type ConceptMap, type LinkType } from "@/lib/types";
 import { Modal } from "../Modal";
-import { Button, Chip, Input, Textarea } from "../ui";
+import { Button, Chip, Input, Textarea, buttonClass } from "../ui";
 import { MicButton } from "../MicButton";
 
 export function LinkDialog({
@@ -36,7 +36,7 @@ export function LinkDialog({
             aria-label="From concept"
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 font-bold"
+            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface px-3 font-bold"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (
@@ -52,7 +52,7 @@ export function LinkDialog({
               setSource(target);
               setTarget(source);
             }}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border hover:bg-surface-2"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-border hover:bg-surface-2"
           >
             <ArrowLeftRight className="size-4" />
           </button>
@@ -60,7 +60,7 @@ export function LinkDialog({
             aria-label="To concept"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 font-bold"
+            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface px-3 font-bold"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (
@@ -154,7 +154,7 @@ export function ConceptDialog({
               Remove concept
             </Button>
           )}
-          <button type="submit" className="ml-auto inline-flex h-11 items-center rounded-full bg-primary px-5 font-bold text-on-primary disabled:opacity-50" disabled={!label.trim()}>
+          <button type="submit" className={buttonClass("primary", "md", "ml-auto")} disabled={!label.trim()}>
             Save
           </button>
         </div>

@@ -1,0 +1,33 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpenText, Map as MapIcon, MessageCircleQuestion } from "lucide-react";
+import { cn } from "@/lib/util";
+
+/** Everything about one notebook lives under these tabs. */
+export function NotebookTabs({ nbId, className }: { nbId: string; className?: string }) {
+  const pathname = usePathname();
+  const tabs = [
+    { href: `/nb/${nbId}`, label: "Maps", icon: MapIcon, active: pathname === `/nb/${nbId}` || pathname.includes("/map/") || pathname.includes("/learn/") },
+    { href: `/nb/${nbId}/ask`, label: "Ask Lin", icon: MessageCircleQuestion, active: pathname.endsWith("/ask") },
+    { href: `/nb/${nbId}/summary`, label: "Summary", icon: BookOpenText, active: pathname.endsWith("/summary") },
+  ];
+  return (
+    <nav aria-label="Notebook" className={cn("flex gap-1 overflow-x-auto rounded-2xl bg-surface-2 p-1", className)}>
+      {tabs.map(({ href, label, icon: Icon, active }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition-colors",
+            active ? "bg-surface text-text shadow-[var(--shadow)]" : "text-text-2 hover:text-text",
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

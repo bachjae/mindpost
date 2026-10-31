@@ -8,7 +8,7 @@ const SUMMARY =
 
 test("earned summary: write, score and unlock Lin's summary", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water Cycle");
-  await page.getByRole("link", { name: "Write my summary" }).click();
+  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Summary" }).click();
   await page.waitForURL(`**/nb/${id}/summary`);
   const submit = page.getByRole("button", { name: "Check my summary" });
   await page.getByRole("textbox", { name: "Your summary" }).fill("Too short.");
@@ -23,6 +23,9 @@ test("earned summary: write, score and unlock Lin's summary", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Lin's summary" })).toBeVisible();
   await expect(page.getByRole("list").filter({ hasText: /Big idea:/ })).toBeVisible();
 
+  // The result is kept: leave and come back through the Summary tab.
   await page.getByRole("link", { name: "Back to notebook" }).click();
-  await expect(page.getByText(/You scored \d+% on recall/)).toBeVisible();
+  await page.waitForURL(`**/nb/${id}`);
+  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Summary" }).click();
+  await expect(page.getByText(/Coverage score: \d+%/)).toBeVisible();
 });

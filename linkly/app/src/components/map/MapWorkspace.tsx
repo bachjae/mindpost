@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { GraduationCap, List, Plus, Presentation, Spline, X, Pencil, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, GraduationCap, List, Network, Pencil, Plus, Presentation, Spline, Trash2, Wand2, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
+import { tidyMap } from "@/lib/layout";
 import { isDue, linkLevel, LEVEL_LABELS, conceptLevel } from "@/lib/srs";
-import { isGhost, linkVerb, type LinkType } from "@/lib/types";
+import { isGhost, linkVerb, type ConceptMap, type LinkRecord, type LinkType } from "@/lib/types";
 import { cn, uid } from "@/lib/util";
 import { ConceptMapCanvas } from "./ConceptMapCanvas";
 import { ConceptDialog, LinkDialog } from "./Dialogs";
@@ -13,8 +14,93 @@ import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
 import { Badge, Button, buttonClass } from "../ui";
 import { useToast } from "../Toast";
 
-type Panel = { kind: "tutor"; linkId: string } | { kind: "link"; linkId: string } | { kind: "list" } | null;
+type Panel = { kind: "tutor"; linkId: string } | { kind: "link"; linkId: string } | null;
 type LinkDraft = { source?: string; target?: string; type?: LinkType; explanation?: string; editing?: string } | null;
+export type MapView = "canvas" | "list";
+
+const LEVEL_TONE = { new: "neutral", weak: "bad", learning: "warn", strong: "good" } as const;
+
+/** Phones get the list by default: studying there means answering, not drawing. */
+export function useDefaultView(): MapView {
+  const [view, setView] = useState<MapView>("canvas");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- screen size is only known after mount
+    if (window.matchMedia("(max-width: 767px)").matches) setView("list");
+  }, []);
+  return view;
+}
+
+function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onOpen: () => void }) {
+  const ghost = isGhost(link);
+  const level = linkLevel(link);
+  return (
+    <li>
+      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left shadow-[var(--shadow)] transition hover:bg-surface-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-extrabold leading-snug">
+            <span>{conceptById(map, link.source)?.label}</span>
+            <span className="text-sm font-bold text-primary">{linkVerb(link.type)}</span>
+            <span>{conceptById(map, link.target)?.label}</span>
+          </div>
+          <div className="mt-1.5">
+            {ghost ? <Badge tone="info">Lin&apos;s guess · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · fading" : ""}</Badge>}
+          </div>
+        </div>
+        <ArrowRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </button>
+    </li>
+  );
+}
+
+/** The map as lists: what to explain, what's fading, what's learned, and loose ideas. */
+function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts }: { map: ConceptMap; onOpenLink: (id: string) => void; onAddLink: () => void; onEditConcept: (id: string) => void; allowEditConcepts: boolean }) {
+  const ghosts = map.links.filter(isGhost);
+  const fading = map.links.filter((l) => !isGhost(l) && isDue(l.card));
+  const rest = map.links.filter((l) => !isGhost(l) && !isDue(l.card));
+  const linked = new Set(map.links.flatMap((l) => [l.source, l.target]));
+  const loose = map.concepts.filter((c) => !linked.has(c.id));
+  const section = (title: string, hint: string, links: LinkRecord[]) =>
+    links.length > 0 && (
+      <section>
+        <h3 className="text-base">{title}</h3>
+        <p className="text-sm text-text-2">{hint}</p>
+        <ul className="mt-2 space-y-2">
+          {links.map((l) => (
+            <LinkRow key={l.id} map={map} link={l} onOpen={() => onOpenLink(l.id)} />
+          ))}
+        </ul>
+      </section>
+    );
+  return (
+    <div className="h-full space-y-6 overflow-y-auto px-4 pb-24 pt-4">
+      {section("To explain", "Lin drew these from your notes. Explain each one, or argue it's wrong.", ghosts)}
+      {section("Fading", "Review these before you forget them.", fading)}
+      {section("Your links", "Tap one to practice it.", rest)}
+      {map.links.length === 0 && <p className="rounded-2xl bg-surface-2 p-4 text-sm text-text-2">No links yet. Add one to connect two ideas.</p>}
+      <section>
+        <h3 className="text-base">Concepts</h3>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {map.concepts.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => allowEditConcepts && onEditConcept(c.id)}
+                className={cn("rounded-full px-3 py-1.5 text-sm font-bold", loose.includes(c) ? "border-2 border-dashed border-border-strong text-text-2" : "bg-surface-2")}
+                title={loose.includes(c) ? "Not connected yet" : LEVEL_LABELS[conceptLevel(map, c.id)]}
+              >
+                {c.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {loose.length > 0 && <p className="mt-2 text-xs text-text-2">Dashed = not connected to anything yet.</p>}
+      </section>
+      <Button variant="secondary" className="w-full" onClick={onAddLink}>
+        <Plus className="size-4" aria-hidden /> Add a link
+      </Button>
+    </div>
+  );
+}
 
 export function MapWorkspace({
   nbId,
@@ -24,6 +110,8 @@ export function MapWorkspace({
   coach,
   allowEditConcepts = true,
   openTutorFor,
+  view = "canvas",
+  onViewChange,
 }: {
   nbId: string;
   mapId: string;
@@ -33,6 +121,8 @@ export function MapWorkspace({
   allowEditConcepts?: boolean;
   /** Open the tutor on this link (e.g. from a coach button). */
   openTutorFor?: string | null;
+  view?: MapView;
+  onViewChange?: (v: MapView) => void;
 }) {
   const { getNotebook, updateNotebook } = useLinkly();
   const toast = useToast();
@@ -66,7 +156,7 @@ export function MapWorkspace({
     }
     const existing = map.links.find((l) => (l.source === v.source && l.target === v.target) || (l.source === v.target && l.target === v.source));
     if (existing && !isGhost(existing)) {
-      toast("These two are already connected. Click the link to change it.", "info");
+      toast("These two are already connected. Tap the link to change it.", "info");
       setLinkDraft(null);
       return;
     }
@@ -105,163 +195,174 @@ export function MapWorkspace({
     setPanel(null);
   };
 
-  const selectedLinkId = panel && (panel.kind === "tutor" || panel.kind === "link") ? panel.linkId : null;
+  const selectedLinkId = panel ? panel.linkId : null;
   const panelLink = selectedLinkId ? map.links.find((l) => l.id === selectedLinkId) : undefined;
   const draftConcept = conceptDraft?.id ? conceptById(map, conceptDraft.id) : undefined;
   const ghostCount = map.links.filter(isGhost).length;
+  const canvas = view === "canvas";
+
+  const hint = coach ? null : !canvas ? null : linkMode ? (
+    <>Tap one concept, then another, to connect them.</>
+  ) : map.links.length === 0 ? (
+    <>Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>). Then Lin asks why.</>
+  ) : ghostCount > 0 && !panel ? (
+    <>
+      {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} Lin&apos;s guess. Tap one to explain it, or argue it&apos;s wrong.
+    </>
+  ) : null;
 
   return (
     <div className="relative flex h-full min-h-0 w-full">
-      <div className="relative min-w-0 flex-1">
-        <div className="absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center gap-2">
-          {allowEditConcepts && (
-            <Button variant="secondary" size="sm" onClick={() => setConceptDraft({})}>
-              <Plus className="size-4" aria-hidden /> Concept
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="z-10 flex flex-col gap-2 border-b border-border bg-bg/90 px-3 py-2 backdrop-blur">
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+            {nextQuizLink && (
+              <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
+                <GraduationCap className="size-4" aria-hidden /> Quiz me
+              </Button>
+            )}
+            {allowEditConcepts && map.links.length > 0 && (
+              <Link href={`/nb/${nbId}/learn/${mapId}`} className={buttonClass("secondary", "sm")}>
+                <Presentation className="size-4" aria-hidden /> Learn
+              </Link>
+            )}
+            {canvas && (
+              <Button variant={linkMode ? "primary" : "secondary"} size="sm" aria-pressed={linkMode} onClick={() => setLinkMode((v) => !v)} title="Tap one concept, then another, to connect them">
+                <Spline className="size-4" aria-hidden /> {linkMode ? "Tap two concepts" : "Connect"}
+              </Button>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => setLinkDraft({})}>
+              <Plus className="size-4" aria-hidden /> Link
             </Button>
+            {allowEditConcepts && (
+              <Button variant="secondary" size="sm" onClick={() => setConceptDraft({})}>
+                <Plus className="size-4" aria-hidden /> Concept
+              </Button>
+            )}
+            {canvas && allowEditConcepts && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setMap(tidyMap);
+                  toast("Map tidied: linked ideas are now next to each other.", "good");
+                }}
+                title="Re-arrange so linked ideas sit near each other"
+              >
+                <Wand2 className="size-4" aria-hidden /> Tidy up
+              </Button>
+            )}
+            {onViewChange && (
+              <div role="group" aria-label="View" className="ml-auto flex shrink-0 rounded-2xl bg-surface-2 p-1">
+                <button
+                  type="button"
+                  aria-pressed={canvas}
+                  onClick={() => onViewChange("canvas")}
+                  className={cn("flex h-8 items-center gap-1 rounded-xl px-2.5 text-sm font-extrabold", canvas ? "bg-surface text-text shadow-[var(--shadow)]" : "text-text-2")}
+                >
+                  <Network className="size-4" aria-hidden /> Map
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!canvas}
+                  onClick={() => onViewChange("list")}
+                  className={cn("flex h-8 items-center gap-1 rounded-xl px-2.5 text-sm font-extrabold", !canvas ? "bg-surface text-text shadow-[var(--shadow)]" : "text-text-2")}
+                >
+                  <List className="size-4" aria-hidden /> List
+                </button>
+              </div>
+            )}
+          </div>
+          {hint && (
+            <p role="status" className="rounded-xl bg-primary-soft px-3 py-2 text-sm font-semibold text-text">
+              {hint}
+            </p>
           )}
-          <Button
-            variant={linkMode ? "primary" : "secondary"}
-            size="sm"
-            aria-pressed={linkMode}
-            onClick={() => setLinkMode((v) => !v)}
-            title="Tap one concept, then another, to connect them"
-          >
-            <Spline className="size-4" aria-hidden /> {linkMode ? "Tap two concepts…" : "Connect"}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setLinkDraft({})}>
-            <Plus className="size-4" aria-hidden /> Link
-          </Button>
-          {nextQuizLink && (
-            <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
-              <GraduationCap className="size-4" aria-hidden /> Quiz me
-            </Button>
-          )}
-          {allowEditConcepts && map.links.length > 0 && (
-            <Link href={`/nb/${nbId}/learn/${mapId}`} className={buttonClass("secondary", "sm")}>
-              <Presentation className="size-4" aria-hidden /> Learn
-            </Link>
-          )}
-          <Button variant="ghost" size="sm" className="ml-auto bg-surface/80" aria-pressed={panel?.kind === "list"} onClick={() => setPanel(panel?.kind === "list" ? null : { kind: "list" })}>
-            <List className="size-4" aria-hidden /> List view
-          </Button>
         </div>
-        {coach ? (
-          <div className="pointer-events-none absolute inset-x-3 bottom-16 z-10 flex justify-center md:bottom-6">{coach}</div>
-        ) : map.links.length === 0 ? (
-          <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center">
-            <div className="animate-pop rounded-2xl border border-border bg-surface/95 px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow)]">
-              Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>). Then Lin asks why.
-            </div>
-          </div>
-        ) : ghostCount > 0 && !panel ? (
-          <div className="pointer-events-none absolute inset-x-3 top-16 z-10 flex justify-center">
-            <div className="rounded-2xl border border-dashed border-muted bg-surface/95 px-4 py-2 text-sm font-semibold">
-              {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} Lin&apos;s guess. Tap one to explain it, or argue it&apos;s wrong.
-            </div>
-          </div>
-        ) : null}
-        <ConceptMapCanvas
-          map={map}
-          selectedLinkId={selectedLinkId}
-          focusConceptId={focusConceptId}
-          linkMode={linkMode}
-          onConnect={(source, target) => setLinkDraft({ source, target })}
-          onSelectLink={(linkId) => setPanel({ kind: "link", linkId })}
-          onMoveConcept={(id, x, y) => setMap((m) => ({ ...m, concepts: m.concepts.map((c) => (c.id === id ? { ...c, x, y } : c)) }))}
-          onEditConcept={(id) => allowEditConcepts && setConceptDraft({ id })}
-        />
+        <div className="relative min-h-0 flex-1">
+          {coach && <div className="pointer-events-none absolute inset-x-3 bottom-16 z-10 flex justify-center md:bottom-6">{coach}</div>}
+          {canvas ? (
+            <ConceptMapCanvas
+              map={map}
+              selectedLinkId={selectedLinkId}
+              focusConceptId={focusConceptId}
+              linkMode={linkMode}
+              onConnect={(source, target) => setLinkDraft({ source, target })}
+              onSelectLink={(linkId) => setPanel({ kind: "link", linkId })}
+              onMoveConcept={(id, x, y) => setMap((m) => ({ ...m, concepts: m.concepts.map((c) => (c.id === id ? { ...c, x, y } : c)) }))}
+              onEditConcept={(id) => allowEditConcepts && setConceptDraft({ id })}
+            />
+          ) : (
+            <MapList map={map} onOpenLink={(id) => setPanel({ kind: "link", linkId: id })} onAddLink={() => setLinkDraft({})} onEditConcept={(id) => setConceptDraft({ id })} allowEditConcepts={allowEditConcepts} />
+          )}
+        </div>
       </div>
 
       {panel && (
-        <aside
-          className={cn(
-            "fixed inset-x-0 bottom-0 z-40 flex h-[72dvh] flex-col rounded-t-3xl border-t border-border bg-surface shadow-[var(--shadow)]",
-            "md:static md:z-auto md:h-auto md:w-[400px] md:rounded-none md:border-l md:border-t-0 md:shadow-none",
-          )}
-          aria-label={panel.kind === "tutor" ? "Lin tutor" : panel.kind === "list" ? "Concepts and links" : "Link details"}
-        >
-          <div className="flex items-center justify-end px-2 pt-2">
-            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="flex size-9 items-center justify-center rounded-full text-text-2 hover:bg-surface-2">
-              <X className="size-5" />
-            </button>
-          </div>
-          <div className="min-h-0 flex-1">
-            {panel.kind === "tutor" && (
-              <LinkTutor
-                key={panel.linkId}
-                nbId={nbId}
-                mapId={mapId}
-                linkId={panel.linkId}
-                onFinished={(r) => {
-                  onQuizFinished?.(r);
-                  setPanel(null);
-                }}
-                onSkip={() => setPanel(null)}
-              />
+        <>
+          <div className="fixed inset-0 z-30 bg-navy/30 md:hidden" aria-hidden onClick={() => setPanel(null)} />
+          <aside
+            className={cn(
+              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-3xl border-t border-border bg-surface shadow-[var(--shadow-lift)]",
+              "md:static md:z-auto md:h-auto md:w-[420px] md:rounded-none md:border-l md:border-t-0 md:shadow-none",
             )}
-            {panel.kind === "link" && panelLink && (
-              <div className="space-y-4 p-4">
-                <div className="text-lg font-bold">
-                  {conceptById(map, panelLink.source)?.label} <span className="text-primary">{linkVerb(panelLink.type)}</span> {conceptById(map, panelLink.target)?.label}
-                </div>
-                {panelLink.explanation && <p className="rounded-xl bg-surface-2 p-3 text-text-2">“{panelLink.explanation}”</p>}
-                {isGhost(panelLink) ? (
-                  <p className="rounded-xl border border-dashed border-muted p-3 text-sm text-text-2">
-                    Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    <Badge tone={{ new: "neutral", weak: "bad", learning: "warn", strong: "good" }[linkLevel(panelLink)] as "neutral"}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
-                    {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
-                    {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
+            aria-label={panel.kind === "tutor" ? "Lin tutor" : "Link details"}
+          >
+            <div className="flex items-center justify-between px-3 pt-2">
+              <span aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-border md:hidden" />
+              <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="absolute right-2 top-2 flex size-10 items-center justify-center rounded-2xl text-text-2 hover:bg-surface-2">
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              {panel.kind === "tutor" && (
+                <LinkTutor
+                  key={panel.linkId}
+                  nbId={nbId}
+                  mapId={mapId}
+                  linkId={panel.linkId}
+                  onFinished={(r) => {
+                    onQuizFinished?.(r);
+                    setPanel(null);
+                  }}
+                  onSkip={() => setPanel(null)}
+                />
+              )}
+              {panel.kind === "link" && panelLink && (
+                <div className="space-y-4 p-5 pt-3">
+                  <div className="pr-10 text-xl font-extrabold leading-snug">
+                    {conceptById(map, panelLink.source)?.label} <span className="text-primary">{linkVerb(panelLink.type)}</span> {conceptById(map, panelLink.target)?.label}
                   </div>
-                )}
-                <Button className="w-full" onClick={() => setPanel({ kind: "tutor", linkId: panelLink.id })}>
-                  <GraduationCap className="size-4" aria-hidden /> {isGhost(panelLink) ? "Explain this link" : "Quiz me on this link"}
-                </Button>
-                <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    className="flex-1"
-                    onClick={() => setLinkDraft({ source: panelLink.source, target: panelLink.target, type: panelLink.type, explanation: panelLink.explanation, editing: panelLink.id })}
-                  >
-                    <Pencil className="size-4" aria-hidden /> Edit
+                  {panelLink.explanation && <p className="rounded-2xl bg-surface-2 p-3 text-text-2">“{panelLink.explanation}”</p>}
+                  {isGhost(panelLink) ? (
+                    <p className="rounded-2xl bg-primary-soft p-3 text-sm">Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone={LEVEL_TONE[linkLevel(panelLink)]}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
+                      {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
+                      {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
+                    </div>
+                  )}
+                  <Button className="w-full" size="lg" onClick={() => setPanel({ kind: "tutor", linkId: panelLink.id })}>
+                    <GraduationCap className="size-5" aria-hidden /> {isGhost(panelLink) ? "Explain this link" : "Quiz me on this link"}
                   </Button>
-                  <Button variant="secondary" className="flex-1 text-coral" onClick={() => deleteLink(panelLink.id)}>
-                    <Trash2 className="size-4" aria-hidden /> Delete
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => setLinkDraft({ source: panelLink.source, target: panelLink.target, type: panelLink.type, explanation: panelLink.explanation, editing: panelLink.id })}
+                    >
+                      <Pencil className="size-4" aria-hidden /> Edit
+                    </Button>
+                    <Button variant="secondary" className="flex-1 text-coral" onClick={() => deleteLink(panelLink.id)}>
+                      <Trash2 className="size-4" aria-hidden /> Delete
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
-            {panel.kind === "list" && (
-              <div className="h-full overflow-y-auto p-4">
-                <h3 className="font-bold">Concepts</h3>
-                <ul className="mt-2 space-y-1">
-                  {map.concepts.map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-surface-2">
-                      <button type="button" className="text-left font-semibold" onClick={() => allowEditConcepts && setConceptDraft({ id: c.id })}>
-                        {c.label}
-                      </button>
-                      <span className="text-xs font-bold text-text-2">{LEVEL_LABELS[conceptLevel(map, c.id)]}</span>
-                    </li>
-                  ))}
-                </ul>
-                <h3 className="mt-5 font-bold">Links</h3>
-                {map.links.length === 0 && <p className="mt-2 text-sm text-text-2">No links yet. Use “+ Link” to connect two concepts.</p>}
-                <ul className="mt-2 space-y-1">
-                  {map.links.map((l) => (
-                    <li key={l.id}>
-                      <button type="button" className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-2" onClick={() => setPanel({ kind: "link", linkId: l.id })}>
-                        <b>{conceptById(map, l.source)?.label}</b> {linkVerb(l.type)} <b>{conceptById(map, l.target)?.label}</b>{" "}
-                        <span className="text-text-2">· {isGhost(l) ? "Lin's guess, not explained yet" : LEVEL_LABELS[linkLevel(l)]}{isDue(l.card) ? " · fading" : ""}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </aside>
+              )}
+            </div>
+          </aside>
+        </>
       )}
 
       {linkDraft && (

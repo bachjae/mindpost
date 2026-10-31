@@ -24,7 +24,7 @@ function SessionInner() {
 
 export default function SessionPage() {
   return (
-    <AppShell>
+    <AppShell focus>
       <Suspense fallback={null}>
         <SessionInner />
       </Suspense>

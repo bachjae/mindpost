@@ -31,31 +31,25 @@ import { cn } from "@/lib/util";
 type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean; ghostOnly: boolean };
 type LinkData = { label: string; level: MasteryLevel; due: boolean; ghost: boolean; selected: boolean };
 
-function tilt(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return ((Math.abs(h) % 7) - 3) * 0.6; // -1.8deg .. 1.8deg
-}
-
-const ConceptNode = memo(function ConceptNode({ id, data, selected }: NodeProps<Node<ConceptData>>) {
-  const color = data.unlinked ? "var(--muted)" : LEVEL_COLORS[data.level];
+const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node<ConceptData>>) {
+  const color = data.unlinked ? "var(--border-strong)" : LEVEL_COLORS[data.level];
+  const status = data.ghostOnly ? "to explain" : data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase();
   return (
     <div
       className={cn(
-        "relative min-w-28 max-w-52 rounded-[10px] border-2 border-ink bg-surface px-4 pb-2 pt-3 text-center transition-shadow",
-        selected ? "shadow-[4px_4px_0_var(--primary)]" : "shadow-[3px_3px_0_var(--ink)]",
+        "relative min-w-28 max-w-52 overflow-hidden rounded-2xl border-2 bg-surface py-2.5 pl-5 pr-4 text-left transition-shadow",
+        selected ? "border-primary shadow-[var(--shadow-lift)]" : "border-border shadow-[var(--shadow)]",
         data.pending && "outline-4 outline-dashed outline-gold outline-offset-4",
         data.focus && "outline-4 outline-gold outline-offset-4",
       )}
-      style={{ transform: `rotate(${tilt(id)}deg)` }}
     >
-      {/* status tab, like a colored index-card strip */}
-      <span aria-hidden className="absolute inset-x-0 top-0 h-2 rounded-t-[8px]" style={{ background: data.level === "new" && !data.unlinked ? "var(--teal)" : color }} />
+      {/* status stripe */}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-2" style={{ background: data.ghostOnly ? "var(--teal)" : color }} />
       {(["Top", "Right", "Bottom", "Left"] as const).map((p) => (
         <Handle key={p} id={p} type="source" position={Position[p]} />
       ))}
-      <div className="font-display text-[17px] font-bold leading-tight">{data.label}</div>
-      <div className="mt-0.5 font-hand text-[17px] leading-none text-text-2">{data.ghostOnly ? "to explain" : data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase()}</div>
+      <div className="text-[16px] font-extrabold leading-tight">{data.label}</div>
+      <div className="mt-0.5 text-xs font-bold text-text-2">{status}</div>
     </div>
   );
 });
@@ -72,19 +66,18 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
         markerEnd={markerEnd}
         style={{
           stroke: color,
-          strokeWidth: data?.selected ? 3.5 : 2.6,
+          strokeWidth: data?.selected ? 3.5 : 2.5,
           strokeLinecap: "round",
-          strokeDasharray: data?.ghost ? "7 7" : data?.due ? "2 6" : undefined,
-          filter: "url(#sketchy)",
+          strokeDasharray: data?.ghost ? "8 7" : data?.due ? "2 6" : undefined,
         }}
         interactionWidth={24}
       />
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md px-2 font-hand text-[19px] font-bold leading-snug",
-            data?.ghost ? "border-2 border-dashed border-muted bg-bg text-text-2" : "bg-bg text-text",
-            data?.selected && "marker",
+            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-full px-2.5 py-0.5 text-[13px] font-extrabold leading-snug shadow-[var(--shadow)]",
+            data?.ghost ? "border-2 border-dashed border-border-strong bg-bg text-text-2" : "border border-border bg-surface text-text",
+            data?.selected && "border-primary bg-primary-soft text-primary",
           )}
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
         >
@@ -213,9 +206,9 @@ function Canvas(props: CanvasProps) {
       proOptions={{ hideAttribution: true }}
       className={cn(linkMode && "cursor-crosshair")}
     >
-      <Background gap={22} size={1.4} color="var(--dot)" />
+      <Background gap={24} size={1.4} color="var(--border)" />
       <Controls position="bottom-left" showInteractive={false} />
-      <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--teal)"} maskColor="rgba(27,42,73,0.08)" />
+      <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--teal)"} maskColor="rgba(21,32,58,0.06)" />
     </ReactFlow>
   );
 }

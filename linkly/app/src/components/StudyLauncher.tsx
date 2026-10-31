@@ -39,7 +39,7 @@ export function StudyLauncher({ className, tone = "light" }: { className?: strin
               aria-checked={active}
               onClick={() => updateProfile((p) => ({ ...p, sessionMinutes: m }))}
               className={cn(
-                "h-10 flex-1 rounded-xl border-2 text-sm font-extrabold transition-colors",
+                "h-11 flex-1 rounded-2xl border-2 text-sm font-extrabold transition-colors",
                 active
                   ? "border-primary bg-primary-soft text-primary"
                   : tone === "dark"

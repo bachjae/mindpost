@@ -72,6 +72,20 @@ interface ConstellationModel {
   total: number;
 }
 
+/** A notebook's maps each start near (0,0); spread them in a grid so their stars don't pile up. */
+function mapOffsets(nb: Notebook): Map<string, { dx: number; dy: number }> {
+  const maps = nb.maps.filter((m) => m.concepts.length);
+  const cols = Math.ceil(Math.sqrt(maps.length));
+  const boxes = maps.map((m) => {
+    const xs = m.concepts.map((c) => c.x);
+    const ys = m.concepts.map((c) => c.y);
+    return { m, minX: Math.min(...xs), minY: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  });
+  const cellW = Math.max(...boxes.map((b) => b.w), 1) + 320;
+  const cellH = Math.max(...boxes.map((b) => b.h), 1) + 240;
+  return new Map(boxes.map((b, i) => [b.m.id, { dx: (i % cols) * cellW - b.minX, dy: Math.floor(i / cols) * cellH - b.minY }]));
+}
+
 function buildLayout(notebooks: Notebook[]) {
   const now = new Date();
   const withConcepts = notebooks.filter((nb) => nb.maps.some((m) => m.concepts.length > 0));
@@ -86,7 +100,9 @@ function buildLayout(notebooks: Notebook[]) {
     // A lone constellation sits centered in a 2-cell-wide sky so it isn't blown up.
     const ox = n === 1 ? (2 * CELL_W - REGION_W) / 2 : col * CELL_W + (CELL_W - REGION_W) / 2;
     const oy = row * CELL_H + 14;
-    const all = nb.maps.flatMap((m) => m.concepts);
+    const shift = mapOffsets(nb);
+    const at = (mapId: string, c: { x: number; y: number }) => ({ x: c.x + (shift.get(mapId)?.dx ?? 0), y: c.y + (shift.get(mapId)?.dy ?? 0) });
+    const all = nb.maps.flatMap((m) => m.concepts.map((c) => at(m.id, c)));
     const minX = Math.min(...all.map((c) => c.x));
     const maxX = Math.max(...all.map((c) => c.x));
     const minY = Math.min(...all.map((c) => c.y));
@@ -102,8 +118,9 @@ function buildLayout(notebooks: Notebook[]) {
     for (const m of nb.maps) {
       const pos = new Map<string, { x: number; y: number }>();
       for (const c of m.concepts) {
-        const x = ox + offX + (c.x - minX) * scale;
-        const y = oy + offY + (c.y - minY) * scale;
+        const pt = at(m.id, c);
+        const x = ox + offX + (pt.x - minX) * scale;
+        const y = oy + offY + (pt.y - minY) * scale;
         pos.set(c.id, { x, y });
         const touching = m.links.filter((l) => !isGhost(l) && (l.source === c.id || l.target === c.id));
         const mastery = conceptMastery(m, c.id, now);

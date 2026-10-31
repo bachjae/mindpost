@@ -33,10 +33,10 @@ test("notebook: build, link, wrong answers, reveal, weak, myth, bust", async ({ 
   // The third wrong answer already carries >=2 prior wrong answers, so a myth is spotted.
   await expect(page.getByText(/Lin spotted a myth/).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "List view" }).click();
-  const list = page.getByRole("complementary", { name: "Concepts and links" });
-  await expect(list.getByRole("button", { name: new RegExp(`${a}.*${b}.*Weak`) })).toBeVisible();
-  await page.getByRole("button", { name: "Close panel" }).click();
+  // List view groups links by state; the missed link shows as weak.
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.getByRole("button", { name: new RegExp(`${a}.*${b}.*Weak`) })).toBeVisible();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
 
   // Second link, two more wrong answers.
   await createLinkViaDialog(page, b, c, "causes");

@@ -425,3 +425,34 @@ describe("baselines: chemistry trends and accounting", () => {
     expect(q.question).toMatch(/^Predict/);
   });
 });
+
+describe("auto layout", () => {
+  it("places linked concepts nearer than unlinked ones, without overlaps", async () => {
+    const { autoLayout } = await import("@/lib/layout");
+    const ids = Array.from({ length: 10 }, (_, i) => `c${i}`);
+    const edges = [
+      { source: "c0", target: "c1" },
+      { source: "c1", target: "c2" },
+      { source: "c3", target: "c4" },
+    ];
+    const pos = autoLayout(ids, edges);
+    const p = (id: string) => pos.get(id)!;
+    const dist = (a: string, b: string) => Math.hypot(p(a).x - p(b).x, p(a).y - p(b).y);
+    for (let i = 0; i < ids.length; i++)
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = p(ids[i]);
+        const b = p(ids[j]);
+        expect(Math.abs(a.x - b.x) >= 189 || Math.abs(a.y - b.y) >= 89).toBe(true);
+      }
+    const avgAll = ids.flatMap((a) => ids.filter((b) => b !== a).map((b) => dist(a, b))).reduce((x, y) => x + y) / 90;
+    expect(dist("c0", "c1")).toBeLessThan(avgAll);
+    expect(Math.min(...ids.map((id) => p(id).x))).toBe(40);
+    // Loose concepts stay near the rest instead of drifting off.
+    const xs = ids.map((id) => p(id).x);
+    const ys = ids.map((id) => p(id).y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(1400);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(900);
+    // Same input, same picture.
+    expect(autoLayout(ids, edges)).toEqual(pos);
+  });
+});

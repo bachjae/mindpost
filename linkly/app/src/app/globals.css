@@ -1,75 +1,104 @@
 @import "tailwindcss";
 
-/* Linkly design tokens — "sketchbook": warm paper, navy ink, teal + gold markers */
+/* Linkly design tokens: playful and clean.
+   Cool white paper, teal for actions, sunny gold for stars and streaks, navy ink. One rounded face (Nunito). */
 :root {
-  --bg: #fbf5e9;
-  --dot: rgba(27, 42, 73, 0.13);
-  --surface: #fffdf8;
-  --surface-2: #f4ead6;
-  --border: #e3d6bd;
-  --ink: #1b2a49;
-  --ink-soft: rgba(27, 42, 73, 0.85);
-  --text: #1b2a49;
-  --text-2: #4d5a78;
-  --muted: #8a93a8;
-  --navy: #1b2a49;
-  --cream: #f7e9d2;
-  --teal: #6b9ea4;
-  --primary: #17766d;
-  --primary-hover: #12635b;
-  --primary-soft: #d9efe9;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-2: #edf1f7;
+  --border: #dbe2ec;
+  --border-strong: #c3cddb;
+  --ink: #15203a;
+  --ink-soft: rgba(21, 32, 58, 0.8);
+  --text: #15203a;
+  --text-2: #4f5b74;
+  --muted: #8691a7;
+  --navy: #15203a;
+  --cream: #f7efe0;
+  --teal: #4fb3a6;
+  --primary: #0b7f72;
+  --primary-hover: #0a7367;
+  --primary-deep: #06584f;
+  --primary-soft: #dcf3ef;
   --on-primary: #ffffff;
-  --gold: #f2b84b;
-  --highlight: rgba(242, 184, 75, 0.55);
-  --highlight-teal: rgba(107, 158, 164, 0.38);
-  --coral: #cf4d43;
-  --coral-soft: #fbe2dd;
-  --amber: #b9740f;
-  --amber-soft: #fbedd3;
-  --green: #2a8553;
-  --green-soft: #dbf0e2;
-  --sky-1: #0e1830;
-  --sky-2: #1b2a49;
-  --focus: #17766d;
-  --tape-teal: rgba(107, 158, 164, 0.55);
-  --tape-gold: rgba(242, 184, 75, 0.6);
-  --tape-coral: rgba(225, 120, 110, 0.5);
-  --shadow: 3px 4px 0 rgba(27, 42, 73, 0.14);
-  --shadow-ink: 3px 3px 0 var(--ink);
+  --gold: #ffb020;
+  --gold-deep: #c97f00;
+  --gold-soft: #fff1d6;
+  --highlight: rgba(255, 176, 32, 0.35);
+  --coral: #d6383e;
+  --coral-soft: #fde6e6;
+  --amber: #a85a06;
+  --amber-soft: #fdefd9;
+  --green: #1b8a4b;
+  --green-soft: #dcf2e4;
+  --sky-1: #0b1224;
+  --sky-2: #172446;
+  --focus: #0b7f72;
+  --shadow: 0 1px 2px rgba(21, 32, 58, 0.06), 0 4px 14px rgba(21, 32, 58, 0.06);
+  --shadow-lift: 0 2px 4px rgba(21, 32, 58, 0.08), 0 12px 28px rgba(21, 32, 58, 0.1);
+  --lin-body: #1b2a49;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* chalkboard notebook */
-    --bg: #1c2230;
-    --dot: rgba(243, 234, 217, 0.08);
-    --surface: #242c3d;
-    --surface-2: #2c3549;
-    --border: #3a4560;
-    --ink: #e9dfcb;
-    --ink-soft: rgba(233, 223, 203, 0.8);
-    --text: #f3ead9;
-    --text-2: #c2c9d8;
-    --muted: #8590a8;
-    --primary: #4fb3a6;
-    --primary-hover: #63c2b6;
-    --primary-soft: #1f3e45;
-    --on-primary: #0d1b2a;
-    --highlight: rgba(242, 184, 75, 0.35);
-    --highlight-teal: rgba(79, 179, 166, 0.3);
-    --coral: #f07a6f;
-    --coral-soft: #45282b;
-    --amber: #f0b14d;
-    --amber-soft: #3e3222;
-    --green: #5cc58a;
-    --green-soft: #1e3a2d;
-    --focus: #63c2b6;
-    --tape-teal: rgba(79, 179, 166, 0.45);
-    --tape-gold: rgba(242, 184, 75, 0.45);
-    --tape-coral: rgba(240, 122, 111, 0.4);
-    --shadow: 3px 4px 0 rgba(0, 0, 0, 0.35);
-    --shadow-ink: 3px 3px 0 rgba(0, 0, 0, 0.55);
+    --bg: #0d1424;
+    --surface: #151f35;
+    --surface-2: #1c2842;
+    --border: #2a3a58;
+    --border-strong: #3a4d72;
+    --ink: #e9eef8;
+    --ink-soft: rgba(233, 238, 248, 0.8);
+    --text: #eef2fa;
+    --text-2: #b3bdd2;
+    --muted: #7e8aa5;
+    --primary: #2fc2ad;
+    --primary-hover: #45cfbb;
+    --primary-deep: #17897a;
+    --primary-soft: #133a37;
+    --on-primary: #05221e;
+    --gold: #ffbe45;
+    --gold-deep: #c98a17;
+    --gold-soft: #3a2d14;
+    --highlight: rgba(255, 190, 69, 0.3);
+    --coral: #ff7a7f;
+    --coral-soft: #43222a;
+    --amber: #ffb44d;
+    --amber-soft: #3b2c18;
+    --green: #5fd492;
+    --green-soft: #173827;
+    --focus: #45cfbb;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
+    --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+    --lin-body: #3a5590;
+    color-scheme: dark;
   }
+}
+
+/* The Sky screen is always night. */
+.night {
+  --bg: #0b1224;
+  --surface: #131d36;
+  --surface-2: #1b2848;
+  --border: #2a3a5e;
+  --border-strong: #3b4f7a;
+  --text: #f1f4fb;
+  --text-2: #b9c3da;
+  --muted: #8592b0;
+  --primary: #2fc2ad;
+  --primary-hover: #45cfbb;
+  --primary-deep: #17897a;
+  --primary-soft: #143c39;
+  --on-primary: #05221e;
+  --green-soft: #173827;
+  --green: #5fd492;
+  --amber: #ffb44d;
+  --amber-soft: #3b2c18;
+  --coral: #ff7a7f;
+  --coral-soft: #43222a;
+  --lin-body: #3a5590;
+  color-scheme: dark;
+  background: radial-gradient(120% 70% at 50% 0%, #1a2a52 0%, #0b1224 60%) fixed, #0b1224;
+  color: var(--text);
 }
 
 @theme inline {
@@ -77,6 +106,7 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-ink: var(--ink);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
@@ -86,19 +116,22 @@
   --color-teal: var(--teal);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-deep: var(--primary-deep);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary: var(--on-primary);
   --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-gold-soft: var(--gold-soft);
   --color-coral: var(--coral);
   --color-coral-soft: var(--coral-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-kalam), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-hand: var(--font-caveat), var(--font-kalam), cursive;
-  --radius-card: 14px;
+  --font-sans: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 20px;
 }
 
 html {
@@ -108,74 +141,49 @@ html {
 
 body {
   color: var(--text);
+  background: var(--bg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  /* dot-grid notebook paper */
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
-  background-size: 22px 22px;
-  background-attachment: fixed;
 }
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.005em;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-h1 { line-height: 1.12; }
+h1 { line-height: 1.1; }
 
-/* Marker highlight behind words */
+/* Soft highlight behind a word */
 .marker {
-  background: linear-gradient(104deg, transparent 0.6%, var(--highlight) 2%, var(--highlight) 96%, transparent 98%) no-repeat 0 68% / 100% 52%;
-  padding: 0 0.12em;
-  margin: 0 -0.06em;
-  border-radius: 4px 10px 6px 12px;
+  background: linear-gradient(transparent 58%, var(--highlight) 58%, var(--highlight) 92%, transparent 92%);
+  padding: 0 0.08em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-.marker-teal { background-image: linear-gradient(104deg, transparent 0.6%, var(--highlight-teal) 2%, var(--highlight-teal) 96%, transparent 98%); }
 
-/* Paper sheet: ink outline + offset shadow */
+/* Card surface */
 .sheet {
   background: var(--surface);
-  border: 1.5px solid var(--ink-soft);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
 }
 
-/* Washi tape strip */
-.tape {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  width: 88px;
-  height: 22px;
-  transform: translateX(-50%) rotate(-3deg);
-  border-left: 2px dashed rgba(255, 255, 255, 0.35);
-  border-right: 2px dashed rgba(255, 255, 255, 0.35);
-  pointer-events: none;
-  z-index: 1;
+/* Chunky press-down buttons: a solid "edge" under the button that it sinks into when pressed */
+.btn-3d {
+  box-shadow: 0 4px 0 var(--btn-edge, var(--border-strong));
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.15s;
 }
-
-/* Tactile ink buttons: press down on click */
-.btn-ink {
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-ink);
-  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s;
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--btn-edge, var(--border-strong));
 }
-.btn-ink:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-.btn-ink:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-@media (prefers-color-scheme: dark) {
-  .btn-ink:hover { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6); }
-  .btn-ink:active { box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6); }
-}
-
-.sketchy { filter: url(#sketchy); }
 
 :focus-visible {
-  outline: 2.5px dashed var(--focus);
-  outline-offset: 3px;
-  border-radius: 8px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 10px;
 }
 
 ::selection {
@@ -226,7 +234,7 @@ h1 { line-height: 1.12; }
   width: 12px;
   height: 12px;
   border-width: 2px;
-  border-color: var(--ink) !important;
+  border-color: var(--surface) !important;
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -239,8 +247,8 @@ h1 { line-height: 1.12; }
   .react-flow__handle { opacity: 1; width: 16px; height: 16px; }
 }
 
-.react-flow__controls { border: 1.5px solid var(--ink-soft); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
-.react-flow__minimap { border: 1.5px solid var(--ink-soft); border-radius: 12px; box-shadow: var(--shadow); }
+.react-flow__controls { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.react-flow__minimap { border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
 
 /* Diagrams: soft color per box, readable in light and dark */
 :root {

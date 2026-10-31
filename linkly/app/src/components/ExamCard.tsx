@@ -43,7 +43,7 @@ export function ExamCard({ nb, className }: { nb: Notebook; className?: string }
           min={dayKey()}
           value={nb.examDate ?? ""}
           onChange={(e) => setDate(e.target.value)}
-          className="h-10 rounded-xl border-[1.5px] border-ink-soft/40 bg-surface px-3 text-sm font-semibold text-text focus:border-primary focus:outline-none"
+          className="h-11 rounded-2xl border-2 border-border bg-surface px-3 text-sm font-semibold text-text focus:border-primary focus:outline-none"
         />
         {nb.examDate && (
           <button type="button" onClick={() => setDate("")} aria-label="Clear exam date" className="flex size-9 items-center justify-center rounded-full text-text-2 hover:bg-surface-2">

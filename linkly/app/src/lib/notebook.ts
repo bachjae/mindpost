@@ -3,6 +3,7 @@ import type { TaskOut } from "./ai/schemas";
 import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
 import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type SuggestedLink } from "./types";
 import { uid } from "./util";
+import { tidyMap } from "./layout";
 
 export const MAX_NOTES_CHARS = 200_000;
 
@@ -46,9 +47,11 @@ export function mapsFromExtract(out: TaskOut<"extract">): ConceptMap[] {
     }));
     const byLabel = new Map(concepts.map((c) => [c.label.toLowerCase(), c.id]));
     const map: ConceptMap = { id: uid(8), title: m.title, concepts, links: [] };
-    return withGhostLinks(
-      map,
-      (m.links ?? []).map((l) => ({ source: byLabel.get(l.from.trim().toLowerCase()) ?? "", target: byLabel.get(l.to.trim().toLowerCase()) ?? "", type: l.type })),
+    return tidyMap(
+      withGhostLinks(
+        map,
+        (m.links ?? []).map((l) => ({ source: byLabel.get(l.from.trim().toLowerCase()) ?? "", target: byLabel.get(l.to.trim().toLowerCase()) ?? "", type: l.type })),
+      ),
     );
   });
 }

@@ -7,18 +7,18 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-extrabold disabled:opacity-50 disabled:pointer-events-none select-none";
+  "inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "btn-ink bg-primary text-on-primary hover:bg-primary-hover",
-  secondary: "btn-ink bg-surface text-text hover:bg-surface-2",
+  primary: "btn-3d bg-primary text-on-primary [--btn-edge:var(--primary-deep)] hover:bg-primary-hover",
+  secondary: "btn-3d border-2 border-border-strong bg-surface text-text hover:bg-surface-2",
   ghost: "text-text-2 transition-colors hover:bg-surface-2 hover:text-text",
-  danger: "btn-ink bg-coral text-white",
+  danger: "btn-3d bg-coral text-white [--btn-edge:color-mix(in_srgb,var(--coral)_65%,black)]",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-sm",
-  md: "h-11 px-5 text-[15px]",
-  lg: "h-13 px-7 text-base",
-  icon: "size-9 shrink-0 p-0",
+  sm: "h-10 px-4 text-sm",
+  md: "h-12 px-5 text-[15px]",
+  lg: "h-14 px-7 text-base",
+  icon: "size-10 shrink-0 p-0",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
@@ -43,10 +43,9 @@ export function ButtonLink({
   return <Link className={buttonClass(variant, size, className)} {...props} />;
 }
 
-export function Card({ className, tape, children, ...props }: ComponentProps<"div"> & { tape?: "teal" | "gold" | "coral" }) {
+export function Card({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div className={cn("sheet relative p-5", className)} {...props}>
-      {tape && <span aria-hidden className="tape" style={{ background: `var(--tape-${tape})` }} />}
       {children}
     </div>
   );
@@ -62,8 +61,8 @@ export function Chip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "h-9 rounded-xl border-2 px-3.5 text-sm font-bold transition-all",
-        active ? "-rotate-1 border-ink bg-primary-soft text-primary shadow-[2px_2px_0_var(--ink)]" : "border-dashed border-border bg-surface text-text-2 hover:border-ink-soft hover:bg-surface-2",
+        "h-10 rounded-2xl border-2 px-3.5 text-sm font-bold transition-colors",
+        active ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2",
         className,
       )}
       {...props}
@@ -79,14 +78,14 @@ export function Badge({ tone = "neutral", children, className }: { tone?: "neutr
     bad: "bg-coral-soft text-coral",
     info: "bg-primary-soft text-primary",
   };
-  return <span className={cn("inline-flex items-center gap-1 rounded-md border border-current/25 px-2 py-0.5 text-xs font-extrabold", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold", tones[tone], className)}>{children}</span>;
 }
 
 export function ProgressBar({ value, className, label }: { value: number; className?: string; label?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div
-      className={cn("h-3 w-full overflow-hidden rounded-full border-[1.5px] border-ink-soft bg-surface", className)}
+      className={cn("h-3 w-full overflow-hidden rounded-full bg-surface-2", className)}
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
@@ -95,7 +94,7 @@ export function ProgressBar({ value, className, label }: { value: number; classN
     >
       <div
         className="h-full rounded-full bg-primary transition-[width] duration-500"
-        style={{ width: `${pct}%`, backgroundImage: "repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255,255,255,0.22) 5px 9px)" }}
+        style={{ width: `${pct}%`, minWidth: pct > 0 ? 12 : 0, boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.12)" }}
       />
     </div>
   );
@@ -114,7 +113,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full rounded-xl border-[1.5px] border-ink-soft/40 bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
+        "w-full rounded-2xl border-2 border-border bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}
@@ -126,7 +125,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-11 w-full rounded-xl border-[1.5px] border-ink-soft/40 bg-surface px-4 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
+        "h-12 w-full rounded-2xl border-2 border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}
