@@ -66,6 +66,7 @@ describe("Ollama provider (fake local server)", () => {
   const calls: { model: string; format: unknown; messages: { role: string; content: string }[] }[] = [];
   let replies: string[] = [];
   let status = 200;
+  let failNext: { status: number; error: string }[] = [];
 
   beforeAll(async () => {
     server = createServer((req, res) => {
@@ -73,8 +74,13 @@ describe("Ollama provider (fake local server)", () => {
       req.on("data", (c) => (body += c));
       req.on("end", () => {
         calls.push(JSON.parse(body));
-        res.statusCode = status;
         res.setHeader("content-type", "application/json");
+        const fail = failNext.shift();
+        if (fail) {
+          res.statusCode = fail.status;
+          return res.end(JSON.stringify({ error: fail.error }));
+        }
+        res.statusCode = status;
         if (status !== 200) return res.end(JSON.stringify({ error: `model "gemma4:e4b" not found, try pulling it first` }));
         res.end(JSON.stringify({ message: { role: "assistant", content: replies.shift() ?? "{}" }, done: true }));
       });
@@ -89,6 +95,7 @@ describe("Ollama provider (fake local server)", () => {
   beforeEach(() => {
     calls.length = 0;
     status = 200;
+    failNext = [];
   });
 
   const question = { link: { source: { label: "Sun" }, target: { label: "Rain" }, type: "causes" as const }, notes: "The sun heats water." };
@@ -113,6 +120,17 @@ describe("Ollama provider (fake local server)", () => {
     expect(out.question).toBe("How?");
     expect(calls).toHaveLength(2);
     expect(calls[1].messages.at(-1)?.content).toMatch(/invalid/);
+  });
+
+  it("retries once when the model is still loading after a restart", async () => {
+    const loading = { status: 500, error: "timed out waiting for llama-server to start" };
+    failNext = [loading];
+    replies = ['{"question":"Why?"}'];
+    expect((await runOllama("question", question)).question).toBe("Why?");
+    expect(calls).toHaveLength(2);
+    // Twice in a row: say so plainly instead of dumping the server log.
+    failNext = [loading, loading];
+    await expect(runOllama("question", question)).rejects.toThrow(/still loading "gemma4:e4b".*Try again/);
   });
 
   it("explains how to pull a missing model", async () => {

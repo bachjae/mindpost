@@ -66,6 +66,9 @@ function postJson(url: string, body: unknown, timeoutMs: number): Promise<{ stat
   });
 }
 
+/** Ollama gave up loading the model into memory. Common on the first call after a restart; a retry is usually fast. */
+class OllamaLoadingError extends Error {}
+
 async function chat(messages: OllamaMessage[], format: unknown, temperature: number): Promise<string> {
   const timeout = ollamaTimeoutMs();
   let res: { status: number; text: string };
@@ -88,6 +91,9 @@ async function chat(messages: OllamaMessage[], format: unknown, temperature: num
     if (res.status === 404 && /model/i.test(res.text)) {
       throw new Error(`Ollama doesn't have "${ollamaModel()}" yet. Run: ollama pull ${ollamaModel()}`);
     }
+    if (/llama-server to start|loading model|failed to load/i.test(res.text)) {
+      throw new OllamaLoadingError(`Ollama is still loading "${ollamaModel()}". The first answer after a restart can take a few minutes. Try again.`);
+    }
     throw new Error(`Ollama error ${res.status}: ${res.text.slice(0, 200)}`);
   }
   const data = JSON.parse(res.text) as { message?: { content?: string } };
@@ -105,6 +111,7 @@ export async function runOllama<T extends Task>(task: T, input: TaskIn<T>): Prom
   const temperature = task === "grade" ? 0.2 : 0.6;
 
   let lastErr: unknown;
+  let reloaded = false;
   for (let i = 0; i < 2; i++) {
     let text = "";
     try {
@@ -112,6 +119,12 @@ export async function runOllama<T extends Task>(task: T, input: TaskIn<T>): Prom
       return parseTaskOutput(task, text);
     } catch (e) {
       lastErr = e;
+      // A cold model load can time out once; the second load is quick.
+      if (e instanceof OllamaLoadingError && !reloaded) {
+        reloaded = true;
+        i--;
+        continue;
+      }
       // Connection problems won't fix themselves on retry.
       if (e instanceof Error && e.message.startsWith("Ollama")) throw e;
       // Tell the model what was wrong and let it try once more.

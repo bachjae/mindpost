@@ -46,7 +46,7 @@ function quote(s: string) {
 }
 
 function titleCase(s: string) {
-  return s.replace(/\b\w/g, (c) => c.toUpperCase());
+  return s.replace(/(^|[\s-])(\w)/g, (_, pre: string, c: string) => pre + c.toUpperCase());
 }
 
 function extract(input: TaskIn<"extract">): TaskOut<"extract"> {

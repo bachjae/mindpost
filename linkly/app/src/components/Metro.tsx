@@ -66,8 +66,32 @@ interface District {
   mapTitle: string;
   top: number;
   height: number;
-  stations: { s: Station; x: number; y: number; deg: number }[];
+  stations: { s: Station; x: number; y: number; deg: number; side: LabelSide }[];
   tracks: { d: string; color: string; ghost: boolean; key: string }[];
+}
+
+type LabelSide = "right" | "left" | "below" | "above";
+
+/** Which way the track leaves (x1, y1) toward (x2, y2), as "dx,dy" in -1..1. Mirrors octilinear(). */
+function leaveDir(x1: number, y1: number, x2: number, y2: number): string {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ax === ay) return `${Math.sign(dx)},${Math.sign(dy)}`;
+  return ax > ay ? `${Math.sign(dx)},0` : `0,${Math.sign(dy)}`;
+}
+
+/** Put a station's name where no track leaves it, so lines never run through the words. */
+function labelSide(dirs: Set<string>, x: number, label: string, W: number, PAD: number, r: number): LabelSide {
+  const width = Math.min(22, label.length) * 8.2;
+  const fitsRight = x + r + 7 + width <= W - 4 && x <= W - PAD - 150;
+  const fitsLeft = x - r - 7 - width >= 4;
+  if (fitsRight && !dirs.has("1,0")) return "right";
+  if (fitsLeft && !dirs.has("-1,0")) return "left";
+  if (!dirs.has("0,1")) return "below";
+  if (!dirs.has("0,-1")) return "above";
+  return fitsRight ? "right" : "left";
 }
 
 /** Track between two stations at metro angles: straight, then 45 degrees, then straight. */
@@ -161,6 +185,15 @@ function layoutMetro(lines: MetroLine[], compact: boolean, narrow: boolean) {
           });
         }
       }
+      const dirs = new Map<string, Set<string>>();
+      const addDir = (id: string, d: string) => dirs.set(id, (dirs.get(id) ?? new Set<string>()).add(d));
+      for (const l of m.links) {
+        const a = pos.get(l.source);
+        const b = pos.get(l.target);
+        if (!a || !b) continue;
+        addDir(l.source, leaveDir(a.x, a.y, b.x, b.y));
+        addDir(l.target, leaveDir(b.x, b.y, a.x, a.y));
+      }
       const height = Math.round(spanY * scale);
       districts.push({
         key: `${line.nb.id}:${m.id}`,
@@ -168,7 +201,13 @@ function layoutMetro(lines: MetroLine[], compact: boolean, narrow: boolean) {
         mapTitle: m.title,
         top,
         height,
-        stations: m.concepts.map((c) => ({ s: byKey.get(c.id)!, ...pos.get(c.id)!, deg: deg(c.id) })).filter((x) => x.s),
+        stations: m.concepts
+          .map((c) => {
+            const p = pos.get(c.id)!;
+            const r = deg(c.id) >= 3 ? R + (compact ? 2 : 4) : R;
+            return { s: byKey.get(c.id)!, ...p, deg: deg(c.id), side: labelSide(dirs.get(c.id) ?? new Set(), p.x, c.label, W, PAD, r) };
+          })
+          .filter((x) => x.s),
         tracks,
       });
       y = top + height + (compact ? 24 : 70);
@@ -258,20 +297,23 @@ export function Metro({
                 strokeLinejoin="round"
               />
             ))}
-            {dist.stations.map(({ s, x, y, deg }) => {
+            {dist.stations.map(({ s, x, y, deg, side }) => {
               const interchange = deg >= 3;
               const r = interchange ? R + (compact ? 2 : 4) : R;
               const fill = s.state === "lit" ? "var(--ink)" : "var(--surface)";
               const stroke = s.state === "fading" ? "var(--amber)" : s.state === "loose" ? "var(--muted)" : "var(--ink)";
-              const labelLeft = x > W - PAD - 150;
+              const half = Math.min(22, s.label.length) * 4.1;
+              const lx = side === "right" ? x + r + 7 : side === "left" ? x - r - 7 : Math.min(Math.max(x, half + 4), W - half - 4);
+              const ly = side === "below" ? y + r + 17 : side === "above" ? y - r - 7 : y + 5;
+              const anchor = side === "right" ? "start" : side === "left" ? "end" : "middle";
               const body = (
                 <>
                   <circle cx={x} cy={y} r={r} fill={fill} stroke={stroke} strokeWidth={compact ? 2 : interchange ? 5 : 4} strokeDasharray={s.state === "fading" || s.state === "loose" ? "4 3" : undefined} />
                   {!compact && (
                     <text
-                      x={labelLeft ? x - r - 7 : x + r + 7}
-                      y={y + 5}
-                      textAnchor={labelLeft ? "end" : "start"}
+                      x={lx}
+                      y={ly}
+                      textAnchor={anchor}
                       fontSize={14}
                       fontWeight={800}
                       fill={s.state === "loose" ? "var(--text-2)" : "var(--text)"}

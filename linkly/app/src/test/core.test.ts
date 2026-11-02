@@ -418,6 +418,13 @@ describe("baselines: chemistry trends and accounting", () => {
     expect(TASKS.diagram.out.safeParse(d).success).toBe(true);
   });
 
+  it("demo concept names keep apostrophes lower case (Owner's, not Owner'S)", async () => {
+    const { ACCOUNTING_BASICS } = await import("@/lib/samples");
+    const out = await runMock("extract", { notes: ACCOUNTING_BASICS.notes, title: ACCOUNTING_BASICS.title });
+    const labels = out.maps.flatMap((m) => m.concepts.map((c) => c.label));
+    expect(labels.some((l) => /'[A-Z]/.test(l))).toBe(false);
+  });
+
   it("trend links get prediction questions", async () => {
     const link = { source: { label: "Nuclear charge" }, target: { label: "Atomic radius" }, type: "decreases" as const };
     expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does more Nuclear charge mean less Atomic radius?");
