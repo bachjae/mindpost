@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lin } from "@/components/Lin";
 import { Button, ButtonLink, Card, Input, Spinner } from "@/components/ui";
-import { cloudEnabled, getSupabase } from "@/lib/supabase";
+import { cloudEnabled, getSupabase, googleSignInEnabled } from "@/lib/supabase";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 export default function LoginPage() {
@@ -15,10 +15,20 @@ export default function LoginPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enabled = cloudEnabled();
+  // Only offer Google when the project has it switched on; otherwise Supabase shows a raw error page.
+  const [googleOn, setGoogleOn] = useState(false);
 
   useEffect(() => {
     if (ready && mode === "cloud") router.replace("/home");
   }, [ready, mode, router]);
+
+  useEffect(() => {
+    let live = true;
+    if (enabled) googleSignInEnabled().then((on) => live && setGoogleOn(on));
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
 
   async function google() {
     const sb = getSupabase();
@@ -63,12 +73,16 @@ export default function LoginPage() {
         ) : (
           <>
             <p className="text-text-2">Save your maps and streak across devices. Anything you made as a guest moves into your account automatically.</p>
-            <Button variant="secondary" size="lg" className="w-full" onClick={google} disabled={busy !== null}>
-              {busy === "google" ? <Spinner /> : null} Continue with Google
-            </Button>
-            <div className="flex items-center gap-3 text-sm text-muted" aria-hidden>
-              <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-            </div>
+            {googleOn && (
+              <>
+                <Button variant="secondary" size="lg" className="w-full" onClick={google} disabled={busy !== null}>
+                  {busy === "google" ? <Spinner /> : null} Continue with Google
+                </Button>
+                <div className="flex items-center gap-3 text-sm text-muted" aria-hidden>
+                  <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            )}
             <form onSubmit={magic} className="space-y-3">
               <label className="block text-sm font-semibold" htmlFor="email">Email</label>
               <Input id="email" type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} />

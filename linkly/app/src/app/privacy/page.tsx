@@ -9,7 +9,7 @@ export default function PrivacyPage() {
         ← Linkly
       </Link>
       <h1 className="mt-6 font-display text-4xl font-bold">Privacy</h1>
-      <p className="mt-3 text-sm text-text-2">Last updated: October 30, 2026</p>
+      <p className="mt-3 text-sm text-text-2">Last updated: November 2, 2026</p>
 
       <div className="mt-6 rounded-2xl border border-border bg-surface-2 p-4">
         <p className="leading-relaxed">
@@ -56,12 +56,17 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">AI processing (Google Gemini)</h2>
+      <h2 className="mt-10 text-xl font-bold">AI processing (Google Gemini API)</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         To extract concepts, ask and grade questions, chat, summarize, and read
         handwriting, Linkly sends the relevant note text, your answers, and
-        uploaded images to Google&apos;s Gemini API. We send only what is needed
-        for that request.
+        uploaded images to Google&apos;s Gemini API, which runs Google&apos;s
+        Gemma or Gemini models. We send only what is needed for that request.
+      </p>
+      <p className="mt-3 leading-relaxed text-text-2">
+        If you run Linkly yourself with a local model (Ollama), that content
+        goes to the model on your own computer instead and never reaches Google.
+        Settings → About shows which AI is in use.
       </p>
       <p className="mt-3 leading-relaxed text-text-2">
         Uploaded files and images are processed to extract text and are not
@@ -118,7 +123,7 @@ export default function PrivacyPage() {
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>The app is hosted on Vercel.</li>
         <li>Database and sign-in are on Supabase.</li>
-        <li>AI is provided by Google (Gemini API).</li>
+        <li>AI is provided by Google (Gemini API), or by a model on your own computer if you run Linkly locally.</li>
       </ul>
 
       <h2 className="mt-10 text-xl font-bold">Changes</h2>

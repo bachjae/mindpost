@@ -160,12 +160,24 @@ function Canvas(props: CanvasProps) {
 
   const edges = useMemo<Edge<LinkData>[]>(() => {
     const now = new Date();
+    const at = new Map(map.concepts.map((c) => [c.id, c]));
     return map.links.map((l) => {
       const ghost = isGhost(l);
+      // Join the sides that face each other, so the curve (and its label) runs between the boxes.
+      // Boxes are about 180 x 56: compare the gaps between their edges, not their centers.
+      const a = at.get(l.source);
+      const b = at.get(l.target);
+      const dx = a && b ? b.x - a.x : 0;
+      const dy = a && b ? b.y - a.y : 1;
+      const across = Math.abs(dx) - 180 > Math.abs(dy) - 56;
+      const sourceHandle = across ? (dx > 0 ? "Right" : "Left") : dy > 0 ? "Bottom" : "Top";
+      const targetHandle = across ? (dx > 0 ? "Left" : "Right") : dy > 0 ? "Top" : "Bottom";
       return {
         id: l.id,
         source: l.source,
         target: l.target,
+        sourceHandle,
+        targetHandle,
         type: "link",
         markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12, color: lineHex(l.type) },
         data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), ghost, selected: l.id === selectedLinkId, color: linkLine(l.type).color },

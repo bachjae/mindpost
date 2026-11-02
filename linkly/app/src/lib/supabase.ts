@@ -13,3 +13,18 @@ export function getSupabase(): SupabaseClient | null {
 }
 
 export const cloudEnabled = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/** Whether Google sign-in is switched on in the Supabase project. Unknown (network error) counts as on. */
+export async function googleSignInEnabled(): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return false;
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    if (!res.ok) return true;
+    const body = (await res.json()) as { external?: { google?: boolean } };
+    return body.external?.google !== false;
+  } catch {
+    return true;
+  }
+}

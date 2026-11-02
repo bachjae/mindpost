@@ -34,6 +34,8 @@ async function signIn(page: Page, email: string) {
   await new Promise((r) => setTimeout(r, 1200)); // auth allows one link per address per second
   await page.goto(`${BASE}/login`);
   await page.getByRole("textbox", { name: /email/i }).fill(email);
+  // Google isn't switched on in the local Supabase, so the button stays hidden (it would lead to a raw error page).
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
   await page.getByRole("button", { name: /email me a sign-in link/i }).click();
   await expect(page.getByText(/check your inbox/i)).toBeVisible();
   await page.goto(await latestLink(email));

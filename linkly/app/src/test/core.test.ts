@@ -464,6 +464,24 @@ describe("auto layout", () => {
   });
 });
 
+describe("auto layout on a dense map", () => {
+  it("spreads a tightly linked map across the screen instead of stacking it in a column", async () => {
+    const { autoLayout } = await import("@/lib/layout");
+    // The shape Gemma drew for periodic trends: 7 concepts, 10 links.
+    const ids = ["groups", "zeff", "shield", "radius", "ie", "en", "metal"];
+    const pairs = [["zeff", "radius"], ["zeff", "ie"], ["zeff", "en"], ["shield", "zeff"], ["shield", "radius"], ["radius", "ie"], ["ie", "en"], ["en", "metal"], ["groups", "radius"], ["groups", "zeff"]];
+    const pos = autoLayout(ids, pairs.map(([source, target]) => ({ source, target })));
+    const xs = ids.map((id) => pos.get(id)!.x);
+    const ys = ids.map((id) => pos.get(id)!.y);
+    const w = Math.max(...xs) - Math.min(...xs);
+    const h = Math.max(...ys) - Math.min(...ys);
+    expect(w).toBeGreaterThan(h);
+    expect(w).toBeGreaterThan(600);
+    for (let i = 0; i < ids.length; i++)
+      for (let j = i + 1; j < ids.length; j++) expect(Math.abs(xs[i] - xs[j]) >= 189 || Math.abs(ys[i] - ys[j]) >= 89).toBe(true);
+  });
+});
+
 describe("metro lines", () => {
   it("gives notebooks distinct colors, oldest first, and keeps assigned ones", async () => {
     const { assignLineColors, nextLineColor, notebookLine } = await import("@/lib/lines");

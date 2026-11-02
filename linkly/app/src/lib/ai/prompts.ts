@@ -39,7 +39,8 @@ Pick the ONE template that fits the content best:
 - "trend": patterns across a grid or table (e.g. periodic trends). axes.x = what moving right means (e.g. "Across a period"),
   axes.y = what moving down means (e.g. "Down a group"). trends: one entry per quantity (e.g. "Atomic radius") with
   across / down = "increases", "decreases" or "none", and why = the reason in one sentence. items = example members
-  placed on the grid with row/col (1-based) and an optional value.
+  placed on the grid with row/col (1-based) and an optional value (e.g. elements like "Na" at row 3, col 1). Never use the
+  quantities themselves as items: they are already in trends.
 - "balance": two sides that must stay equal or that react (e.g. "Assets = Liabilities + Equity", a chemical equation).
   relation = "=" or "→". Each item has side "left" or "right"; value = how it changes in the example (e.g. "+$5,000").
 Rules: 3-8 items. Labels 1-4 words. detail = one plain sentence from the notes. caption = the big idea in 1-2 sentences.

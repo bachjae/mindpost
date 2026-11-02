@@ -373,10 +373,22 @@ function Timeline({ items, selected, onSelect }: { items: Item[]; selected: numb
 
 // ---------- trend grid (e.g. periodic trends) ----------
 
+/** Trend items that are examples, not the quantities themselves (those are the chips above the grid). */
+function trendExamples(d: Diagram, items: Item[]): Item[] {
+  const norm = (s: string) => s.trim().toLowerCase();
+  const quantities = new Set(d.trends.map((t) => norm(t.quantity)));
+  return items.filter((i) => !quantities.has(norm(i.label)));
+}
+
+/** Examples that have a place in the grid. */
+function trendCells(d: Diagram, items: Item[]): Item[] {
+  return trendExamples(d, items).filter((i) => i.row > 0 && i.col > 0);
+}
+
 function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; selected: number | null; onSelect: (i: number) => void }) {
   const [pickedTrend, setPicked] = useState(0);
   const trend = d.trends[Math.min(pickedTrend, d.trends.length - 1)];
-  const placed = items.filter((i) => i.row > 0 && i.col > 0);
+  const placed = trendCells(d, items);
   const rows = Math.max(4, ...placed.map((i) => i.row));
   const cols = Math.max(6, ...placed.map((i) => i.col));
   // 0..1 strength of the quantity in a cell, following the trend's directions.
@@ -458,10 +470,10 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
           {trend.why && <span className="mt-1 block text-text-2">Why: {trend.why}</span>}
         </p>
       )}
-      {!placed.length && items.length > 0 && (
+      {!placed.length && trendExamples(d, items).length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {items.map((it, i) => (
-            <Node key={it.label} item={it} index={i} selected={selected === i} onSelect={onSelect} compact />
+          {trendExamples(d, items).map((it) => (
+            <Node key={it.label} item={it} index={items.indexOf(it)} selected={selected === items.indexOf(it)} onSelect={onSelect} compact />
           ))}
         </div>
       )}
@@ -562,7 +574,7 @@ export function DiagramView({ diagram, compact = false, onRedraw, className }: {
         {kind === "trend" && <Trend d={diagram} items={items} selected={selected} onSelect={pick} />}
         {kind === "balance" && <Balance d={diagram} items={items} selected={selected} onSelect={pick} />}
       </div>
-      {kind !== "timeline" && (
+      {kind !== "timeline" && !(kind === "trend" && !trendExamples(diagram, items).length) && (
         <div aria-live="polite" className="mt-3 min-h-[3rem] rounded-2xl bg-surface-2/70 px-4 py-2.5 text-sm">
           {sel ? (
             <>
