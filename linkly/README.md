@@ -55,7 +55,8 @@ No AI key is needed: the app runs in **demo AI mode** (simple word matching, no 
 4. Check **Settings → About**: it should say *Tutor AI: Local (Ollama · gemma4:e4b)*.
 
 Tips: with a GPU or Apple Silicon each answer takes seconds; on a CPU-only machine it can take a few minutes
-(tested: 2–5 minutes per answer on a 4-core cloud CPU). For faster testing use a smaller model
+(tested on a 4-core cloud CPU: 2–5 minutes per tutor answer, about 7–10 minutes to read a page of notes or draw a
+diagram; the first answer after starting Ollama also waits for the model to load). For faster testing use a smaller model
 (`ollama pull gemma3:1b`, then `OLLAMA_MODEL=gemma3:1b`). This only works on your own computer:
 friends using the Vercel site can't reach your Ollama. For them, use the same Gemma model through a free
 Google AI Studio key (`GEMINI_API_KEY=...`, `GEMINI_MODEL=gemma-3-27b-it` or the newest Gemma listed there), then a paid model before launch.
