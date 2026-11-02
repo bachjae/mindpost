@@ -120,6 +120,21 @@ describe("Ollama provider (fake local server)", () => {
     await expect(runOllama("question", question)).rejects.toThrow(/ollama pull gemma4:e4b/);
   });
 
+  it("explains a slow model instead of calling it unreachable", async () => {
+    const slow = createServer(() => {
+      /* never answers */
+    });
+    await new Promise<void>((r) => slow.listen(0, "127.0.0.1", r));
+    const url = process.env.OLLAMA_URL;
+    process.env.OLLAMA_URL = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
+    process.env.OLLAMA_TIMEOUT_MS = "300";
+    await expect(runOllama("question", question)).rejects.toThrow(/took longer than/);
+    delete process.env.OLLAMA_TIMEOUT_MS;
+    process.env.OLLAMA_URL = url;
+    slow.closeAllConnections();
+    slow.close();
+  });
+
   it("explains when Ollama isn't running", async () => {
     const url = process.env.OLLAMA_URL;
     process.env.OLLAMA_URL = "http://127.0.0.1:1";

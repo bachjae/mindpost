@@ -327,7 +327,7 @@ function NewNotebook() {
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
         <Lin mood="thinking" size={96} className="animate-bob" />
         <h2 className="font-display text-xl font-bold">{MESSAGES[msgIdx]}</h2>
-        <p className="max-w-sm text-text-2">This usually takes under a minute. Hang tight, your notes are safe.</p>
+        <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
       </Card>
     );
   }

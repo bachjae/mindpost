@@ -54,7 +54,8 @@ No AI key is needed: the app runs in **demo AI mode** (simple word matching, no 
    ```
 4. Check **Settings → About**: it should say *Tutor AI: Local (Ollama · gemma4:e4b)*.
 
-Tips: on a laptop without a GPU each answer can take 10–60 seconds. For faster testing use a smaller model
+Tips: with a GPU or Apple Silicon each answer takes seconds; on a CPU-only machine it can take a few minutes
+(tested: 2–5 minutes per answer on a 4-core cloud CPU). For faster testing use a smaller model
 (`ollama pull gemma3:1b`, then `OLLAMA_MODEL=gemma3:1b`). This only works on your own computer:
 friends using the Vercel site can't reach your Ollama. For them, use the same Gemma model through a free
 Google AI Studio key (`GEMINI_API_KEY=...`, `GEMINI_MODEL=gemma-3-27b-it` or the newest Gemma listed there), then a paid model before launch.
@@ -77,7 +78,7 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 | `AI_PROVIDER` | optional | `ollama`, `gemini` or `demo`. Unset: Gemini if `GEMINI_API_KEY` is set, else demo. |
 | `OLLAMA_MODEL` | Local AI | Default `gemma4:e4b`. Any Ollama model works. |
 | `OLLAMA_URL` | Local AI | Default `http://localhost:11434`. |
-| `OLLAMA_TIMEOUT_MS` | optional | Default `180000` (slow CPUs need time). |
+| `OLLAMA_TIMEOUT_MS` | optional | Default `600000` (10 min; slow CPUs need time). |
 | `OLLAMA_NUM_CTX` | optional | Largest context window to request. Default `32768`. Lower it if your computer runs out of memory. |
 | `GEMINI_API_KEY` | Real AI (tutor, extraction, handwriting) | From Google AI Studio. Use a paid tier before public launch (see decisions L2). |
 | `GEMINI_MODEL` | optional | Default `gemini-flash-latest`. Gemma models (`gemma-…`) work too. |

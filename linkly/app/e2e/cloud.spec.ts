@@ -51,41 +51,46 @@ test("guest data moves into the account and syncs", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await page.waitForURL(/\/home/);
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 
   await signIn(page, email);
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
   const uid = sql(`select id from auth.users where email='${email}'`);
   expect(uid).not.toBe("");
   await expect.poll(() => sql(`select count(*) from notebooks where user_id='${uid}'`)).toBe("1");
   await expect.poll(() => sql(`select (data->>'ageConfirmed') from profiles where user_id='${uid}'`)).toBe("true");
 
   // Edit: connect two concepts on the sample map -> saved to the database.
-  await page.getByRole("heading", { name: "Photosynthesis (sample)" }).click();
-  await page.getByRole("link", { name: /Photosynthesis/ }).first().click();
+  await page.getByRole("link", { name: /Photosynthesis \(sample\)/ }).click();
+  await page.getByRole("link", { name: "Open map: Photosynthesis" }).click();
   await page.getByRole("button", { name: /^Link$/ }).click();
   await page.getByLabel("From concept").selectOption({ label: "Water" });
   await page.getByLabel("To concept").selectOption({ label: "Oxygen" });
   await page.getByRole("button", { name: "produces" }).click();
   await page.getByRole("button", { name: /Connect & quiz me/ }).click();
-  await expect.poll(() => sql(`select jsonb_array_length(data->'maps'->0->'links') from notebooks where user_id='${uid}'`), { timeout: 10_000 }).toBe("1");
+  // The sample already has Lin's dashed Water -> Oxygen link; the student's link replaces it.
+  const studentLinks = () =>
+    sql(
+      `select count(*) from notebooks n, jsonb_array_elements(n.data->'maps'->0->'links') l where n.user_id='${uid}' and l->>'source'='c_h2o' and l->>'target'='c_o2' and coalesce(l->>'status','real')='real'`,
+    );
+  await expect.poll(studentLinks, { timeout: 10_000 }).toBe("1");
 });
 
 test("data survives sign-out and comes back on sign-in", async ({ page }) => {
   await signIn(page, email);
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
   await page.goto(`${BASE}/settings`);
   await page.getByRole("button", { name: /sign out/i }).click();
   await page.goto(`${BASE}/home`);
   // Signed out: guest mode on this device has no notebooks (they moved to the account).
   await page.waitForURL(/\/(home|onboarding)/);
   await signIn(page, email);
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
 test("share link works for anyone, without progress", async ({ page, browser }) => {
   await signIn(page, email);
-  await page.getByRole("heading", { name: "Photosynthesis (sample)" }).click();
+  await page.getByRole("link", { name: /Photosynthesis \(sample\)/ }).click();
   await page.getByRole("button", { name: /share/i }).click();
   await page.getByRole("button", { name: /create link/i }).click();
   const url = await page.getByRole("textbox", { name: "Share link" }).inputValue();
