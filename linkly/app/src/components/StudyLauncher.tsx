@@ -42,7 +42,7 @@ export function StudyLauncher({ className }: { className?: string }) {
         <div className="flex flex-col gap-3">
           <p className="text-lg font-extrabold">
             {stops[0].label} <span className="font-semibold text-text-2">to</span> {stops[stops.length - 1].label}
-            <span className="ml-2 font-mono text-xs font-bold uppercase text-text-2">{stops.length - 1} stops</span>
+            <span className="ml-2 whitespace-nowrap font-mono text-xs font-bold uppercase text-text-2">{stops.length - 1} stops</span>
           </p>
           <RouteStrip stops={stops} maxStops={7} label="Today's route" />
         </div>
