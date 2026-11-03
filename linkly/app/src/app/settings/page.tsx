@@ -52,10 +52,10 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-5">
-        <h1 className="font-display text-4xl font-bold">Settings</h1>
+        <h1 className="text-4xl">Settings</h1>
 
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Account</h2>
+          <h2 className="text-lg">Account</h2>
           {guest ? (
             <>
               <p className="text-text-2">You&apos;re using Linkly as a guest. Data lives only on this device.</p>
@@ -70,7 +70,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Study reminders</h2>
+          <h2 className="text-lg">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
             <span id="nudge-label" className="text-text">Email me when stations are fading (max once a day)</span>
             <button
@@ -89,7 +89,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Your data</h2>
+          <h2 className="text-lg">Your data</h2>
           <p className="text-text-2">
             {guest ? "Everything is stored on this device." : "Deleting removes your account and everything in it permanently."}
           </p>
@@ -98,7 +98,7 @@ export default function SettingsPage() {
             <Button variant="danger" onClick={() => setConfirming(true)}>Delete all my data</Button>
           </div>
           {confirming && (
-            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-xl border border-coral bg-coral-soft p-4">
+            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-2xl border-2 border-coral/30 bg-coral-soft font-bold p-4">
               <h3 id="del-title" className="font-bold text-coral">Delete everything?</h3>
               <p className="text-sm text-text">
                 This removes all notebooks, maps and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
@@ -113,7 +113,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">Privacy promises</h2>
+          <h2 className="text-lg">Privacy promises</h2>
           <ul className="list-disc space-y-1 pl-5 text-text-2">
             <li>Your notes are private by default.</li>
             <li>We never sell your data.</li>
@@ -126,7 +126,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-1">
-          <h2 className="text-lg font-bold">About</h2>
+          <h2 className="text-lg">About</h2>
           <p className="text-text-2">Linkly beta · 18+ only</p>
           {ai && (
             <p className="text-sm text-text-2" data-testid="ai-status">

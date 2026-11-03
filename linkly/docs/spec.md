@@ -1,8 +1,8 @@
 # Linkly — Product Spec
 
-> Study by connecting ideas. Linkly turns notes into concept maps you build yourself, then a Socratic owl tutor questions every link until you truly understand it.
+> Study by connecting ideas. Linkly turns notes into concept maps you build yourself, then a Socratic tutor questions every link until you truly understand it.
 
-Mascot: **Lin** the owl (`brand/mascot-owl.png`).
+Mascots: **Lin** (asks the questions) and **Ky** (cheers), two linked buddies drawn in `app/src/components/Buddy.tsx`. See decision D6.
 
 ## 1. Positioning
 

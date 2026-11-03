@@ -54,7 +54,7 @@ function Node({
       )}
     >
       {number !== undefined && (
-        <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-wide opacity-70">Step {number}</span>
+        <span className="mb-0.5 block text-xs font-extrabold opacity-75">Step {number}</span>
       )}
       {item.label}
     </button>
@@ -340,7 +340,7 @@ function Compare({ d, selected, onSelect }: { d: Diagram; selected: number | nul
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {cols.map((c) => (
-        <div key={c.side} className="rounded-2xl border border-border bg-surface-2/50 p-3">
+        <div key={c.side} className="rounded-2xl bg-surface-2 p-3">
           <div className={cn("mb-2 rounded-xl border-2 px-3 py-1.5 text-center text-sm font-extrabold", c.cls)}>{c.title}</div>
           <div className="flex flex-col gap-2">
             {d.items.map((it, i) =>
@@ -362,7 +362,7 @@ function Timeline({ items, selected, onSelect }: { items: Item[]; selected: numb
       {items.map((it, i) => (
         <li key={it.label} className="relative pb-5 last:pb-0">
           <span aria-hidden className={cn("absolute -left-[33px] top-2 size-4 rounded-full border-[3px] border-surface", `diagram-dot-${tone(i)}`)} />
-          {it.when && <div className="text-xs font-extrabold uppercase tracking-wide text-primary">{it.when}</div>}
+          {it.when && <div className="text-sm font-extrabold text-blue">{it.when}</div>}
           <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="mt-1 text-left" />
           <p className="mt-1 text-sm text-text-2">{it.detail}</p>
         </li>
@@ -415,7 +415,7 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
               onClick={() => setPicked(i)}
               className={cn(
                 "h-9 rounded-full border-2 px-3.5 text-sm font-extrabold transition-colors",
-                i === pickedTrend ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+                i === pickedTrend ? "border-primary bg-primary-soft text-primary-text" : "border-border bg-surface text-text-2 hover:bg-surface-2",
               )}
             >
               {t.quantity}
@@ -464,7 +464,7 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
         </div>
       </div>
       {trend && (
-        <p className="rounded-2xl border border-border px-4 py-2.5 text-sm" aria-live="polite">
+        <p className="rounded-2xl bg-surface-2 px-4 py-2.5 text-sm font-semibold" aria-live="polite">
           <b>{trend.quantity}</b> {word(trend.across)} {d.axes.x ? `${d.axes.x.replace(/[→↓]/g, "").trim().toLowerCase()}` : "across"} and {word(trend.down)}{" "}
           {d.axes.y ? d.axes.y.replace(/[→↓]/g, "").trim().toLowerCase() : "down"}. Darker = more.
           {trend.why && <span className="mt-1 block text-text-2">Why: {trend.why}</span>}
@@ -546,10 +546,10 @@ export function DiagramView({ diagram, compact = false, onRedraw, className }: {
     diagram.kind === "cause_effect" && !edges.length ? "process" : diagram.kind === "trend" && !diagram.trends.length ? "process" : diagram.kind;
 
   return (
-    <figure className={cn("diagram rounded-3xl border border-border bg-surface p-4 sm:p-5", className)} aria-label={`${KIND_LABEL[kind]} diagram: ${diagram.title}`}>
+    <figure className={cn("diagram rounded-3xl border-2 border-border bg-surface p-4 sm:p-5", className)} aria-label={`${KIND_LABEL[kind]} diagram: ${diagram.title}`}>
       <div className="mb-3 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-extrabold uppercase tracking-wide text-primary">{KIND_LABEL[kind]}</div>
+          <div className="text-sm font-extrabold text-blue">{KIND_LABEL[kind]}</div>
           {!compact && <div className="font-display text-lg font-bold leading-tight">{diagram.title}</div>}
         </div>
         {onRedraw && (

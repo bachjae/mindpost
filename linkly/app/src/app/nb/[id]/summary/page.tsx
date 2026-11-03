@@ -146,7 +146,7 @@ function SummaryView({ nb }: { nb: Notebook }) {
             </Button>
           </div>
           {error && (
-            <p role="alert" className="rounded-xl border border-coral bg-coral-soft px-3 py-2 text-sm font-semibold text-coral">
+            <p role="alert" className="rounded-2xl border-2 border-coral/30 bg-coral-soft font-bold px-3 py-2 text-sm font-semibold text-coral">
               {error}
             </p>
           )}
@@ -192,12 +192,12 @@ function SummaryView({ nb }: { nb: Notebook }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-text-2">Your summary</h2>
+          <h2 className="mb-2 text-base font-black text-text-2">Your summary</h2>
           <p className="whitespace-pre-wrap text-[15px]">{summary?.studentText}</p>
         </Card>
         {summary?.aiSummary ? (
           <Card>
-            <h2 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-text-2">
+            <h2 className="mb-2 flex items-center gap-1.5 text-base font-black text-text-2">
               <Sparkles className="size-4" aria-hidden /> Lin&apos;s summary
             </h2>
             <ul className="space-y-1.5 text-[15px]">
@@ -248,7 +248,7 @@ function SummaryView({ nb }: { nb: Notebook }) {
 function ChipGroup({ title, items, tone }: { title: string; items: string[]; tone: "good" | "warn" | "bad" }) {
   return (
     <Card>
-      <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-text-2">{title}</h2>
+      <h2 className="mb-2 text-base font-black text-text-2">{title}</h2>
       {items.length ? (
         <div className="flex flex-wrap gap-1.5">
           {items.map((t, i) => (

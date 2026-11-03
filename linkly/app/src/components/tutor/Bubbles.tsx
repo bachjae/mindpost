@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { BookOpen, Globe } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
-import { Lin } from "../Lin";
+import { Ky, Lin } from "../Lin";
 import { cn } from "@/lib/util";
 import { DiagramView } from "../learn/DiagramView";
 
@@ -22,20 +22,20 @@ export function Sources({ sources, outsideNotes }: { sources?: string[]; outside
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="inline-flex items-center gap-1 rounded-sm border-2 border-primary bg-surface px-2 py-0.5 font-bold text-primary hover:bg-primary-soft"
+          className="inline-flex items-center gap-1 rounded-full border-2 border-blue/40 bg-surface px-2.5 py-0.5 font-extrabold text-blue hover:bg-blue-soft"
         >
           <BookOpen className="size-3.5" aria-hidden /> From your notes ({sources.length})
         </button>
       )}
       {outsideNotes && (
-        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-soft px-2 py-0.5 font-bold text-amber" title="Lin used general knowledge here. Double-check with your course material.">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2.5 py-0.5 font-extrabold text-amber" title="Lin used general knowledge here. Double-check with your course material.">
           <Globe className="size-3.5" aria-hidden /> Not in your notes
         </span>
       )}
       {open && (
         <ul className="mt-1 w-full space-y-1">
           {sources?.map((s, i) => (
-            <li key={i} className="border-l-4 border-primary bg-surface px-3 py-1.5 italic text-text-2">
+            <li key={i} className="rounded-xl bg-surface px-3 py-1.5 italic text-text-2">
               “{s}”
             </li>
           ))}
@@ -49,7 +49,7 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
   if (msg.role === "student") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-md bg-primary px-4 py-2.5 text-[15px] font-semibold text-on-primary">
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-[15px] font-bold text-on-primary">
           {msg.text}
         </div>
       </div>
@@ -58,17 +58,17 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
   const label = msg.diagram ? "Picture" : (hintLabel ?? (msg.kind ? KIND_LABEL[msg.kind] : undefined));
   return (
     <div className="flex items-end gap-2">
-      <Lin size={32} mood={msg.kind === "praise" ? "celebrate" : msg.kind === "hint" ? "thinking" : "happy"} className="shrink-0" />
+      {msg.kind === "praise" ? <Ky size={40} mood="celebrate" /> : <Lin size={40} mood={msg.kind === "hint" ? "thinking" : msg.kind === "reveal" ? "teach" : "happy"} />}
       <div
         className={cn(
-          "max-w-[88%] border-l-4 py-1.5 pl-3 pr-3 text-[15px] leading-relaxed",
+          "max-w-[88%] rounded-3xl rounded-bl-lg px-4 py-2.5 text-[15px] font-semibold leading-relaxed",
           msg.diagram && "w-full",
-          msg.kind === "reveal" ? "border-line-yellow bg-gold-soft" : msg.kind === "praise" ? "border-line-green bg-green-soft" : msg.kind === "hint" ? "border-primary bg-primary-soft" : "border-ink",
+          msg.kind === "reveal" ? "bg-gold-soft" : msg.kind === "praise" ? "bg-green-soft" : msg.kind === "hint" ? "bg-blue-soft" : "bg-surface-2",
         )}
       >
-        {label && <div className="sign mb-0.5 !text-[11px] !text-text">{label}</div>}
+        {label && <div className="mb-0.5 text-xs font-black text-text-2">{label}</div>}
         <div className="whitespace-pre-wrap">{msg.text}</div>
-        {msg.diagram && <DiagramView diagram={msg.diagram} compact className="mt-2 border-0 bg-surface-2/40 !p-2 sm:!p-3" />}
+        {msg.diagram && <DiagramView diagram={msg.diagram} compact className="mt-2 border-0 bg-surface !p-2 sm:!p-3" />}
         <Sources sources={msg.sources} outsideNotes={msg.outsideNotes} />
       </div>
     </div>
@@ -78,12 +78,12 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
 export function Typing({ label }: { label?: string }) {
   return (
     <div className="flex items-end gap-2" aria-label={label ?? "Lin is thinking"}>
-      <Lin size={32} mood="thinking" className="shrink-0" />
-      <div className="flex items-center gap-1 border-l-4 border-ink px-4 py-3">
+      <Lin size={40} mood="thinking" />
+      <div className="flex items-center gap-1 rounded-3xl rounded-bl-lg bg-surface-2 px-4 py-3">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-2 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />
         ))}
-        {label && <span className="ml-1.5 text-sm font-semibold text-text-2">{label}</span>}
+        {label && <span className="ml-1.5 text-sm font-bold text-text-2">{label}</span>}
       </div>
     </div>
   );

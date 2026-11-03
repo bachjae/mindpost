@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, ChevronLeft, GraduationCap, Volume2, VolumeX } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Lin } from "@/components/Lin";
+import { Ky, Lin } from "@/components/Lin";
 import { DiagramView } from "@/components/learn/DiagramView";
 import { WalkMap } from "@/components/learn/WalkMap";
 import { Button, ButtonLink, EmptyState, Spinner } from "@/components/ui";
@@ -46,7 +46,7 @@ function StepDots({ step }: { step: Step }) {
     <ol className="flex items-center gap-1.5 text-xs font-bold" aria-label="Lesson steps">
       {steps.map((s, i) => (
         <li key={s.id} className="flex items-center gap-1.5" aria-current={i === at ? "step" : undefined}>
-          <span className={cn("flex size-6 items-center justify-center rounded-full", i < at ? "bg-primary text-on-primary" : i === at ? "bg-primary-soft text-primary ring-2 ring-primary" : "bg-surface-2 text-muted")}>
+          <span className={cn("flex size-6 items-center justify-center rounded-full", i < at ? "bg-primary text-on-primary" : i === at ? "bg-primary-soft text-primary-text ring-2 ring-primary" : "bg-surface-2 text-text-2")}>
             {i + 1}
           </span>
           <span className={cn("hidden sm:inline", i === at ? "text-text" : "text-text-2")}>{s.label}</span>
@@ -143,7 +143,7 @@ function Lesson({ nb, map }: { nb: Notebook; map: ConceptMap }) {
             </div>
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-14 text-center" role="status">
-              <Lin mood="thinking" size={72} className="animate-bob" />
+              <Lin mood="thinking" size={84} />
               <p className="font-bold">Lin is drawing the big picture…</p>
               <p className="max-w-sm text-sm text-text-2">Turning your notes into a diagram. With a local AI this can take a minute.</p>
               <Spinner className="text-primary" />
@@ -234,14 +234,14 @@ function Walk({ nb, map, loading, error, onRetry, onBack }: { nb: Notebook; map:
         <div className="border-t border-border p-4 sm:p-5">
           {link && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-base font-extrabold sm:text-lg">
-              <span className="rounded-xl bg-primary-soft px-3 py-1 text-primary">{label(link.source)}</span>
+              <span className="rounded-xl bg-blue-soft px-3 py-1 text-blue">{label(link.source)}</span>
               <span className="text-sm font-bold text-text-2">{linkVerb(link.type)}</span>
               <ArrowRight className="size-4 text-text-2" aria-hidden />
-              <span className="rounded-xl bg-primary-soft px-3 py-1 text-primary">{label(link.target)}</span>
+              <span className="rounded-xl bg-blue-soft px-3 py-1 text-blue">{label(link.target)}</span>
             </div>
           )}
           <div className="flex items-start gap-3">
-            <Lin size={44} mood={last ? "celebrate" : "happy"} className="shrink-0" />
+            {last ? <Ky size={56} mood="celebrate" /> : <Lin size={56} mood="teach" />}
             <p className="min-h-[3.5rem] flex-1 text-[17px] leading-relaxed" aria-live="polite">
               {loading && !map.lesson?.walk && i === -1 ? (
                 <span className="inline-flex items-center gap-2 text-text-2">

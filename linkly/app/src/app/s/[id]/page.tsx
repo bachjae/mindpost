@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Lin } from "@/components/Lin";
+import { Logo } from "@/components/AppShell";
 import { Badge, Button, Card, EmptyState, Spinner } from "@/components/ui";
 import { cloudEnabled, getSupabase } from "@/lib/supabase";
 import { copyAsNew } from "@/lib/notebook";
@@ -50,8 +51,8 @@ export default function SharedNotebookPage() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-4">
-        <Link href="/" className="flex items-center gap-2 font-display text-xl font-bold">
-          <Lin size={32} /> Linkly
+        <Link href="/" aria-label="Linkly home">
+          <Logo />
         </Link>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 pb-16">
@@ -59,15 +60,15 @@ export default function SharedNotebookPage() {
           <div className="flex justify-center py-16"><Spinner /></div>
         )}
         {state.status === "missing" && (
-          <EmptyState icon={<Lin size={72} mood="curious" />} title="We couldn't find that notebook" body="The link may be wrong, or sharing isn't available right now.">
-            <Link href="/" className="font-bold text-primary underline">Go to Linkly</Link>
+          <EmptyState icon={<Lin size={84} mood="oops" />} title="We couldn't find that notebook" body="The link may be wrong, or sharing isn't available right now.">
+            <Link href="/" className="font-extrabold text-primary-text underline">Go to Linkly</Link>
           </EmptyState>
         )}
         {state.status === "ok" && (
           <>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="font-display text-3xl font-bold">{state.title}</h1>
+                <h1 className="text-3xl">{state.title}</h1>
                 {state.data.subject && <Badge tone="info" className="mt-1">{state.data.subject}</Badge>}
               </div>
               <Button size="lg" disabled={!ready} onClick={() => copy(state.data)}>Copy to my notebooks</Button>
@@ -78,7 +79,7 @@ export default function SharedNotebookPage() {
               return (
                 <Card key={m.id} className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-bold">{m.title}</h2>
+                    <h2 className="text-lg">{m.title}</h2>
                     <Badge>{m.concepts.length} concepts</Badge>
                   </div>
                   <ul className="flex flex-wrap gap-2">

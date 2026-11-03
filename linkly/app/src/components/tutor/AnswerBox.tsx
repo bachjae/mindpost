@@ -31,7 +31,7 @@ export function AnswerBox({
   };
 
   return (
-    <div className="border-t-[3px] border-ink bg-surface p-3">
+    <div className="border-t-2 border-border bg-surface p-3">
       {!!chips?.length && (
         <div className="mb-2 flex flex-wrap gap-2">
           {chips.map((c) => (
@@ -40,7 +40,7 @@ export function AnswerBox({
               type="button"
               disabled={c.disabled || disabled}
               onClick={c.onClick}
-              className="min-h-9 rounded-md border-[3px] border-ink bg-surface px-3.5 py-1 text-left text-sm font-bold text-text-2 hover:border-border-strong hover:bg-surface-2 disabled:opacity-40"
+              className="min-h-10 rounded-full border-2 border-border bg-surface px-4 py-1 text-left text-sm font-extrabold text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text disabled:opacity-40"
             >
               {c.label}
             </button>
@@ -67,7 +67,7 @@ export function AnswerBox({
           }}
           placeholder={placeholder}
           disabled={disabled}
-          className="max-h-36 min-h-12 flex-1 resize-none rounded-md border-[3px] border-ink bg-bg px-4 py-3 text-[15px] focus:border-primary focus:outline-none disabled:opacity-60"
+          className="max-h-36 min-h-12 flex-1 resize-none rounded-2xl border-2 border-border bg-surface-2 px-4 py-3 text-base font-semibold placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none disabled:opacity-60"
           style={{ fieldSizing: "content" } as React.CSSProperties}
         />
         <button
@@ -75,9 +75,9 @@ export function AnswerBox({
           onClick={send}
           disabled={disabled || !text.trim()}
           aria-label="Send answer"
-          className={cn("btn-3d flex size-12 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary transition-opacity disabled:opacity-40")}
+          className={cn("btn-3d flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-on-primary transition-opacity [--lip:var(--primary-lip)] disabled:opacity-40")}
         >
-          <Send className="size-5" aria-hidden />
+          <Send className="size-5" strokeWidth={2.6} aria-hidden />
         </button>
       </div>
     </div>

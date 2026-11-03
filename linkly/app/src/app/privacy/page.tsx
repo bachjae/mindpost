@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       <Link href="/" className="text-sm text-text-2 hover:underline">
         ← Linkly
       </Link>
-      <h1 className="mt-6 font-display text-4xl font-bold">Privacy</h1>
+      <h1 className="mt-6 text-4xl">Privacy</h1>
       <p className="mt-3 text-sm text-text-2">Last updated: November 2, 2026</p>
 
       <div className="mt-6 rounded-2xl border border-border bg-surface-2 p-4">
@@ -19,13 +19,13 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      <h2 className="mt-10 text-xl font-bold">Who we are</h2>
+      <h2 className="mt-10 text-xl">Who we are</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         Linkly is an independent beta side project. It is free, has no ads, and
         takes no payments yet.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">Age requirement</h2>
+      <h2 className="mt-10 text-xl">Age requirement</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         You must be 18 or older to use Linkly during the beta, because our AI
         provider&apos;s terms require adult users. Under-18s may not use it. We
@@ -33,14 +33,14 @@ export default function PrivacyPage() {
         delete it.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">Without an account</h2>
+      <h2 className="mt-10 text-xl">Without an account</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         Your notes, maps, and progress are stored only in your browser on your
         device (IndexedDB). They do not reach our database. Clearing your site
         data deletes them.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">With an account</h2>
+      <h2 className="mt-10 text-xl">With an account</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         You can sign in with Google or an emailed sign-in link, handled by
         Supabase. If you do:
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">AI processing (Google Gemini API)</h2>
+      <h2 className="mt-10 text-xl">AI processing (Google Gemini API)</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         To extract concepts, ask and grade questions, chat, summarize, and read
         handwriting, Linkly sends the relevant note text, your answers, and
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
         not happened yet.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">What we do not do</h2>
+      <h2 className="mt-10 text-xl">What we do not do</h2>
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>We do not sell your data.</li>
         <li>We do not use your notes to train AI models ourselves.</li>
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">Sharing</h2>
+      <h2 className="mt-10 text-xl">Sharing</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         If you create a share link, anyone with the link can view that
         notebook&apos;s maps and notes text. They cannot see your progress,
@@ -101,7 +101,7 @@ export default function PrivacyPage() {
         or your account.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">Your controls and rights</h2>
+      <h2 className="mt-10 text-xl">Your controls and rights</h2>
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>Export all your data as JSON from Settings.</li>
         <li>Delete any notebook.</li>
@@ -112,26 +112,26 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">Retention</h2>
+      <h2 className="mt-10 text-xl">Retention</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         We keep your data until you delete it. When you delete your account, it
         is removed immediately from the live database. Backups are kept for a
         limited time by our host.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">Who hosts and processes data</h2>
+      <h2 className="mt-10 text-xl">Who hosts and processes data</h2>
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>The app is hosted on Vercel.</li>
         <li>Database and sign-in are on Supabase.</li>
         <li>AI is provided by Google (Gemini API), or by a model on your own computer if you run Linkly locally.</li>
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">Changes</h2>
+      <h2 className="mt-10 text-xl">Changes</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         If we change this policy, we will announce it in the app.
       </p>
 
-      <h2 className="mt-10 text-xl font-bold">Contact</h2>
+      <h2 className="mt-10 text-xl">Contact</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         privacy@linkly.app (placeholder: set a real inbox before public launch)
       </p>

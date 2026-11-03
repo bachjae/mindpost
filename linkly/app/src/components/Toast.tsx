@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useState } from "react";
-import { Lin } from "./Lin";
+import { Ky, Lin } from "./Lin";
 
 type Toast = { id: number; text: string; tone: "info" | "good" | "bad" };
 const Ctx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
@@ -19,11 +19,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-md border-[3px] bg-surface px-4 py-3 text-sm font-bold ${
-              t.tone === "bad" ? "border-coral text-coral" : t.tone === "good" ? "border-line-green text-text" : "border-ink text-text"
+            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl border-2 bg-surface px-4 py-3 text-[15px] font-extrabold shadow-[0_4px_0_var(--border)] ${
+              t.tone === "bad" ? "border-coral/40 text-coral" : t.tone === "good" ? "border-line-green/40 text-text" : "border-border text-text"
             }`}
           >
-            <Lin size={28} mood={t.tone === "bad" ? "thinking" : "happy"} />
+            {t.tone === "good" ? <Ky size={40} mood="celebrate" /> : <Lin size={40} mood={t.tone === "bad" ? "oops" : "happy"} />}
             {t.text}
           </div>
         ))}

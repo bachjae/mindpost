@@ -58,7 +58,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-4 py-10">
       <Lin size={88} mood={sent ? "celebrate" : "happy"} />
       <Card className="w-full space-y-4">
-        <h1 className="font-display text-2xl font-bold">Welcome to Linkly</h1>
+        <h1 className="text-2xl">Welcome to Linkly</h1>
         {!enabled ? (
           <>
             <p className="text-text-2">Accounts are coming soon. Your notes are saved on this device.</p>
@@ -66,7 +66,7 @@ export default function LoginPage() {
           </>
         ) : sent ? (
           <div role="status" className="space-y-2">
-            <h2 className="text-lg font-bold">Check your inbox</h2>
+            <h2 className="text-lg">Check your inbox</h2>
             <p className="text-text-2">We sent a sign-in link to <strong>{email}</strong>. Open it on this device to continue.</p>
             <Button variant="ghost" onClick={() => setSent(false)}>Use a different email</Button>
           </div>
@@ -91,7 +91,7 @@ export default function LoginPage() {
               </Button>
             </form>
             {error && (
-              <p role="alert" className="rounded-xl border border-coral bg-coral-soft px-3 py-2 text-sm text-coral">{error}</p>
+              <p role="alert" className="rounded-2xl border-2 border-coral/30 bg-coral-soft font-bold px-3 py-2 text-sm text-coral">{error}</p>
             )}
             <p className="text-xs text-muted">
               By continuing you confirm you&apos;re 18+ and agree to the{" "}

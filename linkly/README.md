@@ -1,7 +1,7 @@
 # Linkly
 
-Study by connecting ideas. Lin the owl turns your notes into a map of how ideas connect (dashed "ghost" links),
-explains it visually (diagrams and a narrated walkthrough), then asks you why each link holds until it clicks.
+Study by connecting ideas. Two buddies, Lin and Ky, turn your notes into a map of how ideas connect (dashed "ghost" links),
+explain it visually (diagrams and a narrated walkthrough), then Lin asks you why each link holds until it clicks and Ky cheers you on.
 
 - **Study** is one button (5, 15 or 25 minutes) that rides a route through your links, station to station.
 - **Metro map**: every notebook is a line, every idea a station; stations light up as you master them.

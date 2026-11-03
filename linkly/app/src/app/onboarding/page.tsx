@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lin } from "@/components/Lin";
+import { Lin, LinKy } from "@/components/Lin";
 import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { Button, ButtonLink, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -29,9 +29,9 @@ function AgeGate({ onPass }: { onPass: () => void }) {
   if (blocked) {
     return (
       <div className="mx-auto max-w-md text-center">
-        <Lin size={96} mood="sleepy" className="mx-auto" />
-        <h1 className="mt-4 text-2xl font-bold">Linkly is for adults during our beta</h1>
-        <p className="mt-2 text-text-2">You need to be 18 or older to use Linkly right now. We hope to welcome younger students later!</p>
+        <LinKy size={110} mood="sleepy" className="mx-auto" />
+        <h1 className="mt-4 text-2xl">Linkly is for adults during our beta</h1>
+        <p className="mt-2 font-semibold text-text-2">You need to be 18 or older to use Linkly right now. We hope to welcome younger students later!</p>
         <Link href="/" className="mt-6 inline-block font-bold text-primary">
           Back to the home page
         </Link>
@@ -61,10 +61,10 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         }
       }}
     >
-      <Lin size={110} className="animate-bob mx-auto" />
-      <h1 className="mt-4 text-4xl">Hi, I&apos;m Lin!</h1>
-      <p className="mt-2 text-lg text-text-2">I&apos;ll help you connect ideas until they really click. First, a quick question.</p>
-      <label htmlFor="birth-year" className="mt-8 block text-left font-bold">
+      <LinKy size={120} className="mx-auto" />
+      <h1 className="mt-4 text-4xl">Hi, we&apos;re Lin and Ky!</h1>
+      <p className="mt-2 text-lg font-semibold text-text-2">Lin asks the questions, Ky cheers you on, and together we&apos;ll connect ideas until they really click. First, a quick question.</p>
+      <label htmlFor="birth-year" className="mt-8 block text-left font-extrabold">
         When were you born?
       </label>
       <div className="mt-2 flex gap-2">
@@ -72,7 +72,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="h-12 flex-1 rounded-md border-[3px] border-ink bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface-2 px-4 text-base font-bold focus:border-primary focus:outline-none"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -86,7 +86,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="h-12 flex-1 rounded-md border-[3px] border-ink bg-surface px-4 text-base font-semibold"
+        className="h-12 flex-1 rounded-2xl border-2 border-border bg-surface-2 px-4 text-base font-bold focus:border-primary focus:outline-none"
       >
         <option value="">Year</option>
         {years.map((y) => (
@@ -99,7 +99,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
       <Button type="submit" size="lg" className="mt-6 w-full" disabled={!year || !month}>
         Continue
       </Button>
-      <p className="mt-4 text-xs text-text-2">
+      <p className="mt-4 text-xs font-semibold text-text-2">
         We don&apos;t store your birth date. By continuing you agree to our{" "}
         <Link href="/terms" className="underline">
           Terms
@@ -161,9 +161,9 @@ function Onboarding() {
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 py-10">
         <div className="animate-pop mx-auto max-w-lg text-center">
-          <Lin size={120} mood="celebrate" className="mx-auto" />
+          <LinKy size={130} mood="celebrate" className="mx-auto" />
           <h1 className="mt-4 text-4xl">That&apos;s the Linkly way!</h1>
-          <p className="mt-3 text-lg text-text-2">
+          <p className="mt-3 text-lg font-semibold text-text-2">
             You explained <i>why</i> two ideas connect. That&apos;s active recall, and it sticks far better than rereading. Lin will bring this link back right before you&apos;d forget it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -182,15 +182,15 @@ function Onboarding() {
   const nb = getNotebook(demo.id);
   return (
     <main className="flex h-dvh flex-col">
-      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <Lin size={36} />
+      <header className="flex items-center gap-3 border-b-2 border-border px-4 py-3">
+        <Lin size={40} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-black uppercase tracking-wider text-primary">Try it · 1 minute</div>
-          <div className="truncate font-bold">Photosynthesis (sample notes)</div>
+          <div className="text-sm font-extrabold text-primary-text">Try it · 1 minute</div>
+          <div className="truncate font-black">Photosynthesis (sample notes)</div>
         </div>
         <button
           type="button"
-          className="text-sm font-bold text-text-2 hover:text-text"
+          className="h-10 rounded-full px-3 text-[15px] font-extrabold text-text-2 hover:bg-surface-2 hover:text-text"
           onClick={() => {
             updateProfile((p) => ({ ...p, onboarded: true }));
             router.push("/home");
@@ -209,8 +209,8 @@ function Onboarding() {
             onQuizFinished={() => setStep("done")}
             coach={
               explaining ? undefined : (
-                <div className="animate-pop pointer-events-auto flex max-w-md items-start gap-3 rounded-3xl border border-border bg-surface px-4 py-4 shadow-[var(--shadow-lift)]">
-                  <Lin size={36} mood="curious" className="shrink-0" />
+                <div className="animate-pop pointer-events-auto flex max-w-md items-start gap-3 rounded-3xl border-2 border-border bg-surface px-4 py-4 shadow-[var(--shadow-lift)]">
+                  <Lin size={56} mood="teach" />
                   <div className="text-[15px] font-semibold">
                     <p>
                       I read the notes and drew <b>dashed links</b> where I think ideas connect. Your job: explain them. Let&apos;s start with{" "}

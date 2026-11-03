@@ -88,13 +88,13 @@ export function MythTutor({ nbId, mythId, onFinished, onSkip }: { nbId: string; 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 border-b-[3px] border-ink px-4 py-3">
-        <ShieldAlert className="size-5 text-coral" aria-hidden />
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wide text-text-2">Myth card</div>
-          <div className="font-bold">{myth.title}</div>
+      <div className="flex items-center gap-3 border-b-2 border-border px-4 py-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral-soft"><ShieldAlert className="size-5 text-coral" strokeWidth={2.5} aria-hidden /></span>
+        <div className="min-w-0">
+          <div className="text-sm font-extrabold text-text-2">Myth card</div>
+          <div className="font-black">{myth.title}</div>
         </div>
-        <span className="ml-auto text-xs font-bold text-text-2">{fresh?.bustCount ?? 0}/2 to bust</span>
+        <span className="ml-auto shrink-0 rounded-full bg-surface-2 px-3 py-1 text-sm font-extrabold text-text-2">{fresh?.bustCount ?? 0}/2 to bust</span>
       </div>
       <div ref={logRef} role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.map((m, i) => (
@@ -102,8 +102,8 @@ export function MythTutor({ nbId, mythId, onFinished, onSkip }: { nbId: string; 
         ))}
         {busy && <Typing />}
         {result && (
-          <div className="animate-pop rounded-md border-[3px] border-ink bg-surface p-4">
-            <div className="font-bold">{result.busted ? "Myth busted for good!" : result.correct ? "Nice! One more time on another day to bust it." : "This myth is still standing. We'll try again soon."}</div>
+          <div className={result.correct ? "animate-pop rounded-3xl border-2 border-green/25 bg-green-soft p-4" : "animate-pop rounded-3xl border-2 border-border bg-surface-2 p-4"}>
+            <div className="text-lg font-black">{result.busted ? "Myth busted for good!" : result.correct ? "Nice! One more time on another day to bust it." : "This myth is still standing. We'll try again soon."}</div>
             {onFinished && (
               <Button className="mt-3 w-full" onClick={() => onFinished(result)} autoFocus>
                 Continue

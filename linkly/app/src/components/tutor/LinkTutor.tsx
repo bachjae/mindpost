@@ -9,8 +9,9 @@ import { diagramInput } from "@/lib/lesson";
 import { linkLevel, LEVEL_LABELS, questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type ChatMessage, type QuestionDepth, type Rating } from "@/lib/types";
 import { linkLine } from "@/lib/lines";
-import { isLowEffort, recordStudy } from "@/lib/util";
+import { cn, isLowEffort, recordStudy } from "@/lib/util";
 import { useToast } from "../Toast";
+import { Ky, Lin } from "../Lin";
 import { Button, Badge } from "../ui";
 import { AnswerBox } from "./AnswerBox";
 import { Bubble, Typing } from "./Bubbles";
@@ -287,25 +288,28 @@ export function LinkTutor({
           ...(onSkip ? [{ label: "Skip for now", onClick: onSkip }] : []),
         ];
 
+  const tint = link ? linkLine(link.type).color : "var(--border-strong)";
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b-[3px] border-ink px-4 py-3">
+      <div className="border-b-2 border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="sign !text-[11px]">{ghost ? "Lin thinks these are linked" : "Lin is asking about"}</span>
+          <span className="text-sm font-extrabold text-text-2">{ghost ? "Lin thinks these are linked" : "Lin is asking about"}</span>
           <Badge tone={depth === "explain" ? "info" : depth === "apply" ? "warn" : "good"} className="ml-auto">
             {test ? "Practice test" : DEPTH_LABEL[depth]}
           </Badge>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 font-extrabold">
-          <span className="rounded-md border-[3px] border-ink px-2 py-0.5">{srcLabel}</span>
-          <span
-            className="rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-white"
-            style={{ background: link ? linkLine(link.type).color : "var(--ink)", opacity: ghost ? 0.8 : 1 }}
-          >
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 font-black">
+          <span className="rounded-xl border-2 px-2.5 py-1" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+            {srcLabel}
+          </span>
+          <span className={cn("rounded-full border-2 px-2.5 py-0.5 text-[13px] font-extrabold", ghost && "border-dashed")} style={{ borderColor: tint, color: "var(--text)" }}>
             {link ? linkVerb(link.type) : "…"}
           </span>
-          <ArrowRight className="size-4 text-text-2" aria-hidden />
-          <span className="rounded-md border-[3px] border-ink px-2 py-0.5">{tgtLabel}</span>
+          <ArrowRight className="size-4 text-text-2" strokeWidth={3} aria-hidden />
+          <span className="rounded-xl border-2 px-2.5 py-1" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+            {tgtLabel}
+          </span>
         </div>
       </div>
       <div ref={logRef} role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -314,19 +318,20 @@ export function LinkTutor({
         ))}
         {(busy || picture === "loading") && <Typing label={picture === "loading" && !busy ? "Lin is drawing a picture…" : undefined} />}
         {result && !checkPending && (
-          <div className="animate-pop rounded-md border-[3px] border-ink bg-surface p-4">
+          <div className={cn("animate-pop rounded-3xl border-2 p-4", result.correct || result.removed ? "border-green/25 bg-green-soft" : "border-border bg-surface-2")}>
             {result.removed ? (
               <>
-                <span className="font-bold">Link removed</span>
-                <p className="mt-1 text-sm text-text-2">Questioning a link is real thinking too. Nice work.</p>
+                <span className="text-lg font-black">Link removed</span>
+                <p className="mt-1 text-sm font-semibold text-text-2">Questioning a link is real thinking too. Nice work.</p>
               </>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold">{result.correct ? (ghost ? "Link added to your map" : "Link strengthened") : "We'll practice this one again"}</span>
+                  {result.correct ? <Ky mood="celebrate" size={52} /> : <Lin mood="wink" size={52} />}
+                  <span className="mr-auto text-lg font-black">{result.correct ? (ghost ? "Link added to your map" : "Link strengthened") : "We'll practice this one again"}</span>
                   <Badge tone={level === "strong" ? "good" : level === "learning" ? "warn" : level === "weak" ? "bad" : "neutral"}>{LEVEL_LABELS[level]}</Badge>
                 </div>
-                <p className="mt-1 text-sm text-text-2">Next review {dueText(updated?.card?.due)}.</p>
+                <p className="mt-1 text-sm font-semibold text-text-2">Next review {dueText(updated?.card?.due)}.</p>
               </>
             )}
             {onFinished && (

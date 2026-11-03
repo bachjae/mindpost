@@ -36,12 +36,12 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
   const level = linkLevel(link);
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 border-b-2 border-ink py-3 text-left transition hover:bg-surface-2">
+      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border-2 border-border p-3 text-left transition hover:bg-surface-2">
         <span aria-hidden className="w-2 self-stretch rounded-full" style={{ background: linkLine(link.type).color, opacity: ghost ? 0.5 : 1 }} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-extrabold leading-snug">
             <span>{conceptById(map, link.source)?.label}</span>
-            <span className="font-mono text-[11px] font-bold uppercase text-text-2">{linkVerb(link.type)}</span>
+            <span className="text-sm font-bold text-text-2">{linkVerb(link.type)}</span>
             <span>{conceptById(map, link.target)?.label}</span>
           </div>
           <div className="mt-1.5">
@@ -64,9 +64,9 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
   const section = (title: string, hint: string, links: LinkRecord[]) =>
     links.length > 0 && (
       <section>
-        <h3 className="border-b-4 border-ink pb-1 text-lg">{title}</h3>
-        <p className="mt-1 text-sm text-text-2">{hint}</p>
-        <ul>
+        <h3 className="text-xl">{title}</h3>
+        <p className="mt-0.5 text-sm font-semibold text-text-2">{hint}</p>
+        <ul className="mt-2 space-y-2">
           {links.map((l) => (
             <LinkRow key={l.id} map={map} link={l} onOpen={() => onOpenLink(l.id)} />
           ))}
@@ -78,25 +78,25 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
       {section("To explain", "Lin drew these from your notes. Explain each one, or argue it's wrong.", ghosts)}
       {section("Fading", "Review these before you forget them.", fading)}
       {section("Your links", "Tap one to practice it.", rest)}
-      {map.links.length === 0 && <p className="border-l-4 border-primary bg-primary-soft p-4 text-sm">No links yet. Add one to connect two ideas.</p>}
+      {map.links.length === 0 && <p className="rounded-2xl bg-blue-soft p-4 text-sm font-bold">No links yet. Add one to connect two ideas.</p>}
       <section aria-label="Line colors">
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-text-2">
           {Object.values(LINK_LINES).map((l) => (
             <li key={l.name} className="flex items-center gap-1.5">
-              <span aria-hidden className="h-1.5 w-5 rounded-full" style={{ background: l.color }} /> {l.name}
+              <span aria-hidden className="h-2 w-5 rounded-full" style={{ background: l.color }} /> {l.name}
             </li>
           ))}
         </ul>
       </section>
       <section>
-        <h3 className="border-b-4 border-ink pb-1 text-lg">Stations</h3>
+        <h3 className="text-xl">Stations</h3>
         <ul className="mt-2 flex flex-wrap gap-2">
           {map.concepts.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => allowEditConcepts && onEditConcept(c.id)}
-                className={cn("rounded-md border-[3px] px-3 py-1.5 text-sm font-bold", loose.includes(c) ? "border-dashed border-muted text-text-2" : "border-ink")}
+                className={cn("rounded-full border-2 px-3.5 py-1.5 text-sm font-extrabold", loose.includes(c) ? "border-dashed border-border-strong text-text-2" : "border-border bg-surface-2")}
                 title={loose.includes(c) ? "Not connected yet" : LEVEL_LABELS[conceptLevel(map, c.id)]}
               >
                 {c.label}
@@ -225,7 +225,7 @@ export function MapWorkspace({
   return (
     <div className="relative flex h-full min-h-0 w-full">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="z-10 flex flex-col gap-2 border-b-[3px] border-ink bg-bg px-3 py-2">
+        <div className="z-10 flex flex-col gap-2 border-b-2 border-border bg-bg px-3 py-2.5">
           <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
             {nextQuizLink && (
               <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
@@ -264,12 +264,12 @@ export function MapWorkspace({
               </Button>
             )}
             {onViewChange && (
-              <div role="group" aria-label="View" className="ml-auto flex shrink-0 border-[3px] border-ink">
+              <div role="group" aria-label="View" className="ml-auto flex shrink-0 rounded-full bg-surface-2 p-1">
                 <button
                   type="button"
                   aria-pressed={canvas}
                   onClick={() => onViewChange("canvas")}
-                  className={cn("flex h-9 items-center gap-1 px-2.5 text-sm font-extrabold", canvas ? "bg-ink text-bg" : "text-text-2")}
+                  className={cn("flex h-8 items-center gap-1 rounded-full px-3 text-sm font-extrabold", canvas ? "bg-surface text-text shadow-[0_2px_0_var(--border)]" : "text-text-2")}
                 >
                   <Network className="size-4" aria-hidden /> Map
                 </button>
@@ -277,7 +277,7 @@ export function MapWorkspace({
                   type="button"
                   aria-pressed={!canvas}
                   onClick={() => onViewChange("list")}
-                  className={cn("flex h-9 items-center gap-1 px-2.5 text-sm font-extrabold", !canvas ? "bg-ink text-bg" : "text-text-2")}
+                  className={cn("flex h-8 items-center gap-1 rounded-full px-3 text-sm font-extrabold", !canvas ? "bg-surface text-text shadow-[0_2px_0_var(--border)]" : "text-text-2")}
                 >
                   <List className="size-4" aria-hidden /> List
                 </button>
@@ -285,7 +285,7 @@ export function MapWorkspace({
             )}
           </div>
           {hint && (
-            <p role="status" className="border-l-4 border-primary bg-primary-soft px-3 py-2 text-sm font-semibold text-text">
+            <p role="status" className="rounded-2xl bg-blue-soft px-3 py-2 text-sm font-bold text-text">
               {hint}
             </p>
           )}
@@ -314,14 +314,14 @@ export function MapWorkspace({
           <div className="fixed inset-0 z-30 bg-navy/30 md:hidden" aria-hidden onClick={() => setPanel(null)} />
           <aside
             className={cn(
-              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-xl border-t-4 border-ink bg-surface",
-              "md:static md:z-auto md:h-auto md:w-[420px] md:rounded-none md:border-l-4 md:border-t-0",
+              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-3xl border-t-2 border-border bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.08)]",
+              "md:static md:z-auto md:h-auto md:w-[420px] md:rounded-none md:border-l-2 md:border-t-0 md:shadow-none",
             )}
             aria-label={panel.kind === "tutor" ? "Lin tutor" : "Link details"}
           >
-            <div className="flex items-center justify-between px-3 pt-2">
-              <span aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-border md:hidden" />
-              <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="absolute right-2 top-2 flex size-10 items-center justify-center text-text-2 hover:text-text">
+            <div className="relative flex h-11 shrink-0 items-center justify-center px-3">
+              <span aria-hidden className="h-1.5 w-10 rounded-full bg-border md:hidden" />
+              <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="absolute right-2 top-0.5 flex size-10 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text">
                 <X className="size-5" />
               </button>
             </div>
@@ -343,14 +343,14 @@ export function MapWorkspace({
                 <div className="space-y-4 p-5 pt-3">
                   <div className="pr-10 text-xl font-extrabold leading-snug">
                     {conceptById(map, panelLink.source)?.label}{" "}
-                    <span className="rounded-sm px-1.5 align-middle font-mono text-xs font-bold uppercase text-white" style={{ background: linkLine(panelLink.type).color }}>
+                    <span className="rounded-full border-2 px-2.5 py-0.5 align-middle text-sm font-extrabold" style={{ borderColor: linkLine(panelLink.type).color }}>
                       {linkVerb(panelLink.type)}
                     </span>{" "}
                     {conceptById(map, panelLink.target)?.label}
                   </div>
-                  {panelLink.explanation && <p className="border-l-4 border-ink pl-3 text-text-2">“{panelLink.explanation}”</p>}
+                  {panelLink.explanation && <p className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold text-text-2">“{panelLink.explanation}”</p>}
                   {isGhost(panelLink) ? (
-                    <p className="border-l-4 border-primary bg-primary-soft p-3 text-sm">Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.</p>
+                    <p className="rounded-2xl bg-blue-soft p-3 text-sm font-bold">Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       <Badge tone={LEVEL_TONE[linkLevel(panelLink)]}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>

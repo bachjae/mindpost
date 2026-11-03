@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pause, Play, X } from "lucide-react";
-import { Lin } from "../Lin";
+import { Lin, LinKy } from "../Lin";
 import { Button, ButtonLink, ProgressBar } from "../ui";
 import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
 import { MythTutor, type MythResult } from "../tutor/MythTutor";
@@ -149,19 +149,24 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
     const rides = route.arrivals.filter((a) => a >= 0).length;
     const myths = queue.length - rides;
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
+        <LinKy size={104} mood="happy" />
         <div className="sign">{title}</div>
-        <h1 className="text-4xl sm:text-5xl">
+        <h1 className="text-3xl sm:text-5xl">
           {first.label} <span className="text-text-2">to</span> {last.label}
         </h1>
-        <p className="font-mono text-sm font-bold uppercase text-text-2">
-          {rides} {rides === 1 ? "stop" : "stops"}
-          {changes > 0 && ` · ${changes} ${changes === 1 ? "change" : "changes"}`}
-          {myths > 0 && ` · ${myths} ${myths === 1 ? "myth" : "myths"} at the end`}
-          {timed && ` · ~${(session as { minutes: number }).minutes} min`}
+        <p className="flex flex-wrap gap-2 text-sm font-extrabold text-text-2">
+          <span className="rounded-full bg-surface-2 px-3 py-1">
+            {rides} {rides === 1 ? "stop" : "stops"}
+          </span>
+          {changes > 0 && <span className="rounded-full bg-amber-soft px-3 py-1 text-amber">{`${changes} ${changes === 1 ? "change" : "changes"}`}</span>}
+          {myths > 0 && <span className="rounded-full bg-coral-soft px-3 py-1 text-coral">{`${myths} ${myths === 1 ? "myth" : "myths"} at the end`}</span>}
+          {timed && <span className="rounded-full bg-blue-soft px-3 py-1 text-blue">{`~${(session as { minutes: number }).minutes} min`}</span>}
         </p>
-        <RouteStrip stops={route.stops} at={0} maxStops={9} label="Today's route" />
-        <p className="max-w-lg text-text-2">
+        <div className="rounded-3xl bg-surface-2 p-4">
+          <RouteStrip stops={route.stops} at={0} maxStops={9} label="Today's route" />
+        </div>
+        <p className="max-w-lg text-[15px] font-semibold text-text-2">
           Each stop is a link between two ideas. Explain how you get from one station to the next, and Lin moves you along the line.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -186,7 +191,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {timed && (
             <>
-              <span className={cn("font-mono text-sm font-bold tabular-nums", timeUp && "text-amber")} role="timer" aria-label="Time left">
+              <span className={cn("rounded-full bg-surface-2 px-3 py-1 text-[15px] font-black tabular-nums", timeUp && "bg-amber-soft text-amber")} role="timer" aria-label="Time left">
                 {fmt(goal - elapsed)}
               </span>
               <Button variant="ghost" size="icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
@@ -204,21 +209,21 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
       {route && route.arrivals[idx] >= 0 ? (
         <div className="flex items-start gap-3">
           <RouteStrip stops={route.stops} at={route.arrivals[idx]} className="flex-1" label="Session route" />
-          <span className="shrink-0 pt-1 font-mono text-sm font-bold tabular-nums text-text-2" aria-label="Session progress">
+          <span className="shrink-0 pt-1 text-sm font-black tabular-nums text-text-2" aria-label="Session progress">
             {idx + 1}/{queue.length}
           </span>
         </div>
       ) : (
         <div className="flex items-center gap-3">
           <ProgressBar value={idx / queue.length} label="Session progress" />
-          <span className="shrink-0 text-sm font-bold tabular-nums text-text-2">
+          <span className="shrink-0 text-sm font-black tabular-nums text-text-2">
             {idx + 1} / {queue.length}
           </span>
         </div>
       )}
       {confirmExit && (
-        <div role="alertdialog" aria-label="Leave session?" className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-2 p-3">
-          <span className="text-sm font-semibold">Leave now? Your answers so far are saved.</span>
+        <div role="alertdialog" aria-label="Leave session?" className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border bg-surface-2 p-3">
+          <span className="text-sm font-bold">Leave now? Your answers so far are saved.</span>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setConfirmExit(false)} autoFocus>
             Keep going
           </Button>
@@ -231,7 +236,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
         </div>
       )}
       {timeUp && (
-        <p role="status" className="rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber">
+        <p role="status" className="rounded-2xl bg-amber-soft px-3 py-2 text-sm font-bold text-amber">
           Time&apos;s up! Finish this one, then we&apos;ll wrap up.
         </p>
       )}
@@ -241,7 +246,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
         </p>
       )}
       <div className="flex flex-1 items-center justify-center">
-        <div className="w-full overflow-y-auto sheet p-0" style={{ height: "min(660px, 72dvh)" }}>
+        <div className="w-full overflow-y-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)]" style={{ height: "min(660px, 72dvh)" }}>
           {item.kind === "link" ? (
             <LinkTutor key={item.linkId} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} test={test} onFinished={onLink(item)} onSkip={next} />
           ) : (
@@ -266,7 +271,7 @@ function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; 
   if (session.kind !== "study") {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
-        <Lin mood="happy" size={96} />
+        <Lin mood="thinking" size={110} />
         <h1 className="font-display text-2xl">{session.kind === "test" ? "Nothing to test yet" : "Nothing to quiz here right now"}</h1>
         <p className="text-text-2">
           {session.kind === "test" ? "This notebook has no links yet. Add notes or draw a link first." : "Every link in this map is learned and nothing is fading. Nice!"}
@@ -279,7 +284,7 @@ function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; 
   const capped = plan.fresh > 0 && plan.freshAllowed === 0;
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
-      <Lin mood={notebooks.length ? "happy" : "sleepy"} size={96} />
+      <LinKy mood={notebooks.length ? "celebrate" : "sleepy"} size={110} />
       {notebooks.length === 0 ? (
         <>
           <h1 className="font-display text-2xl">Nothing to study yet</h1>

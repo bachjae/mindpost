@@ -37,20 +37,22 @@ function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
   const fresh = map.links.filter((l) => !isGhost(l) && !l.card).length;
   const real = map.links.filter((l) => !isGhost(l));
   return (
-    <li className="flex flex-col gap-3 border-b-2 border-ink py-4 sm:flex-row sm:items-center sm:gap-5">
+    <li className="flex flex-col gap-3 rounded-3xl border-2 border-border p-4 sm:flex-row sm:items-center sm:gap-5">
       <div className="min-w-0 flex-1">
-        <h3 className="text-lg leading-tight">
+        <h3 className="text-xl leading-tight">
           <Link href={`/nb/${nb.id}/map/${map.id}`} className="hover:underline">
             {map.title}
           </Link>
         </h3>
-        <p className="mt-1 font-mono text-xs font-bold uppercase text-text-2">
-          {map.concepts.length} stations · {real.length} links · {lit} lit
-          {due > 0 && <span className="text-amber"> · {due} fading</span>}
-          {ghosts > 0 && <span className="text-primary"> · {ghosts} to explain</span>}
-          {fresh > 0 && <span> · {fresh} to quiz</span>}
+        <p className="mt-2 flex flex-wrap gap-1.5 text-[13px] font-extrabold text-text-2">
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{map.concepts.length} stations</span>
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{real.length} links</span>
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{lit} lit</span>
+          {due > 0 && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-amber">{due} fading</span>}
+          {ghosts > 0 && <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-blue">{ghosts} to explain</span>}
+          {fresh > 0 && <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{fresh} to quiz</span>}
         </p>
-        <div className="mt-2 max-w-sm">
+        <div className="mt-3 max-w-sm">
           <StationRun done={lit} total={map.concepts.length} color={line.color} />
         </div>
       </div>
@@ -74,14 +76,16 @@ function NextStep({ nb }: { nb: Notebook }) {
   const due = nb.maps.reduce((n, m) => n + m.links.filter((l) => !isGhost(l) && isDue(l.card)).length, 0);
   if (!learnMap && !due) return null;
   return (
-    <div className="flex flex-col gap-4 rounded-md border-[3px] border-ink p-5 sm:flex-row sm:items-center">
-      <Lin size={52} mood="curious" className="hidden shrink-0 sm:block" />
-      <div className="min-w-0 flex-1">
-        <div className="sign">Next stop</div>
-        <div className="mt-1 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link is" : "links are"} fading`}</div>
-        <p className="text-sm text-text-2">
+    <div className="flex flex-col gap-4 rounded-3xl bg-primary-soft p-5 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <Lin size={72} mood={learnMap ? "teach" : "thinking"} />
+        <div className="min-w-0 flex-1">
+          <div className="sign">Next stop</div>
+          <div className="mt-0.5 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link is" : "links are"} fading`}</div>
+          <p className="text-sm font-semibold text-text-2">
           {learnMap ? "Lin explains it with a picture and a walkthrough, then asks you to explain each link." : "A quick review brings them back before you forget."}
-        </p>
+          </p>
+        </div>
       </div>
       {learnMap ? (
         <ButtonLink href={`/nb/${nb.id}/learn/${learnMap.id}`}>
@@ -123,12 +127,12 @@ export default function NotebookPage() {
             </Link>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
-                <LineBullet nb={nb} size={56} />
+                <LineBullet nb={nb} size={60} />
                 <div className="min-w-0">
-                {nb.subject && <div className="sign">{nb.subject} line</div>}
-                <h1 className="mt-1 text-3xl sm:text-4xl">{nb.title}</h1>
-                <p className="mt-1 font-mono text-sm font-bold text-text-2">
-                  {nb.maps.length} {nb.maps.length === 1 ? "MAP" : "MAPS"} · {litStars(nb)} LIT · {Math.round(notebookMastery(nb) * 100)}% MASTERED
+                {nb.subject && nb.subject !== "General" && <div className="sign">{nb.subject}</div>}
+                <h1 className="text-3xl sm:text-4xl">{nb.title}</h1>
+                <p className="mt-1 text-[15px] font-bold text-text-2">
+                  {nb.maps.length} {nb.maps.length === 1 ? "map" : "maps"} · {litStars(nb)} lit · {Math.round(notebookMastery(nb) * 100)}% mastered
                 </p>
                 </div>
               </div>
@@ -147,10 +151,10 @@ export default function NotebookPage() {
           <NextStep nb={nb} />
 
           <section aria-labelledby="maps-h">
-            <h2 id="maps-h" className="border-b-4 border-ink pb-2 text-2xl">
+            <h2 id="maps-h" className="mb-3 text-2xl">
               Concept maps
             </h2>
-            <ul>
+            <ul className="space-y-3">
               {nb.maps.map((m) => (
                 <MapRow key={m.id} nb={nb} map={m} />
               ))}
@@ -161,11 +165,11 @@ export default function NotebookPage() {
             <ExamCard nb={nb} />
             <Card>
               <div className="flex items-center gap-2">
-                <ShieldAlert className="size-5 text-coral" aria-hidden />
-                <h2 className="text-lg">Myth cards</h2>
+                <span className="flex size-9 items-center justify-center rounded-xl bg-coral-soft"><ShieldAlert className="size-5 text-coral" strokeWidth={2.5} aria-hidden /></span>
+                <h2 className="text-xl">Myth cards</h2>
               </div>
               {nb.myths.length === 0 ? (
-                <p className="mt-2 text-sm text-text-2">No myths spotted yet. When Lin notices a pattern in wrong answers, it becomes a myth card here for you to bust.</p>
+                <p className="mt-2 text-[15px] font-semibold text-text-2">No myths spotted yet. When Lin notices a pattern in wrong answers, it becomes a myth card here for you to bust.</p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {nb.myths.map((m) => (
@@ -196,15 +200,15 @@ export default function NotebookPage() {
               {nb.sources.map((s) => {
                 const Icon = SOURCE_ICON[s.kind] ?? FileText;
                 return (
-                  <li key={s.id} className="flex items-center gap-1.5 rounded-md border-2 border-border px-3 py-1.5 text-sm">
+                  <li key={s.id} className="flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-sm font-bold">
                     <Icon className="size-4 text-text-2" aria-hidden /> {s.name}
                     {s.chars > 0 && <span className="text-text-2">· {Math.round(s.chars / 100) / 10}k chars</span>}
                   </li>
                 );
               })}
             </ul>
-            <details className="mt-3 rounded-md border-2 border-ink bg-surface p-4">
-              <summary className="cursor-pointer font-bold">View notes text</summary>
+            <details className="mt-3 rounded-3xl border-2 border-border bg-surface p-4">
+              <summary className="cursor-pointer font-black">View notes text</summary>
               <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap font-sans text-sm text-text-2">{nb.notes}</pre>
             </details>
           </section>

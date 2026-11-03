@@ -58,7 +58,7 @@ export default function MetroPage() {
           ) : lit === 0 && total > 0 ? (
             <ButtonLink href="/session?min=15">Light your first stations</ButtonLink>
           ) : lit > 0 ? (
-            <Badge tone="good">Nothing fading</Badge>
+            <Badge tone="good" className="self-start sm:self-auto">Nothing fading</Badge>
           ) : null}
         </header>
 

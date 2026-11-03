@@ -54,8 +54,8 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
   return (
     <div
       className={cn(
-        "relative flex min-w-28 max-w-56 items-center gap-2.5 rounded-md border-[3px] bg-surface py-2 pl-2.5 pr-3.5",
-        selected ? "border-primary" : "border-ink",
+        "relative flex min-w-28 max-w-56 items-center gap-2.5 rounded-2xl border-2 bg-surface py-2 pl-2.5 pr-3.5 shadow-[0_3px_0_var(--border)]",
+        selected ? "border-primary" : "border-border-strong",
         data.pending && "outline-4 outline-dashed outline-primary outline-offset-4",
         data.focus && "outline-4 outline-line-yellow outline-offset-4",
       )}
@@ -67,8 +67,8 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
         <circle cx="9" cy="9" r="6.5" fill={dashed ? "var(--surface)" : dot.fill} stroke={data.ghostOnly ? "var(--primary)" : dashed ? "var(--muted)" : dot.stroke} strokeWidth="3" strokeDasharray={dashed ? "3 2.5" : undefined} />
       </svg>
       <div className="min-w-0">
-        <div className="text-[15px] font-extrabold leading-tight">{data.label}</div>
-        <div className="font-mono text-[10px] font-bold uppercase tracking-wide text-text-2">{status}</div>
+        <div className="text-[15px] font-black leading-tight">{data.label}</div>
+        <div className="text-xs font-bold text-text-2">{status}</div>
       </div>
     </div>
   );
@@ -96,9 +96,9 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-sm border-2 bg-surface px-1.5 py-px font-mono text-[11px] font-bold uppercase leading-snug tracking-wide",
+            "nodrag nopan pointer-events-auto absolute cursor-pointer rounded-full border-2 bg-surface px-2 py-px text-xs font-extrabold leading-snug",
             data?.ghost ? "border-dashed text-text-2" : "text-text",
-            data?.selected && "bg-ink text-bg",
+            data?.selected && "bg-text text-bg",
           )}
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, borderColor: color }}
         >

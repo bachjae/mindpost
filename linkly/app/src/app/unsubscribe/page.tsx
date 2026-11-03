@@ -28,17 +28,17 @@ function Inner() {
       {state === "working" && <Spinner className="mx-auto" />}
       {state === "done" && (
         <>
-          <h1 className="font-display text-2xl font-bold">You&apos;re unsubscribed</h1>
+          <h1 className="text-2xl">You&apos;re unsubscribed</h1>
           <p className="text-text-2">No more reminder emails. You can turn them back on in Settings anytime.</p>
         </>
       )}
       {state === "failed" && (
         <>
-          <h1 className="font-display text-2xl font-bold">That link didn&apos;t work</h1>
+          <h1 className="text-2xl">That link didn&apos;t work</h1>
           <p className="text-text-2">It may be expired or incomplete. You can switch reminders off in Settings after signing in.</p>
         </>
       )}
-      <Link href="/" className="inline-block font-bold text-primary underline">Back to Linkly</Link>
+      <Link href="/" className="inline-block font-extrabold text-primary-text underline">Back to Linkly</Link>
     </Card>
   );
 }
