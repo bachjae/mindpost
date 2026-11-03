@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight, Cloud, Plus } from "lucide-react";
+import { ChevronRight, Cloud, Flame, Plus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LineBullet, StationRun } from "@/components/LineBullet";
-import { Lin } from "@/components/Lin";
+import { ProgressRing } from "@/components/LineBullet";
+import { Ky, LinKy } from "@/components/Lin";
 import { Metro } from "@/components/Metro";
 import { StudyLauncher } from "@/components/StudyLauncher";
 import { ButtonLink } from "@/components/ui";
@@ -14,31 +14,29 @@ import { isGhost, type Notebook } from "@/lib/types";
 import { currentStreak, weekStats, cn } from "@/lib/util";
 
 function examLabel(days: number) {
-  return days === 0 ? "TODAY" : days === 1 ? "1 DAY" : `${days} DAYS`;
+  return days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
-function LineRow({ nb }: { nb: Notebook }) {
+/** A notebook as a colorful tile: progress ring, title and what needs doing. */
+function NotebookTile({ nb }: { nb: Notebook }) {
   const line = notebookLine(nb);
   const total = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
   const lit = litStars(nb);
   const due = dueLinks([nb]).length;
   const toLearn = nb.maps.reduce((n, m) => n + m.links.filter(isGhost).length, 0);
-  const status = due > 0 ? `${due} fading` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "sample" : "all learned";
+  const days = daysUntilExam(nb);
+  const status =
+    days !== null && days >= 0 ? `Exam ${examLabel(days).toLowerCase()}` : due > 0 ? `${due} fading` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "Sample" : "All learned";
   return (
     <li>
-      <Link href={`/nb/${nb.id}`} className="group flex items-center gap-3 border-b-2 border-ink py-3.5">
-        <LineBullet nb={nb} />
-        <span className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate text-[17px] font-extrabold group-hover:underline">{nb.title}</span>
-            <span className={cn("shrink-0 font-mono text-[11px] font-bold uppercase", due > 0 ? "text-amber" : "text-text-2")}>{status}</span>
-          </span>
-          <StationRun done={lit} total={total} color={line.color} />
-        </span>
-        <span className="w-12 shrink-0 text-right font-mono text-sm font-bold tabular-nums text-text-2">
-          {lit}/{total}
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-text-2" aria-hidden />
+      <Link
+        href={`/nb/${nb.id}`}
+        className="group flex h-full flex-col gap-3 rounded-3xl border-2 p-4 transition-transform hover:-translate-y-0.5"
+        style={{ background: `color-mix(in srgb, ${line.color} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${line.color} 28%, var(--surface))` }}
+      >
+        <ProgressRing done={lit} total={total} color={line.color} label={`${lit} of ${total} stations lit`} />
+        <span className="text-[17px] font-black leading-snug group-hover:underline">{nb.title}</span>
+        <span className={cn("mt-auto text-sm font-extrabold", due > 0 ? "text-amber" : "text-text-2")}>{status}</span>
       </Link>
     </li>
   );
@@ -55,15 +53,15 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-10">
+      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0 space-y-8">
           {notebooks.length === 0 ? (
-            <section className="flex flex-col gap-4">
-              <div className="sign">First stop</div>
+            <section className="flex flex-col items-start gap-4">
+              <LinKy size={120} />
               <h1 className="text-4xl sm:text-5xl">Turn your notes into a map of ideas.</h1>
-              <p className="max-w-lg text-lg text-text-2">Paste notes, upload slides, snap a photo of handwriting, or import flashcards. Lin finds how the ideas connect and explains it.</p>
+              <p className="max-w-lg text-lg font-semibold text-text-2">Paste notes, upload slides, snap a photo of handwriting, or import flashcards. Lin finds how the ideas connect, and Ky cheers you on.</p>
               <ButtonLink href="/new" size="lg" className="w-fit">
-                <Plus className="size-5" aria-hidden /> Add my notes
+                <Plus className="size-5" strokeWidth={3} aria-hidden /> Add my notes
               </ButtonLink>
             </section>
           ) : (
@@ -71,21 +69,22 @@ export default function HomePage() {
           )}
 
           {exams.length > 0 && (
-            <section aria-label="Upcoming exams" className="rounded-md bg-ink px-4 py-3 font-mono text-bg">
-              <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">
-                <span>Departures</span>
-                <span>Time to exam</span>
-              </div>
-              <ul className="mt-1 divide-y divide-white/15">
+            <section aria-labelledby="exam-h" className="rounded-3xl bg-gold-soft p-4 sm:p-5">
+              <h2 id="exam-h" className="text-lg">
+                Exams coming up
+              </h2>
+              <ul className="mt-2 divide-y-2 divide-[color-mix(in_srgb,var(--gold)_30%,transparent)]">
                 {exams.map(({ nb, days }) => {
                   const left = unseenLinks(nb).length;
                   return (
-                    <li key={nb.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-                      <span className="text-base font-bold uppercase text-line-yellow">{nb.title}</span>
-                      <span className="text-base font-bold text-line-yellow">{examLabel(days)}</span>
-                      <span className="w-full text-[13px] font-semibold opacity-85 sm:w-auto sm:flex-1">{left ? `${left} links still to learn` : "Everything seen once"}</span>
-                      <Link href={`/session?test=${nb.id}`} className="text-[13px] font-bold text-line-yellow underline-offset-2 hover:underline">
-                        Practice test →
+                    <li key={nb.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-black">{nb.title}</span>
+                        <span className="block text-sm font-bold text-text-2">{left ? `${left} links still to learn` : "Everything seen once"}</span>
+                      </span>
+                      <span className="rounded-full bg-surface px-3 py-1 text-sm font-black text-amber">{examLabel(days)}</span>
+                      <Link href={`/session?test=${nb.id}`} className="text-sm font-black text-primary-text underline-offset-2 hover:underline">
+                        Practice test
                       </Link>
                     </li>
                   );
@@ -95,79 +94,88 @@ export default function HomePage() {
           )}
 
           {mode === "guest" && notebooks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 border-l-4 border-primary bg-primary-soft px-4 py-3 text-sm">
-              <Cloud className="size-5 shrink-0 text-primary" aria-hidden />
+            <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-blue-soft px-4 py-3 text-[15px] font-bold">
+              <Cloud className="size-6 shrink-0 text-blue" strokeWidth={2.5} aria-hidden />
               <span className="min-w-0 flex-1">Your notebooks are saved on this device only. Sign in to keep them safe and use them anywhere.</span>
-              <Link href="/login" className="font-extrabold text-primary underline-offset-2 hover:underline">
+              <Link href="/login" className="font-black text-blue underline-offset-2 hover:underline">
                 Sign in
               </Link>
             </div>
           )}
           {syncError && (
-            <div role="alert" className="border-l-4 border-coral bg-coral-soft px-4 py-3 text-sm font-semibold text-coral">
+            <div role="alert" className="rounded-3xl bg-coral-soft px-4 py-3 text-[15px] font-bold text-coral">
               Couldn&apos;t sync: {syncError}. Your latest changes are kept in this tab. Check your connection.
             </div>
           )}
 
           {notebooks.length > 0 && (
-          <section aria-labelledby="nb-h">
-            <div className="flex items-end justify-between border-b-4 border-ink pb-2">
-              <h2 id="nb-h" className="text-2xl">
-                Your lines
-              </h2>
-              <Link href="/new" className="flex items-center gap-1 text-sm font-extrabold text-primary hover:underline">
-                <Plus className="size-4" aria-hidden /> New notebook
-              </Link>
-            </div>
-            <ul>
-              {notebooks.map((nb) => (
-                <LineRow key={nb.id} nb={nb} />
-              ))}
-            </ul>
-          </section>
+            <section aria-labelledby="nb-h">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 id="nb-h" className="text-2xl">
+                  Your notebooks
+                </h2>
+                <Link href="/new" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[15px] font-black text-primary-text hover:bg-primary-soft">
+                  <Plus className="size-4" strokeWidth={3} aria-hidden /> New
+                </Link>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {notebooks.map((nb) => (
+                  <NotebookTile key={nb.id} nb={nb} />
+                ))}
+                <li>
+                  <Link
+                    href="/new"
+                    className="flex h-full min-h-36 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-border-strong p-4 text-[15px] font-black text-text-2 hover:bg-surface-2"
+                  >
+                    <Plus className="size-8" strokeWidth={2.5} aria-hidden />
+                    Add notes
+                  </Link>
+                </li>
+              </ul>
+            </section>
           )}
         </div>
 
-        <aside className="space-y-8">
-          <section aria-labelledby="streak-h" className="border-t-4 border-ink pt-3">
+        <aside className="space-y-6">
+          <section aria-labelledby="streak-h" className="sheet p-5">
             <div className="flex items-center gap-3">
-              <Lin size={44} mood={streak ? "happy" : "sleepy"} />
+              <Ky size={56} mood={streak ? "happy" : "sleepy"} />
               <div>
-                <h2 id="streak-h" className="font-mono text-2xl font-bold">
-                  {streak} {streak === 1 ? "DAY" : "DAYS"}
+                <h2 id="streak-h" className="flex items-center gap-1 text-2xl">
+                  <Flame className={cn("size-6", streak ? "fill-[#FF8A3D] text-[#FF8A3D]" : "text-muted")} aria-hidden />
+                  {streak} {streak === 1 ? "day" : "days"}
                 </h2>
-                <div className="text-sm text-text-2">Study streak · best {profile.longestStreak}</div>
+                <div className="text-sm font-bold text-text-2">Study streak · best {profile.longestStreak}</div>
               </div>
             </div>
-            <ol className="mt-4 flex items-center" aria-label="This week">
+            <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="This week">
               {week.dots.map((d, i) => {
                 const label = new Date(d.key + "T12:00").toLocaleDateString(undefined, { weekday: "narrow" });
                 const today = i === week.dots.length - 1;
                 return (
-                  <li key={d.key} className="flex flex-1 flex-col items-center gap-1 last:flex-none">
-                    <span className="flex w-full items-center">
-                      <span
-                        className={cn("size-5 shrink-0 rounded-full border-[3px]", d.active ? "border-ink bg-line-red" : today ? "border-primary bg-surface" : "border-border bg-surface")}
-                        aria-label={`${d.key}${d.active ? ": studied" : ""}`}
-                      />
-                      {i < week.dots.length - 1 && <span className={cn("h-1 flex-1", d.active && week.dots[i + 1].active ? "bg-line-red" : "bg-border")} />}
+                  <li key={d.key} className="flex flex-col items-center gap-1">
+                    <span
+                      className={cn("flex size-8 items-center justify-center rounded-full", d.active ? "bg-[#FF8A3D]" : today ? "border-2 border-dashed border-[#FF8A3D]" : "bg-surface-3")}
+                      aria-label={`${d.key}${d.active ? ": studied" : ""}`}
+                    >
+                      {d.active && <Flame className="size-4 fill-white text-white" aria-hidden />}
                     </span>
-                    <span className="self-start pl-1 font-mono text-[11px] font-bold text-text-2">{label}</span>
+                    <span className={cn("text-xs font-extrabold", today ? "text-text" : "text-text-2")}>{label}</span>
                   </li>
                 );
               })}
             </ol>
-            <p className="mt-3 text-sm text-text-2">
-              This week: <b className="text-text">{week.reviews}</b> reviews · <b className="text-text">+{week.starsLit}</b> stations · <b className="text-text">{week.mythsBusted}</b> myths busted
+            <p className="mt-3 text-sm font-bold text-text-2">
+              This week: <b className="font-black text-text">{week.reviews}</b> reviews · <b className="font-black text-text">+{week.starsLit}</b> stations · <b className="font-black text-text">{week.mythsBusted}</b> myths busted
             </p>
           </section>
 
-          <Link href="/metro" className="group block border-t-4 border-ink pt-3">
+          <Link href="/metro" className="group block rounded-3xl border-2 border-border p-4 hover:bg-surface-2">
             <div className="flex items-center justify-between">
-              <span className="text-lg font-black group-hover:underline">Your metro map</span>
-              <ChevronRight className="size-5 text-text-2" aria-hidden />
+              <span className="text-lg font-black group-hover:underline">Your metro</span>
+              <ChevronRight className="size-5 text-text-2" strokeWidth={2.5} aria-hidden />
             </div>
-            <div className="mt-2 rounded-md border-2 border-border bg-surface p-2">
+            <div className="mt-2 rounded-2xl bg-surface-2 p-2">
               <Metro notebooks={notebooks} compact />
             </div>
           </Link>

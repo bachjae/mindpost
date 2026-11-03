@@ -1,7 +1,7 @@
 "use client";
 // The Metro map: every notebook is a line, every concept a station on it.
 // Filled station = mastered, ringed = learning, amber dashed = fading, grey dashed = not connected yet.
-import { useId, useMemo, type KeyboardEvent } from "react";
+import { useMemo, type KeyboardEvent } from "react";
 import { conceptMastery, isDue, LIT_THRESHOLD } from "@/lib/srs";
 import { LINK_LINES, linkLine, notebookLine } from "@/lib/lines";
 import { isGhost, type Notebook } from "@/lib/types";
@@ -230,7 +230,6 @@ export function Metro({
   narrow?: boolean;
   className?: string;
 }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const lines = useMemo(() => metroLines(notebooks), [notebooks]);
   const { W, H, R, PAD, districts } = useMemo(() => layoutMetro(lines, compact, narrow), [lines, compact, narrow]);
 
@@ -250,12 +249,6 @@ export function Metro({
       aria-hidden={compact ? true : undefined}
       aria-label={compact ? undefined : "Your metro map: each concept is a station, each link a stretch of track"}
     >
-      <defs>
-        <pattern id={`${uid}grid`} width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M24 0H0V24" fill="none" stroke="var(--border)" strokeOpacity="0.45" strokeWidth="1" />
-        </pattern>
-      </defs>
-      {!compact && <rect width={W} height={H} fill={`url(#${uid}grid)`} />}
       {!districts.length && (
         <text x={W / 2} y={H / 2} textAnchor="middle" fill="var(--text-2)" fontSize={compact ? 30 : 18} fontWeight={800}>
           No lines yet. Add notes to open your first line.
@@ -268,7 +261,7 @@ export function Metro({
           <g key={dist.key}>
             {!compact && (
               <g>
-                <circle cx={PAD + 14} cy={dist.top - 40} r={14} fill={line.color} />
+                <rect x={PAD} y={dist.top - 54} width={28} height={28} rx={10} fill={line.color} />
                 <text x={PAD + 14} y={dist.top - 35} textAnchor="middle" fontSize={15} fontWeight={900} fill={line.ink}>
                   {line.letter}
                 </text>
@@ -279,8 +272,8 @@ export function Metro({
                     {dist.mapTitle.length > 36 ? `${dist.mapTitle.slice(0, 35)}…` : dist.mapTitle}
                   </tspan>
                 </text>
-                <text x={W - PAD} y={dist.top - 35} textAnchor="end" fontSize={12} fontWeight={700} fill="var(--text-2)" fontFamily="var(--font-mono)">
-                  {lit}/{dist.stations.length} LIT
+                <text x={W - PAD} y={dist.top - 35} textAnchor="end" fontSize={14} fontWeight={800} fill="var(--text-2)">
+                  {lit}/{dist.stations.length} lit
                 </text>
               </g>
             )}
@@ -290,9 +283,9 @@ export function Metro({
                 d={t.d}
                 fill="none"
                 stroke={t.color}
-                strokeWidth={compact ? 4 : 8}
-                strokeOpacity={t.ghost ? 0.85 : 1}
-                strokeDasharray={t.ghost ? (compact ? "5 4" : "14 8") : undefined}
+                strokeWidth={compact ? 5 : 9}
+                strokeOpacity={t.ghost ? 0.8 : 1}
+                strokeDasharray={t.ghost ? (compact ? "5 5" : "14 10") : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -300,14 +293,16 @@ export function Metro({
             {dist.stations.map(({ s, x, y, deg, side }) => {
               const interchange = deg >= 3;
               const r = interchange ? R + (compact ? 2 : 4) : R;
-              const fill = s.state === "lit" ? "var(--ink)" : "var(--surface)";
-              const stroke = s.state === "fading" ? "var(--amber)" : s.state === "loose" ? "var(--muted)" : "var(--ink)";
+              const lit = s.state === "lit";
+              const fill = lit ? line.color : "var(--surface)";
+              const stroke = lit ? "var(--surface)" : s.state === "fading" ? "var(--line-yellow)" : s.state === "loose" ? "var(--muted)" : line.color;
               const half = Math.min(22, s.label.length) * 4.1;
               const lx = side === "right" ? x + r + 7 : side === "left" ? x - r - 7 : Math.min(Math.max(x, half + 4), W - half - 4);
               const ly = side === "below" ? y + r + 17 : side === "above" ? y - r - 7 : y + 5;
               const anchor = side === "right" ? "start" : side === "left" ? "end" : "middle";
               const body = (
                 <>
+                  {lit && !compact && <circle cx={x} cy={y} r={r + 2} fill="none" stroke={line.color} strokeWidth={2} />}
                   <circle cx={x} cy={y} r={r} fill={fill} stroke={stroke} strokeWidth={compact ? 2 : interchange ? 5 : 4} strokeDasharray={s.state === "fading" || s.state === "loose" ? "4 3" : undefined} />
                   {!compact && (
                     <text
@@ -361,22 +356,22 @@ export function MetroLegend({ className }: { className?: string }) {
   );
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-text-2" aria-label="Stations">
-        {item("var(--ink)", "var(--ink)", false, "Mastered")}
-        {item("var(--surface)", "var(--ink)", false, "Learning")}
-        {item("var(--surface)", "var(--amber)", true, "Fading: review due")}
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-text-2" aria-label="Stations">
+        {item("var(--text)", "var(--text)", false, "Mastered")}
+        {item("var(--surface)", "var(--text)", false, "Learning")}
+        {item("var(--surface)", "var(--line-yellow)", true, "Fading: review due")}
         {item("var(--surface)", "var(--muted)", true, "Not connected yet")}
-        {item("var(--surface)", "var(--ink)", false, "Interchange: 3+ links", 8)}
+        {item("var(--surface)", "var(--text)", false, "Interchange: 3+ links", 8)}
       </ul>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-text-2" aria-label="Lines">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-text-2" aria-label="Lines">
         {Object.values(LINK_LINES).map((l) => (
           <li key={l.name} className="flex items-center gap-2">
-            <span aria-hidden className="h-1.5 w-6 rounded-full" style={{ background: l.color }} />
+            <span aria-hidden className="h-2 w-6 rounded-full" style={{ background: l.color }} />
             {l.name}
           </li>
         ))}
         <li className="flex items-center gap-2">
-          <span aria-hidden className="w-6 border-t-[3px] border-dashed border-text-2" />
+          <span aria-hidden className="w-6 border-t-4 border-dotted border-text-2" />
           Lin&apos;s guess (not explained yet)
         </li>
       </ul>

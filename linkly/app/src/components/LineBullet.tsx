@@ -8,7 +8,7 @@ export function LineBullet({ nb, size = 36, className }: { nb: Pick<Notebook, "i
   return (
     <span
       aria-hidden
-      className={cn("flex shrink-0 items-center justify-center rounded-full font-black", className)}
+      className={cn("flex shrink-0 items-center justify-center rounded-[35%] font-black", className)}
       style={{ width: size, height: size, background: line.color, color: line.ink, fontSize: Math.round(size * 0.48) }}
     >
       {line.letter}
@@ -24,10 +24,36 @@ export function StationRun({ done, total, color, max = 8 }: { done: number; tota
     <span className="flex items-center" aria-label={`${done} of ${total} stations lit`} role="img">
       {Array.from({ length: n }, (_, i) => (
         <span key={i} className="flex flex-1 items-center last:flex-none">
-          <span className="size-2.5 shrink-0 rounded-full border-2" style={{ borderColor: i < filled ? color : "var(--border)", background: i < filled ? color : "var(--surface)" }} />
-          {i < n - 1 && <span className="h-[3px] flex-1" style={{ background: i < filled - 1 ? color : "var(--border)" }} />}
+          <span className="size-3 shrink-0 rounded-full border-[3px]" style={{ borderColor: i < filled ? color : "var(--border-strong)", background: i < filled ? color : "var(--surface)" }} />
+          {i < n - 1 && <span className="h-1 flex-1 rounded-full" style={{ background: i < filled - 1 ? color : "var(--border)" }} />}
         </span>
       ))}
     </span>
+  );
+}
+
+/** A chunky ring that fills with a notebook's progress. */
+export function ProgressRing({ done, total, color, size = 52, label }: { done: number; total: number; color: string; size?: number; label?: string }) {
+  const r = 19;
+  const c = 2 * Math.PI * r;
+  const pct = total ? Math.min(1, done / total) : 0;
+  const full = total > 0 && done >= total;
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={label ?? `${done} of ${total}`}>
+      {full ? (
+        <>
+          <circle cx="24" cy="24" r="21" fill={color} />
+          <path d="M15 24.5l6 6L33 18" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="24" cy="24" r={r} fill="none" stroke="var(--surface)" strokeWidth="7" />
+          {pct > 0 && <circle cx="24" cy="24" r={r} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 24 24)" />}
+          <text x="24" y="28.5" textAnchor="middle" fontSize="13" fontWeight="900" fill="var(--text)">
+            {done}/{total}
+          </text>
+        </>
+      )}
+    </svg>
   );
 }

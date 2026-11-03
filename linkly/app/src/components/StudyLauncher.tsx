@@ -5,6 +5,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { studyPlan } from "@/lib/srs";
 import { sessionRoute } from "./session/SessionRunner";
 import { RouteStrip } from "./RouteStrip";
+import { LinKy } from "./Lin";
 import { cn } from "@/lib/util";
 
 const LENGTHS = [5, 15, 25] as const;
@@ -29,54 +30,69 @@ export function StudyLauncher({ className }: { className?: string }) {
   const parts = [plan.due > 0 && `${plan.due} to review`, plan.freshAllowed > 0 && `${plan.freshAllowed} new ready`].filter(Boolean);
   const summary = parts.length ? parts.join(" · ") : plan.fresh > 0 ? "Today's new links are done. Nothing is fading." : "Nothing due. Every station is lit.";
 
+  const headline =
+    fadingStations > 0 ? `${fadingStations} ${fadingStations === 1 ? "station is" : "stations are"} fading.` : nothing && plan.fresh === 0 ? "Every station is lit." : "Ready when you are.";
+
   return (
-    <section aria-labelledby="route-h" className={cn("flex flex-col gap-4", className)}>
-      <div className="sign">
-        {greeting()} · Today&apos;s route
+    <section aria-labelledby="route-h" className={cn("flex flex-col gap-5", className)}>
+      <div className="flex items-end gap-2 sm:gap-4">
+        <LinKy size={112} mood={nothing && plan.fresh === 0 ? "celebrate" : "happy"} moodKy={fadingStations > 0 ? "thinking" : undefined} />
+        <div className="relative mb-8 min-w-0 flex-1 rounded-3xl border-2 border-border bg-surface px-4 py-3 sm:px-5">
+          <span aria-hidden className="absolute -left-[9px] bottom-6 size-4 rotate-45 border-b-2 border-l-2 border-border bg-surface" />
+          <p className="text-sm font-extrabold text-text-2">{greeting()}</p>
+          <h1 id="route-h" className="text-[22px] leading-7 sm:text-3xl sm:leading-9">
+            {headline}
+          </h1>
+        </div>
       </div>
-      <h1 id="route-h" className="text-4xl sm:text-5xl">
-        {fadingStations > 0 ? `${fadingStations} ${fadingStations === 1 ? "station is" : "stations are"} fading.` : nothing && plan.fresh === 0 ? "Every station is lit." : "Ready when you are."}
-      </h1>
 
       {stops.length >= 2 && (
-        <div className="flex flex-col gap-3">
-          <p className="text-lg font-extrabold">
-            {stops[0].label} <span className="font-semibold text-text-2">to</span> {stops[stops.length - 1].label}
-            <span className="ml-2 whitespace-nowrap font-mono text-xs font-bold uppercase text-text-2">{stops.length - 1} stops</span>
+        <div className="flex max-w-xl flex-col gap-3 rounded-3xl bg-surface-2 p-4">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-base font-black">
+            <span className="text-sm font-extrabold text-text-2">Today&apos;s route</span>
+            <span>
+              {stops[0].label} <span className="font-bold text-text-2">to</span> {stops[stops.length - 1].label}
+            </span>
+            <span className="whitespace-nowrap text-sm font-extrabold text-text-2">· {stops.length - 1} stops</span>
           </p>
           <RouteStrip stops={stops} maxStops={7} label="Today's route" />
         </div>
       )}
 
-      <div role="radiogroup" aria-label="Session length" className="grid max-w-md grid-cols-3 border-[3px] border-ink">
-        {LENGTHS.map((m, i) => {
-          const active = minutes === m;
-          return (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => updateProfile((p) => ({ ...p, sessionMinutes: m }))}
-              className={cn("h-12 text-[15px] font-extrabold transition-colors", i < 2 && "border-r-[3px] border-ink", active ? "bg-ink text-bg" : "bg-surface text-text hover:bg-surface-2")}
-            >
-              {m} min
-            </button>
-          );
-        })}
+      <div className="flex max-w-xl flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => router.push(nothing && plan.fresh > 0 ? `/session?min=${minutes}&more=1` : `/session?min=${minutes}`)}
+          disabled={nothing && plan.fresh === 0}
+          className="btn-3d flex h-[60px] items-center justify-center gap-3 rounded-2xl bg-primary px-5 text-xl font-black text-on-primary [--lip:var(--primary-lip)] hover:bg-primary-hover disabled:opacity-45"
+        >
+          {nothing && plan.fresh > 0 ? "Learn more anyway" : "Start studying"}
+          <ArrowRight className="size-6" strokeWidth={3} aria-hidden />
+        </button>
+        <div role="radiogroup" aria-label="Session length" className="flex justify-center gap-2">
+          {LENGTHS.map((m) => {
+            const active = minutes === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => updateProfile((p) => ({ ...p, sessionMinutes: m }))}
+                className={cn(
+                  "h-10 rounded-full border-2 px-4 text-[15px] font-extrabold transition-colors",
+                  active ? "border-primary bg-primary-soft text-primary-text" : "border-border bg-surface text-text-2 hover:border-border-strong",
+                )}
+              >
+                {m} min
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-center text-[15px] font-bold text-text-2" aria-live="polite">
+          {summary}
+        </p>
       </div>
-      <button
-        type="button"
-        onClick={() => router.push(nothing && plan.fresh > 0 ? `/session?min=${minutes}&more=1` : `/session?min=${minutes}`)}
-        disabled={nothing && plan.fresh === 0}
-        className="btn-3d flex h-16 max-w-md items-center justify-between rounded-md bg-primary px-5 text-xl font-black text-on-primary hover:bg-primary-hover disabled:opacity-45"
-      >
-        {nothing && plan.fresh > 0 ? "Learn more anyway" : "Start studying"}
-        <ArrowRight className="size-7" aria-hidden />
-      </button>
-      <p className="font-mono text-sm font-bold text-text-2" aria-live="polite">
-        {summary}
-      </p>
     </section>
   );
 }

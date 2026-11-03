@@ -30,20 +30,20 @@ export function RouteStrip({ stops, at = -1, className, maxStops = 8, label = "R
             {next && (
               <span
                 aria-hidden
-                className={cn("absolute left-3 top-[11px] h-1.5 w-full", change ? "border-t-[3px] border-dashed border-ink" : done ? "bg-ink" : "bg-border")}
-                style={skipped && !change ? { background: "repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 11px)" } : undefined}
+                className={cn("absolute left-3 top-[11px] h-1.5 w-full rounded-full", change ? "border-t-[3px] border-dashed border-border-strong" : done ? "bg-line-green" : "bg-border")}
+                style={skipped && !change ? { background: "repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 11px)" } : undefined}
               />
             )}
             <span
               className={cn(
-                "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-[4px] border-ink",
-                current ? "bg-primary" : done ? "bg-ink" : "bg-surface",
+                "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border-4",
+                current ? "border-primary bg-primary" : done ? "border-line-green bg-line-green" : "border-border-strong bg-surface",
               )}
             >
               {current && <TrainFront className="size-3.5 text-on-primary" aria-hidden />}
             </span>
-            <span className={cn("truncate pr-1 text-[11px] font-extrabold leading-tight sm:text-xs", current ? "text-text" : "text-text-2")} title={s.label}>
-              {s.transfer && <span className="block font-mono text-[9px] font-bold uppercase">change</span>}
+            <span className={cn("truncate pr-1 text-xs font-extrabold leading-tight", current ? "text-text" : "text-text-2")} title={s.label}>
+              {s.transfer && <span className="block text-[11px] font-extrabold text-amber">change</span>}
               {s.label}
             </span>
           </li>

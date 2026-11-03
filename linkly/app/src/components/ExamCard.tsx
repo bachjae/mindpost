@@ -29,9 +29,9 @@ export function ExamCard({ nb, className }: { nb: Notebook; className?: string }
   return (
     <div className={cn("sheet p-5", className)}>
       <div className="flex items-center gap-2">
-        <CalendarClock className="size-5 text-primary" aria-hidden />
-        <h2 className="text-lg font-bold">Exam</h2>
-        {upcoming && <span className={cn("ml-auto rounded-full px-2.5 py-0.5 text-xs font-extrabold", soon ? "bg-amber-soft text-amber" : "bg-primary-soft text-primary")}>{countdown(days)}</span>}
+        <span className="flex size-9 items-center justify-center rounded-xl bg-blue-soft"><CalendarClock className="size-5 text-blue" strokeWidth={2.5} aria-hidden /></span>
+        <h2 className="text-xl font-black">Exam</h2>
+        {upcoming && <span className={cn("ml-auto rounded-full px-3 py-1 text-sm font-extrabold", soon ? "bg-amber-soft text-amber" : "bg-blue-soft text-blue")}>{countdown(days)}</span>}
       </div>
       <div className="mt-3 flex items-center gap-2">
         <label htmlFor={`exam-${nb.id}`} className="text-sm font-bold text-text-2">
@@ -43,7 +43,7 @@ export function ExamCard({ nb, className }: { nb: Notebook; className?: string }
           min={dayKey()}
           value={nb.examDate ?? ""}
           onChange={(e) => setDate(e.target.value)}
-          className="h-11 rounded-md border-[3px] border-ink bg-surface px-3 text-sm font-semibold text-text focus:border-primary focus:outline-none"
+          className="h-11 rounded-xl border-2 border-border bg-surface-2 px-3 text-sm font-bold text-text focus:border-primary focus:outline-none"
         />
         {nb.examDate && (
           <button type="button" onClick={() => setDate("")} aria-label="Clear exam date" className="flex size-9 items-center justify-center rounded-full text-text-2 hover:bg-surface-2">
@@ -51,7 +51,7 @@ export function ExamCard({ nb, className }: { nb: Notebook; className?: string }
           </button>
         )}
       </div>
-      <p className="mt-2 text-sm text-text-2">
+      <p className="mt-2 text-[15px] font-semibold text-text-2">
         {!nb.examDate
           ? "Set it and Lin paces new links so you see everything before the exam, and saves reviews for the day before."
           : !upcoming

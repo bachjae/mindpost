@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { LineBullet } from "@/components/LineBullet";
+import { Ky } from "@/components/Lin";
 import { Metro, MetroLegend, metroLines, type StationState } from "@/components/Metro";
 import { Badge, ButtonLink } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -15,11 +16,11 @@ const STATUS: Record<StationState, { label: string; tone: "good" | "info" | "war
   loose: { label: "Not connected", tone: "neutral" },
 };
 
-function Stat({ value, label }: { value: string | number; label: string }) {
+function Stat({ value, label, tone = "neutral" }: { value: string | number; label: string; tone?: "neutral" | "warn" }) {
   return (
-    <div className="border-t-4 border-ink pt-2">
-      <div className="font-mono text-2xl font-bold tabular-nums">{value}</div>
-      <div className="sign">{label}</div>
+    <div className={tone === "warn" ? "rounded-2xl bg-amber-soft px-4 py-3" : "rounded-2xl bg-surface-2 px-4 py-3"}>
+      <div className={tone === "warn" ? "text-2xl font-black tabular-nums text-amber" : "text-2xl font-black tabular-nums"}>{value}</div>
+      <div className="text-sm font-extrabold text-text-2">{label}</div>
     </div>
   );
 }
@@ -45,9 +46,12 @@ export default function MetroPage() {
     <AppShell wide>
       <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 sm:pb-10">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-4xl sm:text-5xl">Your metro map</h1>
-            <p className="mt-2 max-w-xl text-text-2">Every notebook is a line and every idea a station. Stations light up as you master them, and flag when they need a review.</p>
+          <div className="flex items-end gap-4">
+            <div className="min-w-0">
+              <h1 className="text-3xl sm:text-5xl">Your metro map</h1>
+              <p className="mt-2 max-w-xl text-[15px] font-semibold text-text-2">Every notebook is a line and every idea a station. Stations light up as you master them, and flag when they need a review.</p>
+            </div>
+            <Ky size={76} mood={lit > 0 && fading === 0 ? "celebrate" : fading > 0 ? "thinking" : "happy"} className="shrink-0 sm:hidden" />
           </div>
           {fading > 0 ? (
             <ButtonLink href="/session?min=5">Review fading stations</ButtonLink>
@@ -58,14 +62,14 @@ export default function MetroPage() {
           ) : null}
         </header>
 
-        <div className="mt-6 grid grid-cols-3 gap-4">
+        <div className="mt-6 grid grid-cols-3 gap-3">
           <Stat value={`${lit}/${total}`} label="Stations lit" />
           <Stat value={lines.length} label={lines.length === 1 ? "Line" : "Lines"} />
-          <Stat value={fading} label="Fading links" />
+          <Stat value={fading} label="Fading links" tone={fading > 0 ? "warn" : "neutral"} />
         </div>
 
-        {narrow && <p className="mt-6 font-mono text-xs font-bold uppercase text-text-2">Scroll sideways to see the whole map →</p>}
-        <div className="mt-2 overflow-x-auto rounded-md border-[3px] border-ink bg-surface sm:mt-6">
+        {narrow && <p className="mt-6 text-sm font-extrabold text-text-2">Scroll sideways to see the whole map →</p>}
+        <div className="mt-2 overflow-x-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)] sm:mt-6">
           <div className={narrow ? "w-[600px]" : "min-w-[720px]"}>
             {ready ? (
               <Metro narrow={narrow} notebooks={notebooks} onStationClick={(nbId, mapId, conceptId) => router.push(`/nb/${nbId}/map/${mapId}?focus=${conceptId}`)} />
@@ -79,7 +83,7 @@ export default function MetroPage() {
         <section className="mt-8">
           <button
             type="button"
-            className="inline-flex h-11 items-center rounded-md border-[3px] border-ink bg-surface px-4 text-sm font-extrabold hover:bg-surface-2"
+            className="btn-3d inline-flex h-11 items-center rounded-2xl border-2 border-border bg-surface px-4 text-[15px] font-black hover:bg-surface-2"
             aria-expanded={showList}
             aria-controls="metro-list"
             onClick={() => setShowList((v) => !v)}
@@ -99,21 +103,21 @@ export default function MetroPage() {
                       </span>
                     </caption>
                     <thead>
-                      <tr className="border-b-[3px] border-ink">
-                        <th scope="col" className="py-2 pr-3 font-mono text-xs uppercase tracking-wide text-text-2">Concept</th>
-                        <th scope="col" className="px-3 py-2 font-mono text-xs uppercase tracking-wide text-text-2">Mastery</th>
-                        <th scope="col" className="py-2 pl-3 font-mono text-xs uppercase tracking-wide text-text-2">Status</th>
+                      <tr className="border-b-2 border-border">
+                        <th scope="col" className="py-2 pr-3 text-sm font-extrabold text-text-2">Concept</th>
+                        <th scope="col" className="px-3 py-2 text-sm font-extrabold text-text-2">Mastery</th>
+                        <th scope="col" className="py-2 pl-3 text-sm font-extrabold text-text-2">Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {line.stations.map((s) => (
                         <tr key={s.key} className="border-b border-border">
-                          <th scope="row" className="py-2 pr-3 font-semibold">
+                          <th scope="row" className="py-2 pr-3 font-bold">
                             <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => router.push(`/nb/${s.nbId}/map/${s.mapId}?focus=${s.conceptId}`)}>
                               {s.label}
                             </button>
                           </th>
-                          <td className="px-3 py-2 font-mono tabular-nums text-text-2">{s.pct}%</td>
+                          <td className="px-3 py-2 font-bold tabular-nums text-text-2">{s.pct}%</td>
                           <td className="py-2 pl-3">
                             <Badge tone={STATUS[s.state].tone}>{STATUS[s.state].label}</Badge>
                           </td>
