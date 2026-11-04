@@ -20,7 +20,7 @@ export function NotebookTabs({ nbId, className }: { nbId: string; className?: st
           href={href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[15px] font-extrabold transition-colors",
+            "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[0.9375rem] font-extrabold transition-colors",
             active ? "bg-surface text-text shadow-[0_2px_0_var(--border)]" : "text-text-2 hover:text-text",
           )}
         >

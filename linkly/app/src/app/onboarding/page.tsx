@@ -190,7 +190,7 @@ function Onboarding() {
         </div>
         <button
           type="button"
-          className="h-10 rounded-full px-3 text-[15px] font-extrabold text-text-2 hover:bg-surface-2 hover:text-text"
+          className="h-10 rounded-full px-3 text-[0.9375rem] font-extrabold text-text-2 hover:bg-surface-2 hover:text-text"
           onClick={() => {
             updateProfile((p) => ({ ...p, onboarded: true }));
             router.push("/home");
@@ -211,7 +211,7 @@ function Onboarding() {
               explaining ? undefined : (
                 <div className="animate-pop pointer-events-auto flex max-w-md items-start gap-3 rounded-3xl border-2 border-border bg-surface px-4 py-4 shadow-[var(--shadow-lift)]">
                   <Lin size={56} mood="teach" />
-                  <div className="text-[15px] font-semibold">
+                  <div className="text-[0.9375rem] font-semibold">
                     <p>
                       I read the notes and drew <b>dashed links</b> where I think ideas connect. Your job: explain them. Let&apos;s start with{" "}
                       <b>Sunlight → Glucose</b>.

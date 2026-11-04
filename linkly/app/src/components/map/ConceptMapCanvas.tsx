@@ -67,7 +67,7 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
         <circle cx="9" cy="9" r="6.5" fill={dashed ? "var(--surface)" : dot.fill} stroke={data.ghostOnly ? "var(--primary)" : dashed ? "var(--muted)" : dot.stroke} strokeWidth="3" strokeDasharray={dashed ? "3 2.5" : undefined} />
       </svg>
       <div className="min-w-0">
-        <div className="text-[15px] font-black leading-tight">{data.label}</div>
+        <div className="text-[0.9375rem] font-black leading-tight">{data.label}</div>
         <div className="text-xs font-bold text-text-2">{status}</div>
       </div>
     </div>

@@ -278,7 +278,7 @@ export function Buddy({
       aria-hidden={title ? undefined : true}
       aria-label={title}
       className={className}
-      style={{ overflow: "visible", flexShrink: 0 }}
+      style={{ overflow: "visible", flexShrink: 0, width: `${width / 16}rem`, height: `${size / 16}rem` }}
     >
       {duo ? (
         <>

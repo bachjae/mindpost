@@ -46,7 +46,7 @@ function NotebookTile({ nb, onDelete }: { nb: Notebook; onDelete: () => void }) 
         style={{ background: `color-mix(in srgb, ${line.color} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${line.color} 28%, var(--surface))` }}
       >
         <ProgressRing done={lit} total={total} color={line.color} label={`${lit} of ${total} stations lit`} />
-        <span className="text-[17px] font-black leading-snug group-hover:underline">{nb.title}</span>
+        <span className="text-[1.0625rem] font-black leading-snug group-hover:underline">{nb.title}</span>
         <span className={cn("mt-auto text-sm font-extrabold", due > 0 ? "text-amber" : "text-text-2")}>{status}</span>
       </Link>
     </li>
@@ -106,7 +106,7 @@ export default function HomePage() {
           )}
 
           {mode === "guest" && notebooks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-blue-soft px-4 py-3 text-[15px] font-bold">
+            <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-blue-soft px-4 py-3 text-[0.9375rem] font-bold">
               <Cloud className="size-6 shrink-0 text-blue" strokeWidth={2.5} aria-hidden />
               <span className="min-w-0 flex-1">Your notebooks are saved on this device only. Sign in to keep them safe and use them anywhere.</span>
               <Link href="/login" className="font-black text-blue underline-offset-2 hover:underline">
@@ -115,7 +115,7 @@ export default function HomePage() {
             </div>
           )}
           {syncError && (
-            <div role="alert" className="rounded-3xl bg-coral-soft px-4 py-3 text-[15px] font-bold text-coral">
+            <div role="alert" className="rounded-3xl bg-coral-soft px-4 py-3 text-[0.9375rem] font-bold text-coral">
               Couldn&apos;t sync: {syncError}. Your latest changes are kept in this tab. Check your connection.
             </div>
           )}
@@ -126,7 +126,7 @@ export default function HomePage() {
                 <h2 id="nb-h" className="text-2xl">
                   Your notebooks
                 </h2>
-                <Link href="/new" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[15px] font-black text-primary-text hover:bg-primary-soft">
+                <Link href="/new" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[0.9375rem] font-black text-primary-text hover:bg-primary-soft">
                   <Plus className="size-4" strokeWidth={3} aria-hidden /> New
                 </Link>
               </div>
@@ -137,7 +137,7 @@ export default function HomePage() {
                 <li>
                   <Link
                     href="/new"
-                    className="flex h-full min-h-36 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-border-strong p-4 text-[15px] font-black text-text-2 hover:bg-surface-2"
+                    className="flex h-full min-h-36 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-border-strong p-4 text-[0.9375rem] font-black text-text-2 hover:bg-surface-2"
                   >
                     <Plus className="size-8" strokeWidth={2.5} aria-hidden />
                     Add notes

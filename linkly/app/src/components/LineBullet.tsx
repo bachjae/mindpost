@@ -9,7 +9,7 @@ export function LineBullet({ nb, size = 36, className }: { nb: Pick<Notebook, "i
     <span
       aria-hidden
       className={cn("flex shrink-0 items-center justify-center rounded-[35%] font-black", className)}
-      style={{ width: size, height: size, background: line.color, color: line.ink, fontSize: Math.round(size * 0.48) }}
+      style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, background: line.color, color: line.ink, fontSize: `${(size * 0.48) / 16}rem` }}
     >
       {line.letter}
     </span>
@@ -24,7 +24,7 @@ export function StationRun({ done, total, color, max = 8 }: { done: number; tota
     <span className="flex items-center" aria-label={`${done} of ${total} stations lit`} role="img">
       {Array.from({ length: n }, (_, i) => (
         <span key={i} className="flex flex-1 items-center last:flex-none">
-          <span className="size-3 shrink-0 rounded-full border-[3px]" style={{ borderColor: i < filled ? color : "var(--border-strong)", background: i < filled ? color : "var(--surface)" }} />
+          <span className="size-3 shrink-0 rounded-full border-[0.1875rem]" style={{ borderColor: i < filled ? color : "var(--border-strong)", background: i < filled ? color : "var(--surface)" }} />
           {i < n - 1 && <span className="h-1 flex-1 rounded-full" style={{ background: i < filled - 1 ? color : "var(--border)" }} />}
         </span>
       ))}
@@ -39,7 +39,7 @@ export function ProgressRing({ done, total, color, size = 52, label }: { done: n
   const pct = total ? Math.min(1, done / total) : 0;
   const full = total > 0 && done >= total;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={label ?? `${done} of ${total}`}>
+    <svg width={size} height={size} style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 48 48" role="img" aria-label={label ?? `${done} of ${total}`}>
       {full ? (
         <>
           <circle cx="24" cy="24" r="21" fill={color} />

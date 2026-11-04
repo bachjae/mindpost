@@ -187,20 +187,20 @@ function SummaryView({ nb }: { nb: Notebook }) {
 
       <div className="flex items-start gap-2">
         <Lin size={36} mood="happy" className="shrink-0" />
-        <div className="rounded-2xl rounded-bl-md border border-border bg-surface-2 px-4 py-2.5 text-[15px]">{feedback.feedback}</div>
+        <div className="rounded-2xl rounded-bl-md border border-border bg-surface-2 px-4 py-2.5 text-[0.9375rem]">{feedback.feedback}</div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-2 text-base font-black text-text-2">Your summary</h2>
-          <p className="whitespace-pre-wrap text-[15px]">{summary?.studentText}</p>
+          <p className="whitespace-pre-wrap text-[0.9375rem]">{summary?.studentText}</p>
         </Card>
         {summary?.aiSummary ? (
           <Card>
             <h2 className="mb-2 flex items-center gap-1.5 text-base font-black text-text-2">
               <Sparkles className="size-4" aria-hidden /> Lin&apos;s summary
             </h2>
-            <ul className="space-y-1.5 text-[15px]">
+            <ul className="space-y-1.5 text-[0.9375rem]">
               {lines.map((l, i) =>
                 /^big idea:/i.test(l) ? (
                   <li key={i} className="list-none rounded-xl border border-amber bg-amber-soft px-3 py-2 font-bold">

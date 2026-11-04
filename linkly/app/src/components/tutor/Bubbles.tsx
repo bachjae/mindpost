@@ -49,7 +49,7 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
   if (msg.role === "student") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-[15px] font-bold text-on-primary">
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-[0.9375rem] font-bold text-on-primary">
           {msg.text}
         </div>
       </div>
@@ -61,7 +61,7 @@ export function Bubble({ msg, hintLabel }: { msg: ChatMessage; hintLabel?: strin
       {msg.kind === "praise" ? <Ky size={40} mood="celebrate" /> : <Lin size={40} mood={msg.kind === "hint" ? "thinking" : msg.kind === "reveal" ? "teach" : "happy"} />}
       <div
         className={cn(
-          "max-w-[88%] rounded-3xl rounded-bl-lg px-4 py-2.5 text-[15px] font-semibold leading-relaxed",
+          "max-w-[88%] rounded-3xl rounded-bl-lg px-4 py-2.5 text-[0.9375rem] font-semibold leading-relaxed",
           msg.diagram && "w-full",
           msg.kind === "reveal" ? "bg-gold-soft" : msg.kind === "praise" ? "bg-green-soft" : msg.kind === "hint" ? "bg-blue-soft" : "bg-surface-2",
         )}

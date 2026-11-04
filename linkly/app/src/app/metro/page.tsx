@@ -49,7 +49,7 @@ export default function MetroPage() {
           <div className="flex items-end gap-4">
             <div className="min-w-0">
               <h1 className="text-3xl sm:text-5xl">Your metro map</h1>
-              <p className="mt-2 max-w-xl text-[15px] font-semibold text-text-2">Every notebook is a line and every idea a station. Stations light up as you master them, and flag when they need a review.</p>
+              <p className="mt-2 max-w-xl text-[0.9375rem] font-semibold text-text-2">Every notebook is a line and every idea a station. Stations light up as you master them, and flag when they need a review.</p>
             </div>
             <Ky size={76} mood={lit > 0 && fading === 0 ? "celebrate" : fading > 0 ? "thinking" : "happy"} className="shrink-0 sm:hidden" />
           </div>
@@ -70,7 +70,7 @@ export default function MetroPage() {
 
         {narrow && <p className="mt-6 text-sm font-extrabold text-text-2">Scroll sideways to see the whole map →</p>}
         <div className="mt-2 overflow-x-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)] sm:mt-6">
-          <div className={narrow ? "w-[600px]" : "min-w-[720px]"}>
+          <div className={narrow ? "w-[37.5rem]" : "min-w-[45rem]"}>
             {ready ? (
               <Metro narrow={narrow} notebooks={notebooks} onStationClick={(nbId, mapId, conceptId) => router.push(`/nb/${nbId}/map/${mapId}?focus=${conceptId}`)} />
             ) : (
@@ -83,7 +83,7 @@ export default function MetroPage() {
         <section className="mt-8">
           <button
             type="button"
-            className="btn-3d inline-flex h-11 items-center rounded-2xl border-2 border-border bg-surface px-4 text-[15px] font-black hover:bg-surface-2"
+            className="btn-3d inline-flex h-11 items-center rounded-2xl border-2 border-border bg-surface px-4 text-[0.9375rem] font-black hover:bg-surface-2"
             aria-expanded={showList}
             aria-controls="metro-list"
             onClick={() => setShowList((v) => !v)}
@@ -95,7 +95,7 @@ export default function MetroPage() {
               {lines.length === 0 && <p className="text-text-2">No stations yet. Add notes to open your first line.</p>}
               {lines.map((line) => (
                 <div key={line.nb.id} className="overflow-x-auto">
-                  <table className="w-full min-w-[420px] text-left text-sm">
+                  <table className="w-full min-w-[26.25rem] text-left text-sm">
                     <caption className="pb-2 text-left">
                       <span className="flex items-center gap-2 text-lg font-black">
                         <LineBullet nb={line.nb} size={26} />

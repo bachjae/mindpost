@@ -315,7 +315,7 @@ export function MapWorkspace({
           <aside
             className={cn(
               "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-3xl border-t-2 border-border bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.08)]",
-              "md:static md:z-auto md:h-auto md:w-[420px] md:rounded-none md:border-l-2 md:border-t-0 md:shadow-none",
+              "md:static md:z-auto md:h-auto md:w-[26.25rem] md:rounded-none md:border-l-2 md:border-t-0 md:shadow-none",
             )}
             aria-label={panel.kind === "tutor" ? "Lin tutor" : "Link details"}
           >

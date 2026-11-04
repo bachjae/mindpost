@@ -51,7 +51,7 @@ export function ExamCard({ nb, className }: { nb: Notebook; className?: string }
           </button>
         )}
       </div>
-      <p className="mt-2 text-[15px] font-semibold text-text-2">
+      <p className="mt-2 text-[0.9375rem] font-semibold text-text-2">
         {!nb.examDate
           ? "Set it and Lin paces new links so you see everything before the exam, and saves reviews for the day before."
           : !upcoming

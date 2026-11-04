@@ -19,7 +19,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl border-2 bg-surface px-4 py-3 text-[15px] font-extrabold shadow-[0_4px_0_var(--border)] ${
+            className={`animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl border-2 bg-surface px-4 py-3 text-[0.9375rem] font-extrabold shadow-[0_4px_0_var(--border)] ${
               t.tone === "bad" ? "border-coral/40 text-coral" : t.tone === "good" ? "border-line-green/40 text-text" : "border-border text-text"
             }`}
           >

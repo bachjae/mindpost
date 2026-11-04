@@ -47,7 +47,7 @@ function Node({
       onClick={() => onSelect(index)}
       className={cn(
         "diagram-node relative rounded-2xl border-2 text-center font-bold leading-tight transition-transform hover:-translate-y-0.5",
-        compact ? "px-2 py-1.5 text-xs sm:text-sm" : "px-3 py-2 text-sm sm:text-[15px]",
+        compact ? "px-2 py-1.5 text-xs sm:text-sm" : "px-3 py-2 text-sm sm:text-[0.9375rem]",
         `diagram-${tone(index)}`,
         selected && "ring-4 ring-[var(--focus)]/40",
         className,
@@ -250,7 +250,7 @@ function Layered({
           <span
             key={`l${p.key}`}
             aria-hidden
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-bold text-text-2"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 text-[0.6875rem] font-bold text-text-2"
             style={{ left: p.lx, top: p.ly }}
           >
             {p.label}
@@ -281,7 +281,7 @@ function Cycle({ items, selected, onSelect, compact }: { items: Item[]; selected
   const pt = (a: number, r = R) => ({ x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) });
   const gap = Math.min(0.35, Math.PI / n / 1.6); // leave room for the node boxes
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[460px] [&_.diagram-node]:break-words [&_.diagram-node]:hyphens-auto">
+    <div className="relative mx-auto aspect-square w-full max-w-[28.75rem] [&_.diagram-node]:break-words [&_.diagram-node]:hyphens-auto">
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
         <defs>
           <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
@@ -358,10 +358,10 @@ function Compare({ d, selected, onSelect }: { d: Diagram; selected: number | nul
 
 function Timeline({ items, selected, onSelect }: { items: Item[]; selected: number | null; onSelect: (i: number) => void }) {
   return (
-    <ol className="relative ml-3 border-l-[3px] border-[var(--diagram-line)]/50 pl-6">
+    <ol className="relative ml-3 border-l-[0.1875rem] border-[var(--diagram-line)]/50 pl-6">
       {items.map((it, i) => (
         <li key={it.label} className="relative pb-5 last:pb-0">
-          <span aria-hidden className={cn("absolute -left-[33px] top-2 size-4 rounded-full border-[3px] border-surface", `diagram-dot-${tone(i)}`)} />
+          <span aria-hidden className={cn("absolute -left-[2.0625rem] top-2 size-4 rounded-full border-[0.1875rem] border-surface", `diagram-dot-${tone(i)}`)} />
           {it.when && <div className="text-sm font-extrabold text-blue">{it.when}</div>}
           <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="mt-1 text-left" />
           <p className="mt-1 text-sm text-text-2">{it.detail}</p>
@@ -451,11 +451,11 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
                 data-node={it.label}
                 aria-pressed={selected === idx}
                 onClick={() => onSelect(idx)}
-                className={cn("flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-primary text-[11px] font-extrabold leading-tight sm:text-sm", selected === idx && "ring-4 ring-[var(--focus)]/40")}
+                className={cn("flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-primary text-[0.6875rem] font-extrabold leading-tight sm:text-sm", selected === idx && "ring-4 ring-[var(--focus)]/40")}
                 style={{ background: `color-mix(in srgb, var(--primary) ${Math.round(12 + strength * 70)}%, var(--surface))`, color: strength > 0.55 ? "var(--on-primary)" : "var(--text)" }}
               >
                 <span className="max-w-full truncate px-0.5">{it.label}</span>
-                {it.value && <span className="max-w-full truncate px-0.5 text-[9px] font-bold opacity-80 sm:text-[11px]">{it.value}</span>}
+                {it.value && <span className="max-w-full truncate px-0.5 text-[0.5625rem] font-bold opacity-80 sm:text-[0.6875rem]">{it.value}</span>}
               </button>
             ) : (
               <span key={k} className="aspect-square rounded-lg" style={{ background: `color-mix(in srgb, var(--primary) ${Math.round(6 + strength * 62)}%, var(--surface))` }} />
@@ -585,7 +585,7 @@ export function DiagramView({ diagram, compact = false, onRedraw, className }: {
           )}
         </div>
       )}
-      {diagram.caption && <figcaption className="mt-3 text-[15px] font-semibold">{diagram.caption}</figcaption>}
+      {diagram.caption && <figcaption className="mt-3 text-[0.9375rem] font-semibold">{diagram.caption}</figcaption>}
       {/* Screen readers get the relationships as text. */}
       {edges.length > 0 && (
         <ul className="sr-only">

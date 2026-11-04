@@ -30,7 +30,7 @@ export function RouteStrip({ stops, at = -1, className, maxStops = 8, label = "R
             {next && (
               <span
                 aria-hidden
-                className={cn("absolute left-3 top-[11px] h-1.5 w-full rounded-full", change ? "border-t-[3px] border-dashed border-border-strong" : done ? "bg-line-green" : "bg-border")}
+                className={cn("absolute left-3 top-[0.6875rem] h-1.5 w-full rounded-full", change ? "border-t-[0.1875rem] border-dashed border-border-strong" : done ? "bg-line-green" : "bg-border")}
                 style={skipped && !change ? { background: "repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 11px)" } : undefined}
               />
             )}
@@ -43,7 +43,7 @@ export function RouteStrip({ stops, at = -1, className, maxStops = 8, label = "R
               {current && <TrainFront className="size-3.5 text-on-primary" aria-hidden />}
             </span>
             <span className={cn("truncate pr-1 text-xs font-extrabold leading-tight", current ? "text-text" : "text-text-2")} title={s.label}>
-              {s.transfer && <span className="block text-[11px] font-extrabold text-amber">change</span>}
+              {s.transfer && <span className="block text-[0.6875rem] font-extrabold text-amber">change</span>}
               {s.label}
             </span>
           </li>

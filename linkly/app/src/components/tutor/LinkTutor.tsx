@@ -303,7 +303,7 @@ export function LinkTutor({
           <span className="rounded-xl border-2 px-2.5 py-1" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
             {srcLabel}
           </span>
-          <span className={cn("rounded-full border-2 px-2.5 py-0.5 text-[13px] font-extrabold", ghost && "border-dashed")} style={{ borderColor: tint, color: "var(--text)" }}>
+          <span className={cn("rounded-full border-2 px-2.5 py-0.5 text-[0.8125rem] font-extrabold", ghost && "border-dashed")} style={{ borderColor: tint, color: "var(--text)" }}>
             {link ? linkVerb(link.type) : "…"}
           </span>
           <ArrowRight className="size-4 text-text-2" strokeWidth={3} aria-hidden />

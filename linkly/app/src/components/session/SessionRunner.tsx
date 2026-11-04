@@ -166,7 +166,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
         <div className="rounded-3xl bg-surface-2 p-4">
           <RouteStrip stops={route.stops} at={0} maxStops={9} label="Today's route" />
         </div>
-        <p className="max-w-lg text-[15px] font-semibold text-text-2">
+        <p className="max-w-lg text-[0.9375rem] font-semibold text-text-2">
           Each stop is a link between two ideas. Explain how you get from one station to the next, and Lin moves you along the line.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -191,7 +191,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {timed && (
             <>
-              <span className={cn("rounded-full bg-surface-2 px-3 py-1 text-[15px] font-black tabular-nums", timeUp && "bg-amber-soft text-amber")} role="timer" aria-label="Time left">
+              <span className={cn("rounded-full bg-surface-2 px-3 py-1 text-[0.9375rem] font-black tabular-nums", timeUp && "bg-amber-soft text-amber")} role="timer" aria-label="Time left">
                 {fmt(goal - elapsed)}
               </span>
               <Button variant="ghost" size="icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume timer" : "Pause timer"}>
@@ -245,7 +245,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
           Timer paused
         </p>
       )}
-      <div className="flex flex-1 items-center justify-center">
+      <div className="flex flex-1 items-start justify-center">
         <div className="w-full overflow-y-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)]" style={{ height: "min(660px, 72dvh)" }}>
           {item.kind === "link" ? (
             <LinkTutor key={item.linkId} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} test={test} onFinished={onLink(item)} onSkip={next} />

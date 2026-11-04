@@ -32,17 +32,17 @@ export default function Landing() {
   return (
     <div className="min-h-dvh overflow-x-hidden">
       <header className="border-b-2 border-border">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-5">
           <Logo />
           <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-black text-amber">Beta</span>
-          <Link href="/login" className="ml-auto flex h-10 items-center rounded-full px-3 text-[15px] font-extrabold text-primary-text hover:bg-primary-soft">
+          <Link href="/login" className="ml-auto flex h-10 items-center rounded-full px-3 text-[0.9375rem] font-extrabold text-primary-text hover:bg-primary-soft">
             Sign in
           </Link>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_0.9fr] md:pt-16">
+        <section className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_0.9fr] md:pt-16">
           <div className="min-w-0">
             <p className="sign">For students whose lectures were all words</p>
             <h1 className="mt-3 text-[2.6rem] leading-[1.05] sm:text-[4rem]">
@@ -70,26 +70,26 @@ export default function Landing() {
                 <LinKy size={120} mood="happy" />
               </div>
               <div className="relative mt-4 grid grid-cols-3">
-                <span className="absolute left-4 right-4 top-[11px] h-2 rounded-full bg-line-green" />
+                <span className="absolute left-4 right-4 top-[0.6875rem] h-2 rounded-full bg-line-green" />
                 {["Sunlight", "Chlorophyll", "Glucose"].map((s, i) => (
                   <div key={s} className={i === 0 ? "relative flex flex-col items-start gap-2" : i === 2 ? "relative flex flex-col items-end gap-2" : "relative flex flex-col items-center gap-2"}>
-                    <span className={i < 2 ? "size-[30px] rounded-full border-[5px] border-surface bg-line-green ring-2 ring-line-green" : "size-[30px] rounded-full border-[5px] border-line-green bg-surface"} />
+                    <span className={i < 2 ? "size-[1.875rem] rounded-full border-[0.3125rem] border-surface bg-line-green ring-2 ring-line-green" : "size-[1.875rem] rounded-full border-[0.3125rem] border-line-green bg-surface"} />
                     <span className="text-sm font-extrabold">{s}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-5 flex items-end gap-2">
                 <Lin size={44} mood="thinking" />
-                <p className="rounded-3xl rounded-bl-lg bg-surface-2 px-4 py-2.5 text-[15px] font-semibold">How does sunlight end up as sugar in the plant?</p>
+                <p className="rounded-3xl rounded-bl-lg bg-surface-2 px-4 py-2.5 text-[0.9375rem] font-semibold">How does sunlight end up as sugar in the plant?</p>
               </div>
               <div className="mt-3 flex justify-end">
-                <p className="max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-[15px] font-bold text-on-primary">
+                <p className="max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-[0.9375rem] font-bold text-on-primary">
                   Chlorophyll captures the light, and the plant uses that energy to turn CO₂ into glucose!
                 </p>
               </div>
               <div className="mt-3 flex items-end gap-2">
                 <Ky size={44} mood="celebrate" />
-                <p className="rounded-3xl rounded-bl-lg bg-green-soft px-4 py-2.5 text-[15px] font-semibold">
+                <p className="rounded-3xl rounded-bl-lg bg-green-soft px-4 py-2.5 text-[0.9375rem] font-semibold">
                   Yes! <b className="font-black">+1 station</b> lit on your metro map.
                 </p>
               </div>
@@ -98,7 +98,7 @@ export default function Landing() {
         </section>
 
         <section className="bg-surface-2 py-16">
-          <div className="mx-auto max-w-6xl px-5">
+          <div className="mx-auto max-w-7xl px-5">
             <h2 className="text-4xl">How it works</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {STOPS.map((s, i) => (
@@ -116,7 +116,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-16">
+        <section className="mx-auto max-w-7xl px-5 py-16">
           <h2 className="text-4xl">Made to make it stick</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
@@ -139,7 +139,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-20">
+        <section className="mx-auto max-w-7xl px-5 pb-20">
           <div className="flex flex-col gap-6 rounded-3xl bg-primary-soft p-8 sm:flex-row sm:items-center">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface">
               <Lock className="size-7 text-primary-text" strokeWidth={2.5} aria-hidden />
@@ -159,7 +159,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t-2 border-border py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-5 text-sm font-bold text-text-2">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 text-sm font-bold text-text-2">
           <span>Linkly beta · for learners 18+</span>
           <Link href="/privacy" className="ml-auto hover:text-text">
             Privacy

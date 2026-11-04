@@ -242,7 +242,7 @@ function Walk({ nb, map, loading, error, onRetry, onBack }: { nb: Notebook; map:
           )}
           <div className="flex items-start gap-3">
             {last ? <Ky size={56} mood="celebrate" /> : <Lin size={56} mood="teach" />}
-            <p className="min-h-[3.5rem] flex-1 text-[17px] leading-relaxed" aria-live="polite">
+            <p className="min-h-[3.5rem] flex-1 text-[1.0625rem] leading-relaxed" aria-live="polite">
               {loading && !map.lesson?.walk && i === -1 ? (
                 <span className="inline-flex items-center gap-2 text-text-2">
                   <Spinner /> Lin is getting ready to explain…

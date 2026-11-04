@@ -11,7 +11,7 @@ import { Spinner } from "./ui";
 /** The Linkly mark: Lin's and Ky's rings, hooked together. */
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={(size * 20) / 30} viewBox="0 0 30 20" aria-hidden>
+    <svg width={size} height={(size * 20) / 30} style={{ width: `${size / 16}rem`, height: `${(size * 20) / 30 / 16}rem` }} viewBox="0 0 30 20" aria-hidden>
       <circle cx="10" cy="10" r="6.8" fill="none" stroke="var(--lin-shade)" strokeWidth="3.4" />
       <circle cx="20" cy="10" r="6.8" fill="none" stroke="var(--ky-shade)" strokeWidth="3.4" />
       <path d="M16.1 15.6 A6.8 6.8 0 0 1 12.9 16.1" fill="none" stroke="var(--lin-shade)" strokeWidth="3.4" />
@@ -24,7 +24,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       <LogoMark />
-      <span className="text-[24px] font-black tracking-tight text-primary-text">linkly</span>
+      <span className="text-[1.5rem] font-black tracking-tight text-primary-text">linkly</span>
     </span>
   );
 }
@@ -84,11 +84,11 @@ export function AppShell({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-2 rounded-full border-2 px-4 text-[15px] font-extrabold transition-colors",
+                    "flex h-10 items-center gap-2 rounded-full border-2 px-4 text-[0.9375rem] font-extrabold transition-colors",
                     active ? "border-primary/40 bg-primary-soft text-primary-text" : "border-transparent text-text-2 hover:bg-surface-2 hover:text-text",
                   )}
                 >
-                  <Icon className="size-[18px]" strokeWidth={2.5} aria-hidden />
+                  <Icon className="size-[1.125rem]" strokeWidth={2.5} aria-hidden />
                   {label}
                 </Link>
               );
@@ -104,12 +104,12 @@ export function AppShell({
               {streak}
             </span>
             {mode === "guest" ? (
-              <Link href="/login" className="flex h-10 items-center rounded-full px-3 text-[15px] font-extrabold text-primary-text hover:bg-primary-soft">
+              <Link href="/login" className="flex h-10 items-center rounded-full px-3 text-[0.9375rem] font-extrabold text-primary-text hover:bg-primary-soft">
                 Sign in
               </Link>
             ) : null}
             <Link href="/settings" className="flex size-10 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text" aria-label="Settings">
-              <Settings className="size-[22px]" strokeWidth={2.4} aria-hidden />
+              <Settings className="size-[1.375rem]" strokeWidth={2.4} aria-hidden />
             </Link>
           </div>
         </div>
@@ -125,7 +125,7 @@ export function AppShell({
       </main>
       {!focus && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-bg sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-          <div className="mx-auto grid h-[72px] max-w-md grid-cols-3 gap-2 px-4 py-2">
+          <div className="mx-auto grid h-[4.5rem] max-w-md grid-cols-3 gap-2 px-4 py-2">
             <TabLink href="/home" label="Home" active={isActive(pathname, "/home")} tone="green" icon={<Home className="size-6" strokeWidth={2.6} aria-hidden />} />
             <TabLink href={`/session?min=${minutes}`} label={`Study ${minutes} min`} active={pathname === "/session"} tone="blue" icon={<BookOpen className="size-6" strokeWidth={2.6} aria-hidden />} />
             <TabLink href="/metro" label="Metro" active={isActive(pathname, "/metro")} tone="orange" icon={<Route className="size-6" strokeWidth={2.6} aria-hidden />} />
@@ -148,7 +148,7 @@ function TabLink({ href, label, active, icon, tone }: { href: string; label: str
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 text-[12px] font-extrabold",
+        "flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 text-[0.75rem] font-extrabold",
         active ? cn(TONES[tone].on, "text-text") : "border-transparent text-text-2",
       )}
     >

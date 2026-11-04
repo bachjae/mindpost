@@ -37,14 +37,14 @@ function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
   const fresh = map.links.filter((l) => !isGhost(l) && !l.card).length;
   const real = map.links.filter((l) => !isGhost(l));
   return (
-    <li className="flex flex-col gap-3 rounded-3xl border-2 border-border p-4 sm:flex-row sm:items-center sm:gap-5">
+    <li className="flex flex-col gap-3 rounded-3xl border-2 border-border p-4 sm:flex-row sm:items-center sm:gap-5 xl:flex-col xl:items-stretch">
       <div className="min-w-0 flex-1">
         <h3 className="text-xl leading-tight">
           <Link href={`/nb/${nb.id}/map/${map.id}`} className="hover:underline">
             {map.title}
           </Link>
         </h3>
-        <p className="mt-2 flex flex-wrap gap-1.5 text-[13px] font-extrabold text-text-2">
+        <p className="mt-2 flex flex-wrap gap-1.5 text-[0.8125rem] font-extrabold text-text-2">
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{map.concepts.length} stations</span>
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{real.length} links</span>
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{lit} lit</span>
@@ -131,7 +131,7 @@ export default function NotebookPage() {
                 <div className="min-w-0">
                 {nb.subject && nb.subject !== "General" && <div className="sign">{nb.subject}</div>}
                 <h1 className="text-3xl sm:text-4xl">{nb.title}</h1>
-                <p className="mt-1 text-[15px] font-bold text-text-2">
+                <p className="mt-1 text-[0.9375rem] font-bold text-text-2">
                   {nb.maps.length} {nb.maps.length === 1 ? "map" : "maps"} · {litStars(nb)} lit · {Math.round(notebookMastery(nb) * 100)}% mastered
                 </p>
                 </div>
@@ -154,7 +154,7 @@ export default function NotebookPage() {
             <h2 id="maps-h" className="mb-3 text-2xl">
               Concept maps
             </h2>
-            <ul className="space-y-3">
+            <ul className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
               {nb.maps.map((m) => (
                 <MapRow key={m.id} nb={nb} map={m} />
               ))}
@@ -169,7 +169,7 @@ export default function NotebookPage() {
                 <h2 className="text-xl">Myth cards</h2>
               </div>
               {nb.myths.length === 0 ? (
-                <p className="mt-2 text-[15px] font-semibold text-text-2">No myths spotted yet. When Lin notices a pattern in wrong answers, it becomes a myth card here for you to bust.</p>
+                <p className="mt-2 text-[0.9375rem] font-semibold text-text-2">No myths spotted yet. When Lin notices a pattern in wrong answers, it becomes a myth card here for you to bust.</p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {nb.myths.map((m) => (
