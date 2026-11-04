@@ -140,8 +140,8 @@ export default function NotebookPage() {
                 <Button variant="secondary" onClick={() => setShare(true)}>
                   <Share2 className="size-4" aria-hidden /> Share
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => setConfirmDelete(true)} aria-label="Delete notebook">
-                  <Trash2 className="size-5" aria-hidden />
+                <Button variant="secondary" onClick={() => setConfirmDelete(true)} aria-label="Delete notebook" className="text-coral">
+                  <Trash2 className="size-4" aria-hidden /> Delete
                 </Button>
               </div>
             </div>

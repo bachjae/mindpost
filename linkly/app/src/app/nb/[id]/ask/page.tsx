@@ -119,7 +119,7 @@ export default function AskPage() {
 
   return (
     <AppShell wide focus>
-      <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-3xl flex-col">
+      <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-5xl flex-col">
         <div className="space-y-3 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <Link href={`/nb/${id}`} className="-ml-2 flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">

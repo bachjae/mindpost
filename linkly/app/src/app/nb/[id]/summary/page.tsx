@@ -112,7 +112,7 @@ function SummaryView({ nb }: { nb: Notebook }) {
 
   if (!feedback) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-5xl">
         {header}
         <Card className="space-y-4">
           <div className="flex items-start gap-3">

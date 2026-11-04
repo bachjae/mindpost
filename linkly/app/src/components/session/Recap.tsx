@@ -52,7 +52,7 @@ export function Recap({
   const accuracy = data.reviewed ? Math.round((data.correct / data.reviewed) * 100) : 0;
   const minutes = Math.max(1, Math.round(data.seconds / 60));
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 px-4 py-6" aria-live="polite">
+    <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-5 px-4 py-6" aria-live="polite">
       <LinKy mood="celebrate" size={120} />
       <h1 className="font-display text-3xl">{data.test ? "Practice test done!" : "Session complete!"}</h1>
       {data.test ? (

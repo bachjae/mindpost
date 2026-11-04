@@ -47,7 +47,7 @@ export function StudyLauncher({ className }: { className?: string }) {
       </div>
 
       {stops.length >= 2 && (
-        <div className="flex max-w-xl flex-col gap-3 rounded-3xl bg-surface-2 p-4">
+        <div className="flex max-w-3xl flex-col gap-3 rounded-3xl bg-surface-2 p-4">
           <p className="flex flex-wrap items-baseline gap-x-2 text-base font-black">
             <span className="text-sm font-extrabold text-text-2">Today&apos;s route</span>
             <span>
@@ -59,7 +59,7 @@ export function StudyLauncher({ className }: { className?: string }) {
         </div>
       )}
 
-      <div className="flex max-w-xl flex-col gap-3">
+      <div className="flex max-w-3xl flex-col gap-3">
         <button
           type="button"
           onClick={() => router.push(nothing && plan.fresh > 0 ? `/session?min=${minutes}&more=1` : `/session?min=${minutes}`)}

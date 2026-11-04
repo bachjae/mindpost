@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
+import { ThemePicker } from "@/components/ThemePicker";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 export default function SettingsPage() {
@@ -51,7 +52,7 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="mx-auto max-w-4xl space-y-5">
         <h1 className="text-4xl">Settings</h1>
 
         <Card className="space-y-3">
@@ -69,6 +70,10 @@ export default function SettingsPage() {
           )}
         </Card>
 
+        <Card className="space-y-3">
+          <h2 className="text-lg">Appearance</h2>
+          <ThemePicker />
+        </Card>
         <Card className="space-y-3">
           <h2 className="text-lg">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">

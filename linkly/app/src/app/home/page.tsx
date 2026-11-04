@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight, Cloud, Flame, Plus } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, Cloud, Flame, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ProgressRing } from "@/components/LineBullet";
 import { Ky, LinKy } from "@/components/Lin";
 import { Metro } from "@/components/Metro";
 import { StudyLauncher } from "@/components/StudyLauncher";
-import { ButtonLink } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
+import { Modal } from "@/components/Modal";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { notebookLine } from "@/lib/lines";
 import { daysUntilExam, dueLinks, litStars, unseenLinks } from "@/lib/srs";
@@ -18,7 +20,7 @@ function examLabel(days: number) {
 }
 
 /** A notebook as a colorful tile: progress ring, title and what needs doing. */
-function NotebookTile({ nb }: { nb: Notebook }) {
+function NotebookTile({ nb, onDelete }: { nb: Notebook; onDelete: () => void }) {
   const line = notebookLine(nb);
   const total = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
   const lit = litStars(nb);
@@ -28,7 +30,16 @@ function NotebookTile({ nb }: { nb: Notebook }) {
   const status =
     days !== null && days >= 0 ? `Exam ${examLabel(days).toLowerCase()}` : due > 0 ? `${due} fading` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "Sample" : "All learned";
   return (
-    <li>
+    <li className="group/tile relative">
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={`Delete ${nb.title}`}
+        title="Delete notebook"
+        className="absolute right-2.5 top-2.5 z-10 flex size-9 items-center justify-center rounded-full bg-surface/80 text-text-2 transition-opacity hover:bg-coral-soft hover:text-coral focus-visible:opacity-100 sm:opacity-0 sm:group-hover/tile:opacity-100"
+      >
+        <Trash2 className="size-4" strokeWidth={2.5} aria-hidden />
+      </button>
       <Link
         href={`/nb/${nb.id}`}
         className="group flex h-full flex-col gap-3 rounded-3xl border-2 p-4 transition-transform hover:-translate-y-0.5"
@@ -43,7 +54,8 @@ function NotebookTile({ nb }: { nb: Notebook }) {
 }
 
 export default function HomePage() {
-  const { notebooks, profile, mode, syncError } = useLinkly();
+  const { notebooks, profile, mode, syncError, deleteNotebook } = useLinkly();
+  const [deleting, setDeleting] = useState<Notebook | null>(null);
   const streak = currentStreak(profile);
   const week = weekStats(profile);
   const exams = notebooks
@@ -53,7 +65,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-8 lg:grid-cols-[1fr_360px] 2xl:grid-cols-[1fr_420px]">
         <div className="min-w-0 space-y-8">
           {notebooks.length === 0 ? (
             <section className="flex flex-col items-start gap-4">
@@ -118,9 +130,9 @@ export default function HomePage() {
                   <Plus className="size-4" strokeWidth={3} aria-hidden /> New
                 </Link>
               </div>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {notebooks.map((nb) => (
-                  <NotebookTile key={nb.id} nb={nb} />
+                  <NotebookTile key={nb.id} nb={nb} onDelete={() => setDeleting(nb)} />
                 ))}
                 <li>
                   <Link
@@ -181,6 +193,23 @@ export default function HomePage() {
           </Link>
         </aside>
       </div>
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={`Delete "${deleting?.title ?? ""}"?`}>
+        <p className="font-semibold text-text-2">This removes its maps, progress and myth cards. This can&apos;t be undone.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setDeleting(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={async () => {
+              if (deleting) await deleteNotebook(deleting.id);
+              setDeleting(null);
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      </Modal>
     </AppShell>
   );
 }

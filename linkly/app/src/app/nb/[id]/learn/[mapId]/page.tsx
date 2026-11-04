@@ -112,7 +112,7 @@ function Lesson({ nb, map }: { nb: Notebook; map: ConceptMap }) {
   }, [lesson, drawDiagram, writeWalk, map.links.length]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <Link href={`/nb/${nb.id}`} className="flex h-9 items-center gap-1 rounded-full pl-1 pr-3 text-sm font-bold text-text-2 hover:bg-surface-2">
           <ChevronLeft className="size-4" aria-hidden /> <span className="max-w-40 truncate">{nb.title}</span>

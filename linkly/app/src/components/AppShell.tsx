@@ -71,7 +71,7 @@ export function AppShell({
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b-2 border-border bg-bg">
-        <div className={cn("mx-auto flex h-16 items-center gap-2 px-4", wide ? "max-w-none" : "max-w-6xl")}>
+        <div className={cn("mx-auto flex h-16 items-center gap-2 px-4 sm:px-8 xl:px-12", wide ? "max-w-none" : "max-w-none")}>
           <Link href="/home" className="mr-4" aria-label="Linkly home">
             <Logo />
           </Link>
@@ -114,7 +114,7 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main id="main" className={cn("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-6xl px-4 py-6 sm:py-8", !focus && !wide && "pb-32 sm:pb-8")}>
+      <main id="main" className={cn("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-none px-4 py-6 sm:px-8 sm:py-8 xl:px-12", !focus && !wide && "pb-32 sm:pb-8")}>
         {ready && (profile.ageConfirmed || !requireOnboarded) ? (
           children
         ) : (

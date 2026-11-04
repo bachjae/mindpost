@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Dark mode is a choice in Settings (light by default), not just the device setting. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) { @slot; }
+  }
+}
+
 /* Linkly design tokens: playful (direction B).
    White ground, soft grey rules, one friendly green for actions, chunky rounded buttons with a bottom lip,
    and bright line colors: each notebook is a metro line, and on a concept map the color says what kind of link it is. */
@@ -56,8 +64,53 @@
   --ky-shade: #efa313;
 }
 
+:root[data-theme="dark"] {
+    --bg: #0f1720;
+    --surface: #17212b;
+    --surface-2: #1f2b37;
+    --surface-3: #263442;
+    --border: #2b3946;
+    --border-strong: #3d4e5f;
+    --ink: #eef2f6;
+    --ink-soft: rgba(238, 242, 246, 0.8);
+    --text: #eef2f6;
+    --text-2: #a9b4c0;
+    --muted: #8591a0;
+    --navy: #eef2f6;
+    --cream: #1f2b37;
+    --primary: #3cc273;
+    --primary-hover: #52cf85;
+    --primary-deep: #1f7a45;
+    --primary-lip: #1f7a45;
+    --primary-soft: #143322;
+    --primary-text: #6fdc9b;
+    --on-primary: #062814;
+    --gold: #ffd04d;
+    --gold-deep: #ffd04d;
+    --gold-soft: #3a3014;
+    --highlight: rgba(255, 208, 77, 0.3);
+    --coral: #ff6b70;
+    --coral-lip: #b8343a;
+    --coral-soft: #43201f;
+    --amber: #ffc04d;
+    --amber-soft: #3a2d14;
+    --green: #6fdc9b;
+    --green-soft: #143322;
+    --blue: #7db0ff;
+    --blue-soft: #18284a;
+    --orange-soft: #3d2516;
+    --focus: #7db0ff;
+    --shadow-lift: 0 4px 0 #0a1016;
+    --line-red: #ff6b6b;
+    --line-blue: #6ea8ff;
+    --line-yellow: #ffd04d;
+    --line-green: #3cc273;
+    --line-purple: #a78bfa;
+    --line-orange: #ff9a5c;
+    color-scheme: dark;
+  }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="system"] {
     --bg: #0f1720;
     --surface: #17212b;
     --surface-2: #1f2b37;
@@ -287,8 +340,17 @@ h1 { line-height: 1.1; }
   --d5-bg: #f1ebff; --d5-bd: #8b5cf6; --d5-fg: #5b2fc2;
   --d6-bg: #fff1e8; --d6-bd: #f0702e; --d6-fg: #a8410f;
 }
+:root[data-theme="dark"] {
+    --diagram-line: #b4bac6;
+    --d1-bg: #3a1c19; --d1-bd: #ff6257; --d1-fg: #ffd0cb;
+    --d2-bg: #1b2a4a; --d2-bd: #5b8ff0; --d2-fg: #d3e1ff;
+    --d3-bg: #3a3014; --d3-bd: #f6c53b; --d3-fg: #fde8a6;
+    --d4-bg: #15362a; --d4-bd: #3cc184; --d4-fg: #c4f2da;
+    --d5-bg: #2c2040; --d5-bd: #a87ae6; --d5-fg: #e6d6fb;
+    --d6-bg: #3d2614; --d6-bd: #ff9a45; --d6-fg: #ffdcbd;
+  }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="system"] {
     --diagram-line: #b4bac6;
     --d1-bg: #3a1c19; --d1-bd: #ff6257; --d1-fg: #ffd0cb;
     --d2-bg: #1b2a4a; --d2-bd: #5b8ff0; --d2-fg: #d3e1ff;

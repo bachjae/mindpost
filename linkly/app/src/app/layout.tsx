@@ -12,16 +12,19 @@ export const metadata: Metadata = {
   applicationName: "Linkly",
 };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");if(t==="dark"||t==="system")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1720" },
-  ],
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${nunito.variable} h-full`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${nunito.variable} h-full`}>
+      <head>
+        {/* Apply the saved theme before paint so there's no flash. Light unless the user picked otherwise. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <StoreProvider>
           <ToastProvider>{children}</ToastProvider>

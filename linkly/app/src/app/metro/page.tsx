@@ -44,7 +44,7 @@ export default function MetroPage() {
 
   return (
     <AppShell wide>
-      <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 sm:pb-10">
+      <div className="mx-auto w-full max-w-none px-4 pb-28 pt-6 sm:px-8 xl:px-12 sm:pb-10">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
             <div className="min-w-0">

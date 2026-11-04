@@ -149,7 +149,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
     const rides = route.arrivals.filter((a) => a >= 0).length;
     const myths = queue.length - rides;
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8">
         <LinKy size={104} mood="happy" />
         <div className="sign">{title}</div>
         <h1 className="text-3xl sm:text-5xl">
@@ -182,7 +182,7 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col gap-3 px-4 py-4">
+    <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-4xl flex-col gap-3 px-4 py-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={exit} aria-label="Exit session">
           <X className="size-5" aria-hidden />
