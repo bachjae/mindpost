@@ -2,6 +2,7 @@
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { guessIcon } from "../icons";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -424,11 +425,11 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     .map((st) => {
       for (const t of LINK_TYPES) {
         const at = st.indexOf(` ${t.verb} `);
-        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb };
+        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb, why: bestSentences(input.notes, st, 1)[0] ?? "" };
       }
       return null;
     })
-    .filter((x): x is { from: string; to: string; label: string } => !!x);
+    .filter((x): x is { from: string; to: string; label: string; why: string } => !!x);
 
   let concepts = [...input.concepts];
   let edges = parsed;
@@ -447,6 +448,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   const item = (c: { label: string; description?: string }) => ({
     label: c.label,
     detail: detail(c),
+    icon: guessIcon(c.label, detail(c)),
     parent: "",
     side: "both" as "left" | "right" | "both",
     when: "",

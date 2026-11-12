@@ -47,12 +47,12 @@ export function MicButton({
         aria-label={listening ? "Stop dictating" : label}
         title={listening ? "Stop" : label}
         className={cn(
-          "ui inline-flex shrink-0 items-center justify-center gap-2 rounded-[3px] border border-ink transition-colors",
-          size === "lg" ? "h-12 min-w-12 px-3" : "h-11 min-w-11 px-2.5",
+          "ui inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink transition-colors active:scale-[0.97]",
+          size === "lg" ? "h-14 min-w-14 px-3.5" : "h-12 min-w-12 px-3",
           listening ? "bg-ink text-on-primary" : "bg-transparent text-text hover:bg-surface-2",
         )}
       >
-        {busy ? <Spinner /> : listening ? <Square className="size-3.5 fill-current" aria-hidden /> : <Mic className="size-[1.125rem]" strokeWidth={1.5} aria-hidden />}
+        {busy ? <Spinner /> : listening ? <Square className="size-3.5 fill-current" aria-hidden /> : <Mic className="size-6" strokeWidth={1.75} aria-hidden />}
         {showLabel && <span className="pr-1 text-[0.875rem] font-medium">{listening ? "Stop" : busy ? "Writing" : label}</span>}
         {listening && (
           <span aria-hidden className="flex h-4 items-end gap-px">
@@ -62,7 +62,7 @@ export function MicButton({
           </span>
         )}
       </button>
-      <span role="status" aria-live="polite" className={cn("ui text-[0.75rem] text-text-2", !note && "sr-only", !showLabel && note && "absolute left-0 top-full z-10 mt-1 w-max max-w-[16rem] bg-bg px-1")}>
+      <span role="status" aria-live="polite" className={cn("ui text-[0.75rem] text-text-2", !note && "sr-only", !showLabel && note && "absolute right-0 top-full z-10 mt-1 w-max max-w-[14rem] rounded-md bg-bg px-1.5 py-0.5 text-right")}>
         {note}
       </span>
     </span>

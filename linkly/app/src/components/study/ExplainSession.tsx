@@ -9,8 +9,11 @@ import type { ExplainResult } from "@/lib/types";
 import { recordStudy } from "@/lib/util";
 import { DiagramView } from "../learn/DiagramView";
 import { topicDiagram } from "@/lib/diagram";
-import { Button, ButtonLink, EmptyState, Label, Spinner } from "../ui";
+import { Check } from "lucide-react";
+import { IdeaIcon } from "../learn/icons";
+import { Button, ButtonLink, EmptyState, Label, ProgressBar, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
+import { SessionBar } from "./SessionBar";
 
 export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string }) {
   const { getNotebook, updateNotebook, updateProfile } = useLinkly();
@@ -59,20 +62,23 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
   if (result) {
     const gaps = result.missing.length + result.incorrect.length;
     return (
-      <div className="prose-page mx-auto space-y-8">
-        <header className="space-y-2">
-          <Label>Explain it back · {map.title}{round > 1 ? ` · attempt ${round}` : ""}</Label>
-          <h1 className="text-3xl">{gaps === 0 ? "Nothing missing." : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close.`}</h1>
-          <p className="text-text-2">{result.feedback}</p>
-          <p className="ui text-[0.8125rem] text-text-2">
-            Coverage <span className="font-medium tabular-nums text-text">{result.score}%</span>
-          </p>
+      <div className="mx-auto max-w-xl space-y-5">
+        <SessionBar back={`/nb/${nbId}/study`} title={`Explain · ${map.title}`} />
+        <header className="sheet-ink p-5">
+          <div className="flex items-end justify-between gap-4">
+            <h1 className="font-sans text-3xl font-extrabold leading-tight">{gaps === 0 ? "Nothing missing." : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close.`}</h1>
+            <p className="ui shrink-0 text-right text-[0.75rem] font-semibold uppercase tracking-wider opacity-80">
+              Coverage <span className="block text-3xl font-extrabold tabular-nums tracking-normal opacity-100">{result.score}%</span>
+            </p>
+          </div>
+          <ProgressBar value={result.score / 100} onInk className="mt-4" label="Coverage" />
+          <p className="mt-3 text-[0.9375rem] opacity-90">{result.feedback}</p>
         </header>
 
         {result.incorrect.length > 0 && (
           <section>
             <Label className="!text-text">Not quite right</Label>
-            <ul className="mt-2 divide-y divide-border border-y border-ink">
+            <ul className="sheet mt-2 divide-y divide-border px-4">
               {result.incorrect.map((x, i) => (
                 <li key={i} className="py-3">
                   <p className="text-text-2 line-through decoration-1">{x.said}</p>
@@ -86,11 +92,14 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         {result.missing.length > 0 && (
           <section>
             <Label className="!text-text">You left out</Label>
-            <ul className="mt-2 divide-y divide-border border-y border-ink">
+            <ul className="mt-2 space-y-2">
               {result.missing.map((x, i) => (
-                <li key={i} className="grid gap-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-5">
-                  <span className="ui text-[0.875rem] font-medium">{x.idea}</span>
-                  <span className="text-text-2">{x.fix}</span>
+                <li key={i} className="sheet flex gap-3 p-3.5">
+                  <IdeaIcon item={{ label: x.idea, detail: x.fix }} className="mt-0.5 size-5 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="ui block text-[0.9375rem] font-semibold">{x.idea}</span>
+                    <span className="mt-0.5 block text-[0.9375rem] leading-snug text-text-2">{x.fix}</span>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -100,20 +109,27 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         {result.covered.length > 0 && (
           <section>
             <Label>You explained</Label>
-            <p className="mt-1 text-text-2">{result.covered.join(" · ")}</p>
+            <ul className="ui mt-2 flex flex-wrap gap-1.5">
+              {result.covered.map((c) => (
+                <li key={c} className="flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[0.75rem] font-semibold text-on-primary">
+                  <Check className="size-3" strokeWidth={3} aria-hidden /> {c}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
         {result.followUp && (
-          <p className="border-l-[2px] border-ink pl-4 text-[1.0625rem]">
+          <p className="rounded-2xl bg-surface-2 p-4 text-[1.0625rem] font-medium">
             <span className="label mb-1 block">Try this next</span>
             {result.followUp}
           </p>
         )}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {gaps > 0 && (
             <Button
+              size="lg"
               onClick={() => {
                 setResult(null);
                 setText("");
@@ -135,32 +151,31 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
   }
 
   return (
-    <div className="prose-page mx-auto space-y-6">
+    <div className="mx-auto max-w-xl space-y-5">
+      <SessionBar back={`/nb/${nbId}/study`} title={`Explain it back${round > 1 ? ` · attempt ${round}` : ""}`} />
       <header className="space-y-2">
-        <Label>Explain it back{round > 1 ? ` · attempt ${round}` : ""}</Label>
+        <Label>Teach it from memory</Label>
         <h1 className="text-3xl">{map.title}</h1>
-        <p className="text-text-2">
-          Teach this topic as if to someone who has never seen it. Don&apos;t look at your notes. Say what each idea is and how the ideas connect. Talking is fine: use the microphone.
-        </p>
+        <p className="text-text-2">No peeking. Say what each idea is and how they connect.</p>
       </header>
-      <AnswerField value={text} onChange={setText} rows={8} autoFocus disabled={busy} label="Your explanation" placeholder="Start with the big idea, then walk through it step by step." />
+      <AnswerField value={text} onChange={setText} rows={6} autoFocus disabled={busy} label="Your explanation" placeholder="Start with the big idea, then walk through it step by step." />
       {error && (
-        <p role="alert" className="border-l-[2px] border-dashed border-ink pl-3 text-[0.9375rem]">
+        <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.875rem]">
           {error}
         </p>
       )}
-      <div className="ui flex flex-wrap items-center gap-x-5 gap-y-3 text-[0.8125rem] text-text-2">
-        <Button onClick={() => void submit()} disabled={busy || !text.trim()}>
-          {busy ? <Spinner /> : null} Find my gaps
-        </Button>
+      <Button size="lg" onClick={() => void submit()} disabled={busy || !text.trim()} className="w-full">
+        {busy ? <Spinner /> : null} Find my gaps
+      </Button>
+      <div className="ui flex items-center justify-between text-[0.8125rem] text-text-2">
         <span className="tabular-nums">{words} words</span>
-        <button type="button" className="link hover:text-text" onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
-          {showDiagram ? "Hide the diagram" : "Stuck? Peek at the diagram"}
+        <button type="button" className="h-10 rounded-full border-[1.5px] border-ink/30 px-4 font-semibold hover:border-ink hover:text-text" onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
+          {showDiagram ? "Hide diagram" : "Peek at diagram"}
         </button>
       </div>
       {showDiagram && (
-        <div className="border-t border-border pt-5">
-          <DiagramView diagram={topicDiagram(map)} compact />
+        <div className="sheet p-3">
+          <DiagramView diagram={topicDiagram(map)} compact titled={false} />
         </div>
       )}
     </div>

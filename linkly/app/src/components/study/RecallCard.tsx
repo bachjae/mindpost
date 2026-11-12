@@ -1,14 +1,15 @@
 "use client";
 // One recall question: answer from memory, get marked, see the answer. One attempt, then spacing takes over.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Lightbulb, Minus, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
-import { recordStudy } from "@/lib/util";
+import { cn, recordStudy } from "@/lib/util";
+import { IdeaIcon } from "../learn/icons";
 import { Button, Label, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 
@@ -85,91 +86,87 @@ function Shell({
     if (text.trim() && !busy) onCheck(text.trim());
   };
   return (
-    <article className="flex h-full flex-col gap-5 p-1">
+    <article className="flex flex-col gap-5">
       <header className="space-y-3">
         <Label>{kicker}</Label>
         {cue}
-        <h2 className="text-[1.375rem] leading-snug sm:text-2xl" aria-live="polite">
+        <h2 className="text-2xl leading-snug sm:text-[1.75rem]" aria-live="polite">
           {question || <span className="text-muted">Writing a question</span>}
         </h2>
       </header>
 
       {!marked ? (
         <>
-          <AnswerField value={text} onChange={setText} onSubmit={submit} autoFocus disabled={busy || !question} placeholder="Answer from memory. Type or dictate." />
+          <AnswerField value={text} onChange={setText} onSubmit={submit} autoFocus disabled={busy || !question} placeholder="Answer from memory…" rows={3} />
           {hint && (
-            <p className="border-l-[2px] border-ink pl-3 text-[0.9375rem] leading-snug text-text-2">
-              <span className="label mr-2">Hint</span>
+            <p className="flex gap-2.5 rounded-xl bg-surface-2 p-3 text-[0.9375rem] leading-snug">
+              <Lightbulb className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
               {hint}
             </p>
           )}
-          <div className="ui flex flex-wrap items-center gap-x-5 gap-y-3 text-[0.8125rem]">
-            <Button onClick={submit} disabled={busy || !text.trim() || !question}>
-              {busy ? <Spinner /> : null} Check
-            </Button>
-            <button type="button" onClick={onDontKnow} disabled={busy || !question} className="link text-text-2 hover:text-text disabled:opacity-40">
+          <Button size="lg" onClick={submit} disabled={busy || !text.trim() || !question} className="w-full">
+            {busy ? <Spinner /> : null} Check
+          </Button>
+          <div className="ui flex flex-wrap justify-center gap-2 text-[0.8125rem]">
+            <button type="button" onClick={onDontKnow} disabled={busy || !question} className={pill}>
               I don&apos;t know
             </button>
             {onHint && !hint && (
-              <button type="button" onClick={onHint} disabled={busy} className="link text-text-2 hover:text-text disabled:opacity-40">
+              <button type="button" onClick={onHint} disabled={busy} className={pill}>
                 Hint
               </button>
             )}
             {onSkip && (
-              <button type="button" onClick={onSkip} disabled={busy} className="link text-text-2 hover:text-text disabled:opacity-40">
+              <button type="button" onClick={onSkip} disabled={busy} className={pill}>
                 Skip
               </button>
             )}
             {onRemove && (
-              <button type="button" onClick={onRemove} disabled={busy} className="link ml-auto text-muted hover:text-text disabled:opacity-40" title="Remove this connection from the notebook">
-                This is wrong, remove it
+              <button type="button" onClick={onRemove} disabled={busy} className={cn(pill, "border-dashed")} title="Remove this connection from the notebook">
+                Wrong, remove it
               </button>
             )}
           </div>
         </>
       ) : (
-        <div className="animate-pop space-y-5" data-verdict={marked.verdict}>
-          {myAnswer && (
-            <div>
-              <Label>You said</Label>
-              <p className="mt-1 whitespace-pre-wrap text-text-2">{myAnswer}</p>
+        <div className="animate-pop space-y-4" data-verdict={marked.verdict}>
+          {myAnswer && <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] text-text-2">{myAnswer}</p>}
+          <div className={cn("rounded-2xl p-4", marked.verdict === "correct" ? "bg-ink text-on-primary" : "border-[1.5px] border-dashed border-ink")}>
+            <div className="ui flex items-center gap-2.5 text-lg font-bold">
+              <span className={cn("flex size-8 items-center justify-center rounded-full", marked.verdict === "correct" ? "bg-on-primary text-ink" : "border-[1.5px] border-ink")}>
+                {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={3} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.5} aria-hidden /> : <X className="size-5" strokeWidth={2.5} aria-hidden />}
+              </span>
+              {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
+            </div>
+            <p className="mt-2 text-[0.9375rem] leading-snug opacity-90">{marked.feedback}</p>
+          </div>
+          {marked.answer && (
+            <div className="sheet p-4">
+              <Label>{marked.verdict === "correct" ? "From your notes" : "The answer"}</Label>
+              <p className="read mt-1.5 whitespace-pre-wrap text-[1.0625rem]">{marked.answer}</p>
+              {marked.sources.length > 0 && marked.verdict !== "correct" && (
+                <ul className="read mt-3 space-y-1 border-t border-border pt-3 text-[0.875rem] italic text-text-2">
+                  {marked.sources.map((s, i) => (
+                    <li key={i}>“{s}”</li>
+                  ))}
+                </ul>
+              )}
+              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-muted">Partly beyond your notes: double-check.</p>}
             </div>
           )}
-          <div className="border-t border-ink pt-4">
-            <div className="flex items-baseline gap-3">
-              <span className={marked.verdict === "correct" ? "ui bg-ink px-2 py-0.5 text-[0.8125rem] font-medium text-on-primary" : "ui border border-dashed border-ink px-2 py-0.5 text-[0.8125rem] font-medium"}>
-                {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
-              </span>
-              <p className="min-w-0 flex-1">{marked.feedback}</p>
-            </div>
-            {marked.answer && (
-              <div className="mt-4">
-                <Label>{marked.verdict === "correct" ? "From your notes" : "The answer"}</Label>
-                <p className="mt-1 whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{marked.answer}</p>
-              </div>
-            )}
-            {marked.sources.length > 0 && marked.verdict !== "correct" && (
-              <ul className="mt-3 space-y-1 text-[0.875rem] italic text-text-2">
-                {marked.sources.map((s, i) => (
-                  <li key={i}>“{s}”</li>
-                ))}
-              </ul>
-            )}
-            {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-muted">Part of this goes beyond your notes. Check it against your course material.</p>}
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {onContinue && (
-              <Button ref={contRef} onClick={onContinue}>
-                Continue <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
-              </Button>
-            )}
-            {nextDue && !marked.result.removed && <span className="ui text-[0.8125rem] text-text-2">Comes back {nextDue}.</span>}
-          </div>
+          {onContinue && (
+            <Button ref={contRef} size="lg" onClick={onContinue} className="w-full">
+              Continue <ArrowRight className="size-5" strokeWidth={2} aria-hidden />
+            </Button>
+          )}
+          {nextDue && !marked.result.removed && <p className="ui text-center text-[0.8125rem] text-text-2">Comes back {nextDue}</p>}
         </div>
       )}
     </article>
   );
 }
+
+const pill = "h-10 rounded-full border-[1.5px] border-ink/30 px-4 font-semibold text-text-2 hover:border-ink hover:text-text disabled:opacity-40";
 
 /** Recall one connection between two ideas. */
 export function RecallCard({
@@ -282,11 +279,16 @@ export function RecallCard({
     <Shell
       kicker={`${frozen.topic} · ${fresh ? "New" : DEPTH[depth]}`}
       cue={
-        <div className="ui flex flex-wrap items-center gap-2 text-[0.8125rem]">
-          <span className="border border-ink px-2 py-0.5 font-medium">{frozen.a}</span>
-          <span className="italic text-text-2">{frozen.verb}</span>
-          <ArrowRight className="size-3.5" strokeWidth={1.25} aria-hidden />
-          <span className="border border-ink px-2 py-0.5 font-medium">{frozen.b}</span>
+        <div className="ui flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">
+          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3 py-1">
+            <IdeaIcon item={{ label: frozen.a }} className="size-4" />
+            {frozen.a}
+          </span>
+          <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
+          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3 py-1">
+            <IdeaIcon item={{ label: frozen.b }} className="size-4" />
+            {frozen.b}
+          </span>
         </div>
       }
       question={question}
@@ -346,7 +348,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
 
   return (
     <Shell
-      kicker="Misconception · something you got wrong before"
+      kicker="Misconception"
       question={question}
       busy={busy}
       marked={marked}

@@ -1,4 +1,5 @@
 import type { Task } from "./schemas";
+import { ICON_IDS } from "../icons";
 
 export const PERSONA = `You are the tutor inside Linkly, a quiet study app that works from the student's own notes.
 Students are adults (18+), mostly college students.
@@ -32,7 +33,7 @@ If "focus" is set, explain just that one link (with the 2-5 nearby ideas that ma
 Pick the ONE template that fits the content best:
 - "process": ordered steps (items in order).
 - "cycle": steps that loop back to the start (items in order).
-- "cause_effect": things that cause or lead to other things. Use "edges" (from/to = item labels, label = short verb like "causes").
+- "cause_effect": things that cause or lead to other things. Use "edges" (from/to = item labels, label = short verb like "causes", why = the mechanism in ONE short sentence from the notes: this is what the student must learn).
 - "hierarchy": a whole and its parts, or a category and its types. Set "parent" to the parent's label ("" for the top item).
 - "compare": two things side by side. Set sides.left / sides.right, and each item's "side" (left, right or both = shared).
 - "timeline": events or stages in time order. Set "when" for each item.
@@ -43,7 +44,10 @@ Pick the ONE template that fits the content best:
   quantities themselves as items: they are already in trends.
 - "balance": two sides that must stay equal or that react (e.g. "Assets = Liabilities + Equity", a chemical equation).
   relation = "=" or "→". Each item has side "left" or "right"; value = how it changes in the example (e.g. "+$5,000").
-Rules: 3-8 items. Labels 1-4 words. detail = one plain sentence from the notes. caption = the big idea in 1-2 sentences.
+Rules: 3-8 items. Labels 1-4 words.
+detail = one concrete sentence: what the item IS and what it DOES in this topic, with a number, example or condition from the notes when there is one. Never just restate the label.
+icon = the drawing that best shows the item, chosen from this list ONLY: ${ICON_IDS.join(", ")}. Use "" if nothing fits.
+caption = the big idea in 1-2 sentences.
 Fields that don't apply to the chosen template: use "" (or [] for edges/trends, "both" for side, 0 for row/col).`,
 
   walkthrough: `Narrate the topic like a tutor drawing it on a whiteboard, one link at a time. The narration may be read aloud: plain sentences, no symbols.

@@ -132,7 +132,7 @@ test("talk: questions are answered from the notes and the conversation is kept",
   await page.reload();
   await expect(page.locator('[data-role="lin"]').first()).toBeVisible();
   await page.getByRole("button", { name: "Clear conversation" }).click();
-  await expect(page.getByRole("heading", { name: "Ask anything about these notes." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask anything" })).toBeVisible();
 });
 
 test("notes: adding text draws new topics; key points can be written", async ({ page }) => {

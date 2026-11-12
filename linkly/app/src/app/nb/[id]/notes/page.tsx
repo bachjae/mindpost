@@ -8,7 +8,8 @@ import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
 import { ShareDialog } from "@/components/ShareDialog";
 import { AnswerField } from "@/components/study/AnswerField";
 import { useToast } from "@/components/Toast";
-import { Button, Section, Spinner } from "@/components/ui";
+import { Mic, Share2, Sparkles, Trash2 } from "lucide-react";
+import { Button, IconTile, Spinner } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { mapsFromExtract, MAX_NOTES_CHARS, sourceInfo } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -72,69 +73,89 @@ export default function NotesPage() {
       <NotebookHeader
         nb={nb}
         aside={
-          <div className="ui flex gap-5 text-[0.8125rem] text-text-2">
-            <button type="button" className="link hover:text-text" onClick={() => setShare(true)}>
-              Share
+          <div className="flex shrink-0">
+            <button type="button" aria-label="Share" title="Share" className="flex size-11 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text" onClick={() => setShare(true)}>
+              <Share2 className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
-            <button type="button" className="link hover:text-text" onClick={() => setConfirmDelete(true)}>
-              Delete notebook
+            <button type="button" aria-label="Delete notebook" title="Delete notebook" className="flex size-11 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text" onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
           </div>
         }
       />
-      <div className="prose-page space-y-12">
-        <Section label="Key points" aside={points.length ? <button type="button" className="link" onClick={() => void summarise()} disabled={busy !== null}>Rewrite</button> : undefined}>
-          {points.length ? (
-            <ul className="mt-3 space-y-2">
+      <div className="space-y-4">
+        <section aria-labelledby="add-h" className="sheet p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <IconTile ink>
+              <Mic strokeWidth={1.75} />
+            </IconTile>
+            <div>
+              <h2 id="add-h" className="font-sans text-lg font-bold leading-tight">
+                Add notes
+              </h2>
+              <p className="ui text-[0.8125rem] text-text-2">Talk or type. New topics get drawn.</p>
+            </div>
+          </div>
+          <AnswerField value={add} onChange={setAdd} rows={2} disabled={busy === "add"} label="More notes" placeholder="Say what you remember…" className="mt-3" />
+          {add.trim() && (
+            <Button onClick={() => void addNotes()} disabled={busy !== null} className="mt-3 w-full sm:w-auto">
+              {busy === "add" ? <Spinner /> : null} Add to notebook
+            </Button>
+          )}
+        </section>
+
+        <section aria-labelledby="key-h" className="sheet p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <IconTile>
+              <Sparkles strokeWidth={1.75} />
+            </IconTile>
+            <h2 id="key-h" className="min-w-0 flex-1 font-sans text-lg font-bold leading-tight">
+              Key points
+            </h2>
+            <Button variant="secondary" size="sm" onClick={() => void summarise()} disabled={busy !== null}>
+              {busy === "summary" ? <Spinner /> : null} {points.length ? "Rewrite" : "Write key points"}
+            </Button>
+          </div>
+          {points.length > 0 && (
+            <ul className="mt-4 space-y-2.5 text-[0.9375rem]">
               {points.map((p, i) =>
                 p.toLowerCase().startsWith("big idea:") ? (
-                  <li key={i} className="border-l-[2px] border-ink pl-3 pt-0.5 italic">
+                  <li key={i} className="rounded-xl bg-ink p-3 font-semibold text-on-primary">
                     {p}
                   </li>
                 ) : (
-                  <li key={i} className="grid grid-cols-[1rem_1fr]">
-                    <span aria-hidden>·</span>
+                  <li key={i} className="flex gap-2.5">
+                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
                     <span>{p.replace(/^[-*•]\s*/, "")}</span>
                   </li>
                 ),
               )}
             </ul>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <p className="min-w-0 flex-1 text-text-2">A short list of what matters most in these notes. Try explaining a topic back first: reading a summary feels like learning but isn&apos;t.</p>
-              <Button variant="secondary" onClick={() => void summarise()} disabled={busy !== null}>
-                {busy === "summary" ? <Spinner /> : null} Write key points
-              </Button>
-            </div>
           )}
-        </Section>
-
-        <Section label="Add to these notes">
-          <p className="mt-3 text-text-2">Type, or press the microphone and talk: say what you remember from the lecture and it is written down for you.</p>
-          <AnswerField value={add} onChange={setAdd} rows={3} disabled={busy === "add"} label="More notes" placeholder="Speak or type more notes" className="mt-3" />
-          <div className="mt-3">
-            <Button onClick={() => void addNotes()} disabled={busy !== null || !add.trim()}>
-              {busy === "add" ? <Spinner /> : null} Add to notebook
-            </Button>
-          </div>
-        </Section>
+        </section>
 
         {error && (
-          <p role="alert" className="border-l-[2px] border-dashed border-ink pl-3">
+          <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.875rem]">
             {error}
           </p>
         )}
 
-        <Section label="Your notes" aside={`${nb.notes.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words`}>
-          <ul className="ui mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.75rem] text-muted">
+        <section aria-labelledby="notes-h" className="sheet p-4 sm:p-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="notes-h" className="label !text-text">
+              Your notes
+            </h2>
+            <span className="ui text-[0.75rem] text-text-2">{nb.notes.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words</span>
+          </div>
+          <ul className="ui mt-2 flex flex-wrap gap-1.5">
             {nb.sources.map((s) => (
-              <li key={s.id}>
+              <li key={s.id} className="rounded-full border border-border-strong px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">
                 {KIND[s.kind] ?? "Source"}: {s.name}
               </li>
             ))}
           </ul>
-          <div className="mt-4 whitespace-pre-wrap text-[1.0625rem] leading-[1.75]">{nb.notes.trim() || <span className="text-muted">No text in this notebook.</span>}</div>
-        </Section>
+          <div className="read mt-4 whitespace-pre-wrap text-[1.0625rem]">{nb.notes.trim() || <span className="text-muted">No text in this notebook.</span>}</div>
+        </section>
       </div>
 
       <ShareDialog notebookId={nb.id} open={share} onClose={() => setShare(false)} />

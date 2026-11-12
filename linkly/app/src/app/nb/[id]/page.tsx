@@ -13,65 +13,63 @@ import { updateMap } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { isDue } from "@/lib/srs";
 import { isGhost, type ConceptMap, type Notebook } from "@/lib/types";
+import { cn } from "@/lib/util";
+import { PenLine, Repeat, Volume2 } from "lucide-react";
 
 const REDRAW: DiagramKind[] = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline"];
 
 function Figure({ nb, map, n, drawing, onDraw }: { nb: Notebook; map: ConceptMap; n: number; drawing: boolean; onDraw: (prefer: DiagramKind | "auto") => void }) {
   const diagram = topicDiagram(map);
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
-  const fresh = map.links.filter((l) => isGhost(l) || !l.card).length;
   return (
-    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="scroll-mt-6 border-t border-ink pt-4">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <div className="label">
-          Fig. {n} · {KIND_LABEL[diagram.kind]}
+    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
+      <div className="flex items-start gap-3 border-b border-border p-4 sm:p-5">
+        <span className="ui flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-bold text-on-primary">{n}</span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`fig-h-${map.id}`} className="text-xl leading-tight sm:text-2xl">
+            {map.title}
+          </h2>
+          <p className="ui mt-1 text-[0.75rem] font-medium text-text-2" role="status">
+            {drawing ? "Redrawing…" : `${KIND_LABEL[diagram.kind]} · ${map.concepts.length} ideas${due ? ` · ${due} due` : ""}`}
+          </p>
         </div>
-        <span className="ui text-[0.75rem] text-muted" role="status">
-          {drawing ? "Redrawing" : `${map.concepts.length} ideas${due ? ` · ${due} due` : ""}${fresh ? ` · ${fresh} new` : ""}`}
-        </span>
-        <h2 id={`fig-h-${map.id}`} className="w-full text-2xl">
-          {map.title}
-        </h2>
+        <label className="ui shrink-0">
+          <span className="sr-only">Draw {map.title} as</span>
+          <select
+            value=""
+            disabled={drawing}
+            onChange={(e) => e.target.value && onDraw(e.target.value as DiagramKind | "auto")}
+            className="h-9 max-w-[7.5rem] rounded-full border-[1.5px] border-ink/30 bg-transparent px-2.5 text-[0.75rem] font-semibold focus:border-ink"
+            aria-label={`Draw ${map.title} as`}
+          >
+            <option value="">Redraw</option>
+            <option value="auto">Best fit</option>
+            {REDRAW.filter((k) => k !== diagram.kind).map((k) => (
+              <option key={k} value={k}>
+                {KIND_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <div className={drawing ? "opacity-50 transition-opacity" : "transition-opacity"}>
+      <div className={cn("p-3 transition-opacity sm:p-5", drawing && "opacity-50")}>
         <DiagramView diagram={diagram} titled={false} />
       </div>
-      <div className="ui mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem]">
-        <Link href={`/nb/${nb.id}/learn/${map.id}`} className="link">
-          Walk me through it
-        </Link>
-        <Link href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`} className="link">
-          Explain it back
-        </Link>
-        {map.links.length > 0 && (
-          <Link href={`/session?nb=${nb.id}&map=${map.id}`} className="link">
-            Quiz this topic
+      <div className="ui grid grid-cols-3 gap-2 border-t border-border p-3 sm:p-4">
+        {[
+          { href: `/nb/${nb.id}/learn/${map.id}`, label: "Listen", icon: Volume2 },
+          { href: `/session?mode=explain&nb=${nb.id}&map=${map.id}`, label: "Explain", icon: PenLine },
+          { href: `/session?nb=${nb.id}&map=${map.id}`, label: "Quiz", icon: Repeat },
+        ].map(({ href, label, icon: Icon }) => (
+          <Link key={label} href={href} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink text-[0.875rem] font-semibold hover:bg-surface-2 active:scale-[0.98]">
+            <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
+            {label}
           </Link>
-        )}
-        <span className="ml-auto flex items-center gap-4 text-text-2">
-          <label className="flex items-center gap-1.5">
-            Draw as
-            <select
-              value=""
-              disabled={drawing}
-              onChange={(e) => e.target.value && onDraw(e.target.value as DiagramKind | "auto")}
-              className="h-8 rounded-[3px] border border-border-strong bg-transparent px-1.5 text-text focus:border-ink"
-              aria-label={`Draw ${map.title} as`}
-            >
-              <option value="">{KIND_LABEL[diagram.kind]}</option>
-              <option value="auto">Best fit</option>
-              {REDRAW.filter((k) => k !== diagram.kind).map((k) => (
-                <option key={k} value={k}>
-                  {KIND_LABEL[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Link href={`/nb/${nb.id}/map/${map.id}`} className="link hover:text-text">
-            Edit ideas
-          </Link>
-        </span>
+        ))}
       </div>
+      <Link href={`/nb/${nb.id}/map/${map.id}`} className="ui block border-t border-border py-2.5 text-center text-[0.75rem] font-medium text-text-2 hover:text-text">
+        Edit ideas and connections
+      </Link>
     </section>
   );
 }
@@ -117,31 +115,26 @@ export default function NotebookPage() {
         <>
           <NotebookHeader nb={nb} />
           {nb.maps.length === 0 ? (
-            <div className="prose-page space-y-4 py-6">
-              <h2 className="text-2xl">No diagrams yet.</h2>
-              <p className="text-text-2">This notebook has notes but no topics were found in them. Add more detail on the Notes tab and Linkly will draw them.</p>
+            <div className="sheet space-y-3 p-5 text-center">
+              <h2 className="text-2xl">No diagrams yet</h2>
+              <p className="text-text-2">Add more detail and Linkly will draw it.</p>
               <ButtonLink href={`/nb/${nb.id}/notes`}>Open notes</ButtonLink>
             </div>
           ) : (
-            <div className="grid gap-10 lg:grid-cols-[11rem_1fr]">
-              <nav aria-label="Topics" className="ui hidden text-[0.8125rem] lg:block">
-                <div className="label mb-2">Contents</div>
-                <ol className="sticky top-6 space-y-1.5">
+            <div className="space-y-4">
+              {nb.maps.length > 1 && (
+                <nav aria-label="Topics" className="ui -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                   {nb.maps.map((m, i) => (
-                    <li key={m.id} className="flex gap-2">
+                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink">
                       <span className="tabular-nums text-muted">{i + 1}</span>
-                      <a href={`#fig-${m.id}`} className="text-text-2 hover:text-text hover:underline">
-                        {m.title}
-                      </a>
-                    </li>
+                      {m.title}
+                    </a>
                   ))}
-                </ol>
-              </nav>
-              <div className="min-w-0 space-y-14">
-                {nb.maps.map((m, i) => (
-                  <Figure key={m.id} nb={nb} map={m} n={i + 1} drawing={drawing === m.id} onDraw={(k) => void draw(m, k)} />
-                ))}
-              </div>
+                </nav>
+              )}
+              {nb.maps.map((m, i) => (
+                <Figure key={m.id} nb={nb} map={m} n={i + 1} drawing={drawing === m.id} onDraw={(k) => void draw(m, k)} />
+              ))}
             </div>
           )}
         </>

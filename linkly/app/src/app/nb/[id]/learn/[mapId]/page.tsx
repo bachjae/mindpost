@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { Play, Square } from "lucide-react";
+import { ChevronLeft, Play, Square } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NotebookMissing } from "@/components/NotebookHeader";
 import { DiagramView } from "@/components/learn/DiagramView";
-import { Button, ButtonLink, Label } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { topicDiagram } from "@/lib/diagram";
 import { linkStatement, walkInput, walkSteps } from "@/lib/lesson";
@@ -77,73 +77,73 @@ export default function WalkthroughPage() {
 
   return (
     <AppShell>
-      <article className="prose-page mx-auto">
-        <header className="mb-8 space-y-2">
-          <div className="label">
-            <Link href={`/nb/${nb.id}`} className="hover:text-text">
-              {nb.title}
-            </Link>{" "}
-            / Topic {i + 1} of {nb.maps.length}
+      <article className="space-y-4">
+        <header className="flex items-start gap-1">
+          <Link href={`/nb/${nb.id}`} aria-label="Back to notebook" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
+            <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
+          </Link>
+          <div className="min-w-0 flex-1 pt-1">
+            <div className="label">
+              Topic {i + 1} of {nb.maps.length}
+            </div>
+            <h1 className="text-2xl leading-tight sm:text-3xl">{map.title}</h1>
           </div>
-          <h1 className="text-3xl sm:text-4xl">{map.title}</h1>
         </header>
 
-        <DiagramView diagram={topicDiagram(map)} titled={false} />
+        {canSpeak && steps.length > 0 && (
+          <Button size="lg" onClick={() => (at === null ? void play(0) : stop())} aria-pressed={at !== null} className="w-full">
+            {at === null ? <Play className="size-5 fill-current" aria-hidden /> : <Square className="size-4 fill-current" aria-hidden />}
+            {at === null ? "Read aloud" : "Stop"}
+          </Button>
+        )}
 
-        <section className="mt-10 border-t border-ink pt-4" aria-labelledby="walk-h">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id="walk-h" className="label !text-text">
-              Walkthrough
-            </h2>
-            {canSpeak && steps.length > 0 && (
-              <Button variant="secondary" size="sm" onClick={() => (at === null ? void play(0) : stop())} aria-pressed={at !== null}>
-                {at === null ? <Play className="size-3.5" strokeWidth={1.5} aria-hidden /> : <Square className="size-3 fill-current" aria-hidden />}
-                {at === null ? "Read aloud" : "Stop"}
-              </Button>
-            )}
-          </div>
+        <div className="sheet p-3 sm:p-5">
+          <DiagramView diagram={topicDiagram(map)} titled={false} compact />
+        </div>
+
+        <section aria-labelledby="walk-h" className="space-y-3">
+          <h2 id="walk-h" className="label px-1 !text-text">
+            Walkthrough
+          </h2>
           {steps.length === 0 ? (
-            <p className="text-text-2">
-              This topic has ideas but no connections yet.{" "}
-              <Link href={`/nb/${nb.id}/map/${map.id}`} className="link">
-                Connect them
-              </Link>{" "}
-              to get a walkthrough.
+            <p className="sheet p-4 text-text-2">
+              No connections yet.{" "}
+              <Link href={`/nb/${nb.id}/map/${map.id}`} className="font-semibold text-text underline underline-offset-4">
+                Connect the ideas
+              </Link>
             </p>
           ) : (
             <>
               {intro && (
-                <p id="para-0" className={cn("text-[1.125rem] leading-relaxed", at === 0 && "marker")}>
-                  {intro}
+                <p id="para-0" className="read px-1 text-[1.0625rem]">
+                  <span className={at === 0 ? "marker" : undefined}>{intro}</span>
                 </p>
               )}
-              <ol className="mt-5 space-y-5">
+              <ol className="space-y-3">
                 {steps.map((s, k) => {
                   const link = map.links.find((l) => l.id === s.linkId);
                   return (
-                    <li key={s.linkId} id={`para-${k + 1}`} className="grid grid-cols-[1.75rem_1fr] gap-x-2">
-                      <span className="ui pt-1 text-[0.8125rem] tabular-nums text-muted">{k + 1}</span>
-                      <div>
-                        {link && <Label className="!text-text">{linkStatement(map, link)}</Label>}
-                        <p className="mt-1 text-[1.0625rem] leading-relaxed">
-                          <span className={at === k + 1 ? "marker" : undefined}>{s.say}</span>
-                        </p>
+                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet p-4 transition-colors", at === k + 1 && "bg-surface-2")}>
+                      <div className="ui flex items-center gap-2.5 text-[0.8125rem] font-bold">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-[0.6875rem] text-on-primary">{k + 1}</span>
+                        {link && linkStatement(map, link)}
                       </div>
+                      <p className="read mt-2 text-[1.0625rem]">{s.say}</p>
                     </li>
                   );
                 })}
               </ol>
               {outro && (
-                <p id={`para-${steps.length + 1}`} className="mt-6 italic text-text-2">
+                <p id={`para-${steps.length + 1}`} className="read px-1 italic text-text-2">
                   <span className={at === steps.length + 1 ? "marker" : undefined}>{outro}</span>
                 </p>
               )}
-              {writing && <p className="ui mt-4 text-[0.75rem] text-muted" role="status">Writing a fuller walkthrough</p>}
+              {writing && <p className="ui text-center text-[0.75rem] text-muted" role="status">Writing a fuller walkthrough…</p>}
             </>
           )}
         </section>
 
-        <footer className="mt-10 flex flex-wrap gap-3 border-t border-border pt-6">
+        <footer className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
           <ButtonLink href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`}>Now explain it back</ButtonLink>
           {map.links.length > 0 && (
             <ButtonLink href={`/session?nb=${nb.id}&map=${map.id}`} variant="secondary">

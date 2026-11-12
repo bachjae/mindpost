@@ -1,5 +1,6 @@
 // Draws a topic as a diagram straight from its ideas and connections: no AI, instant, always available.
 // The AI can redraw it with a richer template later; this is what the page shows in the meantime.
+import { guessIcon } from "./icons";
 import { isGhost, linkVerb, type ConceptMap, type Diagram, type LinkType } from "./types";
 
 type Item = Diagram["items"][number];
@@ -23,7 +24,7 @@ export const KIND_LABEL: Record<DiagramKind, string> = {
 const BLANK = { sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [] as Diagram["trends"], edges: [] as Diagram["edges"] };
 
 function item(label: string, detail = ""): Item {
-  return { label, detail: detail || label, parent: "", side: "both", when: "", value: "", row: 0, col: 0 };
+  return { label, detail: detail || label, icon: guessIcon(label, detail), parent: "", side: "both", when: "", value: "", row: 0, col: 0 };
 }
 
 /** If the links form one unbranched path (or loop), return the concept ids in order. */
@@ -99,7 +100,7 @@ export function diagramFromMap(map: ConceptMap): Diagram {
     }
   }
 
-  const edges = links.map((l) => ({ from: l.source, to: l.target, label: linkVerb(l.type) }));
+  const edges = links.map((l) => ({ from: l.source, to: l.target, label: linkVerb(l.type), why: l.explanation ?? "" }));
 
   // A single path of causes: numbered steps, or a loop when it closes.
   if (count(FLOW) >= links.length * 0.8) {
@@ -117,7 +118,7 @@ export function diagramFromMap(map: ConceptMap): Diagram {
   return {
     ...base,
     kind: "cause_effect",
-    edges: edges.map((e) => ({ from: label(e.from), to: label(e.to), label: e.label })).slice(0, 14),
+    edges: edges.map((e) => ({ from: label(e.from), to: label(e.to), label: e.label, why: e.why })).slice(0, 14),
     caption: `Follow the arrows: each one says how one idea acts on the next.${note}`,
   };
 }

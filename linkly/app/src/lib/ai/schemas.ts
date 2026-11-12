@@ -88,7 +88,8 @@ export const DiagramZ = z.object({
     .array(
       z.object({
         label: z.string(), // 1-4 words
-        detail: z.string(), // 1 sentence, shown when tapped
+        detail: z.string(), // 1 sentence: what it is and what it does here
+        icon: z.string().default(""), // one of the icon ids in the prompt: the drawing for this idea
         parent: z.string(), // hierarchy: label of the parent ("" for the top)
         side: z.enum(["left", "right", "both"]), // compare / balance: which side
         when: z.string(), // timeline: date or stage name
@@ -99,7 +100,7 @@ export const DiagramZ = z.object({
     )
     .min(2)
     .max(12),
-  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string() })).max(14), // cause_effect arrows
+  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string(), why: z.string().default("") })).max(14), // cause_effect arrows; why = the reason in one short sentence
   sides: z.object({ left: z.string(), right: z.string() }), // compare: the two things compared
   relation: z.string(), // balance: what joins the two sides, e.g. "=" or "→"
   axes: z.object({ x: z.string(), y: z.string() }), // trend: what moving right / moving down means

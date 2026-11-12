@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "@/components/AppShell";
 import { DiagramView } from "@/components/learn/DiagramView";
-import { ButtonLink } from "@/components/ui";
+import { ClipboardCheck, Mic, PenLine, Repeat, Shapes } from "lucide-react";
+import { ButtonLink, IconTile } from "@/components/ui";
 import type { Diagram } from "@/lib/types";
 
-const blank = { parent: "", side: "both" as const, when: "", value: "", row: 0, col: 0 };
+const blank = { icon: "", parent: "", side: "both" as const, when: "", value: "", row: 0, col: 0 };
 const SAMPLE: Diagram = {
   kind: "cycle",
   title: "The water cycle",
@@ -23,11 +24,11 @@ const SAMPLE: Diagram = {
 };
 
 const PARTS = [
-  { n: "1", title: "Diagrams, not walls of text", body: "Each topic in your notes is drawn the way it actually works: steps, cycles, cause and effect, parts and types, comparisons, timelines, trends, balances." },
-  { n: "2", title: "Review that respects your time", body: "Short questions answered from memory. What you know comes back later, what you miss comes back sooner. A few minutes a day." },
-  { n: "3", title: "Explain it back", body: "Teach a topic from memory, typed or spoken. You get back a precise list of what you left out and what you got wrong." },
-  { n: "4", title: "Practice exams", body: "A timed paper written from your notes, marked at the end, with the topics that cost you marks." },
-  { n: "5", title: "Talk to your notes", body: "Ask questions out loud and hear the answer. Speech is transcribed on your own device with Whisper; nothing you say is uploaded." },
+  { icon: Shapes, title: "Drawn, not listed", body: "Every topic becomes a diagram with pictures and reasons." },
+  { icon: Repeat, title: "Review in minutes", body: "Short questions, spaced so they stick." },
+  { icon: PenLine, title: "Explain it back", body: "Teach a topic. See exactly what you missed." },
+  { icon: ClipboardCheck, title: "Practice exams", body: "Timed papers from your notes, marked for you." },
+  { icon: Mic, title: "Talk to your notes", body: "Ask out loud, hear the answer. Speech stays on your device." },
 ];
 
 export default function Landing() {
@@ -44,42 +45,37 @@ export default function Landing() {
       </header>
 
       <main className="mx-auto max-w-5xl px-5 sm:px-8">
-        <section className="grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24">
+        <section className="grid items-center gap-8 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-24">
           <div className="space-y-6">
-            <h1 className="text-5xl leading-[1.05] sm:text-6xl">Study from your own notes.</h1>
-            <p className="max-w-md text-xl leading-relaxed text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.</p>
+            <h1 className="text-[2.75rem] leading-[1.05] sm:text-6xl">Study from your own notes.</h1>
+            <p className="max-w-md text-lg leading-relaxed text-text-2 sm:text-xl">Diagrams, quizzes and a tutor you can talk to. All from your notes.</p>
             <div className="flex flex-wrap items-center gap-5">
-              <ButtonLink href="/home" size="lg">
+              <ButtonLink href="/home" size="lg" className="w-full sm:w-auto">
                 Start with your notes
               </ButtonLink>
               <span className="ui text-[0.8125rem] text-text-2">Free during the beta. No account needed.</span>
             </div>
           </div>
-          <div className="sheet p-6">
+          <div className="sheet p-4 sm:p-6">
             <DiagramView diagram={SAMPLE} />
           </div>
         </section>
 
-        <section className="border-t border-ink py-12" aria-label="What it does">
-          <ol className="divide-y divide-border">
+        <section className="pb-10" aria-label="What it does">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {PARTS.map((p) => (
-              <li key={p.n} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[2rem_16rem_1fr]">
-                <span className="ui pt-1 text-[0.8125rem] tabular-nums text-muted">{p.n}</span>
-                <h2 className="text-xl">{p.title}</h2>
-                <p className="text-text-2">{p.body}</p>
+              <li key={p.title} className="sheet flex items-start gap-3.5 p-4">
+                <IconTile ink>
+                  <p.icon strokeWidth={1.75} />
+                </IconTile>
+                <div>
+                  <h2 className="font-sans text-base font-bold leading-snug">{p.title}</h2>
+                  <p className="mt-0.5 text-[0.875rem] leading-snug text-text-2">{p.body}</p>
+                </div>
               </li>
             ))}
-          </ol>
-        </section>
-
-        <section className="border-t border-ink py-12">
-          <div className="prose-page space-y-4">
-            <h2 className="text-3xl">Quiet on purpose.</h2>
-            <p className="text-lg text-text-2">No mascots, streak pressure or confetti. Paper, ink and your material: a page you can read for an hour. Your notes are private, never sold, and never used to train AI.</p>
-            <ButtonLink href="/home" variant="secondary">
-              Open Linkly
-            </ButtonLink>
-          </div>
+          </ul>
+          <p className="ui mt-6 text-center text-[0.8125rem] text-text-2">Private. Never sold. Never used to train AI.</p>
         </section>
       </main>
 

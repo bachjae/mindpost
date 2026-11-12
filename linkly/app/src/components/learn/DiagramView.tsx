@@ -1,59 +1,92 @@
 "use client";
-// Draws diagrams from a small set of templates, as ink line drawings. The AI only fills in data; layout is ours,
-// so even a small local model produces a clean picture.
+// Draws diagrams from a small set of templates, as ink line drawings. The AI only fills in data; layout is ours.
+// Mobile-first: every template reads top to bottom on a phone, each idea has a drawing and its explanation
+// printed next to it, and every arrow says why.
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowRight, CornerDownRight, RefreshCw } from "lucide-react";
 import type { Diagram } from "@/lib/types";
-import { cn } from "@/lib/util";
-
-type Item = Diagram["items"][number];
-
 import { KIND_LABEL } from "@/lib/diagram";
+import { cn } from "@/lib/util";
+import { IdeaIcon } from "./icons";
 export { KIND_LABEL };
 
-function Node({
-  item,
-  index,
-  selected,
-  onSelect,
-  number,
-  className,
-  compact,
-}: {
-  item: Item;
-  index: number;
-  selected: boolean;
-  onSelect: (i: number) => void;
-  number?: number;
-  className?: string;
-  compact?: boolean;
-}) {
+type Item = Diagram["items"][number];
+type Pick = { selected: number | null; onSelect: (i: number) => void };
+
+/** "Equity: the owner's claim" -> "the owner's claim" (the label is already shown in bold). */
+function stripLabel(label: string, detail: string): string {
+  const d = (detail ?? "").trim();
+  const out = d.toLowerCase().startsWith(`${label.toLowerCase()}:`) ? d.slice(label.length + 1).trim() : d;
+  return out.toLowerCase() === label.toLowerCase() ? "" : out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+/** An idea as a small tile: drawing on top, name underneath. Used where position carries the meaning. */
+function Tile({ item, index, selected, onSelect, className, badge }: { item: Item; index: number; className?: string; badge?: React.ReactNode } & Pick) {
   return (
     <button
       type="button"
       data-node={item.label}
-      aria-pressed={selected}
+      aria-pressed={selected === index}
       onClick={() => onSelect(index)}
       className={cn(
-        "diagram-node relative rounded-[2px] text-center font-medium leading-tight transition-colors",
-        compact ? "px-2 py-1.5 text-[0.75rem] sm:text-[0.8125rem]" : "px-3 py-2 text-[0.8125rem] sm:text-[0.875rem]",
+        "diagram-node relative flex flex-col items-center gap-1 rounded-xl border-[1.5px] border-ink bg-surface px-1.5 py-2 text-center transition-colors",
+        "aria-pressed:bg-ink aria-pressed:text-on-primary",
         className,
       )}
     >
-      {number !== undefined && (
-        <span className="mb-0.5 block text-[0.625rem] font-medium uppercase tracking-[0.08em] opacity-60">Step {number}</span>
-      )}
-      {item.label}
+      {badge !== undefined && <span className="ui absolute -left-2 -top-2 flex size-5 items-center justify-center rounded-full bg-ink text-[0.625rem] font-bold text-on-primary">{badge}</span>}
+      <IdeaIcon item={item} className="size-6 shrink-0 sm:size-7" />
+      <span className="ui line-clamp-2 w-full hyphens-auto break-words text-[0.6875rem] font-semibold leading-tight sm:text-[0.75rem]">{item.label}</span>
     </button>
   );
 }
 
-// ---------- layered graphs (cause and effect, hierarchy) with measured connectors ----------
+/** An idea as a full row: drawing, name and its one-sentence explanation. Used where there's room to read. */
+function Row({ item, index, selected, onSelect, badge, when, className, asNode }: { item: Item; index: number; badge?: React.ReactNode; when?: string; className?: string; asNode?: boolean } & Pick) {
+  const detail = stripLabel(item.label, item.detail);
+  return (
+    <button
+      type="button"
+      {...(asNode ? { "data-node": item.label } : { "data-row": item.label })}
+      aria-pressed={selected === index}
+      onClick={() => onSelect(index)}
+      className={cn("flex w-full items-start gap-3 rounded-xl p-2 text-left transition-colors aria-pressed:bg-surface-2", className)}
+    >
+      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-surface">
+        <IdeaIcon item={item} className="size-5.5" />
+        {badge !== undefined && <span className="ui absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-[0.625rem] font-bold text-on-primary">{badge}</span>}
+      </span>
+      <span className="min-w-0 flex-1 pt-0.5">
+        {when && <span className="label block !text-text">{when}</span>}
+        <span className="ui block text-[0.9375rem] font-semibold leading-snug">{item.label}</span>
+        {detail && <span className="mt-0.5 block text-[0.875rem] leading-snug text-text-2">{detail}</span>}
+        {item.value && <span className="ui mt-1 inline-block rounded-md border border-ink px-1.5 text-[0.75rem] font-semibold tabular-nums">{item.value}</span>}
+      </span>
+    </button>
+  );
+}
+
+/** Every idea in the picture with its explanation, so nothing is just a word. */
+function Key({ items, selected, onSelect, title = "What each one is" }: { items: Item[]; title?: string } & Pick) {
+  return (
+    <div className="mt-5 border-t border-border pt-3">
+      <div className="label mb-1">{title}</div>
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        {items.map((it, i) => (
+          <Row key={it.label} item={it} index={i} selected={selected} onSelect={onSelect} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- layered graphs (cause and effect) with measured connectors ----------
 
 interface Edge {
   from: string;
   to: string;
   label: string;
+  why?: string;
 }
 
 function layers(items: Item[], edges: Edge[]): string[][] {
@@ -105,68 +138,18 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-/** Narrow screens: each arrow as its own row, "A → verb → B". Always readable. */
-function Pairs({ items, edges, selected, onSelect }: { items: Item[]; edges: Edge[]; selected: number | null; onSelect: (i: number) => void }) {
-  const index = (label: string) => items.findIndex((i) => i.label === label);
-  const loose = items.map((it, i) => ({ it, i })).filter(({ it }) => !edges.some((e) => e.from === it.label || e.to === it.label));
-  return (
-    <ol className="flex flex-col gap-2.5">
-      {edges.map((e, k) => {
-        const a = index(e.from);
-        const b = index(e.to);
-        return (
-          <li key={k} className="flex flex-col items-center gap-1 border-b border-border pb-2.5 last:border-0">
-            <Node item={items[a]} index={a} selected={selected === a} onSelect={onSelect} compact className="w-full" />
-            <span className="ui flex items-center gap-1 text-[0.75rem] italic text-text-2">
-              <ArrowDown className="size-4 text-[var(--diagram-line)]" aria-hidden /> {e.label || "leads to"}
-            </span>
-            <Node item={items[b]} index={b} selected={selected === b} onSelect={onSelect} compact className="w-full" />
-          </li>
-        );
-      })}
-      {loose.map(({ it, i }) => (
-        <li key={`loose-${it.label}`}>
-          <Node item={it} index={i} selected={selected === i} onSelect={onSelect} compact className="w-full" />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Narrow screens: hierarchy as an indented tree. */
-function Tree({ items, edges, selected, onSelect }: { items: Item[]; edges: Edge[]; selected: number | null; onSelect: (i: number) => void }) {
-  const children = (label: string) => edges.filter((e) => e.from === label).map((e) => e.to);
-  const roots = items.filter((i) => !edges.some((e) => e.to === i.label)).map((i) => i.label);
-  const seen = new Set<string>();
-  const render = (label: string, depth: number): React.ReactNode => {
-    if (seen.has(label) || depth > 6) return null;
-    seen.add(label);
-    const i = items.findIndex((x) => x.label === label);
-    const kids = children(label);
-    return (
-      <li key={label}>
-        <Node item={items[i]} index={i} selected={selected === i} onSelect={onSelect} compact className="w-full text-left" />
-        {kids.length > 0 && <ul className="ml-4 mt-2 flex flex-col gap-2 border-l border-ink pl-3">{kids.map((k) => render(k, depth + 1))}</ul>}
-      </li>
-    );
-  };
-  return <ul className="flex flex-col gap-2">{(roots.length ? roots : [items[0].label]).map((r) => render(r, 0))}</ul>;
-}
-
 function Layered({
   items,
   edges,
   vertical,
   selected,
   onSelect,
-  compact,
 }: {
   items: Item[];
   edges: Edge[];
   vertical: boolean;
   selected: number | null;
   onSelect: (i: number) => void;
-  compact?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const arrowId = `dg${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -250,12 +233,12 @@ function Layered({
           </span>
         ) : null,
       )}
-      <div className={cn("relative flex", vertical ? "flex-col gap-12" : "flex-row items-stretch gap-28")}>
+      <div className={cn("relative flex", vertical ? "flex-col gap-14" : "flex-row items-stretch gap-24")}>
         {rows.map((row, r) => (
-          <div key={r} className={cn("flex flex-1", vertical ? "flex-row flex-wrap justify-center gap-3" : "flex-col justify-center gap-4")}>
+          <div key={r} className={cn("flex flex-1", vertical ? "flex-row flex-wrap justify-center gap-2.5" : "flex-col justify-center gap-4")}>
             {row.map((label) => {
               const i = index(label);
-              return <Node key={label} item={items[i]} index={i} selected={selected === i} onSelect={onSelect} compact={compact} className={vertical ? "min-w-24 max-w-44" : "w-full"} />;
+              return <Tile key={label} item={items[i]} index={i} selected={selected} onSelect={onSelect} className={vertical ? "w-[5.75rem] sm:w-28" : "w-full"} />;
             })}
           </div>
         ))}
@@ -264,127 +247,168 @@ function Layered({
   );
 }
 
-// ---------- cycle ----------
 
-function Cycle({ items, selected, onSelect, compact }: { items: Item[]; selected: number | null; onSelect: (i: number) => void; compact?: boolean }) {
-  const n = items.length;
-  const arrowId = `cy${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const R = n > 6 ? 35 : 34; // % of the box; boxes are 28% wide, so they stay inside
-  const angle = (i: number) => (i / n) * 2 * Math.PI - Math.PI / 2;
-  const pt = (a: number, r = R) => ({ x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) });
-  const gap = Math.min(0.35, Math.PI / n / 1.6); // leave room for the node boxes
+/** Each arrow written out: from, verb, to, and the reason it holds. */
+function Connections({ items, edges }: { items: Item[]; edges: Edge[] }) {
+  const find = (label: string) => items.find((i) => i.label === label);
+  if (!edges.length) return null;
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[28.75rem] [&_.diagram-node]:break-words [&_.diagram-node]:hyphens-auto">
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
-        <defs>
-          <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0,0 L10,5 L0,10 z" fill="var(--diagram-line)" />
-          </marker>
-        </defs>
-        {items.map((_, i) => {
-          const a1 = angle(i) + gap;
-          const a2 = angle(i + 1) - gap;
-          const p1 = pt(a1);
-          const p2 = pt(a2);
-          return <path key={i} d={`M${p1.x},${p1.y} A${R},${R} 0 0 1 ${p2.x},${p2.y}`} fill="none" stroke="var(--diagram-line)" strokeWidth={0.35} markerEnd={`url(#${arrowId})`} />;
+    <div className="mt-5 border-t border-border pt-3">
+      <div className="label mb-2">How they connect</div>
+      <ol className="space-y-3">
+        {edges.map((e, k) => {
+          const a = find(e.from);
+          const b = find(e.to);
+          if (!a || !b) return null;
+          return (
+            <li key={k} className="rounded-xl border border-border bg-surface p-3">
+              <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] font-semibold">
+                <IdeaIcon item={a} className="size-4.5" />
+                {a.label}
+                <span className="font-normal italic text-text-2">{e.label || "leads to"}</span>
+                <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
+                <IdeaIcon item={b} className="size-4.5" />
+                {b.label}
+              </div>
+              {e.why && <p className="mt-1.5 text-[0.875rem] leading-snug text-text-2">{e.why}</p>}
+            </li>
+          );
         })}
-      </svg>
-      <span aria-hidden className="label absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">repeats</span>
-      {items.map((it, i) => {
-        const p = pt(angle(i));
-        return (
-          <div key={it.label} className="absolute w-[28%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-            <Node item={it} index={i} selected={selected === i} onSelect={onSelect} compact={compact || n > 6} className="w-full" />
-          </div>
-        );
-      })}
+      </ol>
     </div>
   );
 }
 
-// ---------- process ----------
+// ---------- parts and types: an indented tree ----------
 
-function Process({ items, selected, onSelect, compact }: { items: Item[]; selected: number | null; onSelect: (i: number) => void; compact?: boolean }) {
-  if (compact) {
+function Tree({ items, edges, selected, onSelect }: { items: Item[]; edges: Edge[] } & Pick) {
+  const children = (label: string) => edges.filter((e) => e.from === label).map((e) => e.to);
+  const roots = items.filter((i) => !edges.some((e) => e.to === i.label)).map((i) => i.label);
+  const seen = new Set<string>();
+  const render = (label: string, depth: number): React.ReactNode => {
+    if (seen.has(label) || depth > 6) return null;
+    seen.add(label);
+    const i = items.findIndex((x) => x.label === label);
+    if (i < 0) return null;
+    const kids = children(label);
     return (
-      <ol className="flex flex-col items-stretch gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
-        {items.map((it, i) => (
-          <li key={it.label} className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
-            <Node item={it} index={i} number={i + 1} selected={selected === i} onSelect={onSelect} compact className="w-full sm:w-32" />
-            {i < items.length - 1 && (
-              <>
-                <ArrowDown className="size-4 sm:hidden" strokeWidth={1.25} aria-hidden />
-                <ArrowRight className="hidden size-4 sm:block" strokeWidth={1.25} aria-hidden />
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
+      <li key={label}>
+        <Row asNode item={items[i]} index={i} selected={selected} onSelect={onSelect} className={depth === 0 ? "bg-surface-2" : undefined} />
+        {kids.length > 0 && <ul className="ml-[1.375rem] mt-1 space-y-1 border-l-[1.5px] border-ink pl-3 sm:ml-7 sm:pl-5">{kids.map((k) => render(k, depth + 1))}</ul>}
+      </li>
     );
-  }
-  // Full size: a numbered column, each step with its one-line explanation, joined by a rule.
+  };
+  return <ul className="space-y-1">{(roots.length ? roots : [items[0].label]).map((r) => render(r, 0))}</ul>;
+}
+
+// ---------- cycle: a ring of drawings, then the steps written out ----------
+
+function Cycle({ items, selected, onSelect }: { items: Item[] } & Pick) {
+  const n = items.length;
+  const arrowId = `cy${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const R = n > 6 ? 39 : 37; // % of the box
+  const angle = (i: number) => (i / n) * 2 * Math.PI - Math.PI / 2;
+  const pt = (a: number, r = R) => ({ x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) });
+  const gap = Math.min(0.42, Math.PI / n / 1.35); // leave room for the tiles
   return (
-    <ol className="mx-auto max-w-xl">
+    <>
+      <div className="relative mx-auto aspect-square w-full max-w-[24rem]">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
+          <defs>
+            <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)" />
+            </marker>
+          </defs>
+          {items.map((_, i) => {
+            const p1 = pt(angle(i) + gap);
+            const p2 = pt(angle(i + 1) - gap);
+            return <path key={i} d={`M${p1.x},${p1.y} A${R},${R} 0 0 1 ${p2.x},${p2.y}`} fill="none" stroke="var(--ink)" strokeWidth={0.5} markerEnd={`url(#${arrowId})`} />;
+          })}
+        </svg>
+        <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-muted">
+          <RefreshCw className="size-6" strokeWidth={1.25} />
+          <span className="label">repeats</span>
+        </span>
+        {items.map((it, i) => {
+          const p = pt(angle(i));
+          return (
+            <div key={it.label} className={cn("absolute -translate-x-1/2 -translate-y-1/2", n > 6 ? "w-[23%] [&_span.ui]:text-[0.5625rem]" : "w-[26%]")} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+              <Tile item={it} index={i} selected={selected} onSelect={onSelect} badge={i + 1} className="w-full" />
+            </div>
+          );
+        })}
+      </div>
+      <Key items={items} selected={selected} onSelect={onSelect} title="Step by step" />
+    </>
+  );
+}
+
+// ---------- process: numbered steps down the page ----------
+
+function Process({ items, selected, onSelect }: { items: Item[] } & Pick) {
+  return (
+    <ol>
       {items.map((it, i) => (
-        <li key={it.label} className="relative flex gap-4 pb-5 last:pb-0">
-          {i < items.length - 1 && <span aria-hidden className="absolute bottom-0 left-[0.9375rem] top-8 border-l border-ink" />}
-          <span className="ui relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-ink bg-surface text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
-          <div className="min-w-0 pt-0.5">
-            <button type="button" data-node={it.label} aria-pressed={selected === i} onClick={() => onSelect(i)} className="ui text-left text-[0.9375rem] font-medium underline-offset-4 hover:underline">
-              {it.label}
-            </button>
-            {stripLabel(it.label, it.detail) !== it.label && <p className="mt-0.5 text-[0.875rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</p>}
-          </div>
+        <li key={it.label} className="relative">
+          {i < items.length - 1 && <span aria-hidden className="absolute bottom-[-0.5rem] left-[1.8125rem] top-[3.5rem] border-l-[1.5px] border-ink" />}
+          <Row asNode item={it} index={i} selected={selected} onSelect={onSelect} badge={i + 1} />
+          {i < items.length - 1 && <ArrowDown aria-hidden className="relative z-10 ml-[1.3125rem] size-4 bg-surface" strokeWidth={1.5} />}
         </li>
       ))}
     </ol>
   );
 }
 
-// ---------- compare ----------
+// ---------- compare: two columns, shared traits across both ----------
 
-function Compare({ d, selected, onSelect }: { d: Diagram; selected: number | null; onSelect: (i: number) => void }) {
-  const cols: { side: Item["side"]; title: string }[] = [
-    { side: "left", title: d.sides.left || "A" },
-    { side: "both", title: "Both" },
-    { side: "right", title: d.sides.right || "B" },
-  ];
-  const shown = cols.filter((c) => c.side !== "both" || d.items.some((it) => it.side === "both"));
+function Compare({ d, selected, onSelect }: { d: Diagram } & Pick) {
+  const col = (side: Item["side"]) => d.items.map((it, i) => ({ it, i })).filter(({ it }) => it.side === side);
+  const both = col("both");
+  const cell = ({ it, i }: { it: Item; i: number }) => {
+    const detail = stripLabel(it.label, it.detail);
+    return (
+      <li key={it.label}>
+        <button type="button" data-node={it.label} aria-pressed={selected === i} onClick={() => onSelect(i)} className="flex w-full flex-col gap-1 p-2.5 text-left aria-pressed:bg-surface-2 sm:p-3">
+          <span className="ui flex items-center gap-1.5 text-[0.8125rem] font-semibold leading-tight sm:text-[0.875rem]">
+            <IdeaIcon item={it} className="size-4.5 shrink-0" />
+            {it.label}
+          </span>
+          {detail && <span className="text-[0.8125rem] leading-snug text-text-2">{detail}</span>}
+        </button>
+      </li>
+    );
+  };
   return (
-    <div className={cn("grid border border-ink", shown.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-      {shown.map((c, k) => (
-        <div key={c.side} className={cn(k > 0 && "border-t border-ink sm:border-l sm:border-t-0")}>
-          <div className="diagram-head px-3 py-1.5 text-center text-[0.8125rem] font-medium">{c.title}</div>
-          <ul className="divide-y divide-border">
-            {d.items.map((it, i) =>
-              it.side === c.side ? (
-                <li key={it.label}>
-                  <button type="button" data-node={it.label} aria-pressed={selected === i} onClick={() => onSelect(i)} className="block w-full px-3 py-2 text-left hover:bg-surface-2 aria-pressed:bg-surface-2">
-                    <span className="ui block text-[0.875rem] font-medium">{it.label}</span>
-                    {stripLabel(it.label, it.detail) !== it.label && <span className="mt-0.5 block text-[0.8125rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</span>}
-                  </button>
-                </li>
-              ) : null,
-            )}
-            {!d.items.some((it) => it.side === c.side) && <li className="ui px-3 py-2 text-center text-[0.75rem] text-muted">Nothing here</li>}
-          </ul>
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink">
+      <div className="grid grid-cols-2">
+        {(["left", "right"] as const).map((side, k) => (
+          <div key={side} className={cn(k === 1 && "border-l-[1.5px] border-ink")}>
+            <div className="diagram-head px-2 py-2 text-center text-[0.8125rem] font-semibold">{(side === "left" ? d.sides.left : d.sides.right) || (side === "left" ? "A" : "B")}</div>
+            <ul className="divide-y divide-border">
+              {col(side).map(cell)}
+              {!col(side).length && <li className="ui p-3 text-center text-[0.75rem] text-muted">Nothing here</li>}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {both.length > 0 && (
+        <div className="border-t-[1.5px] border-ink">
+          <div className="ui bg-surface-2 px-2 py-1.5 text-center text-[0.75rem] font-semibold uppercase tracking-wider">Both</div>
+          <ul className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0">{both.map(cell)}</ul>
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
 // ---------- timeline ----------
 
-function Timeline({ items, selected, onSelect }: { items: Item[]; selected: number | null; onSelect: (i: number) => void }) {
+function Timeline({ items, selected, onSelect }: { items: Item[] } & Pick) {
   return (
-    <ol className="relative ml-2 border-l border-ink pl-6">
+    <ol className="relative ml-[1.8125rem] border-l-[1.5px] border-ink">
       {items.map((it, i) => (
-        <li key={it.label} className="relative pb-5 last:pb-0">
-          <span aria-hidden className="absolute -left-[1.8125rem] top-1.5 size-2.5 rounded-full bg-ink" />
-          {it.when && <div className="label !text-text">{it.when}</div>}
-          <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="mt-1 text-left" />
-          <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</p>
+        <li key={it.label} className="relative -ml-[1.8125rem] pb-2 last:pb-0">
+          <Row asNode item={it} index={i} selected={selected} onSelect={onSelect} when={it.when} />
         </li>
       ))}
     </ol>
@@ -493,7 +517,7 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
       {!placed.length && trendExamples(d, items).length > 0 && (
         <div className="flex flex-wrap gap-2">
           {trendExamples(d, items).map((it) => (
-            <Node key={it.label} item={it} index={items.indexOf(it)} selected={selected === items.indexOf(it)} onSelect={onSelect} compact />
+            <Tile key={it.label} item={it} index={items.indexOf(it)} selected={selected} onSelect={onSelect} className="w-24" />
           ))}
         </div>
       )}
@@ -503,52 +527,42 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
 
 // ---------- balance (A = B + C, or a reaction) ----------
 
-function BalanceSide({ list, selected, onSelect }: { list: { it: Item; i: number }[]; selected: number | null; onSelect: (i: number) => void }) {
-  return (
+function Balance({ d, items, selected, onSelect }: { d: Diagram; items: Item[] } & Pick) {
+  const side = (s: "left" | "right") => items.map((it, i) => ({ it, i })).filter(({ it }) => (it.side === "both" ? s === "left" : it.side === s));
+  const relation = d.relation.trim() || "=";
+  const group = (list: { it: Item; i: number }[]) => (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {list.map(({ it, i }, k) => (
         <div key={it.label} className="flex items-center gap-2">
-          {k > 0 && <span className="text-xl" aria-hidden>+</span>}
+          {k > 0 && <span className="text-xl font-semibold" aria-hidden>+</span>}
           <div className="flex flex-col items-center gap-1">
-            <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="min-w-24" />
-            {it.value && (
-              <span className="ui text-[0.75rem] font-medium tabular-nums">{it.value}</span>
-            )}
+            <Tile item={it} index={i} selected={selected} onSelect={onSelect} className="w-24" />
+            {it.value && <span className="ui text-[0.75rem] font-semibold tabular-nums">{it.value}</span>}
           </div>
         </div>
       ))}
     </div>
   );
-}
-
-function Balance({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; selected: number | null; onSelect: (i: number) => void }) {
-  const side = (s: "left" | "right") => items.map((it, i) => ({ it, i })).filter(({ it }) => (it.side === "both" ? s === "left" : it.side === s));
-  const left = side("left");
-  const right = side("right");
-  const relation = d.relation.trim() || "=";
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-4">
-      <BalanceSide list={left} selected={selected} onSelect={onSelect} />
-      <span className="flex size-10 shrink-0 items-center justify-center text-3xl" aria-label={relation === "=" ? "equals" : "becomes"}>
-        {relation}
-      </span>
-      <BalanceSide list={right} selected={selected} onSelect={onSelect} />
-    </div>
+    <>
+      <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center sm:gap-4">
+        {group(side("left"))}
+        <span className="flex size-10 shrink-0 items-center justify-center text-3xl font-semibold" aria-label={relation === "=" ? "equals" : "becomes"}>
+          {relation}
+        </span>
+        {group(side("right"))}
+      </div>
+      <Key items={items} selected={selected} onSelect={onSelect} />
+    </>
   );
-}
-
-/** "Equity: the owner's claim" → "the owner's claim" (the label is already shown in bold). */
-function stripLabel(label: string, detail: string): string {
-  const d = detail.trim();
-  return d.toLowerCase().startsWith(`${label.toLowerCase()}:`) ? d.slice(label.length + 1).trim() : d;
 }
 
 // ---------- the diagram ----------
 
-/** A whole diagram: title, picture, caption, and the detail of whatever node is tapped. */
+/** A whole diagram: the picture, what each part is, and how the parts connect. */
 export function DiagramView({ diagram, compact = false, titled = true, onRedraw, className }: { diagram: Diagram; compact?: boolean; titled?: boolean; onRedraw?: () => void; className?: string }) {
   const [boxRef, width] = useWidth<HTMLDivElement>();
-  const narrow = width > 0 && width < 520;
+  const narrow = width > 0 && width < 560;
   const [selected, setSelected] = useState<number | null>(null);
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -560,62 +574,60 @@ export function DiagramView({ diagram, compact = false, titled = true, onRedraw,
     return diagram.edges.filter((e) => labels.has(e.from) && labels.has(e.to) && e.from !== e.to);
   }, [diagram, items, labels]);
   const pick = (i: number) => setSelected((cur) => (cur === i ? null : i));
-  const sel = selected !== null ? items[selected] : null;
   // Cause/effect with no usable arrows reads better as a simple list of steps.
-  const kind =
-    diagram.kind === "cause_effect" && !edges.length ? "process" : diagram.kind === "trend" && !diagram.trends.length ? "process" : diagram.kind;
-  // These templates print each idea's explanation right in the picture.
-  const inlineDetails = kind === "timeline" || kind === "compare" || (kind === "process" && !compact);
+  const kind = diagram.kind === "cause_effect" && !edges.length ? "process" : diagram.kind === "trend" && !diagram.trends.length ? "process" : diagram.kind;
+  const p = { selected, onSelect: pick };
 
   return (
     <figure className={cn("diagram", className)} aria-label={`${KIND_LABEL[kind]} diagram: ${diagram.title}`}>
-      {titled && (!compact || onRedraw) && (
+      {titled && (
         <div className="mb-4 flex items-baseline gap-3">
           <div className="min-w-0 flex-1">
             <div className="label">{KIND_LABEL[kind]}</div>
-            {!compact && <div className="font-display text-xl leading-tight">{diagram.title}</div>}
+            {!compact && <div className="font-display text-xl font-bold leading-tight">{diagram.title}</div>}
           </div>
           {onRedraw && (
-            <button type="button" onClick={onRedraw} className="ui flex items-center gap-1 text-[0.8125rem] text-text-2 underline decoration-border-strong underline-offset-4 hover:text-text">
-              <RefreshCw className="size-3" aria-hidden /> Redraw
+            <button type="button" onClick={onRedraw} className="ui flex items-center gap-1 text-[0.8125rem] font-medium text-text-2 hover:text-text">
+              <RefreshCw className="size-3.5" aria-hidden /> Redraw
             </button>
           )}
         </div>
       )}
-      <div ref={boxRef} className={cn("overflow-x-auto", kind !== "cycle" && "py-1")}>
-        {kind === "process" && <Process items={items} selected={selected} onSelect={pick} compact={compact} />}
-        {kind === "cycle" && <Cycle items={items} selected={selected} onSelect={pick} compact={compact || narrow} />}
-        {kind === "cause_effect" &&
-          (narrow ? (
-            <Pairs items={items} edges={edges} selected={selected} onSelect={pick} />
-          ) : (
-            <Layered items={items} edges={edges} vertical={false} selected={selected} onSelect={pick} compact={compact} />
-          ))}
-        {kind === "hierarchy" &&
-          (narrow ? <Tree items={items} edges={edges} selected={selected} onSelect={pick} /> : <Layered items={items} edges={edges} vertical selected={selected} onSelect={pick} compact={compact} />)}
-        {kind === "compare" && <Compare d={{ ...diagram, items }} selected={selected} onSelect={pick} />}
-        {kind === "timeline" && <Timeline items={items} selected={selected} onSelect={pick} />}
-        {kind === "trend" && <Trend d={diagram} items={items} selected={selected} onSelect={pick} />}
-        {kind === "balance" && <Balance d={diagram} items={items} selected={selected} onSelect={pick} />}
+      <div ref={boxRef}>
+        {kind === "process" && <Process items={items} {...p} />}
+        {kind === "cycle" && <Cycle items={items} {...p} />}
+        {kind === "cause_effect" && (
+          <>
+            <div className="px-1 py-2">
+              <Layered items={items} edges={edges} vertical={narrow} {...p} />
+            </div>
+            {!compact && <Connections items={items} edges={edges} />}
+            <Key items={items} {...p} />
+          </>
+        )}
+        {kind === "hierarchy" && <Tree items={items} edges={edges} {...p} />}
+        {kind === "compare" && <Compare d={{ ...diagram, items }} {...p} />}
+        {kind === "timeline" && <Timeline items={items} {...p} />}
+        {kind === "trend" && (
+          <>
+            <Trend d={diagram} items={items} {...p} />
+            {trendExamples(diagram, items).length > 0 && <Key items={trendExamples(diagram, items)} selected={null} onSelect={() => {}} title="Examples" />}
+          </>
+        )}
+        {kind === "balance" && <Balance d={diagram} items={items} {...p} />}
       </div>
-      {!inlineDetails && !(kind === "trend" && !trendExamples(diagram, items).length) && (
-        <div aria-live="polite" className="mt-5 border-l-[2px] border-ink pl-3 text-[0.875rem] leading-snug">
-          {sel ? (
-            <>
-              <b className="ui font-medium">{sel.label}.</b> {stripLabel(sel.label, sel.detail)}
-            </>
-          ) : (
-            <span className="ui text-[0.8125rem] text-muted">Select a box to read what it means.</span>
-          )}
-        </div>
+      {diagram.caption && (
+        <figcaption className="mt-4 flex gap-2 text-[0.9375rem] leading-snug">
+          <CornerDownRight className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+          <span>{diagram.caption}</span>
+        </figcaption>
       )}
-      {diagram.caption && <figcaption className="mt-4 text-[0.9375rem] italic leading-snug text-text-2">{diagram.caption}</figcaption>}
       {/* Screen readers get the relationships as text. */}
       {edges.length > 0 && (
         <ul className="sr-only">
           {edges.map((e, i) => (
             <li key={i}>
-              {e.from} {e.label || "→"} {e.to}
+              {e.from} {e.label || "contains"} {e.to}
             </li>
           ))}
         </ul>

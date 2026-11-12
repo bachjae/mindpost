@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Literata } from "next/font/google";
+import { Inter, Literata } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
 
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const literata = Literata({ variable: "--font-literata", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
 
 export const metadata: Metadata = {
@@ -15,6 +16,9 @@ export const metadata: Metadata = {
 const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");if(t==="dark"||t==="system")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5f3ec" },
     { media: "(prefers-color-scheme: dark)", color: "#121211" },
@@ -23,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${literata.variable} h-full`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${literata.variable} h-full`}>
       <head>
         {/* Apply the saved theme before paint so there's no flash. Light unless the user picked otherwise. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

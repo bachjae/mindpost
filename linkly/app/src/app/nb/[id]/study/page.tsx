@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
-import { ButtonLink, Chip, Section } from "@/components/ui";
+import { ChevronRight, ClipboardCheck, PenLine, Repeat, TriangleAlert } from "lucide-react";
+import { Badge, ButtonLink, Chip, IconTile, ProgressBar } from "@/components/ui";
 import { setExamDate } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { daysUntilExam, examPace, isDue, linkLevel, nextDue, reviewCounts, unseenLinks } from "@/lib/srs";
@@ -41,94 +42,131 @@ export default function StudyPage() {
   return (
     <AppShell>
       <NotebookHeader nb={nb} />
-      <div className="prose-page space-y-12">
-        <Section label="1 · Review" aside={waiting ? `${counts.due} due · ${counts.freshToday} new` : next ? `next ${dueText(next.toISOString())}` : undefined}>
-          <p className="mt-3 text-text-2">
-            Short questions answered from memory, one at a time. What you get right comes back later; what you miss comes back sooner. A few minutes a day is the whole method.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "primary" : "secondary"}>
+      <div className="space-y-4">
+        {/* 1. Review */}
+        <section aria-labelledby="review-h" className={waiting ? "sheet-ink p-5" : "sheet p-5"}>
+          <div className="flex items-center gap-3">
+            <IconTile className={waiting ? "border-on-primary/60 bg-transparent" : undefined}>
+              <Repeat strokeWidth={1.75} />
+            </IconTile>
+            <div className="min-w-0 flex-1">
+              <h2 id="review-h" className="font-sans text-lg font-bold leading-tight">
+                Review
+              </h2>
+              <p className="ui text-[0.8125rem] opacity-75">Quick questions from memory</p>
+            </div>
+            <span className="ui text-right text-[0.8125rem] font-semibold tabular-nums">
+              {waiting ? (
+                <>
+                  <span className="block text-3xl font-extrabold leading-none">{waiting}</span>
+                  waiting
+                </>
+              ) : next ? (
+                `next ${dueText(next.toISOString())}`
+              ) : (
+                ""
+              )}
+            </span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "paper" : "secondary"} className="w-full sm:w-auto">
               {waiting ? `Review ${waiting} ${waiting === 1 ? "question" : "questions"}` : "Nothing due"}
             </ButtonLink>
             {!waiting && counts.fresh > 0 && (
-              <Link href={`/session?nb=${nb.id}&more=1`} className="link ui text-[0.8125rem] text-text-2">
+              <Link href={`/session?nb=${nb.id}&more=1`} className="ui w-full text-center text-[0.8125rem] font-semibold underline underline-offset-4 sm:w-auto">
                 Learn 5 new anyway
               </Link>
             )}
           </div>
           {nb.maps.some((m) => m.links.length) && (
-            <table className="ui mt-5 w-full text-left text-[0.8125rem]">
-              <tbody className="divide-y divide-border border-y border-border">
-                {nb.maps.map((m) => {
-                  const h = hold(m);
-                  if (!h.total) return null;
-                  return (
-                    <tr key={m.id}>
-                      <th scope="row" className="py-2 pr-4 font-normal">
-                        <Link href={`/session?nb=${nb.id}&map=${m.id}`} className="hover:underline">
-                          {m.title}
-                        </Link>
-                      </th>
-                      <td className="w-24 py-2 pr-4">
-                        <span className="block h-[3px] bg-surface-3" role="img" aria-label={`${h.strong} of ${h.total} learned`}>
-                          <span className="block h-full bg-ink" style={{ width: `${(h.strong / h.total) * 100}%` }} />
+            <ul className="ui mt-4 space-y-2.5 border-t border-current/20 pt-4 text-[0.8125rem]">
+              {nb.maps.map((m) => {
+                const h = hold(m);
+                if (!h.total) return null;
+                return (
+                  <li key={m.id}>
+                    <Link href={`/session?nb=${nb.id}&map=${m.id}`} className="block">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 truncate font-medium">{m.title}</span>
+                        <span className="shrink-0 tabular-nums opacity-75">
+                          {h.strong}/{h.total} learned{h.due ? ` · ${h.due} due` : ""}
                         </span>
-                      </td>
-                      <td className="w-36 whitespace-nowrap py-2 text-right tabular-nums text-text-2">
-                        {h.strong}/{h.total} learned{h.due ? ` · ${h.due} due` : ""}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </span>
+                      <ProgressBar value={h.strong / h.total} className="mt-1.5" label={`${h.strong} of ${h.total} learned`} onInk={!!waiting} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </Section>
+        </section>
 
-        <Section label="2 · Explain it back">
-          <p className="mt-3 text-text-2">Pick a topic and teach it from memory, typed or spoken. You get back a list of exactly what you left out or got wrong.</p>
-          <ul className="mt-4 divide-y divide-border border-y border-border">
+        {/* 2. Explain it back */}
+        <section id="explain" aria-labelledby="explain-h" className="sheet scroll-mt-20 p-5">
+          <div className="flex items-center gap-3">
+            <IconTile>
+              <PenLine strokeWidth={1.75} />
+            </IconTile>
+            <div>
+              <h2 id="explain-h" className="font-sans text-lg font-bold leading-tight">
+                Explain it back
+              </h2>
+              <p className="ui text-[0.8125rem] text-text-2">Teach a topic. See your gaps.</p>
+            </div>
+          </div>
+          <ul className="mt-4 space-y-2">
             {nb.maps.map((m) => (
               <li key={m.id}>
-                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="group flex items-baseline gap-4 py-2.5">
-                  <span className="min-w-0 flex-1 group-hover:underline">{m.title}</span>
-                  <span className="ui whitespace-nowrap text-[0.8125rem] tabular-nums text-text-2">
-                    {m.explain ? `${m.explain.score}% · ${m.explain.missing.length + m.explain.incorrect.length} gaps · ${date(m.explain.at)}` : "not tried"}
-                  </span>
+                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="ui flex min-h-12 items-center gap-3 rounded-xl border-[1.5px] border-ink/25 px-3.5 py-2 hover:border-ink hover:bg-surface-2 active:scale-[0.99]">
+                  <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{m.title}</span>
+                  <span className="shrink-0 text-[0.75rem] tabular-nums text-text-2">{m.explain ? `${m.explain.score}% · ${m.explain.missing.length + m.explain.incorrect.length} gaps` : "not tried"}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
-        </Section>
+        </section>
 
-        <Section label="3 · Practice exam" aside={upcoming ? (days === 0 ? "exam today" : `exam in ${days} ${days === 1 ? "day" : "days"}`) : undefined}>
-          <p className="mt-3 text-text-2">A timed paper written from your notes: multiple choice and written answers, marked at the end with the topics that cost you marks.</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="ui mr-1 text-[0.8125rem] text-text-2">Questions</span>
+        {/* 3. Practice exam */}
+        <section aria-labelledby="exam-h" className="sheet p-5">
+          <div className="flex items-center gap-3">
+            <IconTile>
+              <ClipboardCheck strokeWidth={1.75} />
+            </IconTile>
+            <div className="min-w-0 flex-1">
+              <h2 id="exam-h" className="font-sans text-lg font-bold leading-tight">
+                Practice exam
+              </h2>
+              <p className="ui text-[0.8125rem] text-text-2">{upcoming ? (days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`) : "Timed paper, marked for you"}</p>
+            </div>
+            {exams[0] && <Badge tone="good">last {Math.round((exams[0].score / exams[0].total) * 100)}%</Badge>}
+          </div>
+          <div className="mt-4 flex items-center gap-2">
             {[5, 10, 15].map((k) => (
-              <Chip key={k} active={n === k} onClick={() => setN(k)}>
+              <Chip key={k} active={n === k} onClick={() => setN(k)} className="flex-1 sm:flex-none">
                 {k}
               </Chip>
             ))}
-            <ButtonLink href={`/session?mode=exam&nb=${nb.id}&n=${n}`} className="ml-2">
-              Start · about {Math.round((n * 75) / 60)} min
-            </ButtonLink>
+            <span className="ui ml-1 hidden text-[0.8125rem] text-text-2 sm:inline">questions</span>
           </div>
+          <ButtonLink href={`/session?mode=exam&nb=${nb.id}&n=${n}`} className="mt-3 w-full sm:w-auto">
+            Start · {Math.round((n * 75) / 60)} min
+          </ButtonLink>
           {exams.length > 0 && (
-            <ul className="ui mt-5 divide-y divide-border border-y border-border text-[0.8125rem]">
-              {exams.slice(0, 5).map((e) => (
-                <li key={e.at} className="flex items-baseline gap-4 py-2">
-                  <span className="w-16 text-text-2">{date(e.at)}</span>
-                  <span className="w-24 tabular-nums font-medium">
+            <ul className="ui mt-4 divide-y divide-border border-t border-border text-[0.8125rem]">
+              {exams.slice(0, 4).map((e) => (
+                <li key={e.at} className="flex items-baseline gap-3 py-2">
+                  <span className="w-14 shrink-0 text-text-2">{date(e.at)}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">
                     {Number.isInteger(e.score) ? e.score : e.score.toFixed(1)}/{e.total} · {Math.round((e.score / e.total) * 100)}%
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-text-2">{e.weak.length ? `Weak: ${e.weak.join(", ")}` : "No weak topics"}</span>
+                  <span className="min-w-0 flex-1 truncate text-right text-text-2">{e.weak.length ? `Weak: ${e.weak.join(", ")}` : ""}</span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="ui mt-5 flex flex-wrap items-center gap-3 text-[0.8125rem]">
-            <label htmlFor="exam-date" className="text-text-2">
+          <div className="ui mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-4 text-[0.8125rem]">
+            <label htmlFor="exam-date" className="font-semibold">
               Real exam date
             </label>
             <input
@@ -137,31 +175,39 @@ export default function StudyPage() {
               min={dayKey()}
               value={nb.examDate ?? ""}
               onChange={(e) => updateNotebook(nb.id, (cur) => setExamDate(cur, e.target.value || undefined))}
-              className="h-9 rounded-[3px] border border-border-strong bg-transparent px-2 text-text focus:border-ink"
+              className="h-10 rounded-xl border-[1.5px] border-ink/30 bg-transparent px-2.5 text-text focus:border-ink"
             />
             {nb.examDate && (
-              <button type="button" className="link text-text-2 hover:text-text" onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}>
+              <button type="button" className="font-semibold underline underline-offset-4" onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}>
                 Clear
               </button>
             )}
-            <span className="text-text-2">
-              {!nb.examDate ? "Set it and reviews are paced to finish in time." : !upcoming ? "This date has passed." : unseen ? `${unseen} still to learn: about ${examPace(nb)} a day.` : "Everything has been seen once."}
-            </span>
+            {nb.examDate && upcoming && unseen > 0 && <span className="w-full text-text-2">{unseen} still to learn: about {examPace(nb)} a day.</span>}
           </div>
-        </Section>
+        </section>
 
         {myths.length > 0 && (
-          <Section label="Misconceptions" aside={`${myths.length} open`}>
-            <p className="mt-3 text-text-2">Mistakes you&apos;ve made more than once. They come up in Review until you can say why each is wrong, twice.</p>
-            <ul className="mt-3 divide-y divide-border border-y border-border">
+          <section aria-labelledby="myth-h" className="sheet p-5">
+            <div className="flex items-center gap-3">
+              <IconTile>
+                <TriangleAlert strokeWidth={1.75} />
+              </IconTile>
+              <div>
+                <h2 id="myth-h" className="font-sans text-lg font-bold leading-tight">
+                  Misconceptions
+                </h2>
+                <p className="ui text-[0.8125rem] text-text-2">{myths.length} to fix. They come up in Review.</p>
+              </div>
+            </div>
+            <ul className="mt-3 divide-y divide-border">
               {myths.map((m) => (
-                <li key={m.id} className="py-3">
+                <li key={m.id} className="py-3 text-[0.9375rem]">
                   <p className="line-through decoration-1">{m.statement}</p>
                   <p className="mt-1 text-text-2">{m.correction}</p>
                 </li>
               ))}
             </ul>
-          </Section>
+          </section>
         )}
       </div>
     </AppShell>

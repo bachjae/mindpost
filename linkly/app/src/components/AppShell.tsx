@@ -2,45 +2,34 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { GraduationCap, Home, Mic, Plus, Settings } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { reviewCounts } from "@/lib/srs";
 import { cn } from "@/lib/util";
 import { Spinner } from "./ui";
 
 /** The Linkly wordmark: set in type, nothing else. */
 export function Logo({ className }: { className?: string }) {
-  return <span className={cn("font-display text-[1.25rem] font-bold tracking-tight", className)}>Linkly</span>;
+  return <span className={cn("font-display text-[1.375rem] font-bold tracking-tight", className)}>Linkly</span>;
 }
 
-const NAV = [
-  { href: "/home", label: "Library" },
-  { href: "/session", label: "Review" },
-  { href: "/new", label: "New notebook" },
+const TABS = [
+  { href: "/home", label: "Home", icon: Home, match: (p: string) => p === "/home" || (p.startsWith("/nb/") && !p.endsWith("/ask")) },
+  { href: "/study", label: "Study", icon: GraduationCap, match: (p: string) => p.startsWith("/study") || p.startsWith("/session") },
+  { href: "/talk", label: "Talk", icon: Mic, match: (p: string) => p.startsWith("/talk") || p.endsWith("/ask") },
+  { href: "/new", label: "Add", icon: Plus, match: (p: string) => p.startsWith("/new") },
 ];
 
-function isActive(pathname: string, href: string) {
-  if (href === "/home") return pathname === "/home" || pathname.startsWith("/nb/");
-  return pathname.startsWith(href);
-}
-
 /**
- * App chrome: one quiet line of navigation over a page.
- * `focus` drops the navigation during study sessions; `wide` gives the whole width (connection editor).
+ * App chrome, phone first: a tab bar under the thumb (Home, Study, Talk, Add); on wide screens the same four sit in the top bar.
+ * `focus` removes all chrome (study sessions, the editor); `wide` gives the whole width.
  * Redirects to onboarding until age is confirmed.
  */
-export function AppShell({
-  children,
-  wide = false,
-  requireOnboarded = true,
-  focus = false,
-}: {
-  children: React.ReactNode;
-  wide?: boolean;
-  requireOnboarded?: boolean;
-  focus?: boolean;
-}) {
-  const { ready, profile, mode } = useLinkly();
+export function AppShell({ children, wide = false, requireOnboarded = true, focus = false }: { children: React.ReactNode; wide?: boolean; requireOnboarded?: boolean; focus?: boolean }) {
+  const { ready, profile, notebooks } = useLinkly();
   const pathname = usePathname();
   const router = useRouter();
+  const due = ready ? reviewCounts(notebooks, profile).due : 0;
 
   useEffect(() => {
     if (ready && requireOnboarded && !profile.ageConfirmed) router.replace("/onboarding");
@@ -51,49 +40,30 @@ export function AppShell({
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="border-b border-border bg-bg">
-        <div className={cn("mx-auto flex h-14 items-center gap-6 px-5 sm:px-8", !wide && "max-w-5xl")}>
-          <Link href="/home" aria-label="Linkly home">
-            <Logo />
-          </Link>
-          {!focus && (
-            <nav aria-label="Main" className="ui flex min-w-0 flex-1 items-center gap-5 overflow-x-auto text-[0.875rem] [scrollbar-width:none]">
-              {NAV.map(({ href, label }) => {
-                const active = isActive(pathname, href);
+      {!focus && (
+        <header className="sticky top-0 z-30 border-b border-border bg-bg/95 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4 sm:px-6">
+            <Link href="/home" aria-label="Linkly home" className="mr-2">
+              <Logo />
+            </Link>
+            <nav aria-label="Main" className="ui hidden flex-1 items-center gap-1 sm:flex">
+              {TABS.map(({ href, label, icon: Icon, match }) => {
+                const active = match(pathname);
                 return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn("whitespace-nowrap py-1", active ? "font-medium text-text underline decoration-[1.5px] underline-offset-[6px]" : "text-text-2 hover:text-text")}
-                  >
+                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.875rem] font-semibold", active ? "bg-ink text-on-primary" : "text-text-2 hover:bg-surface-2 hover:text-text")}>
+                    <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
                     {label}
                   </Link>
                 );
               })}
             </nav>
-          )}
-          <div className="ui ml-auto flex items-center gap-5 text-[0.875rem] text-text-2">
-            {focus ? (
-              <Link href="/home" className="hover:text-text">
-                Close
-              </Link>
-            ) : (
-              <>
-                {mode === "guest" && (
-                  <Link href="/login" className="hidden hover:text-text sm:inline">
-                    Sign in
-                  </Link>
-                )}
-                <Link href="/settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn("hover:text-text", pathname === "/settings" && "text-text")}>
-                  Settings
-                </Link>
-              </>
-            )}
+            <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn("ml-auto flex size-11 items-center justify-center rounded-full hover:bg-surface-2", pathname === "/settings" ? "bg-surface-2 text-text" : "text-text-2")}>
+              <Settings className="size-[1.375rem]" strokeWidth={1.5} aria-hidden />
+            </Link>
           </div>
-        </div>
-      </header>
-      <main id="main" className={cn("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-5xl px-5 py-8 sm:px-8 sm:py-12")}>
+        </header>
+      )}
+      <main id="main" className={cn("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-3xl px-4 pt-5 sm:px-6 sm:pt-8", !wide && (focus ? "pb-8" : "pb-28 sm:pb-12"))}>
         {ready && (profile.ageConfirmed || !requireOnboarded) ? (
           children
         ) : (
@@ -102,6 +72,24 @@ export function AppShell({
           </div>
         )}
       </main>
+      {!focus && (
+        <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-bg sm:hidden">
+          <div className="ui mx-auto grid h-16 max-w-md grid-cols-4 px-2">
+            {TABS.map(({ href, label, icon: Icon, match }) => {
+              const active = match(pathname);
+              return (
+                <Link key={href} href={href} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold">
+                  <span className={cn("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors", active ? "bg-ink text-on-primary" : "text-text-2")}>
+                    <Icon className="size-[1.375rem]" strokeWidth={active ? 2 : 1.5} aria-hidden />
+                    {href === "/study" && due > 0 && !active && <span className="absolute right-2 top-0.5 size-2 rounded-full bg-ink ring-2 ring-bg" aria-label={`${due} due`} />}
+                  </span>
+                  <span className={active ? "text-text" : "text-text-2"}>{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

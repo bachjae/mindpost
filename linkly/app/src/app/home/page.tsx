@@ -1,37 +1,27 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Mic, Plus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Modal } from "@/components/Modal";
-import { dueText } from "@/components/study/RecallCard";
-import { Button, ButtonLink, Section } from "@/components/ui";
+import { IdeaIcon } from "@/components/learn/icons";
+import { TodayCard } from "@/components/TodayCard";
+import { Badge, ButtonLink, IconTile, RowLink, Section } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { daysUntilExam, nextDue, reviewCounts } from "@/lib/srs";
-import type { Notebook } from "@/lib/types";
-import { cn, weekStats } from "@/lib/util";
-
-function examLabel(days: number) {
-  return days === 0 ? "exam today" : days === 1 ? "exam tomorrow" : `exam in ${days} days`;
-}
+import { daysUntilExam, reviewCounts } from "@/lib/srs";
 
 export default function HomePage() {
-  const { notebooks, profile, mode, syncError, deleteNotebook } = useLinkly();
-  const [deleting, setDeleting] = useState<Notebook | null>(null);
-  const counts = reviewCounts(notebooks, profile);
-  const waiting = counts.due + counts.freshToday;
-  const next = nextDue(notebooks);
-  const week = weekStats(profile);
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const { notebooks, profile, mode, syncError } = useLinkly();
 
   if (notebooks.length === 0) {
     return (
       <AppShell>
-        <div className="prose-page space-y-5 py-8">
-          <div className="label">{today}</div>
-          <h1 className="text-4xl sm:text-5xl">An empty shelf.</h1>
-          <p className="text-lg text-text-2">Paste notes, upload slides or a PDF, photograph handwriting, or just talk. Linkly draws them as diagrams and builds your review, explain-back and practice exams from them.</p>
-          <ButtonLink href="/new" size="lg">
-            Add your first notes
+        <div className="flex flex-col items-center gap-5 px-2 py-16 text-center">
+          <IconTile ink className="size-16 rounded-3xl [&>svg]:size-8">
+            <Plus strokeWidth={1.75} />
+          </IconTile>
+          <h1 className="text-3xl">Add your first notes</h1>
+          <p className="max-w-xs text-text-2">Paste, upload, photograph or just talk. Linkly turns them into diagrams and practice.</p>
+          <ButtonLink href="/new" size="lg" className="w-full max-w-xs">
+            Add notes
           </ButtonLink>
         </div>
       </AppShell>
@@ -40,103 +30,56 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="prose-page space-y-12">
-        <header className="space-y-4">
-          <div className="label">{today}</div>
-          <h1 className="text-4xl sm:text-5xl">{waiting ? `${waiting} ${waiting === 1 ? "question" : "questions"} to review.` : "Nothing due today."}</h1>
-          <p className="text-lg text-text-2">
-            {waiting
-              ? `${counts.due} from earlier${counts.freshToday ? ` and ${counts.freshToday} new` : ""}. About ${Math.max(1, Math.round(waiting * 0.8))} minutes.`
-              : next
-                ? `What you've learned is still fresh. The next review comes due ${dueText(next.toISOString())}.`
-                : "Open a notebook to read its diagrams, explain a topic back, or sit a practice exam."}
-          </p>
-          <div className="flex flex-wrap items-center gap-5">
-            {waiting > 0 && (
-              <ButtonLink href="/session" size="lg">
-                Start review
-              </ButtonLink>
-            )}
-            <ol className="ui flex items-end gap-1.5" aria-label={`Studied ${week.activeDays} of the last 7 days`}>
-              {week.dots.map((d, i) => (
-                <li key={d.key} className="flex flex-col items-center gap-1 text-[0.625rem] text-muted">
-                  <span className={cn("block size-3 border border-ink", d.active && "bg-ink", i === week.dots.length - 1 && !d.active && "border-dashed")} />
-                  {new Date(d.key + "T12:00").toLocaleDateString(undefined, { weekday: "narrow" })}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </header>
+      <div className="space-y-6">
+        <TodayCard notebooks={notebooks} />
 
-        {mode === "guest" && (
-          <p className="ui border-l-[2px] border-ink pl-3 text-[0.8125rem] text-text-2">
-            Saved on this device only.{" "}
-            <Link href="/login" className="link text-text">
-              Sign in
-            </Link>{" "}
-            to keep your notebooks safe and use them anywhere.
-          </p>
-        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/talk" className="sheet flex flex-col gap-3 p-4 hover:bg-surface-2 active:scale-[0.99]">
+            <Mic className="size-6" strokeWidth={1.75} aria-hidden />
+            <span className="ui text-[0.9375rem] font-semibold leading-tight">Talk to your notes</span>
+          </Link>
+          <Link href="/new" className="sheet flex flex-col gap-3 p-4 hover:bg-surface-2 active:scale-[0.99]">
+            <Plus className="size-6" strokeWidth={1.75} aria-hidden />
+            <span className="ui text-[0.9375rem] font-semibold leading-tight">Add notes</span>
+          </Link>
+        </div>
+
         {syncError && (
-          <p role="alert" className="ui border-l-[2px] border-dashed border-ink pl-3 text-[0.8125rem]">
-            Couldn&apos;t sync: {syncError}. Your latest changes are kept in this tab. Check your connection.
+          <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.8125rem]">
+            Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
           </p>
         )}
 
-        <Section
-          label="Notebooks"
-          aside={
-            <Link href="/new" className="link">
-              New notebook
-            </Link>
-          }
-        >
-          <ul className="divide-y divide-border border-b border-border">
+        <Section label="Notebooks" aside={`${notebooks.length}`}>
+          <ul className="space-y-3">
             {notebooks.map((nb) => {
               const c = reviewCounts([nb], profile);
               const days = daysUntilExam(nb);
-              const ideas = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
-              const status = [c.due ? `${c.due} due` : null, c.fresh ? `${c.fresh} new` : null, days !== null && days >= 0 ? examLabel(days) : null].filter(Boolean).join(" · ");
+              const meta = [`${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, days !== null && days >= 0 ? (days === 0 ? "exam today" : `exam in ${days}d`) : null, nb.isDemo ? "sample" : null].filter(Boolean).join(" · ");
               return (
-                <li key={nb.id} className="group/row flex items-baseline gap-4 py-3.5">
-                  <Link href={`/nb/${nb.id}`} className="group min-w-0 flex-1">
-                    <span className="block text-xl leading-snug group-hover:underline">{nb.title}</span>
-                    <span className="ui mt-0.5 block text-[0.8125rem] text-text-2">
-                      {[nb.subject && nb.subject !== "General" ? nb.subject : null, `${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, `${ideas} ideas`, nb.isDemo ? "sample" : null].filter(Boolean).join(" · ")}
-                    </span>
-                  </Link>
-                  <span className={cn("ui whitespace-nowrap text-[0.8125rem] tabular-nums", c.due ? "font-medium text-text" : "text-text-2")}>{status || "up to date"}</span>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(nb)}
-                    aria-label={`Delete ${nb.title}`}
-                    className="ui text-[0.75rem] text-muted underline-offset-4 hover:text-text hover:underline focus-visible:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
-                  >
-                    Delete
-                  </button>
+                <li key={nb.id}>
+                  <RowLink
+                    href={`/nb/${nb.id}`}
+                    icon={<IdeaIcon item={{ label: `${nb.subject ?? ""} ${nb.title}`, detail: nb.maps.map((m) => m.title).join(" ") }} />}
+                    title={nb.title}
+                    meta={meta}
+                    aside={c.due > 0 ? <Badge tone="good">{c.due} due</Badge> : c.fresh > 0 ? <Badge>{c.fresh} new</Badge> : null}
+                  />
                 </li>
               );
             })}
           </ul>
         </Section>
+
+        {mode === "guest" && (
+          <p className="ui px-1 text-center text-[0.8125rem] text-text-2">
+            Saved on this device only.{" "}
+            <Link href="/login" className="font-semibold text-text underline underline-offset-4">
+              Sign in to sync
+            </Link>
+          </p>
+        )}
       </div>
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={`Delete "${deleting?.title ?? ""}"?`}>
-        <p className="text-text-2">This removes its notes, diagrams and study progress. This can&apos;t be undone.</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            onClick={async () => {
-              if (deleting) await deleteNotebook(deleting.id);
-              setDeleting(null);
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      </Modal>
     </AppShell>
   );
 }

@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { Button, ButtonLink, Label, ProgressBar } from "../ui";
+import { Button, ButtonLink, Label } from "../ui";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
+import { SessionBar } from "./SessionBar";
 
 const keyOf = (i: QueueItem) => (i.kind === "link" ? i.linkId : i.mythId);
 
@@ -34,8 +35,8 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     const next = nextDue(scope);
     const capped = counts.fresh > 0 && counts.freshToday === 0;
     return (
-      <div className="prose-page mx-auto space-y-5 py-10">
-        <Label>Review · {title}</Label>
+      <div className="mx-auto max-w-xl space-y-5">
+        <SessionBar back={back} title={`Review · ${title}`} />
         <h1 className="text-3xl">{scope.length === 0 || scope.every((n) => n.maps.every((m) => m.links.length === 0)) ? "Nothing to review yet." : "Nothing is due."}</h1>
         <p className="text-text-2">
           {scope.length === 0
@@ -46,7 +47,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
                 ? `Everything you've learned is still fresh. The next review comes due ${dueText(next.toISOString())}.`
                 : "Add notes, or connect ideas in a notebook, and they'll show up here."}
         </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           {capped && <ButtonLink href={`/session?${nbId ? `nb=${nbId}&` : ""}more=1`}>Learn 5 more anyway</ButtonLink>}
           {scope.length === 0 ? <ButtonLink href="/new">Add notes</ButtonLink> : <ButtonLink href={back} variant={capped ? "secondary" : "primary"}>Other ways to study</ButtonLink>}
         </div>
@@ -58,29 +59,32 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     const next = nextDue(scope);
     const left = reviewQueue(scope, profile).length;
     return (
-      <div className="prose-page mx-auto space-y-6 py-10">
-        <Label>Review finished · {title}</Label>
-        <h1 className="text-3xl">
-          {stats.correct} of {stats.done} right.
-        </h1>
-        <p className="text-text-2">
-          {missed.length ? "The ones you missed are scheduled to come back soon; the rest move further out." : stats.done ? "Each of these now waits longer before it comes back." : "No answers recorded this time."}{" "}
+      <div className="mx-auto max-w-xl space-y-5">
+        <SessionBar back={back} title={`Review · ${title}`} />
+        <div className="sheet-ink p-6 text-center">
+          <div className="ui text-[0.6875rem] font-bold uppercase tracking-[0.08em] opacity-70">Done</div>
+          <h1 className="mt-2 font-sans text-5xl font-extrabold tabular-nums">
+            {stats.correct} of {stats.done} right.
+          </h1>
+        </div>
+        <p className="ui text-center text-[0.875rem] text-text-2">
+          {missed.length ? "Misses come back soon." : ""}{" "}
           {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
         </p>
         {missed.length > 0 && (
           <section>
             <Label>Look at again</Label>
-            <ul className="mt-2 divide-y divide-border border-y border-border">
+            <ul className="sheet mt-2 divide-y divide-border px-4">
               {[...new Set(missed)].map((m) => (
-                <li key={m} className="py-2">
+                <li key={m} className="ui py-3 text-[0.9375rem] font-medium">
                   {m}
                 </li>
               ))}
             </ul>
           </section>
         )}
-        <div className="flex flex-wrap gap-3">
-          {left > 0 && !mapId && <Button onClick={onAgain}>Keep going ({left} more)</Button>}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          {left > 0 && !mapId && <Button size="lg" onClick={onAgain}>Keep going ({left} more)</Button>}
           <ButtonLink href={back} variant={left > 0 && !mapId ? "secondary" : "primary"}>
             Done
           </ButtonLink>
@@ -110,23 +114,14 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
   };
 
   return (
-    <div className="prose-page mx-auto flex min-h-[70dvh] flex-col gap-6">
-      <div className="space-y-2">
-        <div className="ui flex items-baseline justify-between text-[0.8125rem] text-text-2">
-          <span>Review · {title}</span>
-          <span className="flex items-baseline gap-4">
-            <span className="tabular-nums" aria-label="Progress">
-              {idx + 1} / {queue.length}
-            </span>
-            {stats.done > 0 && (
-              <button type="button" className="link hover:text-text" onClick={() => setStopped(true)}>
-                Finish
-              </button>
-            )}
-          </span>
-        </div>
-        <ProgressBar value={idx / queue.length} label="Review progress" />
-      </div>
+    <div className="mx-auto max-w-xl">
+      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} / ${queue.length}`}>
+        {stats.done > 0 && (
+          <button type="button" className="ui h-9 shrink-0 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink" onClick={() => setStopped(true)}>
+            Finish
+          </button>
+        )}
+      </SessionBar>
       {item.kind === "link" ? (
         <RecallCard key={`${item.linkId}-${idx}`} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} onFinished={done} onSkip={() => setIdx((i) => i + 1)} />
       ) : (

@@ -382,7 +382,7 @@ describe("visual lessons", () => {
       JSON.stringify({ kind: "Cause_Effect", title: "t", items: [{ label: "A" }, { label: "B", detail: "b" }], edges: [{ from: "A", to: "B" }] }),
     );
     expect(fixed.kind).toBe("cause_effect");
-    expect(fixed.items[0]).toEqual({ label: "A", detail: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
+    expect(fixed.items[0]).toEqual({ label: "A", detail: "", icon: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
     expect(fixed.sides).toEqual({ left: "", right: "" });
     expect(fixed.trends).toEqual([]);
   });
@@ -509,6 +509,19 @@ describe("diagrams from connections", () => {
     expect(d.kind).toBe("cause_effect");
     expect(d.edges.length).toBe(nb.maps[0].links.length);
     expect(d.edges[0].label).toBeTruthy();
+  });
+});
+
+describe("diagram drawings", () => {
+  it("picks a fitting drawing for an idea and falls back to a neutral one", async () => {
+    const { guessIcon, resolveIcon } = await import("@/lib/icons");
+    expect(guessIcon("Sunlight")).toBe("sun");
+    expect(guessIcon("Glucose", "Sugar the plant uses for energy")).toBe("candy");
+    expect(guessIcon("Liabilities")).toBe("landmark");
+    expect(guessIcon("Zxqv")).toBe("circle-dot");
+    // A saved id wins when we can draw it; an unknown one is replaced by the best guess.
+    expect(resolveIcon({ label: "Water", icon: "flame" })).toBe("flame");
+    expect(resolveIcon({ label: "Water", icon: "made-up" })).toBe("droplets");
   });
 });
 
