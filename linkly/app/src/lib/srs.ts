@@ -315,3 +315,36 @@ export function practiceTest(nb: Notebook, now = new Date(), size = 10): QueueIt
 export function countFading(notebooks: Notebook[], now = new Date()): number {
   return dueLinks(notebooks, now).length + dueMyths(notebooks, now).length;
 }
+
+/**
+ * Today's review: everything due (most forgotten first), misconceptions, then new connections up to the daily cap.
+ * `max` keeps a sitting short; `more` lifts the new-connection cap by 5 for one sitting.
+ */
+export function reviewQueue(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, opts: { max?: number; more?: boolean } = {}, now = new Date()): QueueItem[] {
+  const max = opts.max ?? 20;
+  const due = dueLinks(notebooks, now);
+  const myths = dueMyths(notebooks, now).slice(0, 3);
+  const fresh = newLinks(notebooks, now);
+  const allowed = Math.min(fresh.length, newAllowance(notebooks, profile, now) + (opts.more ? 5 : 0));
+  return [...due, ...myths, ...fresh.slice(0, allowed)].slice(0, max);
+}
+
+/** What's waiting, for the counts on Home and the Study tab. */
+export function reviewCounts(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, now = new Date()): { due: number; fresh: number; freshToday: number } {
+  const due = dueLinks(notebooks, now).length + dueMyths(notebooks, now).length;
+  const fresh = newLinks(notebooks, now).length;
+  return { due, fresh, freshToday: Math.min(fresh, newAllowance(notebooks, profile, now)) };
+}
+
+/** When the next review comes due in these notebooks (null: nothing scheduled). */
+export function nextDue(notebooks: Notebook[], now = new Date()): Date | null {
+  let best: number | null = null;
+  for (const nb of notebooks)
+    for (const m of nb.maps)
+      for (const l of m.links) {
+        if (isGhost(l) || !l.card) continue;
+        const t = new Date(l.card.due).getTime();
+        if (t > now.getTime() && (best === null || t < best)) best = t;
+      }
+  return best === null ? null : new Date(best);
+}

@@ -73,13 +73,13 @@ export interface LinkRecord {
   target: string; // concept id
   type: LinkType;
   explanation?: string;
-  /** "ghost" = drawn by Lin, not yet explained by the student. Missing = a real link. */
+  /** "ghost" = proposed by the app, not yet explained by the student. Missing = a real link. */
   status?: "ghost" | "real";
   card: StoredCard | null; // null = never quizzed
   history: ReviewEvent[]; // last 12
-  /** Questions Lin already asked about this link (last 8), so it doesn't repeat itself. */
+  /** Questions already asked about this link (last 8), so they don't repeat. */
   asked?: string[];
-  /** Diagram Lin drew as a hint for this link (kept so it isn't redrawn). */
+  /** Diagram drawn as a hint for this link (kept so it isn't redrawn). */
   hintDiagram?: Diagram;
   createdAt: string;
 }
@@ -88,7 +88,7 @@ export function isGhost(link: Pick<LinkRecord, "status">): boolean {
   return link.status === "ghost";
 }
 
-/** How deep Lin's question goes: explain the link → apply it → reason about what-ifs. */
+/** How deep the question goes: explain the link → apply it → reason about what-ifs. */
 export type QuestionDepth = "explain" | "apply" | "transfer";
 
 export interface SuggestedLink {
@@ -103,8 +103,29 @@ export interface ConceptMap {
   concepts: Concept[];
   links: LinkRecord[];
   suggestions?: SuggestedLink[]; // legacy: older flashcard imports. Turned into ghost links on load.
-  /** Lin's visual lesson for this map (big-picture diagram + narrated walkthrough). */
+  /** The drawn version of this topic (diagram + narrated walkthrough). */
   lesson?: Lesson;
+  /** Last time the student explained this topic back from memory. */
+  explain?: ExplainResult;
+}
+
+export interface ExplainResult {
+  at: string;
+  text: string;
+  score: number;
+  covered: string[];
+  missing: { idea: string; fix: string }[];
+  incorrect: { said: string; fix: string }[];
+  feedback: string;
+  followUp: string;
+}
+
+export interface ExamResult {
+  at: string;
+  score: number; // points earned
+  total: number; // questions
+  seconds: number;
+  weak: string[]; // topics that lost points
 }
 
 export interface Lesson {
@@ -171,8 +192,12 @@ export interface Notebook {
   isDemo?: boolean;
   /** Exam day (YYYY-MM-DD, local). Paces new links and pulls reviews in before it. */
   examDate?: string;
-  /** Index into the metro line colors; assigned once so every notebook keeps a distinct color. */
+  /** Legacy (color index from the old design). Unused. */
   lineColor?: number;
+  /** Past practice exams, newest last (kept: 8). */
+  exams?: ExamResult[];
+  /** The conversation on the Talk tab (last 40 messages). */
+  talk?: ChatMessage[];
 }
 
 export interface DayStats {
@@ -193,8 +218,12 @@ export interface Profile {
   displayName?: string;
   /** Max new links to learn per day (keeps reviews from piling up). */
   dailyNew?: number;
-  /** Last study length picked on the Study button, in minutes. */
+  /** Legacy: study length from the old design. Unused. */
   sessionMinutes?: 5 | 15 | 25;
+  /** Read the tutor's replies aloud on the Talk tab. Default on. */
+  speakReplies?: boolean;
+  /** Which speech-to-text engine dictation uses. Default: Whisper, on this device. */
+  dictation?: "whisper" | "browser";
 }
 
 export const DEFAULT_DAILY_NEW = 10;
@@ -216,7 +245,7 @@ export interface ChatMessage {
   outsideNotes?: boolean;
   kind?: "question" | "hint" | "reveal" | "check" | "praise" | "nudge";
   saveable?: { label: string; description: string };
-  /** A picture Lin shows with this message. */
+  /** A diagram shown with this message. */
   diagram?: Diagram;
 }
 

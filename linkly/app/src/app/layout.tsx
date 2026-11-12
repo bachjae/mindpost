@@ -1,26 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito } from "next/font/google";
+import { Literata } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
 
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: ["500", "600", "700", "800", "900"], display: "swap" });
+const literata = Literata({ variable: "--font-literata", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Linkly: study by connecting ideas", template: "%s · Linkly" },
-  description: "Lin and Ky turn your notes into a map of how ideas connect, explain it with pictures, then ask you why each link holds until it clicks.",
+  title: { default: "Linkly: study from your own notes", template: "%s · Linkly" },
+  description: "Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.",
   applicationName: "Linkly",
 };
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");if(t==="dark"||t==="system")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${nunito.variable} h-full`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${literata.variable} h-full`}>
       <head>
         {/* Apply the saved theme before paint so there's no flash. Light unless the user picked otherwise. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

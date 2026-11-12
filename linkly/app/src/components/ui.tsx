@@ -1,4 +1,4 @@
-// Small shared UI primitives. Keep styling consistent across screens.
+// Small shared UI primitives. Paper and ink: flat, hairline rules, no color.
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/util";
@@ -7,18 +7,18 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-2xl font-black disabled:opacity-45 disabled:pointer-events-none select-none whitespace-nowrap";
+  "ui inline-flex items-center justify-center gap-2 rounded-[3px] font-medium tracking-[0.01em] transition-colors disabled:opacity-40 disabled:pointer-events-none select-none whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "btn-3d bg-primary text-on-primary hover:bg-primary-hover [--lip:var(--primary-lip)]",
-  secondary: "btn-3d border-2 border-border bg-surface text-text hover:bg-surface-2 [--lip:var(--border)]",
-  ghost: "rounded-xl font-extrabold text-text-2 transition-colors hover:bg-surface-2 hover:text-text",
-  danger: "btn-3d bg-coral text-white hover:brightness-95 [--lip:var(--coral-lip)]",
+  primary: "border border-ink bg-ink text-on-primary hover:bg-primary-hover",
+  secondary: "border border-ink bg-transparent text-text hover:bg-surface-2",
+  ghost: "text-text-2 underline decoration-border-strong underline-offset-4 hover:text-text hover:decoration-ink",
+  danger: "border border-ink border-dashed bg-transparent text-text hover:bg-ink hover:text-on-primary",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-10 px-4 text-sm",
-  md: "h-12 px-5 text-base",
-  lg: "h-14 px-6 text-lg",
-  icon: "size-11 shrink-0 p-0",
+  sm: "h-9 px-3.5 text-[0.8125rem]",
+  md: "h-11 px-5 text-[0.875rem]",
+  lg: "h-12 px-6 text-[0.9375rem]",
+  icon: "size-10 shrink-0 p-0 no-underline",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
@@ -51,6 +51,7 @@ export function Card({ className, children, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** A choice in a row of choices: ink when picked, outline when not. */
 export function Chip({
   active,
   className,
@@ -61,8 +62,8 @@ export function Chip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "h-10 rounded-full border-2 px-4 text-sm font-extrabold transition-colors",
-        active ? "border-primary bg-primary-soft text-primary-text" : "border-border bg-surface text-text-2 hover:border-border-strong hover:text-text",
+        "ui h-9 rounded-[3px] border px-3.5 text-[0.8125rem] font-medium transition-colors",
+        active ? "border-ink bg-ink text-on-primary" : "border-border-strong bg-transparent text-text-2 hover:border-ink hover:text-text",
         className,
       )}
       {...props}
@@ -70,30 +71,34 @@ export function Chip({
   );
 }
 
+/** A small tag. Tones are kept for callers but all print the same; "bad" and "warn" get a dashed rule. */
 export function Badge({ tone = "neutral", children, className }: { tone?: "neutral" | "good" | "warn" | "bad" | "info"; children: ReactNode; className?: string }) {
-  const tones = {
-    neutral: "bg-surface-2 text-text-2",
-    good: "bg-green-soft text-green",
-    warn: "bg-amber-soft text-amber",
-    bad: "bg-coral-soft text-coral",
-    info: "bg-blue-soft text-blue",
-  };
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold", tones[tone], className)}>{children}</span>;
+  return (
+    <span
+      className={cn(
+        "ui inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-px text-[0.6875rem] font-medium uppercase tracking-[0.06em]",
+        tone === "good" ? "border-ink bg-ink text-on-primary" : tone === "bad" || tone === "warn" ? "border-dashed border-ink text-text" : "border-border-strong text-text-2",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
-/** A chunky rounded bar that fills as you go. */
-export function ProgressBar({ value, className, label, color = "var(--line-green)" }: { value: number; className?: string; label?: string; color?: string }) {
+/** A thin ruled bar that fills with ink. */
+export function ProgressBar({ value, className, label }: { value: number; className?: string; label?: string; color?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div
-      className={cn("relative h-3 w-full overflow-hidden rounded-full bg-surface-3", className)}
+      className={cn("relative h-[3px] w-full overflow-hidden bg-surface-3", className)}
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full shadow-[inset_0_-3px_0_rgba(0,0,0,0.08)] transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+      <div className="h-full bg-ink transition-[width] duration-300" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -101,43 +106,48 @@ export function ProgressBar({ value, className, label, color = "var(--line-green
 export function Spinner({ className }: { className?: string }) {
   return (
     <span
-      className={cn("inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent", className)}
+      className={cn("inline-block size-4 animate-spin rounded-full border border-current border-t-transparent", className)}
       aria-hidden
     />
   );
 }
 
+const field =
+  "w-full rounded-[3px] border border-border-strong bg-surface px-3.5 text-base text-text placeholder:text-muted focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
+
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return (
-    <textarea
-      className={cn(
-        "w-full rounded-2xl border-2 border-border bg-surface-2 px-4 py-3 text-base font-semibold text-text placeholder:font-semibold placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <textarea className={cn(field, "py-3 leading-relaxed", className)} {...props} />;
 }
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return (
-    <input
-      className={cn(
-        "h-12 w-full rounded-2xl border-2 border-border bg-surface-2 px-4 text-base font-semibold text-text placeholder:font-semibold placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <input className={cn(field, "h-11", className)} {...props} />;
 }
 
 export function EmptyState({ title, body, children, icon }: { title: string; body?: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       {icon}
-      <h3 className="text-xl font-black">{title}</h3>
+      <h3 className="text-xl">{title}</h3>
       {body && <p className="max-w-sm text-text-2">{body}</p>}
       {children}
     </div>
+  );
+}
+
+/** Small sans caption over a section. */
+export function Label({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("label", className)}>{children}</div>;
+}
+
+/** A page section: label, hairline, content. */
+export function Section({ label, aside, children, className }: { label: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={className}>
+      <div className="flex items-baseline justify-between gap-3 border-b border-ink pb-1.5">
+        <h2 className="label !text-text">{label}</h2>
+        {aside && <div className="ui text-[0.8125rem] text-text-2">{aside}</div>}
+      </div>
+      {children}
+    </section>
   );
 }

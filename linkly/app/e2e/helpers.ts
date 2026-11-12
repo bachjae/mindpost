@@ -12,80 +12,35 @@ The sun provides the energy that drives the whole water cycle, lifting water fro
 Groundwater slowly moves through rock and eventually feeds springs, lakes and rivers.
 Clouds are carried by wind across the planet, so rain can fall far away from where the water evaporated.`;
 
+/** Answers the age question. First-time users land on the sample notebook. */
 export async function passAgeGate(page: Page, year = new Date().getFullYear() - 30) {
   await page.goto("/onboarding");
-  const demo = page.getByText("Photosynthesis (sample notes)");
-  await page.locator("#birth-year").or(demo).first().waitFor();
-  if (await page.locator("#birth-year").isVisible()) {
-    await page.getByLabel("Birth month").selectOption("6");
-    await page.getByLabel("Birth year").selectOption(String(year));
-    await page.getByRole("button", { name: "Continue" }).click();
-  }
-  await expect(demo).toBeVisible();
+  await page.getByLabel("Birth month").selectOption("6");
+  await page.getByLabel("Birth year").selectOption(String(year));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL(/\/nb\//);
+  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)", level: 1 })).toBeVisible();
   // The store debounces writes to IndexedDB; wait so a following full navigation keeps the profile.
-  await expect.poll(() => readKv(page, "profile").then((p: any) => !!p?.ageConfirmed)).toBe(true);
+  await expect.poll(() => readKv(page, "profile").then((p: any) => !!p?.onboarded)).toBe(true);
 }
 
-/** Passes the age gate (if needed) and builds a notebook from pasted notes. Lands on /nb/<id>. Returns the id. */
+/** Passes the age gate and builds a notebook from pasted notes. Lands on /nb/<id>. Returns the id. */
 export async function createNotebookFromText(page: Page, title: string, notes: string = WATER_NOTES): Promise<string> {
   await passAgeGate(page);
   await page.goto("/new");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Your notes").fill(notes);
-  await page.getByRole("button", { name: "Build my maps" }).click();
-  // New notebooks open on the first map's lesson (or the notebook page if Lin found no links).
-  await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
-  const id = page.url().split("/nb/")[1].split("/")[0];
+  await page.getByRole("button", { name: "Build my notebook" }).click();
+  await page.waitForURL(/\/nb\/[^/]+$/);
+  const id = page.url().split("/nb/")[1];
   await waitForNotebookSaved(page, id);
-  if (page.url().includes("/learn/")) await page.goto(`/nb/${id}`);
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  return id;
-}
-
-/** After "Build my maps": wait for the lesson (or notebook) page, then open the notebook page. Returns the id. */
-export async function landOnNotebook(page: Page): Promise<string> {
-  await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
-  const id = page.url().split("/nb/")[1].split("/")[0];
-  await waitForNotebookSaved(page, id);
-  if (page.url().includes("/learn/")) await page.goto(`/nb/${id}`);
   return id;
 }
 
 /** The store debounces writes (400ms); wait until the notebook is in IndexedDB so full reloads keep it. */
 export async function waitForNotebookSaved(page: Page, id: string) {
   await expect.poll(async () => ((await readKv(page, "notebooks")) ?? []).some((n: any) => n.id === id)).toBe(true);
-}
-
-/** Opens the first map of the current notebook page. */
-export async function openFirstMap(page: Page) {
-  await page.locator('a[href*="/map/"]').first().click();
-  await page.waitForURL(/\/map\//);
-  await expect(page.locator(".react-flow__node").first()).toBeVisible();
-}
-
-/** Create a link through the "Link" dialog. */
-export async function createLinkViaDialog(page: Page, from: string, to: string, typeLabel = "leads to") {
-  await page.getByRole("button", { name: "Link", exact: true }).click();
-  const dlg = page.getByRole("dialog");
-  await dlg.getByLabel("From concept").selectOption({ label: from });
-  await dlg.getByLabel("To concept").selectOption({ label: to });
-  await dlg.getByRole("button", { name: typeLabel, exact: true }).click();
-  await dlg.getByRole("button", { name: "Connect & quiz me" }).click();
-  await expect(page.getByRole("complementary", { name: "Lin tutor" })).toBeVisible();
-  await expect(page.locator("#answer-box")).toBeEnabled();
-}
-
-export async function sendAnswer(page: Page, text: string) {
-  const box = page.locator("#answer-box");
-  await expect(box).toBeEnabled();
-  await box.fill(text);
-  await box.press("Enter");
-}
-
-export async function conceptLabels(page: Page): Promise<string[]> {
-  // React Flow renders each node's aria-label as "<label>. <status>".
-  const aria = await page.locator(".react-flow__node").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
-  return aria.map((a) => a.split(". ")[0].trim());
 }
 
 /** Reads the guest notebooks from IndexedDB. */
@@ -148,12 +103,4 @@ export function writeNotebooks(page: Page, fn: (nbs: any[]) => any[]) {
       }),
     fn.toString(),
   );
-}
-
-/** Sessions open on the route card; board the train to start the questions. */
-export async function board(page: Page) {
-  const btn = page.getByRole("button", { name: "Board the train" });
-  await expect(btn).toBeVisible();
-  await expect(page.getByRole("list", { name: "Today's route" })).toBeVisible();
-  await btn.click();
 }

@@ -1,5 +1,5 @@
 "use client";
-// Draws Lin's diagrams from a small set of templates. The AI only fills in data; layout is ours,
+// Draws diagrams from a small set of templates, as ink line drawings. The AI only fills in data; layout is ours,
 // so even a small local model produces a clean picture.
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, RefreshCw } from "lucide-react";
@@ -8,19 +8,8 @@ import { cn } from "@/lib/util";
 
 type Item = Diagram["items"][number];
 
-const TONES = ["d1", "d2", "d3", "d4", "d5", "d6"] as const;
-const tone = (i: number) => TONES[i % TONES.length];
-
-export const KIND_LABEL: Record<Diagram["kind"], string> = {
-  process: "Step by step",
-  cycle: "Cycle",
-  cause_effect: "Cause and effect",
-  hierarchy: "Parts and types",
-  compare: "Compare",
-  timeline: "Timeline",
-  trend: "Trends",
-  balance: "Balance",
-};
+import { KIND_LABEL } from "@/lib/diagram";
+export { KIND_LABEL };
 
 function Node({
   item,
@@ -46,15 +35,13 @@ function Node({
       aria-pressed={selected}
       onClick={() => onSelect(index)}
       className={cn(
-        "diagram-node relative rounded-2xl border-2 text-center font-bold leading-tight transition-transform hover:-translate-y-0.5",
-        compact ? "px-2 py-1.5 text-xs sm:text-sm" : "px-3 py-2 text-sm sm:text-[0.9375rem]",
-        `diagram-${tone(index)}`,
-        selected && "ring-4 ring-[var(--focus)]/40",
+        "diagram-node relative rounded-[2px] text-center font-medium leading-tight transition-colors",
+        compact ? "px-2 py-1.5 text-[0.75rem] sm:text-[0.8125rem]" : "px-3 py-2 text-[0.8125rem] sm:text-[0.875rem]",
         className,
       )}
     >
       {number !== undefined && (
-        <span className="mb-0.5 block text-xs font-extrabold opacity-75">Step {number}</span>
+        <span className="mb-0.5 block text-[0.625rem] font-medium uppercase tracking-[0.08em] opacity-60">Step {number}</span>
       )}
       {item.label}
     </button>
@@ -89,6 +76,12 @@ function layers(items: Item[], edges: Edge[]): string[][] {
     }
   }
   for (const n of names) if (!level.has(n)) level.set(n, 0);
+  // A starting idea sits right before what it points at, so its arrow doesn't cross other columns.
+  for (const n of names) {
+    if (incoming.get(n)) continue;
+    const targets = edges.filter((e) => e.from === n && e.to !== n).map((e) => level.get(e.to) ?? 0);
+    if (targets.length) level.set(n, Math.max(0, Math.min(...targets) - 1));
+  }
   const out: string[][] = [];
   for (const n of names) {
     const l = level.get(n)!;
@@ -122,9 +115,9 @@ function Pairs({ items, edges, selected, onSelect }: { items: Item[]; edges: Edg
         const a = index(e.from);
         const b = index(e.to);
         return (
-          <li key={k} className="flex flex-col items-center gap-1 rounded-2xl bg-surface-2/50 p-2">
+          <li key={k} className="flex flex-col items-center gap-1 border-b border-border pb-2.5 last:border-0">
             <Node item={items[a]} index={a} selected={selected === a} onSelect={onSelect} compact className="w-full" />
-            <span className="flex items-center gap-1 text-xs font-bold text-text-2">
+            <span className="ui flex items-center gap-1 text-[0.75rem] italic text-text-2">
               <ArrowDown className="size-4 text-[var(--diagram-line)]" aria-hidden /> {e.label || "leads to"}
             </span>
             <Node item={items[b]} index={b} selected={selected === b} onSelect={onSelect} compact className="w-full" />
@@ -153,7 +146,7 @@ function Tree({ items, edges, selected, onSelect }: { items: Item[]; edges: Edge
     return (
       <li key={label}>
         <Node item={items[i]} index={i} selected={selected === i} onSelect={onSelect} compact className="w-full text-left" />
-        {kids.length > 0 && <ul className="ml-4 mt-2 flex flex-col gap-2 border-l-2 border-[var(--diagram-line)]/40 pl-3">{kids.map((k) => render(k, depth + 1))}</ul>}
+        {kids.length > 0 && <ul className="ml-4 mt-2 flex flex-col gap-2 border-l border-ink pl-3">{kids.map((k) => render(k, depth + 1))}</ul>}
       </li>
     );
   };
@@ -237,12 +230,12 @@ function Layered({
     <div ref={box} className="relative">
       <svg className="pointer-events-none absolute inset-0 overflow-visible" width={size.w} height={size.h} aria-hidden>
         <defs>
-          <marker id={arrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <marker id={arrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--diagram-line)" />
           </marker>
         </defs>
         {paths.map((p) => (
-          <path key={p.key} d={p.d} fill="none" stroke="var(--diagram-line)" strokeWidth={2.2} strokeLinecap="round" markerEnd={`url(#${arrowId})`} />
+          <path key={p.key} d={p.d} fill="none" stroke="var(--diagram-line)" strokeWidth={1.1} markerEnd={`url(#${arrowId})`} />
         ))}
       </svg>
       {paths.map((p) =>
@@ -250,14 +243,14 @@ function Layered({
           <span
             key={`l${p.key}`}
             aria-hidden
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 text-[0.6875rem] font-bold text-text-2"
+            className="ui pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-surface px-1.5 text-[0.6875rem] italic text-text-2"
             style={{ left: p.lx, top: p.ly }}
           >
             {p.label}
           </span>
         ) : null,
       )}
-      <div className={cn("relative flex", vertical ? "flex-col gap-10" : "flex-row items-stretch gap-14")}>
+      <div className={cn("relative flex", vertical ? "flex-col gap-12" : "flex-row items-stretch gap-28")}>
         {rows.map((row, r) => (
           <div key={r} className={cn("flex flex-1", vertical ? "flex-row flex-wrap justify-center gap-3" : "flex-col justify-center gap-4")}>
             {row.map((label) => {
@@ -284,7 +277,7 @@ function Cycle({ items, selected, onSelect, compact }: { items: Item[]; selected
     <div className="relative mx-auto aspect-square w-full max-w-[28.75rem] [&_.diagram-node]:break-words [&_.diagram-node]:hyphens-auto">
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden>
         <defs>
-          <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--diagram-line)" />
           </marker>
         </defs>
@@ -293,10 +286,10 @@ function Cycle({ items, selected, onSelect, compact }: { items: Item[]; selected
           const a2 = angle(i + 1) - gap;
           const p1 = pt(a1);
           const p2 = pt(a2);
-          return <path key={i} d={`M${p1.x},${p1.y} A${R},${R} 0 0 1 ${p2.x},${p2.y}`} fill="none" stroke="var(--diagram-line)" strokeWidth={0.9} strokeLinecap="round" markerEnd={`url(#${arrowId})`} />;
+          return <path key={i} d={`M${p1.x},${p1.y} A${R},${R} 0 0 1 ${p2.x},${p2.y}`} fill="none" stroke="var(--diagram-line)" strokeWidth={0.35} markerEnd={`url(#${arrowId})`} />;
         })}
       </svg>
-      <span aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl text-muted">↻</span>
+      <span aria-hidden className="label absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">repeats</span>
       {items.map((it, i) => {
         const p = pt(angle(i));
         return (
@@ -312,17 +305,36 @@ function Cycle({ items, selected, onSelect, compact }: { items: Item[]; selected
 // ---------- process ----------
 
 function Process({ items, selected, onSelect, compact }: { items: Item[]; selected: number | null; onSelect: (i: number) => void; compact?: boolean }) {
+  if (compact) {
+    return (
+      <ol className="flex flex-col items-stretch gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+        {items.map((it, i) => (
+          <li key={it.label} className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
+            <Node item={it} index={i} number={i + 1} selected={selected === i} onSelect={onSelect} compact className="w-full sm:w-32" />
+            {i < items.length - 1 && (
+              <>
+                <ArrowDown className="size-4 sm:hidden" strokeWidth={1.25} aria-hidden />
+                <ArrowRight className="hidden size-4 sm:block" strokeWidth={1.25} aria-hidden />
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  // Full size: a numbered column, each step with its one-line explanation, joined by a rule.
   return (
-    <ol className="flex flex-col items-stretch gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+    <ol className="mx-auto max-w-xl">
       {items.map((it, i) => (
-        <li key={it.label} className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
-          <Node item={it} index={i} number={i + 1} selected={selected === i} onSelect={onSelect} compact={compact} className="w-full sm:w-36" />
-          {i < items.length - 1 && (
-            <>
-              <ArrowDown className="size-5 text-[var(--diagram-line)] sm:hidden" aria-hidden />
-              <ArrowRight className="hidden size-5 text-[var(--diagram-line)] sm:block" aria-hidden />
-            </>
-          )}
+        <li key={it.label} className="relative flex gap-4 pb-5 last:pb-0">
+          {i < items.length - 1 && <span aria-hidden className="absolute bottom-0 left-[0.9375rem] top-8 border-l border-ink" />}
+          <span className="ui relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-ink bg-surface text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
+          <div className="min-w-0 pt-0.5">
+            <button type="button" data-node={it.label} aria-pressed={selected === i} onClick={() => onSelect(i)} className="ui text-left text-[0.9375rem] font-medium underline-offset-4 hover:underline">
+              {it.label}
+            </button>
+            {stripLabel(it.label, it.detail) !== it.label && <p className="mt-0.5 text-[0.875rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</p>}
+          </div>
         </li>
       ))}
     </ol>
@@ -332,22 +344,30 @@ function Process({ items, selected, onSelect, compact }: { items: Item[]; select
 // ---------- compare ----------
 
 function Compare({ d, selected, onSelect }: { d: Diagram; selected: number | null; onSelect: (i: number) => void }) {
-  const cols: { side: Item["side"]; title: string; cls: string }[] = [
-    { side: "left", title: d.sides.left || "A", cls: "diagram-d1" },
-    { side: "both", title: "Both", cls: "diagram-d3" },
-    { side: "right", title: d.sides.right || "B", cls: "diagram-d2" },
+  const cols: { side: Item["side"]; title: string }[] = [
+    { side: "left", title: d.sides.left || "A" },
+    { side: "both", title: "Both" },
+    { side: "right", title: d.sides.right || "B" },
   ];
+  const shown = cols.filter((c) => c.side !== "both" || d.items.some((it) => it.side === "both"));
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      {cols.map((c) => (
-        <div key={c.side} className="rounded-2xl bg-surface-2 p-3">
-          <div className={cn("mb-2 rounded-xl border-2 px-3 py-1.5 text-center text-sm font-extrabold", c.cls)}>{c.title}</div>
-          <div className="flex flex-col gap-2">
+    <div className={cn("grid border border-ink", shown.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      {shown.map((c, k) => (
+        <div key={c.side} className={cn(k > 0 && "border-t border-ink sm:border-l sm:border-t-0")}>
+          <div className="diagram-head px-3 py-1.5 text-center text-[0.8125rem] font-medium">{c.title}</div>
+          <ul className="divide-y divide-border">
             {d.items.map((it, i) =>
-              it.side === c.side ? <Node key={it.label} item={it} index={i} selected={selected === i} onSelect={onSelect} className="w-full !bg-surface" /> : null,
+              it.side === c.side ? (
+                <li key={it.label}>
+                  <button type="button" data-node={it.label} aria-pressed={selected === i} onClick={() => onSelect(i)} className="block w-full px-3 py-2 text-left hover:bg-surface-2 aria-pressed:bg-surface-2">
+                    <span className="ui block text-[0.875rem] font-medium">{it.label}</span>
+                    {stripLabel(it.label, it.detail) !== it.label && <span className="mt-0.5 block text-[0.8125rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</span>}
+                  </button>
+                </li>
+              ) : null,
             )}
-            {!d.items.some((it) => it.side === c.side) && <p className="text-center text-xs text-muted">Nothing here</p>}
-          </div>
+            {!d.items.some((it) => it.side === c.side) && <li className="ui px-3 py-2 text-center text-[0.75rem] text-muted">Nothing here</li>}
+          </ul>
         </div>
       ))}
     </div>
@@ -358,13 +378,13 @@ function Compare({ d, selected, onSelect }: { d: Diagram; selected: number | nul
 
 function Timeline({ items, selected, onSelect }: { items: Item[]; selected: number | null; onSelect: (i: number) => void }) {
   return (
-    <ol className="relative ml-3 border-l-[0.1875rem] border-[var(--diagram-line)]/50 pl-6">
+    <ol className="relative ml-2 border-l border-ink pl-6">
       {items.map((it, i) => (
         <li key={it.label} className="relative pb-5 last:pb-0">
-          <span aria-hidden className={cn("absolute -left-[2.0625rem] top-2 size-4 rounded-full border-[0.1875rem] border-surface", `diagram-dot-${tone(i)}`)} />
-          {it.when && <div className="text-sm font-extrabold text-blue">{it.when}</div>}
+          <span aria-hidden className="absolute -left-[1.8125rem] top-1.5 size-2.5 rounded-full bg-ink" />
+          {it.when && <div className="label !text-text">{it.when}</div>}
           <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="mt-1 text-left" />
-          <p className="mt-1 text-sm text-text-2">{it.detail}</p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{stripLabel(it.label, it.detail)}</p>
         </li>
       ))}
     </ol>
@@ -414,8 +434,8 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
               aria-checked={i === pickedTrend}
               onClick={() => setPicked(i)}
               className={cn(
-                "h-9 rounded-full border-2 px-3.5 text-sm font-extrabold transition-colors",
-                i === pickedTrend ? "border-primary bg-primary-soft text-primary-text" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+                "ui h-8 rounded-[3px] border px-3 text-[0.8125rem] font-medium transition-colors",
+                i === pickedTrend ? "border-ink bg-ink text-on-primary" : "border-border-strong text-text-2 hover:border-ink hover:text-text",
               )}
             >
               {t.quantity}
@@ -425,17 +445,17 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
       )}
       <div className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2">
         <span />
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-extrabold text-text-2">
+        <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-text-2">
           <span className="flex items-center gap-1">
             {d.axes.x.replace(/[→↓]/g, "").trim() || "Across"} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.across !== "none" && <span className={cn("rounded-full px-2 py-0.5", trend.across === "increases" ? "bg-green-soft text-green" : "bg-coral-soft text-coral")}>{trend.quantity} {trend.across}</span>}
+          {trend && trend.across !== "none" && <span className="border border-ink px-1.5 font-medium text-text">{trend.quantity} {trend.across}</span>}
         </div>
-        <div className="flex flex-col items-center gap-1 text-xs font-extrabold text-text-2 [writing-mode:vertical-rl]">
+        <div className="ui flex flex-col items-center gap-1 text-[0.75rem] text-text-2 [writing-mode:vertical-rl]">
           <span className="flex items-center gap-1">
             {d.axes.y.replace(/[→↓]/g, "").trim() || "Down"} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.down !== "none" && <span className={cn("rounded-full px-0.5 py-2", trend.down === "increases" ? "bg-green-soft text-green" : "bg-coral-soft text-coral")}>{trend.quantity} {trend.down}</span>}
+          {trend && trend.down !== "none" && <span className="border border-ink py-1.5 font-medium text-text">{trend.quantity} {trend.down}</span>}
         </div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-hidden={!placed.length}>
           {Array.from({ length: rows * cols }, (_, k) => {
@@ -451,20 +471,20 @@ function Trend({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; se
                 data-node={it.label}
                 aria-pressed={selected === idx}
                 onClick={() => onSelect(idx)}
-                className={cn("flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-primary text-[0.6875rem] font-extrabold leading-tight sm:text-sm", selected === idx && "ring-4 ring-[var(--focus)]/40")}
+                className={cn("ui flex aspect-square min-w-0 flex-col items-center justify-center border border-ink text-[0.6875rem] font-medium leading-tight sm:text-[0.8125rem]", selected === idx && "outline outline-2 outline-offset-1 outline-ink")}
                 style={{ background: `color-mix(in srgb, var(--primary) ${Math.round(12 + strength * 70)}%, var(--surface))`, color: strength > 0.55 ? "var(--on-primary)" : "var(--text)" }}
               >
                 <span className="max-w-full truncate px-0.5">{it.label}</span>
                 {it.value && <span className="max-w-full truncate px-0.5 text-[0.5625rem] font-bold opacity-80 sm:text-[0.6875rem]">{it.value}</span>}
               </button>
             ) : (
-              <span key={k} className="aspect-square rounded-lg" style={{ background: `color-mix(in srgb, var(--primary) ${Math.round(6 + strength * 62)}%, var(--surface))` }} />
+              <span key={k} className="aspect-square" style={{ background: `color-mix(in srgb, var(--primary) ${Math.round(6 + strength * 62)}%, var(--surface))` }} />
             );
           })}
         </div>
       </div>
       {trend && (
-        <p className="rounded-2xl bg-surface-2 px-4 py-2.5 text-sm font-semibold" aria-live="polite">
+        <p className="border-l-[2px] border-ink pl-3 text-[0.875rem] leading-snug" aria-live="polite">
           <b>{trend.quantity}</b> {word(trend.across)} {d.axes.x ? `${d.axes.x.replace(/[→↓]/g, "").trim().toLowerCase()}` : "across"} and {word(trend.down)}{" "}
           {d.axes.y ? d.axes.y.replace(/[→↓]/g, "").trim().toLowerCase() : "down"}. Darker = more.
           {trend.why && <span className="mt-1 block text-text-2">Why: {trend.why}</span>}
@@ -488,11 +508,11 @@ function BalanceSide({ list, selected, onSelect }: { list: { it: Item; i: number
     <div className="flex flex-wrap items-center justify-center gap-2">
       {list.map(({ it, i }, k) => (
         <div key={it.label} className="flex items-center gap-2">
-          {k > 0 && <span className="text-2xl font-extrabold text-text-2" aria-hidden>+</span>}
+          {k > 0 && <span className="text-xl" aria-hidden>+</span>}
           <div className="flex flex-col items-center gap-1">
             <Node item={it} index={i} selected={selected === i} onSelect={onSelect} className="min-w-24" />
             {it.value && (
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-extrabold", /^\s*[-−]/.test(it.value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{it.value}</span>
+              <span className="ui text-[0.75rem] font-medium tabular-nums">{it.value}</span>
             )}
           </div>
         </div>
@@ -509,7 +529,7 @@ function Balance({ d, items, selected, onSelect }: { d: Diagram; items: Item[]; 
   return (
     <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-4">
       <BalanceSide list={left} selected={selected} onSelect={onSelect} />
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-[var(--diagram-line)] text-2xl font-extrabold text-text" aria-label={relation === "=" ? "equals" : "becomes"}>
+      <span className="flex size-10 shrink-0 items-center justify-center text-3xl" aria-label={relation === "=" ? "equals" : "becomes"}>
         {relation}
       </span>
       <BalanceSide list={right} selected={selected} onSelect={onSelect} />
@@ -526,7 +546,7 @@ function stripLabel(label: string, detail: string): string {
 // ---------- the diagram ----------
 
 /** A whole diagram: title, picture, caption, and the detail of whatever node is tapped. */
-export function DiagramView({ diagram, compact = false, onRedraw, className }: { diagram: Diagram; compact?: boolean; onRedraw?: () => void; className?: string }) {
+export function DiagramView({ diagram, compact = false, titled = true, onRedraw, className }: { diagram: Diagram; compact?: boolean; titled?: boolean; onRedraw?: () => void; className?: string }) {
   const [boxRef, width] = useWidth<HTMLDivElement>();
   const narrow = width > 0 && width < 520;
   const [selected, setSelected] = useState<number | null>(null);
@@ -544,20 +564,24 @@ export function DiagramView({ diagram, compact = false, onRedraw, className }: {
   // Cause/effect with no usable arrows reads better as a simple list of steps.
   const kind =
     diagram.kind === "cause_effect" && !edges.length ? "process" : diagram.kind === "trend" && !diagram.trends.length ? "process" : diagram.kind;
+  // These templates print each idea's explanation right in the picture.
+  const inlineDetails = kind === "timeline" || kind === "compare" || (kind === "process" && !compact);
 
   return (
-    <figure className={cn("diagram rounded-3xl border-2 border-border bg-surface p-4 sm:p-5", className)} aria-label={`${KIND_LABEL[kind]} diagram: ${diagram.title}`}>
-      <div className="mb-3 flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-extrabold text-blue">{KIND_LABEL[kind]}</div>
-          {!compact && <div className="font-display text-lg font-bold leading-tight">{diagram.title}</div>}
+    <figure className={cn("diagram", className)} aria-label={`${KIND_LABEL[kind]} diagram: ${diagram.title}`}>
+      {titled && (!compact || onRedraw) && (
+        <div className="mb-4 flex items-baseline gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="label">{KIND_LABEL[kind]}</div>
+            {!compact && <div className="font-display text-xl leading-tight">{diagram.title}</div>}
+          </div>
+          {onRedraw && (
+            <button type="button" onClick={onRedraw} className="ui flex items-center gap-1 text-[0.8125rem] text-text-2 underline decoration-border-strong underline-offset-4 hover:text-text">
+              <RefreshCw className="size-3" aria-hidden /> Redraw
+            </button>
+          )}
         </div>
-        {onRedraw && (
-          <button type="button" onClick={onRedraw} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-text-2 hover:bg-surface-2">
-            <RefreshCw className="size-3.5" aria-hidden /> Redraw
-          </button>
-        )}
-      </div>
+      )}
       <div ref={boxRef} className={cn("overflow-x-auto", kind !== "cycle" && "py-1")}>
         {kind === "process" && <Process items={items} selected={selected} onSelect={pick} compact={compact} />}
         {kind === "cycle" && <Cycle items={items} selected={selected} onSelect={pick} compact={compact || narrow} />}
@@ -574,18 +598,18 @@ export function DiagramView({ diagram, compact = false, onRedraw, className }: {
         {kind === "trend" && <Trend d={diagram} items={items} selected={selected} onSelect={pick} />}
         {kind === "balance" && <Balance d={diagram} items={items} selected={selected} onSelect={pick} />}
       </div>
-      {kind !== "timeline" && !(kind === "trend" && !trendExamples(diagram, items).length) && (
-        <div aria-live="polite" className="mt-3 min-h-[3rem] rounded-2xl bg-surface-2/70 px-4 py-2.5 text-sm">
+      {!inlineDetails && !(kind === "trend" && !trendExamples(diagram, items).length) && (
+        <div aria-live="polite" className="mt-5 border-l-[2px] border-ink pl-3 text-[0.875rem] leading-snug">
           {sel ? (
             <>
-              <b>{sel.label}:</b> {stripLabel(sel.label, sel.detail)}
+              <b className="ui font-medium">{sel.label}.</b> {stripLabel(sel.label, sel.detail)}
             </>
           ) : (
-            <span className="text-text-2">Tap any box to see what it means.</span>
+            <span className="ui text-[0.8125rem] text-muted">Select a box to read what it means.</span>
           )}
         </div>
       )}
-      {diagram.caption && <figcaption className="mt-3 text-[0.9375rem] font-semibold">{diagram.caption}</figcaption>}
+      {diagram.caption && <figcaption className="mt-4 text-[0.9375rem] italic leading-snug text-text-2">{diagram.caption}</figcaption>}
       {/* Screen readers get the relationships as text. */}
       {edges.length > 0 && (
         <ul className="sr-only">
