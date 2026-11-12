@@ -44,7 +44,7 @@ export default function TermsPage() {
           the rights to use.
         </li>
         <li>Abuse the service or use automated scraping.</li>
-        <li>Use Lin to cheat on live graded exams.</li>
+        <li>Use the tutor to cheat on live graded exams.</li>
       </ul>
 
       <h2 className="mt-10 text-xl">Your content</h2>
@@ -55,8 +55,8 @@ export default function TermsPage() {
 
       <h2 className="mt-10 text-xl">AI can be wrong</h2>
       <p className="mt-3 leading-relaxed text-text-2">
-        Lin is powered by AI and can make mistakes. Verify important things
-        with your course materials. Lin labels answers that aren&apos;t from
+        The tutor is powered by AI and can make mistakes. Verify important things
+        with your course materials. It labels answers that aren&apos;t from
         your notes.
       </p>
 

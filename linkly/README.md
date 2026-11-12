@@ -1,11 +1,19 @@
 # Linkly
 
-Study by connecting ideas. Two buddies, Lin and Ky, turn your notes into a map of how ideas connect (dashed "ghost" links),
-explain it visually (diagrams and a narrated walkthrough), then Lin asks you why each link holds until it clicks and Ky cheers you on.
+Study from your own notes. Linkly draws your notes as diagrams, quizzes you until they stick,
+and lets you talk them through out loud. Paper-and-ink interface, built phone first: a tab bar (Home, Study, Talk, Add), big cards, no color, no mascots.
 
-- **Study** is one button (5, 15 or 25 minutes) that rides a route through your links, station to station.
-- **Metro map**: every notebook is a line, every idea a station; stations light up as you master them.
-- **Exam date** per notebook paces new links and unlocks a practice test.
+- **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
+  a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,
+  and you can ask for another form ("Draw as").
+- **Study** has three modes, all under one tab:
+  1. **Review**: one recall question at a time, marked, with the answer shown; spaced by FSRS. Misses come back once more in the same sitting.
+  2. **Explain it back**: teach a topic from memory (typed or spoken) and get the list of what you left out or got wrong.
+  3. **Practice exam**: a timed paper (multiple choice + written) marked at the end, with weak topics.
+- **Talk**: ask the tutor about your notes by typing or in a hands-free voice conversation (it listens, answers aloud, listens again).
+- **Notes**: the source text, key points, and "add by talking": dictated notes are drawn as new topics.
+- **Voice**: dictation runs on the device with Whisper (transformers.js, in a web worker; ~75 MB model, downloaded on first use,
+  nothing uploaded). Falls back to the browser's speech recognition. Replies are read with the device's own voices.
 - Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
@@ -87,7 +95,7 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts + sync + sharing | Publishable/anon key (public). Never use the service_role key here. |
 | `CRON_SECRET` | Daily reminder emails | Any long random string. Also store it in the DB (below). |
 | `RESEND_API_KEY` | Daily reminder emails | resend.com, with a verified sender domain. |
-| `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Lin <lin@yourdomain>`, `https://linkly.vercel.app`. |
+| `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Linkly <study@yourdomain>`, `https://linkly.vercel.app`. |
 
 ## One-time setup checklist
 

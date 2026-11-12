@@ -2,24 +2,28 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { SessionRunner, type SessionKind } from "@/components/session/SessionRunner";
+import { ExamSession } from "@/components/study/ExamSession";
+import { ExplainSession } from "@/components/study/ExplainSession";
+import { ReviewSession } from "@/components/study/ReviewSession";
 
+/**
+ * One address for every way to study:
+ *   /session                      review everything that's due
+ *   /session?nb=ID                review one notebook (&map=ID: one topic, &more=1: lift today's cap)
+ *   /session?mode=explain&nb=ID&map=ID   explain a topic back
+ *   /session?mode=exam&nb=ID&n=10        practice exam
+ */
 function SessionInner() {
   const params = useSearchParams();
-  const test = params.get("test");
-  const nb = params.get("nb");
-  const map = params.get("map");
-  let session: SessionKind;
-  if (test) session = { kind: "test", notebookId: test };
-  else if (nb && map) session = { kind: "map", notebookId: nb, mapId: map };
-  else {
-    // Older links used ?mode=rescue (5 min) and ?mode=deep (25 min).
-    const legacy = params.get("mode") === "deep" ? 25 : params.get("mode") === "rescue" ? 5 : null;
-    const m = Number(params.get("min")) || legacy || 15;
-    const minutes = m <= 5 ? 5 : m >= 25 ? 25 : 15;
-    session = { kind: "study", minutes, more: params.get("more") === "1" };
+  const nb = params.get("nb") ?? params.get("test") ?? undefined;
+  const map = params.get("map") ?? undefined;
+  const mode = params.get("mode") ?? (params.get("test") ? "exam" : "review");
+  if (mode === "exam" && nb) {
+    const n = Number(params.get("n")) || 10;
+    return <ExamSession nbId={nb} count={Math.max(3, Math.min(20, n))} />;
   }
-  return <SessionRunner session={session} />;
+  if (mode === "explain" && nb && map) return <ExplainSession nbId={nb} mapId={map} />;
+  return <ReviewSession nbId={nb} mapId={map} more={params.get("more") === "1"} />;
 }
 
 export default function SessionPage() {

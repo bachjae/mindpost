@@ -3,7 +3,6 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, FileUp, Keyboard, Layers, Mic, TriangleAlert, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LinKy } from "@/components/Lin";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
@@ -284,7 +283,7 @@ function NewNotebook() {
       if (tab === "import") {
         const deckTitle = title.trim() || (importMode === "anki" ? ankiTitle : "Quizlet set") || "Flashcards";
         nb = notebookFromFlashcards(deckTitle, cards, importMode);
-        // Lin proposes links between the cards; they show up as dashed links to explain.
+        // Links are proposed between the cards; they show up as dashed links to explain.
         nb.maps = await Promise.all(
           nb.maps.map(async (map) => {
             if (map.concepts.length < 2) return map;
@@ -309,11 +308,11 @@ function NewNotebook() {
         const name = tab === "file" ? fileName : tab === "speak" ? "Spoken notes" : tab === "photo" ? `Photo notes (${photos.filter((p) => p.status === "done").length})` : "Typed notes";
         nb.sources = [sourceInfo(kind, name, notes)];
         nb.maps = mapsFromExtract(out);
-        if (!nb.maps.length) throw new Error("Lin couldn't find clear ideas in these notes. Try adding a bit more detail.");
+        if (!nb.maps.length) throw new Error("No clear ideas were found in these notes. Try adding a bit more detail.");
       }
       saveNotebook(nb);
       // Learn first: Lin explains the first map visually, then the quiz starts.
-      router.push(nb.maps[0]?.links.length ? `/nb/${nb.id}/learn/${nb.maps[0].id}` : `/nb/${nb.id}`);
+      router.push(`/nb/${nb.id}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Something went wrong. Please try again.";
       setError(msg);
@@ -325,7 +324,7 @@ function NewNotebook() {
   if (building) {
     return (
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
-        <LinKy mood="thinking" size={110} />
+        <Spinner className="size-5" />
         <h2 className="text-xl">{MESSAGES[msgIdx]}</h2>
         <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
       </Card>
@@ -336,7 +335,7 @@ function NewNotebook() {
     <>
       <div className="mb-5">
         <h1 className="text-4xl">New notebook</h1>
-        <p className="mt-1 text-text-2">Bring in your notes. Lin pulls out the key ideas and how they connect, then you explain each link.</p>
+        <p className="mt-1 text-text-2">Bring in your notes. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
       </div>
 
       <div className="mb-4">
@@ -531,7 +530,7 @@ function NewNotebook() {
             {(photoText || photos.some((p) => p.status === "done")) && (
               <div className="mt-4">
                 <div className="mb-1.5 flex items-center gap-2 text-sm font-bold">
-                  What Lin read <Badge tone="info">Editable</Badge>
+                  What was read <Badge tone="info">Editable</Badge>
                 </div>
                 <Textarea className="min-h-56" aria-label="Text read from your photos" value={photoText} onChange={(e) => setPhotoText(e.target.value)} />
                 <CharCount n={photoText.trim().length} />
@@ -618,7 +617,7 @@ function NewNotebook() {
 
       <div className="mt-5 flex justify-end">
         <Button size="lg" onClick={() => void build()} disabled={!valid} className="w-full sm:w-auto">
-          Build my maps
+          Build my notebook
         </Button>
       </div>
 

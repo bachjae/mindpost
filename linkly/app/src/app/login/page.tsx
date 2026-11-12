@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lin } from "@/components/Lin";
 import { Button, ButtonLink, Card, Input, Spinner } from "@/components/ui";
 import { cloudEnabled, getSupabase, googleSignInEnabled } from "@/lib/supabase";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -56,7 +55,6 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-4 py-10">
-      <Lin size={88} mood={sent ? "celebrate" : "happy"} />
       <Card className="w-full space-y-4">
         <h1 className="text-2xl">Welcome to Linkly</h1>
         {!enabled ? (

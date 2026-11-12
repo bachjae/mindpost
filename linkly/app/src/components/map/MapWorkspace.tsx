@@ -1,17 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, GraduationCap, List, Network, Pencil, Plus, Presentation, Spline, Trash2, Wand2, X } from "lucide-react";
+import { ArrowRight, GraduationCap, List, Network, Pencil, Plus, Spline, Trash2, Wand2, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
 import { tidyMap } from "@/lib/layout";
 import { isDue, linkLevel, LEVEL_LABELS, conceptLevel } from "@/lib/srs";
 import { isGhost, linkVerb, type ConceptMap, type LinkRecord, type LinkType } from "@/lib/types";
-import { linkLine, LINK_LINES } from "@/lib/lines";
 import { cn, uid } from "@/lib/util";
 import { ConceptMapCanvas } from "./ConceptMapCanvas";
 import { ConceptDialog, LinkDialog } from "./Dialogs";
-import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
+import { RecallCard, type TutorResult } from "../study/RecallCard";
 import { Badge, Button, buttonClass } from "../ui";
 import { useToast } from "../Toast";
 
@@ -37,7 +36,7 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
   return (
     <li>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border-2 border-border p-3 text-left transition hover:bg-surface-2">
-        <span aria-hidden className="w-2 self-stretch rounded-full" style={{ background: linkLine(link.type).color, opacity: ghost ? 0.5 : 1 }} />
+        <span aria-hidden className={cn("self-stretch border-l border-ink", ghost && "border-dashed")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-extrabold leading-snug">
             <span>{conceptById(map, link.source)?.label}</span>
@@ -45,7 +44,7 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
             <span>{conceptById(map, link.target)?.label}</span>
           </div>
           <div className="mt-1.5">
-            {ghost ? <Badge tone="info">Lin&apos;s guess · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · fading" : ""}</Badge>}
+            {ghost ? <Badge tone="info">New · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · due" : ""}</Badge>}
           </div>
         </div>
         <ArrowRight className="size-5 shrink-0 text-muted" aria-hidden />
@@ -75,21 +74,12 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
     );
   return (
     <div className="h-full space-y-6 overflow-y-auto px-4 pb-24 pt-4">
-      {section("To explain", "Lin drew these from your notes. Explain each one, or argue it's wrong.", ghosts)}
-      {section("Fading", "Review these before you forget them.", fading)}
+      {section("To explain", "Found in your notes. Explain each one to make it yours.", ghosts)}
+      {section("Due", "Review these before you forget them.", fading)}
       {section("Your links", "Tap one to practice it.", rest)}
-      {map.links.length === 0 && <p className="rounded-2xl bg-blue-soft p-4 text-sm font-bold">No links yet. Add one to connect two ideas.</p>}
-      <section aria-label="Line colors">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-text-2">
-          {Object.values(LINK_LINES).map((l) => (
-            <li key={l.name} className="flex items-center gap-1.5">
-              <span aria-hidden className="h-2 w-5 rounded-full" style={{ background: l.color }} /> {l.name}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {map.links.length === 0 && <p className="border-l-[2px] border-ink pl-3 text-sm">No links yet. Add one to connect two ideas.</p>}
       <section>
-        <h3 className="text-xl">Stations</h3>
+        <h3 className="text-xl">Ideas</h3>
         <ul className="mt-2 flex flex-wrap gap-2">
           {map.concepts.map((c) => (
             <li key={c.id}>
@@ -171,7 +161,7 @@ export function MapWorkspace({
       setLinkDraft(null);
       return;
     }
-    // Drawing over one of Lin's dashed links replaces it with the student's own version.
+    // Drawing over a suggested (dashed) link replaces it with the student's own version.
     const link = newLink(v.source, v.target, v.type, v.explanation);
     setMap((m) => ({ ...m, links: [...m.links.filter((l) => l.id !== existing?.id), link] }));
     setLinkDraft(null);
@@ -215,10 +205,10 @@ export function MapWorkspace({
   const hint = coach ? null : !canvas ? null : linkMode ? (
     <>Tap one concept, then another, to connect them.</>
   ) : map.links.length === 0 ? (
-    <>Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>). Then Lin asks why.</>
+    <>Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>).</>
   ) : ghostCount > 0 && !panel ? (
     <>
-      {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} Lin&apos;s guess. Tap one to explain it, or argue it&apos;s wrong.
+      {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} suggested from your notes. Select one to explain it.
     </>
   ) : null;
 
@@ -234,7 +224,7 @@ export function MapWorkspace({
             )}
             {allowEditConcepts && map.links.length > 0 && (
               <Link href={`/nb/${nbId}/learn/${mapId}`} className={buttonClass("secondary", "sm")}>
-                <Presentation className="size-4" aria-hidden /> Learn
+                Walkthrough
               </Link>
             )}
             {canvas && (
@@ -311,13 +301,13 @@ export function MapWorkspace({
 
       {panel && (
         <>
-          <div className="fixed inset-0 z-30 bg-navy/30 md:hidden" aria-hidden onClick={() => setPanel(null)} />
+          <div className="fixed inset-0 z-30 bg-[rgba(0,0,0,0.4)] md:hidden" aria-hidden onClick={() => setPanel(null)} />
           <aside
             className={cn(
-              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-3xl border-t-2 border-border bg-surface shadow-[0_-8px_24px_rgba(0,0,0,0.08)]",
+              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col border-t border-ink bg-bg",
               "md:static md:z-auto md:h-auto md:w-[26.25rem] md:rounded-none md:border-l-2 md:border-t-0 md:shadow-none",
             )}
-            aria-label={panel.kind === "tutor" ? "Lin tutor" : "Link details"}
+            aria-label={panel.kind === "tutor" ? "Quiz" : "Link details"}
           >
             <div className="relative flex h-11 shrink-0 items-center justify-center px-3">
               <span aria-hidden className="h-1.5 w-10 rounded-full bg-border md:hidden" />
@@ -327,7 +317,8 @@ export function MapWorkspace({
             </div>
             <div className="min-h-0 flex-1">
               {panel.kind === "tutor" && (
-                <LinkTutor
+                <div className="h-full overflow-y-auto p-5 pt-1">
+                <RecallCard
                   key={panel.linkId}
                   nbId={nbId}
                   mapId={mapId}
@@ -338,23 +329,24 @@ export function MapWorkspace({
                   }}
                   onSkip={() => setPanel(null)}
                 />
+                </div>
               )}
               {panel.kind === "link" && panelLink && (
                 <div className="space-y-4 p-5 pt-3">
                   <div className="pr-10 text-xl font-extrabold leading-snug">
                     {conceptById(map, panelLink.source)?.label}{" "}
-                    <span className="rounded-full border-2 px-2.5 py-0.5 align-middle text-sm font-extrabold" style={{ borderColor: linkLine(panelLink.type).color }}>
+                    <span className="ui align-middle text-sm italic text-text-2">
                       {linkVerb(panelLink.type)}
                     </span>{" "}
                     {conceptById(map, panelLink.target)?.label}
                   </div>
                   {panelLink.explanation && <p className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold text-text-2">“{panelLink.explanation}”</p>}
                   {isGhost(panelLink) ? (
-                    <p className="rounded-2xl bg-blue-soft p-3 text-sm font-bold">Lin drew this link from your notes. Explain it to make it yours, or argue that it&apos;s wrong.</p>
+                    <p className="rounded-2xl bg-blue-soft p-3 text-sm font-bold">This connection was found in your notes. Explain it to make it yours.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       <Badge tone={LEVEL_TONE[linkLevel(panelLink)]}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
-                      {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
+                      {isDue(panelLink.card) && <Badge tone="warn">Review due</Badge>}
                       {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
                     </div>
                   )}

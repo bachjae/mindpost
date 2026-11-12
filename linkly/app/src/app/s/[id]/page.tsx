@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Lin } from "@/components/Lin";
 import { Logo } from "@/components/AppShell";
 import { Badge, Button, Card, EmptyState, Spinner } from "@/components/ui";
 import { cloudEnabled, getSupabase } from "@/lib/supabase";
@@ -60,7 +59,7 @@ export default function SharedNotebookPage() {
           <div className="flex justify-center py-16"><Spinner /></div>
         )}
         {state.status === "missing" && (
-          <EmptyState icon={<Lin size={84} mood="oops" />} title="We couldn't find that notebook" body="The link may be wrong, or sharing isn't available right now.">
+          <EmptyState title="We couldn't find that notebook" body="The link may be wrong, or sharing isn't available right now.">
             <Link href="/" className="font-extrabold text-primary-text underline">Go to Linkly</Link>
           </EmptyState>
         )}

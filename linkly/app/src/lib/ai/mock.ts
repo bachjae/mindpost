@@ -2,6 +2,7 @@
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { guessIcon } from "../icons";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -34,6 +35,7 @@ function overlap(a: string, b: string): number {
 
 function bestSentences(notes: string, query: string, k = 2): string[] {
   return sentences(notes)
+    .filter((s) => s.split(/\s+/).length >= 4) // headings aren't evidence
     .map((s) => ({ s, score: overlap(s, query) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
@@ -222,15 +224,16 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
     outsideNotes: false,
     reveal: null as TaskOut<"grade">["reveal"],
   };
-  if (ans.split(/\s+/).length < 2 || /^(i\s*don'?t\s*know|idk|no idea|not sure|\?+)/i.test(ans)) {
-    return { ...base, verdict: "low_effort", feedback: "Give it a real try, even a rough guess helps me help you.", followUp: input.question };
+  const blank = ans.split(/\s+/).length < 2 || /^\(?(i\s*don'?t\s*know|idk|no idea|not sure|\?+)/i.test(ans);
+  if (blank && !input.mustReveal) {
+    return { ...base, verdict: "low_effort", feedback: "Give it a real try. A rough guess is fine.", followUp: input.question };
   }
   const reference =
     input.mode === "myth" && input.myth
       ? `${input.myth.correction}`
       : `${input.link?.explanation ?? ""} ${input.link?.source.description ?? ""} ${input.link?.target.description ?? ""}`;
   const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : input.myth?.statement ?? "";
-  const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 2);
+  const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 3);
   const refText = `${reference} ${evidence.join(" ")}`;
   const score = overlap(ans, refText);
   const mentionsBoth = input.link
@@ -242,7 +245,7 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
       ...base,
       verdict: "correct",
       excellent: score >= 0.6 && ans.length > 60,
-      feedback: "Yes! That's the key reason. This link is getting stronger.",
+      feedback: "Yes, that is the key reason.",
       followUp: "",
       sources,
     };
@@ -262,7 +265,7 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
     return {
       ...base,
       verdict,
-      feedback: "Good effort. Let's look at the answer together.",
+      feedback: "Not there yet. Here is the answer.",
       followUp: "",
       reveal: {
         answer: hintSentence || reference.trim() || "Check your notes for this link.",
@@ -299,7 +302,7 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   const isNewQuestion = students.length === 1;
   if (!evidence.length) {
     return {
-      message: "I couldn't find that in your notes. What do you already know about it? Start with a guess.",
+      message: "That isn't covered in your notes, so I can't answer it from them. Try asking about one of the ideas in this notebook.",
       kind: "question",
       countsAsAttempt: false,
       sources: [],
@@ -307,9 +310,22 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
       saveable: null,
     };
   }
+  // Explaining something back: say what landed and what to add.
+  if (input.mode !== "guide" && !isNewQuestion && !lowEffort) {
+    const hit = overlap(last, evidence.join(" "));
+    const gap = evidence.find((e) => overlap(last, e) < 0.34) ?? evidence[0];
+    return {
+      message: hit >= 0.34 ? `That's right. To round it out: ${gap}` : `Not quite. Your notes put it this way: ${evidence[0]}`,
+      kind: hit >= 0.34 ? "praise" : "hint",
+      countsAsAttempt: true,
+      sources,
+      outsideNotes: false,
+      saveable: hit >= 0.34 ? { label: titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea"), description: evidence[0].slice(0, 200) } : null,
+    };
+  }
   if (input.allowReveal) {
     return {
-      message: `Here's what your notes say: "${evidence[0]}" Now, in your own words, why is that true?`,
+      message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`,
       kind: "reveal",
       countsAsAttempt: !lowEffort && !isNewQuestion,
       sources,
@@ -320,7 +336,7 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   if (!isNewQuestion && !lowEffort && overlap(last, evidence.join(" ")) >= 0.34) {
     const label = titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea");
     return {
-      message: "Exactly, you worked it out yourself! Want to save this to your map?",
+      message: "Exactly. You worked that out yourself.",
       kind: "praise",
       countsAsAttempt: true,
       sources,
@@ -369,7 +385,7 @@ function summaryFeedback(input: TaskIn<"summaryFeedback">): TaskOut<"summaryFeed
     feedback:
       score >= 70
         ? "Great recall! You captured most of the big ideas."
-        : "Nice start. Focus on the missing ideas below, then compare with Lin's summary.",
+        : "A start. Work on the missing ideas below, then compare with the key points.",
   };
 }
 
@@ -409,11 +425,11 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     .map((st) => {
       for (const t of LINK_TYPES) {
         const at = st.indexOf(` ${t.verb} `);
-        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb };
+        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb, why: bestSentences(input.notes, st, 1)[0] ?? "" };
       }
       return null;
     })
-    .filter((x): x is { from: string; to: string; label: string } => !!x);
+    .filter((x): x is { from: string; to: string; label: string; why: string } => !!x);
 
   let concepts = [...input.concepts];
   let edges = parsed;
@@ -432,6 +448,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   const item = (c: { label: string; description?: string }) => ({
     label: c.label,
     detail: detail(c),
+    icon: guessIcon(c.label, detail(c)),
     parent: "",
     side: "both" as "left" | "right" | "both",
     when: "",
@@ -442,7 +459,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   const blank = { sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [] as TaskOut<"diagram">["trends"] };
 
   // Trends: "<quantity> increases/decreases across a period ... and increases/decreases down a group".
-  if (!focus && /\bacross\b.*\b(period|row)\b|\bdown\b.*\b(group|column)\b/.test(notesLower)) {
+  if (!focus && (!input.prefer || input.prefer === "auto" || input.prefer === "trend") && /\bacross\b.*\b(period|row)\b|\bdown\b.*\b(group|column)\b/.test(notesLower)) {
     const trends: TaskOut<"diagram">["trends"] = [];
     for (const s of sentences(input.notes)) {
       const m = s.match(/^(?:the\s+)?([A-Za-z][\w\s-]{2,40}?)\s+(?=(?:increases|decreases)\b)/i);
@@ -476,7 +493,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   }
 
   // Balance: "Assets = Liabilities + Equity".
-  const eq = !focus && input.notes.match(/([A-Za-z][\w ]{1,30}?)\s*=\s*([A-Za-z][\w ]{1,30}?(?:\s*\+\s*[A-Za-z][\w ]{1,30}?)+)\s*(?:[.\n]|$)/);
+  const eq = !focus && (!input.prefer || input.prefer === "auto" || input.prefer === "balance") && input.notes.match(/([A-Za-z][\w ]{1,30}?)\s*=\s*([A-Za-z][\w ]{1,30}?(?:\s*\+\s*[A-Za-z][\w ]{1,30}?)+)\s*(?:[.\n]|$)/);
   if (eq) {
     const left = [eq[1].trim()];
     const right = eq[2].split("+").map((x) => x.trim());
@@ -495,29 +512,48 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     };
   }
 
-  const kind: TaskOut<"diagram">["kind"] = focus
+  const prefer = input.prefer && input.prefer !== "auto" ? input.prefer : null;
+  if (prefer === "hierarchy" || prefer === "compare") {
+    const items = concepts.map(item);
+    if (prefer === "hierarchy") {
+      // The most-connected idea is the root; the rest hang off whatever they link to.
+      const degree = (l: string) => edges.filter((e) => e.from === l || e.to === l).length;
+      const root = [...items].sort((a, b) => degree(b.label) - degree(a.label))[0];
+      for (const it of items) {
+        if (it === root) continue;
+        const e = edges.find((x) => x.from === it.label || x.to === it.label);
+        const other = e ? (e.from === it.label ? e.to : e.from) : root.label;
+        it.parent = items.some((x) => x.label === other) ? other : root.label;
+      }
+      return { ...blank, kind: "hierarchy", title: input.title, caption: `How the ideas in ${input.title} nest under ${root.label}.`, items, edges: [] };
+    }
+    const [a, b] = items;
+    items.forEach((it, i) => (it.side = i === 0 ? "left" : i === 1 ? "right" : i % 3 === 2 ? "both" : i % 2 ? "right" : "left"));
+    return { ...blank, kind: "compare", title: input.title, caption: `${a.label} and ${b?.label ?? "the rest"}, side by side.`, items, edges: [], sides: { left: a.label, right: b?.label ?? "Others" } };
+  }
+  const kind: TaskOut<"diagram">["kind"] = prefer
+    ? prefer
+    : focus
     ? "cause_effect"
-    : /\bcycle\b|\brepeats?\b|\bloop\b/.test(notesLower)
-      ? "cycle"
-      : /\b(1[0-9]{3}|20[0-9]{2})\b|\bcentury\b/.test(notesLower)
-        ? "timeline"
-        : /\b(first|then|next|finally|step)\b/.test(notesLower)
-          ? "process"
-          : edges.length
-            ? "cause_effect"
-            : "process";
+    : edges.length
+      ? "cause_effect" // real connections beat a guess from keywords
+      : /\bcycle\b|\brepeats?\b|\bloop\b/.test(notesLower)
+        ? "cycle"
+        : /\b(1[0-9]{3}|20[0-9]{2})\b|\bcentury\b/.test(notesLower)
+          ? "timeline"
+          : "process";
   const ordered = kind === "cycle" || kind === "process" || kind === "timeline" ? [...concepts].sort((a, b) => pos(a.label) - pos(b.label)) : concepts;
   const items = ordered.map(item);
   if (kind === "timeline") {
     for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
   }
   const names = new Set(items.map((i) => i.label));
-  const firstSentence = sentences(input.notes)[0] ?? input.title;
+  const firstSentence = sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title;
   return {
     ...blank,
     kind,
     title: focus || input.title,
-    caption: focus ? `${focus}. Follow the arrows to see how one idea leads to the next.` : `The big picture: ${firstSentence}`,
+    caption: focus ? `${focus}. Follow the arrows to see how one idea leads to the next.` : firstSentence,
     items,
     edges: kind === "cause_effect" ? edges.filter((e) => names.has(e.from) && names.has(e.to)) : [],
   };
@@ -532,7 +568,86 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
   return {
     intro: `Let's walk through ${input.title} one connection at a time.`,
     steps,
-    outro: "That's the whole picture. Now let's see if you can explain these links yourself.",
+    outro: "That is the whole picture. Next, try explaining it back without looking.",
+  };
+}
+
+/** Demo "explain it back": which ideas did the explanation touch, and what do the notes say about the rest. */
+function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
+  const covered: string[] = [];
+  const missing: TaskOut<"explain">["missing"] = [];
+  for (const c of input.concepts) {
+    if (overlap(input.explanation, c.label) > 0) covered.push(c.label);
+    else missing.push({ idea: c.label, fix: c.description || bestSentences(input.notes, c.label, 1)[0] || c.label });
+  }
+  for (const st of input.links) {
+    if (overlap(input.explanation, st) >= 0.6) continue;
+    if (missing.length >= 6) break;
+    if (!missing.some((m) => st.includes(m.idea))) missing.push({ idea: st, fix: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
+  }
+  const total = input.concepts.length || 1;
+  const depth = Math.min(1, words(input.explanation).length / (total * 6));
+  const score = Math.round(((covered.length / total) * 0.7 + depth * 0.3) * 100);
+  const top = missing[0];
+  return {
+    score,
+    covered,
+    missing: missing.slice(0, 6),
+    incorrect: [],
+    feedback: !top ? "You covered every idea in this topic. Next time, add the reasons that connect them." : `You have ${covered.length} of ${total} ideas. Start with ${top.idea}: it is the biggest gap.`,
+    followUp: top ? `Where does ${top.idea} fit in? Explain it in a sentence or two.` : "",
+  };
+}
+
+/** Demo exam: multiple choice from concept definitions, written questions from the links. */
+function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
+  const all = input.topics.flatMap((t) => t.concepts.map((c) => ({ ...c, topic: t.title })));
+  const described = all.filter((c) => (c.description ?? "").length > 12);
+  const mask = (text: string, label: string) => text.replace(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____");
+  const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
+    const wrong = all.filter((o) => o.label !== c.label).sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11)).slice(0, 3).map((o) => o.label);
+    while (wrong.length < 3) wrong.push(["None of these", "It is not in the notes", "All ideas equally"][wrong.length]);
+    const at = i % 4;
+    const options = [...wrong];
+    options.splice(at, 0, c.label);
+    return { type: "choice", topic: c.topic, prompt: `Which idea fits this description? "${mask(c.description!, c.label)}"`, options, answer: at, model: `${c.label}: ${c.description}` };
+  });
+  const short: TaskOut<"exam">["questions"] = input.topics.flatMap((t) =>
+    t.links.map((st) => {
+      let q = `Explain in your own words: ${st}.`;
+      for (const lt of LINK_TYPES) {
+        const at = st.indexOf(` ${lt.verb} `);
+        if (at > 0) {
+          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim());
+          break;
+        }
+      }
+      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 1)[0] ?? `${st}.` };
+    }),
+  );
+  // Two choice questions for every written one, interleaved, weak ideas first.
+  const weak = (q: { prompt: string; model: string }) => (input.weak ?? []).some((w) => overlap(`${q.prompt} ${q.model}`, w) > 0.5);
+  const byWeak = <T extends { prompt: string; model: string }>(xs: T[]) => [...xs.filter(weak), ...xs.filter((x) => !weak(x))];
+  const c = byWeak(choice);
+  const sh = byWeak(short);
+  const questions: TaskOut<"exam">["questions"] = [];
+  while (questions.length < input.count && (c.length || sh.length)) {
+    const wantShort = questions.length % 3 === 2;
+    const next = wantShort ? (sh.shift() ?? c.shift()) : (c.shift() ?? sh.shift());
+    if (next) questions.push(next);
+  }
+  if (!questions.length) questions.push({ type: "short", topic: input.topics[0].title, prompt: `Summarise ${input.title} in two sentences.`, options: [], answer: 0, model: sentences(input.notes)[0] ?? input.title });
+  return { questions };
+}
+
+function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
+  return {
+    results: input.items.map((it) => {
+      const a = it.answer.trim();
+      if (a.split(/\s+/).length < 2) return { score: 0, feedback: "No real answer given." };
+      const s = overlap(a, `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`);
+      return s >= 0.34 ? { score: 1, feedback: "The key reasoning is there." } : s >= 0.15 ? { score: 0.5, feedback: "Partly right, but the key reason is missing." } : { score: 0, feedback: "This doesn't match what your notes say." };
+    }),
   };
 }
 
@@ -548,6 +663,9 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     summaryFeedback,
     summary,
     suggest,
+    explain,
+    exam,
+    mark,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },

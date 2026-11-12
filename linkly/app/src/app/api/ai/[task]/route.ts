@@ -9,9 +9,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
   const { task } = await ctx.params;
   if (!(task in TASKS)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
-  const heavy = task === "extract" || task === "transcribe";
+  const heavy = task === "extract" || task === "transcribe" || task === "exam";
   if (!rateLimit(`${ip}:${heavy ? "heavy" : "light"}`, heavy ? 6 : 30, heavy ? 8 : 40)) {
-    return NextResponse.json({ error: "Lin needs a short break. Try again in a minute." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
   let body: unknown;
   try {
@@ -31,7 +31,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
     console.error(`[ai:${task}]`, msg);
     // Local Ollama setup problems ("not running", "model not pulled") are worth showing as-is.
     const showRaw = task === "transcribe" || (aiMode() === "ollama" && msg.startsWith("Ollama"));
-    return NextResponse.json({ error: showRaw ? msg : "Lin got confused. Please try again." }, { status: 502 });
+    return NextResponse.json({ error: showRaw ? msg : "The tutor could not answer that. Please try again." }, { status: 502 });
   }
 }
 
