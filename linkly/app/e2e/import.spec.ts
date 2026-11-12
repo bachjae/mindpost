@@ -45,7 +45,7 @@ test("Quizlet paste creates a notebook with the terms as concepts", async ({ pag
   await page.getByLabel("Title").fill("Cell biology");
   await page.getByLabel("Quizlet export").fill(CARDS.map((c) => c.join("\t")).join("\n"));
   await expect(page.getByText("Found 6 cards")).toBeVisible();
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
   await landOnNotebook(page);
   await expect(page.getByRole("heading", { name: "Cell biology", level: 1 })).toBeVisible();
   await expect.poll(async () => ((await readKv(page, "notebooks")) ?? []).some((n: any) => n.title === "Cell biology")).toBe(true);
@@ -59,27 +59,27 @@ test("Quizlet paste creates a notebook with the terms as concepts", async ({ pag
 test("plain .txt upload works", async ({ page }) => {
   await passAgeGate(page);
   await page.goto("/new");
-  await page.getByRole("tab", { name: "Upload file" }).click();
-  await page.getByLabel(/Drop a file here/).setInputFiles({
+  await page.getByLabel(/Upload a file/).setInputFiles({
     name: "water.txt",
     mimeType: "text/plain",
     buffer: Buffer.from(
       "Evaporation: the sun heats water and turns it into vapor that rises.\nCondensation: vapor cools and forms clouds.\nPrecipitation: water falls as rain or snow.\nRunoff: water flows over land into rivers.\n",
     ),
   });
-  const text = page.getByLabel("Text from your file");
+  // Everything lands in the one notes box.
+  const text = page.getByLabel("Your notes");
   await expect(text).toHaveValue(/Evaporation: the sun heats water/);
   await page.getByLabel("Title").fill("Uploaded notes");
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
   await landOnNotebook(page);
   await expect(page.getByRole("heading", { name: "Uploaded notes", level: 1 })).toBeVisible();
-  await expect(page.getByText("water.txt")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "water.txt" })).toBeVisible();
 });
 
-test("photo tab shows a friendly error in demo AI mode", async ({ page }) => {
+test("photos show a friendly error when no AI model is set up", async ({ page }) => {
   await passAgeGate(page);
-  await page.goto("/new?tab=photo");
-  await page.getByLabel(/Take or choose photos/).setInputFiles({ name: "note.png", mimeType: "image/png", buffer: tinyPng() });
-  await expect(page.getByText(/Reading handwriting needs the Gemini AI key/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Build my maps" })).toBeDisabled();
+  await page.goto("/new");
+  await page.getByLabel(/Add photos/).setInputFiles({ name: "note.png", mimeType: "image/png", buffer: tinyPng() });
+  await expect(page.getByText(/Reading photos needs Lin.s full brain/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Build my study set" })).toBeDisabled();
 });

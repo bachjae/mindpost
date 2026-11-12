@@ -1,6 +1,7 @@
 import "server-only";
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { runMock } from "./mock";
+import { fixOutput } from "./fixups";
 
 export type AiMode = "ollama" | "gemini" | "demo";
 
@@ -28,11 +29,11 @@ export async function runTask<T extends Task>(task: T, input: TaskIn<T>): Promis
   const mode = aiMode();
   if (mode === "ollama") {
     const { runOllama } = await import("./ollama");
-    return runOllama(task, input);
+    return fixOutput(task, input, await runOllama(task, input));
   }
   if (mode === "gemini") {
     const { runGemini } = await import("./gemini");
-    return runGemini(task, input);
+    return fixOutput(task, input, await runGemini(task, input));
   }
   return runMock(task, input);
 }

@@ -3,10 +3,10 @@ import { conceptLabels, createLinkViaDialog, createNotebookFromText, openFirstMa
 
 test("notebook: build, link, wrong answers, reveal, weak, myth, bust", async ({ page }) => {
   await createNotebookFromText(page, "Water Cycle");
-  await expect(page.getByRole("heading", { name: "Concept maps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Topics" })).toBeVisible();
   const mapCards = page.locator('a[href*="/map/"]');
   expect(await mapCards.count()).toBeGreaterThan(0);
-  await expect(page.getByText(/^\d+ stations$/).first()).toBeVisible();
+  await expect(page.getByText(/^\d+ ideas$/).first()).toBeVisible();
 
   await openFirstMap(page);
   const nodeCount = await page.locator(".react-flow__node").count();

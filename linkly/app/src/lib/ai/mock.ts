@@ -2,6 +2,7 @@
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { guessTitle, isAdminLine, isCourseHeading, isJunkLabel, splitSections, studyText } from "../notes";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -49,96 +50,169 @@ function titleCase(s: string) {
   return s.replace(/(^|[\s-])(\w)/g, (_, pre: string, c: string) => pre + c.toUpperCase());
 }
 
-function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
-  const sents = sentences(input.notes);
-  // Candidate concepts: "Term:" / "Term -" definitions, capitalized phrases, frequent words.
-  const counts = new Map<string, number>();
-  const firstSentence = new Map<string, string>();
-  const defined = new Set<string>();
-  const add = (term: string, s: string, weight = 1) => {
-    const t = term.trim().replace(/[^\w\s'-]/g, "").replace(/\s+/g, " ");
-    if (t.length < 3 || t.split(" ").length > 4 || STOP.has(t.toLowerCase())) return;
-    const key = t.toLowerCase();
-    counts.set(key, (counts.get(key) ?? 0) + weight);
-    // A definition ("Term: ...") beats the first sentence that merely mentions the term.
-    if (!firstSentence.has(key) || (weight >= 3 && !defined.has(key))) {
-      firstSentence.set(key, s);
-      if (weight >= 3) defined.add(key);
-    }
+type RawLink = TaskOut<"extract">["maps"][number]["links"][number];
+
+/** Words that look frequent but are never ideas on their own. */
+const NOT_IDEAS = new Set(
+  "happens happen makes make called calls call means mean without within across around example examples thing things something way ways lot lots kind type types part parts stage stages step steps form forms number numbers amount time times case cases result results process processes important main different another really usually often always never today notes note class lecture chapter homework problems problem read due about first second third next then finally also however because since when while which these those there their them they this that with from into onto over under between through during before after above below more most less many much some each every other such same both only very just like still even once here where what who whom whose have has had been being were was are does did done can could would should may might will must turn turns turned keep keeps going goes move moves moved drop drops sits sit builds build uses use used using switch switches combines combine loads load pump pumps enter enters split needs need needed".split(
+    " ",
+  ),
+);
+
+function cleanTerm(term: string): string {
+  return term
+    .trim()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/^(the|a|an|one|two|three|each|every|this|that|these|those|its|their|in|on|at|as|so|and|but|when|while|without|with)\s+/i, "")
+    .replace(/[^\w\s'-]/g, "")
+    .replace(/(\s+\w+ly)+$/i, "") // "Groundwater slowly"
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function okTerm(t: string): boolean {
+  const ws = t.toLowerCase().split(" ");
+  if (t.length < 3 || ws.length > 4 || isJunkLabel(t)) return false;
+  if (ws.every((w) => STOP.has(w) || NOT_IDEAS.has(w) || /^\d/.test(w))) return false;
+  return !STOP.has(ws[0]) && !STOP.has(ws[ws.length - 1]) && !NOT_IDEAS.has(ws[ws.length - 1]);
+}
+
+const SUBJECT_VERB =
+  /^((?:the|a|an)\s+)?([A-Za-z][\w'-]*(?:\s+[A-Za-z][\w'-]*){0,3}?)(?:\s*\([^)]*\))?\s+(?:is|are|was|were|means|happens|occurs|sits|uses|makes|produces|releases|causes|converts|turns|builds|forms|needs|requires|contains|consists|provides|increases|decreases|falls|rises|stores|carries|absorbs|regenerates|switch(?:es)?|flows?|moves?|soaks?|drives?)\b/i;
+
+/** Demo ideas for one section: defined terms first, then sentence subjects, then repeated noun phrases. */
+function findConcepts(text: string, max = 10, topic = ""): { label: string; description: string; sourceQuote: string }[] {
+  const sents = sentences(text).filter((s) => !isAdminLine(s) && !isCourseHeading(s));
+  const score = new Map<string, number>();
+  const first = new Map<string, string>();
+  const shown = new Map<string, string>();
+  const add = (raw: string, s: string, weight: number) => {
+    const t = cleanTerm(raw);
+    if (!okTerm(t)) return;
+    const key = t.toLowerCase().replace(/s$/, "");
+    score.set(key, (score.get(key) ?? 0) + weight);
+    if (!shown.has(key)) shown.set(key, t);
+    if (!first.has(key) || weight >= 3) first.set(key, first.get(key) && weight < 3 ? first.get(key)! : s);
   };
+  const lower = text.toLowerCase();
   for (const s of sents) {
-    const def = s.match(/^([A-Za-z][\w\s'-]{2,40}?)\s*(?::| - | – | is | are | means )/);
-    if (def) add(def[1], s, 3);
-    for (const m of s.matchAll(/\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2})\b/g)) add(m[1], s, 1.5);
-    for (const w of words(s)) if (w.length > 4) add(w, s, 0.5);
+    const def = s.match(/^([A-Za-z][\w\s'()-]{2,40}?)\s*(?::| - | – | — )\s*\S/);
+    if (def) add(def[1], s, 4);
+    const subj = s.match(SUBJECT_VERB);
+    if (subj) add(subj[2], s, 2.5);
+    // Capitalised phrases that are not just the first word of a sentence.
+    for (const m of s.slice(1).matchAll(/\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2})\b/g)) add(m[1], s, 1);
+    // Noun phrases after "the/a/of/into…" that come back elsewhere in the notes.
+    for (const m of s.matchAll(/\b(?:the|a|an|of|into|onto|called|by|to form|to make)\s+([a-z][a-z-]{3,}(?:\s+[a-z][a-z-]{3,})?)\b/g)) {
+      const phrase = m[1];
+      const count = lower.split(phrase).length - 1;
+      if (count >= 2) add(phrase, s, 0.75);
+      else if (phrase.includes(" ")) {
+        const head = phrase.split(" ")[1];
+        if (lower.split(head).length - 1 >= 3) add(head, s, 0.4);
+      }
+    }
   }
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]);
+  const topicWords = topic.toLowerCase().split(/\s+/).filter(Boolean);
   const chosen: string[] = [];
-  for (const [term] of ranked) {
-    if (chosen.some((c) => c.includes(term) || term.includes(c))) continue;
-    chosen.push(term);
-    if (chosen.length >= 24) break;
+  for (const [key, w] of ranked) {
+    if (w < 1) break;
+    // A lone word from the title ("Basics", "Cycle" in "Water Cycle") is the topic, not an idea.
+    if (!key.includes(" ") && topicWords.length > 1 && topicWords.some((t) => t.replace(/s$/, "") === key)) continue;
+    // The full phrase wins: "krebs cycle" replaces "cycle" or "krebs".
+    const shorter = chosen.findIndex((c) => key.split(" ").includes(c));
+    if (shorter >= 0) {
+      chosen[shorter] = key;
+      continue;
+    }
+    if (chosen.some((c) => c.split(" ").includes(key) || c.includes(key) || key.includes(c))) continue;
+    if (chosen.length < max) chosen.push(key);
   }
-  const concepts = chosen.map((t) => {
-    const s = firstSentence.get(t) ?? "";
-    return { label: titleCase(t), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
+  // Keep the order the ideas appear in the notes: it reads like the notes do.
+  chosen.sort((a, b) => lower.indexOf(a) - lower.indexOf(b));
+  return chosen.map((key) => {
+    const s = first.get(key) ?? "";
+    const label = shown.get(key) ?? key;
+    return { label: label[0].toUpperCase() + label.slice(1), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
   });
-  const perMap = concepts.length > 12 ? Math.ceil(concepts.length / Math.ceil(concepts.length / 10)) : concepts.length;
+}
+
+function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
+  const text = studyText(input.notes) || input.notes;
+  const sections = splitSections(text, 2600, 3600).slice(0, 8);
   const maps: TaskOut<"extract">["maps"] = [];
-  for (let i = 0; i < concepts.length; i += perMap) {
-    const chunk = concepts.slice(i, i + perMap);
-    if (chunk.length >= 2) maps.push({ title: `${chunk[0].label} & more`, concepts: chunk, links: guessLinks(chunk, sents) });
+  const topic = input.title || guessTitle(input.notes);
+  for (const section of sections) {
+    const concepts = findConcepts(section, sections.length > 1 ? 9 : 10, topic);
+    if (concepts.length < 2) continue;
+    const heading = section.split("\n")[0].trim().replace(/[:#]+/g, "").trim();
+    const title = heading.length <= 50 && !/[.!?]$/.test(heading) && !isJunkLabel(heading) && heading.split(/\s+/).length <= 6 ? heading : `${concepts[0].label} & more`;
+    maps.push({ title, concepts, links: guessLinks(concepts, sentences(section)) });
   }
   if (!maps.length) {
+    const sents = sentences(text);
     maps.push({
-      title: "Key ideas",
+      title: topic || "Key ideas",
       concepts: [
         { label: "Main idea", description: sents[0] ?? "", sourceQuote: quote(sents[0] ?? "") },
         { label: "Details", description: sents[1] ?? "", sourceQuote: quote(sents[1] ?? "") },
       ],
-      links: [{ from: "Main idea", to: "Details", type: "leads_to" }],
+      links: [],
     });
   }
-  if (maps.length === 1) maps[0].title = input.title || "Key ideas";
-  return { title: input.title || concepts[0]?.label || "My notes", subject: "General", maps: maps.slice(0, 8) };
+  if (maps.length === 1) maps[0].title = topic || "Key ideas";
+  return { title: topic || maps[0].concepts[0]?.label || "My notes", subject: "General", maps };
 }
 
-/** Guess the relationship from the words in the sentence that mentions both concepts. */
+/** Guess the relationship from the words between (or around) the two ideas. */
 function guessType(sentence: string): LinkType {
   const t = sentence.toLowerCase();
   if (/\b(opposite|unlike|whereas|in contrast)\b/.test(t)) return "opposite_of";
   if (/\b(example|such as|for instance)\b/.test(t)) return "example_of";
   if (/\b(type of|kind of|form of)\b/.test(t)) return "is_a";
-  if (/\b(part of|inside|contain|made of|consists?)\b/.test(t)) return "is_part_of";
+  if (/\b(part of|inside|contains?|made of|consists?|happens in|sits in|stage of)\b/.test(t)) return "is_part_of";
   if (/\b(decrease|decreases|decreasing|lowers?|reduces?)\b/.test(t)) return "decreases";
   if (/\b(increase|increases|increasing|raises?)\b/.test(t)) return "increases";
-  if (/\b(need|needs|require|requires|depend|depends)\b/.test(t)) return "requires";
-  if (/\b(produce|produces|release|releases|form|forms|make|makes|create|creates)\b/.test(t)) return "produces";
+  if (/\b(need|needs|require|requires|depend|depends|uses|use)\b/.test(t)) return "requires";
+  if (/\b(produce|produces|release|releases|forms?|makes?|creates?|builds?|regenerates?|to form)\b/.test(t)) return "produces";
   if (/\b(cause|causes|heat|heats|drive|drives|turn|turns)\b/.test(t)) return "causes";
-  if (/\b(used for|use|uses)\b/.test(t)) return "used_for";
+  if (/\b(used for|used to)\b/.test(t)) return "used_for";
   if (/\b(similar|like)\b/.test(t)) return "similar_to";
   return "leads_to";
 }
 
-/** Demo links: a concept links to another when its sentence in the notes mentions it. */
-function guessLinks(concepts: { label: string; description: string }[], sents: string[]): TaskOut<"extract">["maps"][number]["links"] {
-  const out: TaskOut<"extract">["maps"][number]["links"] = [];
+/**
+ * Demo links: two ideas are linked when one sentence of the notes mentions both. The idea named
+ * first is the "from" (true for plain active sentences), and that sentence is the reason.
+ */
+function guessLinks(concepts: { label: string; description: string }[], sents: string[]): RawLink[] {
+  const out: RawLink[] = [];
   const has = (a: string, b: string) => out.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
-  const mentions = (text: string, label: string) => overlap(text, label) >= 0.5;
-  for (const a of concepts) {
-    for (const b of concepts) {
-      if (a === b || has(a.label, b.label)) continue;
-      if (mentions(a.description, b.label)) out.push({ from: a.label, to: b.label, type: guessType(a.description) });
+  const degree = (a: string) => out.filter((l) => l.from === a || l.to === a).length;
+  const at = (s: string, label: string) => {
+    const head = label.toLowerCase().replace(/s$/, "");
+    return s.toLowerCase().indexOf(head);
+  };
+  const limit = Math.min(24, Math.ceil(concepts.length * 1.3));
+  // Two passes: first give every idea a link, then add a few more.
+  for (const maxDegree of [1, 3]) {
+    for (const s of sents) {
+      if (s.split(/\s+/).length < 4) continue;
+      const here = concepts.map((c) => ({ c, i: at(s, c.label) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i);
+      for (let k = 0; k + 1 < here.length; k++) {
+        const a = here[k];
+        const b = here[k + 1];
+        if (out.length >= limit) return out;
+        if (a.c === b.c || has(a.c.label, b.c.label)) continue;
+        if (degree(a.c.label) >= maxDegree && degree(b.c.label) >= maxDegree) continue;
+        const between = s.slice(a.i + a.c.label.length, b.i);
+        if (between.length < 2 || /^[\s,]*(and|or|,)\s*$/i.test(between)) continue; // just a list: "NADH and FADH2"
+        out.push({ from: a.c.label, to: b.c.label, type: guessType(between.trim().split(/\s+/).length >= 1 ? between : s), why: s.length > 200 ? s.slice(0, 197) + "..." : s });
+      }
     }
   }
-  // Concepts with no link yet: join them to a concept they share a sentence with.
-  for (const a of concepts) {
-    if (out.some((l) => l.from === a.label || l.to === a.label)) continue;
-    const s = sents.find((x) => mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
-    const b = s ? concepts.find((c) => c !== a && mentions(s, c.label)) : undefined;
-    if (s && b && !has(a.label, b.label)) out.push({ from: a.label, to: b.label, type: guessType(s) });
-  }
-  return out.slice(0, Math.min(24, Math.ceil(concepts.length * 1.5)));
+  return out;
 }
 
 function verb(type: string) {
@@ -228,7 +302,7 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
   const reference =
     input.mode === "myth" && input.myth
       ? `${input.myth.correction}`
-      : `${input.link?.explanation ?? ""} ${input.link?.source.description ?? ""} ${input.link?.target.description ?? ""}`;
+      : `${input.link?.reason ?? ""} ${input.link?.explanation ?? ""} ${input.link?.source.description ?? ""} ${input.link?.target.description ?? ""}`;
   const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : input.myth?.statement ?? "";
   const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 2);
   const refText = `${reference} ${evidence.join(" ")}`;
@@ -391,7 +465,7 @@ function suggest(input: TaskIn<"suggest">): TaskOut<"suggest"> {
     for (let j = 0; j < cs.length && links.length < 8; j++) {
       if (i === j) continue;
       const a = cs[i], b = cs[j];
-      if (overlap(a.description ?? "", b.label) > 0) links.push({ source: a.id, target: b.id, type: guessType(a.description ?? "") });
+      if (overlap(a.description ?? "", b.label) > 0) links.push({ source: a.id, target: b.id, type: guessType(a.description ?? ""), why: a.description ?? "" });
     }
   }
   return { links };
@@ -536,6 +610,21 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
   };
 }
 
+/** Demo tidy-up: no AI, just filler words out and sentences on their own lines. */
+function tidyTranscript(t: string): string {
+  const clean = t
+    .replace(/\b(um+|uh+|erm+|you know|i mean|kind of like|sort of like)\b[,]?\s*/gi, "")
+    .replace(/\b(\w+)(\s+\1\b)+/gi, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => x[0].toUpperCase() + x.slice(1))
+    .join("\n");
+}
+
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const fns: Record<Task, (i: never) => unknown> = {
     extract,
@@ -548,8 +637,9 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     summaryFeedback,
     summary,
     suggest,
+    tidy: (i: TaskIn<"tidy">) => ({ notes: tidyTranscript(i.transcript) }),
     transcribe: () => {
-      throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
+      throw new Error("Reading photos needs Lin's full brain. Turn on the free on-device AI in Settings, then try again.");
     },
   };
   return fns[task](input as never) as TaskOut<T>;

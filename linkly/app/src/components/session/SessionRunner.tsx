@@ -7,7 +7,6 @@ import { Button, ButtonLink, ProgressBar } from "../ui";
 import { LinkTutor, type TutorResult } from "../tutor/LinkTutor";
 import { MythTutor, type MythResult } from "../tutor/MythTutor";
 import { Recap, type RecapData } from "./Recap";
-import { RouteStrip } from "../RouteStrip";
 import { planRoute, routeSeed, seededRandom, type Route } from "@/lib/route";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { litStars, mapQuiz, practiceTest, studyPlan, type QueueItem } from "@/lib/srs";
@@ -39,7 +38,7 @@ function buildQueue(session: SessionKind, notebooks: Notebook[], dailyNew: numbe
   return studyPlan(notebooks, { dailyNew: cap }, session.minutes).queue;
 }
 
-/** Study and map sessions ride a route through the links; a practice test keeps its weakest-first order. */
+/** Study and map sessions follow the links from idea to idea, so each question builds on the last; a practice test keeps its weakest-first order. */
 export function sessionRoute(session: SessionKind, notebooks: Notebook[], dailyNew: number | undefined, round = 0): Route | null {
   const items = buildQueue(session, notebooks, dailyNew);
   if (session.kind === "test") return null;
@@ -55,8 +54,6 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
   // Built once on mount (AppShell only renders children when the store is ready).
   const [route] = useState<Route | null>(() => sessionRoute(session, notebooks, profile.dailyNew, round));
   const [queue] = useState<QueueItem[]>(() => route?.queue ?? buildQueue(session, notebooks, profile.dailyNew));
-  // Show the trip before the first question.
-  const [boarded, setBoarded] = useState(() => !route || route.stops.length < 2);
   const [litBefore] = useState(() => totalLit(notebooks));
   const [idx, setIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -71,10 +68,10 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
   const timeUp = timed && elapsed >= goal;
 
   useEffect(() => {
-    if (paused || done || queue.length === 0 || !boarded) return;
+    if (paused || done || queue.length === 0) return;
     const t = setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => clearInterval(t);
-  }, [paused, done, queue.length, boarded]);
+  }, [paused, done, queue.length]);
 
   // When time is up, wrap up after the item in progress instead of starting another.
   const next = useCallback(() => {
@@ -136,50 +133,11 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
     const data: RecapData = { ...stats, seconds: elapsed, litBefore, litAfter: totalLit(notebooks), weak, test };
     const more = buildQueue(session.kind === "study" ? { ...session, more: false } : session, notebooks, profile.dailyNew).length > 0;
     const nextMap = session.kind === "map" ? nextMapToLearn(notebooks, session.notebookId, session.mapId) : null;
-    return <Recap data={data} profile={profile} notebooks={notebooks} moreToDo={!test && more} onAgain={onAgain} nextLesson={nextMap} />;
+    return <Recap data={data} profile={profile} moreToDo={!test && more} onAgain={onAgain} nextLesson={nextMap} />;
   }
 
   const item = queue[idx];
   const exit = () => (stats.reviewed > 0 ? setConfirmExit(true) : router.push("/home"));
-
-  if (!boarded && route) {
-    const first = route.stops[0];
-    const last = route.stops[route.stops.length - 1];
-    const changes = route.stops.filter((s) => s.transfer).length;
-    const rides = route.arrivals.filter((a) => a >= 0).length;
-    const myths = queue.length - rides;
-    return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8">
-        <LinKy size={104} mood="happy" />
-        <div className="sign">{title}</div>
-        <h1 className="text-3xl sm:text-5xl">
-          {first.label} <span className="text-text-2">to</span> {last.label}
-        </h1>
-        <p className="flex flex-wrap gap-2 text-sm font-extrabold text-text-2">
-          <span className="rounded-full bg-surface-2 px-3 py-1">
-            {rides} {rides === 1 ? "stop" : "stops"}
-          </span>
-          {changes > 0 && <span className="rounded-full bg-amber-soft px-3 py-1 text-amber">{`${changes} ${changes === 1 ? "change" : "changes"}`}</span>}
-          {myths > 0 && <span className="rounded-full bg-coral-soft px-3 py-1 text-coral">{`${myths} ${myths === 1 ? "myth" : "myths"} at the end`}</span>}
-          {timed && <span className="rounded-full bg-blue-soft px-3 py-1 text-blue">{`~${(session as { minutes: number }).minutes} min`}</span>}
-        </p>
-        <div className="rounded-3xl bg-surface-2 p-4">
-          <RouteStrip stops={route.stops} at={0} maxStops={9} label="Today's route" />
-        </div>
-        <p className="max-w-lg text-[0.9375rem] font-semibold text-text-2">
-          Each stop is a link between two ideas. Explain how you get from one station to the next, and Lin moves you along the line.
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button size="lg" onClick={() => setBoarded(true)} autoFocus>
-            Board the train
-          </Button>
-          <ButtonLink href="/home" size="lg" variant="ghost">
-            Not now
-          </ButtonLink>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-4xl flex-col gap-3 px-4 py-4">
@@ -206,21 +164,12 @@ function Session({ session, round, onAgain }: { session: SessionKind; round: num
           )}
         </div>
       </div>
-      {route && route.arrivals[idx] >= 0 ? (
-        <div className="flex items-start gap-3">
-          <RouteStrip stops={route.stops} at={route.arrivals[idx]} className="flex-1" label="Session route" />
-          <span className="shrink-0 pt-1 text-sm font-black tabular-nums text-text-2" aria-label="Session progress">
-            {idx + 1}/{queue.length}
-          </span>
-        </div>
-      ) : (
-        <div className="flex items-center gap-3">
-          <ProgressBar value={idx / queue.length} label="Session progress" />
-          <span className="shrink-0 text-sm font-black tabular-nums text-text-2">
-            {idx + 1} / {queue.length}
-          </span>
-        </div>
-      )}
+      <div className="flex items-center gap-3">
+        <ProgressBar value={idx / queue.length} label="Session progress" />
+        <span className="shrink-0 text-sm font-black tabular-nums text-text-2" aria-label="Question number">
+          {idx + 1} of {queue.length}
+        </span>
+      </div>
       {confirmExit && (
         <div role="alertdialog" aria-label="Leave session?" className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border bg-surface-2 p-3">
           <span className="text-sm font-bold">Leave now? Your answers so far are saved.</span>
@@ -274,7 +223,7 @@ function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; 
         <Lin mood="thinking" size={110} />
         <h1 className="font-display text-2xl">{session.kind === "test" ? "Nothing to test yet" : "Nothing to quiz here right now"}</h1>
         <p className="text-text-2">
-          {session.kind === "test" ? "This notebook has no links yet. Add notes or draw a link first." : "Every link in this map is learned and nothing is fading. Nice!"}
+          {session.kind === "test" ? "This notebook has no links yet. Add notes or draw a link first." : "Every link in this topic is learned and nothing needs a review. Nice!"}
         </p>
         <ButtonLink href={`/nb/${session.notebookId}`}>Back to notebook</ButtonLink>
       </div>
@@ -292,8 +241,8 @@ function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; 
         </>
       ) : capped ? (
         <>
-          <h1 className="font-display text-2xl">You&apos;ve learned {dailyNew ?? DEFAULT_DAILY_NEW} new links today!</h1>
-          <p className="text-text-2">Nothing is fading right now. Stopping here keeps tomorrow&apos;s reviews small, but you can keep going.</p>
+          <h1 className="font-display text-2xl">You&apos;ve learned {dailyNew ?? DEFAULT_DAILY_NEW} new ideas today!</h1>
+          <p className="text-text-2">Nothing needs a review right now. Stopping here keeps tomorrow&apos;s reviews small, but you can keep going.</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <ButtonLink href={`/session?min=${session.minutes}&more=1`}>Learn 5 more</ButtonLink>
             <ButtonLink href="/home" variant="secondary">
@@ -303,8 +252,8 @@ function EmptySession({ session, notebooks, dailyNew }: { session: SessionKind; 
         </>
       ) : (
         <>
-          <h1 className="font-display text-2xl">All caught up! Every station is lit.</h1>
-          <p className="text-text-2">No links are fading and there&apos;s nothing new to learn. Add more notes to keep growing.</p>
+          <h1 className="font-display text-2xl">All caught up!</h1>
+          <p className="text-text-2">Nothing needs a review and there&apos;s nothing new to learn. Add more notes to keep growing.</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <ButtonLink href="/new">Add notes</ButtonLink>
             <ButtonLink href="/home" variant="secondary">

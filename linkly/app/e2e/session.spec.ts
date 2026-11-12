@@ -12,14 +12,13 @@ test("study: pick a length, explain Lin's ghost links, challenge one, then revie
 
   await page.goto("/home");
   await page.getByRole("radio", { name: "5 min", exact: true }).click();
-  await expect(page.getByText(/new ready/)).toBeVisible();
+  await expect(page.getByText(/new to learn/)).toBeVisible();
   await page.getByRole("button", { name: "Start studying" }).click();
   await page.waitForURL("**/session?min=5");
-  // The session is a trip: from a station to another along real links.
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(" to ");
+  // Sessions open straight on the first question.
   await board(page);
   await expect(page.getByRole("heading", { name: "5-minute study" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Session route" })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Session progress" })).toBeVisible();
   await expect(page.getByRole("timer", { name: "Time left" })).toContainText(/^[45]:\d\d$/);
 
   // First item: a ghost link to explain.
@@ -60,8 +59,8 @@ test("study: pick a length, explain Lin's ghost links, challenge one, then revie
     return all;
   });
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /1 station is fading/ })).toBeVisible();
-  await expect(page.getByText(/1 to review/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /1 idea needs a quick review/ })).toBeVisible();
+  await expect(page.getByText(/Today: 1 to review/)).toBeVisible();
   await page.getByRole("button", { name: "Start studying" }).click();
   await board(page);
   // The route mixes the review in with new links; ride until we reach it.

@@ -35,10 +35,10 @@ export function notebookLine(nb: Pick<Notebook, "id" | "title" | "subject" | "li
 
 /** Links are grouped into four lines by what they mean. */
 export const LINK_LINES = {
-  cause: { name: "Cause line", color: "var(--line-red)", types: ["causes", "leads_to", "produces", "requires"] as LinkType[] },
-  structure: { name: "Structure line", color: "var(--line-blue)", types: ["is_part_of", "is_a", "example_of"] as LinkType[] },
-  trend: { name: "Trend line", color: "var(--line-yellow)", types: ["increases", "decreases"] as LinkType[] },
-  relation: { name: "Relation line", color: "var(--line-green)", types: ["similar_to", "opposite_of", "used_for"] as LinkType[] },
+  cause: { name: "Cause and effect", color: "var(--line-red)", types: ["causes", "leads_to", "produces", "requires"] as LinkType[] },
+  structure: { name: "Part or type", color: "var(--line-blue)", types: ["is_part_of", "is_a", "example_of"] as LinkType[] },
+  trend: { name: "Goes up or down", color: "var(--line-yellow)", types: ["increases", "decreases"] as LinkType[] },
+  relation: { name: "Similar, opposite or use", color: "var(--line-green)", types: ["similar_to", "opposite_of", "used_for"] as LinkType[] },
 };
 
 export function linkLine(type: LinkType) {

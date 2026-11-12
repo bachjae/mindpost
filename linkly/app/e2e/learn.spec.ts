@@ -6,7 +6,7 @@ test("new notes open a visual lesson: diagram, walkthrough, then a quiz with pic
   await page.goto("/new");
   await page.getByLabel("Title").fill("Water Cycle");
   await page.getByLabel("Your notes").fill(WATER_NOTES);
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
 
   // Learn first.
   await page.waitForURL(/\/nb\/[^/]+\/learn\/[^/]+$/);
@@ -47,7 +47,7 @@ test("new notes open a visual lesson: diagram, walkthrough, then a quiz with pic
 
   // Coming back to the lesson doesn't redraw it.
   await page.goto(page.url().replace(/\/session.*$/, `/nb/${id}`));
-  await page.getByRole("link", { name: /Learn this map|Watch the lesson/ }).first().click();
+  await page.getByRole("link", { name: /Learn this|Watch the lesson/ }).first().click();
   await expect(page.getByRole("figure")).toBeVisible();
   await expect(page.getByText("Lin is drawing the big picture")).toHaveCount(0);
 });

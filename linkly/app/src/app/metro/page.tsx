@@ -5,14 +5,15 @@ import { AppShell } from "@/components/AppShell";
 import { LineBullet } from "@/components/LineBullet";
 import { Ky } from "@/components/Lin";
 import { Metro, MetroLegend, metroLines, type StationState } from "@/components/Metro";
-import { Badge, ButtonLink } from "@/components/ui";
+import Link from "next/link";
+import { Badge, ButtonLink, ProgressBar } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { countFading } from "@/lib/srs";
 
 const STATUS: Record<StationState, { label: string; tone: "good" | "info" | "warn" | "neutral" }> = {
   lit: { label: "Mastered", tone: "good" },
   learning: { label: "Learning", tone: "info" },
-  fading: { label: "Fading", tone: "warn" },
+  fading: { label: "Review due", tone: "warn" },
   loose: { label: "Not connected", tone: "neutral" },
 };
 
@@ -48,28 +49,57 @@ export default function MetroPage() {
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
             <div className="min-w-0">
-              <h1 className="text-3xl sm:text-5xl">Your metro map</h1>
-              <p className="mt-2 max-w-xl text-[0.9375rem] font-semibold text-text-2">Every notebook is a line and every idea a station. Stations light up as you master them, and flag when they need a review.</p>
+              <h1 className="text-3xl sm:text-5xl">Your progress</h1>
+              <p className="mt-2 max-w-xl text-[0.9375rem] font-semibold text-text-2">Every dot is an idea from your notes and every line a link you can explain. Dots fill in as you learn them and turn yellow when they need a review.</p>
             </div>
             <Ky size={76} mood={lit > 0 && fading === 0 ? "celebrate" : fading > 0 ? "thinking" : "happy"} className="shrink-0 sm:hidden" />
           </div>
           {fading > 0 ? (
-            <ButtonLink href="/session?min=5">Review fading stations</ButtonLink>
+            <ButtonLink href="/session?min=5">Review now</ButtonLink>
           ) : lit === 0 && total > 0 ? (
-            <ButtonLink href="/session?min=15">Light your first stations</ButtonLink>
+            <ButtonLink href="/session?min=15">Start learning</ButtonLink>
           ) : lit > 0 ? (
-            <Badge tone="good" className="self-start sm:self-auto">Nothing fading</Badge>
+            <Badge tone="good" className="self-start sm:self-auto">Nothing to review</Badge>
           ) : null}
         </header>
 
         <div className="mt-6 grid grid-cols-3 gap-3">
-          <Stat value={`${lit}/${total}`} label="Stations lit" />
-          <Stat value={lines.length} label={lines.length === 1 ? "Line" : "Lines"} />
-          <Stat value={fading} label="Fading links" tone={fading > 0 ? "warn" : "neutral"} />
+          <Stat value={`${lit}/${total}`} label="Ideas learned" />
+          <Stat value={lines.length} label={lines.length === 1 ? "Notebook" : "Notebooks"} />
+          <Stat value={fading} label="To review" tone={fading > 0 ? "warn" : "neutral"} />
         </div>
 
-        {narrow && <p className="mt-6 text-sm font-extrabold text-text-2">Scroll sideways to see the whole map →</p>}
-        <div className="mt-2 overflow-x-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)] sm:mt-6">
+        {lines.length > 0 && (
+          <section aria-labelledby="by-nb" className="mt-8">
+            <h2 id="by-nb" className="text-2xl">
+              By notebook
+            </h2>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {lines.map((line) => {
+                const due = line.stations.filter((s) => s.state === "fading").length;
+                return (
+                  <li key={line.nb.id}>
+                    <Link href={`/nb/${line.nb.id}`} className="block rounded-3xl border-2 border-border p-4 hover:bg-surface-2">
+                      <span className="flex items-center gap-2 font-black">
+                        <LineBullet nb={line.nb} size={26} />
+                        <span className="min-w-0 flex-1 truncate">{line.nb.title}</span>
+                        {due > 0 && <Badge tone="warn">{due} to review</Badge>}
+                      </span>
+                      <ProgressBar className="mt-3" value={line.stations.length ? line.lit / line.stations.length : 0} color={line.color} label={`${line.nb.title} progress`} />
+                      <span className="mt-1.5 block text-sm font-bold text-text-2">
+                        {line.lit} of {line.stations.length} ideas learned
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        <h2 className="mt-10 text-2xl">Map of your ideas</h2>
+        {narrow && <p className="mt-2 text-sm font-extrabold text-text-2">Scroll sideways to see the whole map →</p>}
+        <div className="mt-3 overflow-x-auto rounded-3xl border-2 border-border bg-surface shadow-[0_4px_0_var(--border)]">
           <div className={narrow ? "w-[37.5rem]" : "min-w-[45rem]"}>
             {ready ? (
               <Metro narrow={narrow} notebooks={notebooks} onStationClick={(nbId, mapId, conceptId) => router.push(`/nb/${nbId}/map/${mapId}?focus=${conceptId}`)} />
@@ -92,7 +122,7 @@ export default function MetroPage() {
           </button>
           {showList && (
             <div id="metro-list" className="mt-4 space-y-6">
-              {lines.length === 0 && <p className="text-text-2">No stations yet. Add notes to open your first line.</p>}
+              {lines.length === 0 && <p className="text-text-2">Nothing here yet. Add notes to get started.</p>}
               {lines.map((line) => (
                 <div key={line.nb.id} className="overflow-x-auto">
                   <table className="w-full min-w-[26.25rem] text-left text-sm">

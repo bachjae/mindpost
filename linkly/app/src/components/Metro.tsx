@@ -56,7 +56,7 @@ export function metroLines(notebooks: Notebook[], now = new Date()): MetroLine[]
 }
 
 function stationLabel(s: Station): string {
-  const what = s.state === "lit" ? `${s.pct}% mastered` : s.state === "fading" ? "fading, review due" : s.state === "learning" ? `${s.pct}% mastered` : "not connected yet";
+  const what = s.state === "lit" ? `${s.pct}% mastered` : s.state === "fading" ? "needs a review" : s.state === "learning" ? `${s.pct}% mastered` : "not connected yet";
   return `${s.label}, ${what}, in ${s.mapTitle}`;
 }
 
@@ -247,7 +247,7 @@ export function Metro({
       className={cn("block", className)}
       role={compact ? undefined : "group"}
       aria-hidden={compact ? true : undefined}
-      aria-label={compact ? undefined : "Your metro map: each concept is a station, each link a stretch of track"}
+      aria-label={compact ? undefined : "Map of your ideas: each dot is an idea, each line a link between two ideas"}
     >
       {!districts.length && (
         <text x={W / 2} y={H / 2} textAnchor="middle" fill="var(--text-2)" fontSize={compact ? 30 : 18} fontWeight={800}>
@@ -273,7 +273,7 @@ export function Metro({
                   </tspan>
                 </text>
                 <text x={W - PAD} y={dist.top - 35} textAnchor="end" fontSize={14} fontWeight={800} fill="var(--text-2)">
-                  {lit}/{dist.stations.length} lit
+                  {lit}/{dist.stations.length} learned
                 </text>
               </g>
             )}
@@ -356,12 +356,12 @@ export function MetroLegend({ className }: { className?: string }) {
   );
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-text-2" aria-label="Stations">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-text-2" aria-label="Ideas">
         {item("var(--text)", "var(--text)", false, "Mastered")}
         {item("var(--surface)", "var(--text)", false, "Learning")}
-        {item("var(--surface)", "var(--line-yellow)", true, "Fading: review due")}
+        {item("var(--surface)", "var(--line-yellow)", true, "Needs a review")}
         {item("var(--surface)", "var(--muted)", true, "Not connected yet")}
-        {item("var(--surface)", "var(--text)", false, "Interchange: 3+ links", 8)}
+        {item("var(--surface)", "var(--text)", false, "Hub: 3 or more links", 8)}
       </ul>
       <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-text-2" aria-label="Lines">
         {Object.values(LINK_LINES).map((l) => (

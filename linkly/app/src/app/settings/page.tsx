@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { ThemePicker } from "@/components/ThemePicker";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { LocalAiSetup, useAiKind } from "@/components/LocalAi";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -16,14 +17,7 @@ export default function SettingsPage() {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
-
-  useEffect(() => {
-    fetch("/api/ai/status")
-      .then((r) => r.json())
-      .then(setAi)
-      .catch(() => setAi(null));
-  }, []);
+  const ai = useAiKind();
 
   function exportData() {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, notebooks }, null, 2)], { type: "application/json" });
@@ -70,6 +64,15 @@ export default function SettingsPage() {
           )}
         </Card>
 
+        <Card className="space-y-3" id="ai">
+          <h2 className="text-lg">Lin&apos;s AI</h2>
+          <p className="text-sm text-text-2" data-testid="ai-status">
+            Tutor AI: <strong className="text-text">{ai.label}</strong>
+          </p>
+          {ai.kind === "demo" && <p className="text-text-2">Basic mode only matches words, so maps and feedback are rough. Download the free AI model below for real answers.</p>}
+          <LocalAiSetup />
+        </Card>
+
         <Card className="space-y-3">
           <h2 className="text-lg">Appearance</h2>
           <ThemePicker />
@@ -77,7 +80,7 @@ export default function SettingsPage() {
         <Card className="space-y-3">
           <h2 className="text-lg">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
-            <span id="nudge-label" className="text-text">Email me when stations are fading (max once a day)</span>
+            <span id="nudge-label" className="text-text">Email me when ideas need a review (max once a day)</span>
             <button
               type="button"
               role="switch"
@@ -132,15 +135,7 @@ export default function SettingsPage() {
 
         <Card className="space-y-1">
           <h2 className="text-lg">About</h2>
-          <p className="text-text-2">Linkly beta · 18+ only</p>
-          {ai && (
-            <p className="text-sm text-text-2" data-testid="ai-status">
-              Tutor AI:{" "}
-              <strong className="text-text">
-                {ai.mode === "ollama" ? `Local (Ollama · ${ai.model})` : ai.mode === "gemini" ? `Google (${ai.model})` : "Demo mode (no AI model connected)"}
-              </strong>
-            </p>
-          )}
+          <p className="text-text-2">Linkly beta · ages 13+</p>
         </Card>
       </div>
     </AppShell>

@@ -7,9 +7,11 @@ import { MapWorkspace } from "@/components/map/MapWorkspace";
 import { Button, ButtonLink, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { demoNotebook, DEMO_FIRST_LINK } from "@/lib/demo";
+import { LocalAiSetup, useAiKind } from "@/components/LocalAi";
 
-const BLOCK_KEY = "linkly:age-blocked";
-const MIN_AGE = 18;
+// A new key: students aged 13-17 who were turned away by the old 18+ gate can now come in.
+const BLOCK_KEY = "linkly:age-blocked-13";
+const MIN_AGE = 13;
 
 function AgeGate({ onPass }: { onPass: () => void }) {
   const [year, setYear] = useState("");
@@ -30,8 +32,8 @@ function AgeGate({ onPass }: { onPass: () => void }) {
     return (
       <div className="mx-auto max-w-md text-center">
         <LinKy size={110} mood="sleepy" className="mx-auto" />
-        <h1 className="mt-4 text-2xl">Linkly is for adults during our beta</h1>
-        <p className="mt-2 font-semibold text-text-2">You need to be 18 or older to use Linkly right now. We hope to welcome younger students later!</p>
+        <h1 className="mt-4 text-2xl">Linkly is for ages 13 and up</h1>
+        <p className="mt-2 font-semibold text-text-2">You need to be 13 or older to use Linkly. Come back when you are. We&apos;d love to study with you then!</p>
         <Link href="/" className="mt-6 inline-block font-bold text-primary">
           Back to the home page
         </Link>
@@ -118,7 +120,8 @@ function Onboarding() {
   const { ready, profile, updateProfile, getNotebook, saveNotebook } = useLinkly();
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const [step, setStep] = useState<"age" | "demo" | "done">("age");
+  const [step, setStep] = useState<"age" | "start" | "demo" | "done">("age");
+  const ai = useAiKind();
   const [explaining, setExplaining] = useState(false);
   const demo = demoNotebook();
 
@@ -127,7 +130,7 @@ function Onboarding() {
     if (profile.ageConfirmed) {
       if (next && next.startsWith("/")) router.replace(next);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resume onboarding where the user left off
-      else setStep((s) => (s === "age" ? "demo" : s));
+      else setStep((s) => (s === "age" ? "start" : s));
     }
   }, [ready, profile.ageConfirmed, next, router]);
 
@@ -150,9 +153,34 @@ function Onboarding() {
           onPass={() => {
             updateProfile((p) => ({ ...p, ageConfirmed: true }));
             if (next && next.startsWith("/")) router.replace(next);
-            else setStep("demo");
+            else setStep("start");
           }}
         />
+      </main>
+    );
+  }
+
+  if (step === "start") {
+    const go = (href: string) => {
+      updateProfile((p) => ({ ...p, onboarded: true }));
+      router.push(href);
+    };
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+        <div className="mx-auto w-full max-w-lg">
+          <LinKy size={110} className="mx-auto" />
+          <h1 className="mt-4 text-center text-4xl">How do you want to start?</h1>
+          <p className="mt-2 text-center text-lg font-semibold text-text-2">Lin turns notes into questions about how the ideas connect. You explain, Ky cheers.</p>
+          <div className="mt-6 flex flex-col gap-3">
+            <Button size="lg" onClick={() => go("/new")}>
+              Add my own notes
+            </Button>
+            <Button size="lg" variant="secondary" onClick={() => setStep("demo")}>
+              Try a 1-minute sample first
+            </Button>
+          </div>
+          {ai.kind === "demo" && <LocalAiSetup compact className="mt-6" />}
+        </div>
       </main>
     );
   }

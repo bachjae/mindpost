@@ -1,10 +1,9 @@
 "use client";
 import { Flame } from "lucide-react";
 import { LinKy } from "../Lin";
-import { Metro } from "../Metro";
 import { Button, ButtonLink, Card } from "../ui";
 import { cn, currentStreak, weekStats } from "@/lib/util";
-import type { Notebook, Profile } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 
 export interface RecapData {
   reviewed: number;
@@ -35,14 +34,12 @@ const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 export function Recap({
   data,
   profile,
-  notebooks,
   moreToDo,
   onAgain,
   nextLesson,
 }: {
   data: RecapData;
   profile: Profile;
-  notebooks: Notebook[];
   moreToDo: boolean;
   onAgain: () => void;
   nextLesson?: { href: string; title: string } | null;
@@ -62,7 +59,7 @@ export function Recap({
         </div>
       ) : (
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-5">
-          <Tile value={`+${data.starsLit}`} label="stations lit" tone="text-amber" bg="bg-gold-soft" />
+          <Tile value={`+${data.starsLit}`} label="ideas learned" tone="text-amber" bg="bg-gold-soft" />
           <Tile value={data.learned} label={data.learned === 1 ? "new link" : "new links"} tone="text-blue" bg="bg-blue-soft" />
           <Tile value={data.reviewed} label="reviewed" />
           <Tile value={`${accuracy}%`} label="accuracy" tone="text-green" bg="bg-green-soft" />
@@ -103,17 +100,12 @@ export function Recap({
           </ul>
         </div>
       </Card>
-      <Card className="w-full overflow-hidden p-0">
-        <div className="p-2">
-          <Metro notebooks={notebooks} compact />
-        </div>
-        <p className="px-4 py-3 text-sm font-semibold text-text-2">
-          Your metro map now: <strong>{data.litAfter}</strong> stations lit (was {data.litBefore}).
-        </p>
-      </Card>
+      <p className="text-[0.9375rem] font-bold text-text-2">
+        You now know <strong className="text-text">{data.litAfter}</strong> {data.litAfter === 1 ? "idea" : "ideas"} well (was {data.litBefore}).
+      </p>
       {data.weak.length > 0 && (
         <Card className="w-full border-coral/30 bg-coral-soft">
-          <div className="font-black">Weakest link</div>
+          <div className="font-black">Trickiest today</div>
           <p className="mt-1 text-sm font-semibold">
             {data.weak.slice(0, 3).join(", ")}. We&apos;ll bring these back soon.
           </p>

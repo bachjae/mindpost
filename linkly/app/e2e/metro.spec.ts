@@ -1,18 +1,21 @@
 import { test, expect } from "./fixtures";
 import { conceptLabels, createNotebookFromText, openFirstMap } from "./helpers";
 
-test("metro map shows every notebook as a line, and the old sky link redirects", async ({ page }) => {
+test("progress shows every notebook and its ideas, and the old sky link redirects", async ({ page }) => {
   await createNotebookFromText(page, "Water Cycle");
   await openFirstMap(page);
   const labels = await conceptLabels(page);
 
   await page.goto("/sky");
   await page.waitForURL("**/metro");
-  await expect(page.getByRole("heading", { name: "Your metro map" })).toBeVisible();
-  await expect(page.getByText("Stations lit", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
+  await expect(page.getByText("Ideas learned", { exact: true })).toBeVisible();
   // Stations are buttons that open the concept on its map.
   const station = page.getByRole("button", { name: new RegExp(`^${labels[0]}, `) }).first();
   await expect(station).toBeVisible();
+  // A plain progress card per notebook.
+  await expect(page.getByRole("heading", { name: "By notebook" })).toBeVisible();
+  await expect(page.getByText(/^0 of \d+ ideas learned$/).first()).toBeVisible();
 
   await page.getByRole("button", { name: "List view" }).click();
   const table = page.getByRole("table", { name: "Water Cycle" });

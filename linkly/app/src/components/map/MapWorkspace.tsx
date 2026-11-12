@@ -45,7 +45,7 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
             <span>{conceptById(map, link.target)?.label}</span>
           </div>
           <div className="mt-1.5">
-            {ghost ? <Badge tone="info">Lin&apos;s guess · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · fading" : ""}</Badge>}
+            {ghost ? <Badge tone="info">Lin&apos;s guess · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · review due" : ""}</Badge>}
           </div>
         </div>
         <ArrowRight className="size-5 shrink-0 text-muted" aria-hidden />
@@ -76,7 +76,7 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
   return (
     <div className="h-full space-y-6 overflow-y-auto px-4 pb-24 pt-4">
       {section("To explain", "Lin drew these from your notes. Explain each one, or argue it's wrong.", ghosts)}
-      {section("Fading", "Review these before you forget them.", fading)}
+      {section("To review", "Review these before you forget them.", fading)}
       {section("Your links", "Tap one to practice it.", rest)}
       {map.links.length === 0 && <p className="rounded-2xl bg-blue-soft p-4 text-sm font-bold">No links yet. Add one to connect two ideas.</p>}
       <section aria-label="Line colors">
@@ -89,7 +89,7 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
         </ul>
       </section>
       <section>
-        <h3 className="text-xl">Stations</h3>
+        <h3 className="text-xl">Ideas</h3>
         <ul className="mt-2 flex flex-wrap gap-2">
           {map.concepts.map((c) => (
             <li key={c.id}>
@@ -354,7 +354,7 @@ export function MapWorkspace({
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       <Badge tone={LEVEL_TONE[linkLevel(panelLink)]}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
-                      {isDue(panelLink.card) && <Badge tone="warn">Fading, review due</Badge>}
+                      {isDue(panelLink.card) && <Badge tone="warn">Review due</Badge>}
                       {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
                     </div>
                   )}

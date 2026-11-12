@@ -3,8 +3,6 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { studyPlan } from "@/lib/srs";
-import { sessionRoute } from "./session/SessionRunner";
-import { RouteStrip } from "./RouteStrip";
 import { LinKy } from "./Lin";
 import { cn } from "@/lib/util";
 
@@ -15,28 +13,25 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-/** The one Study button, drawn as today's route: reviews first, then myths, then new links. */
+/** The one Study button: reviews first, then myths, then new links. */
 export function StudyLauncher({ className }: { className?: string }) {
   const router = useRouter();
   const { notebooks, profile, updateProfile } = useLinkly();
   const minutes = profile.sessionMinutes ?? 15;
   const plan = studyPlan(notebooks, profile, minutes);
   const nothing = plan.queue.length === 0;
-  // Same seed as the session, so this preview is the trip you'll actually ride.
-  const route = nothing ? null : sessionRoute({ kind: "study", minutes: minutes as 5 | 15 | 25 }, notebooks, profile.dailyNew, 0);
-  const stops = route?.stops ?? [];
-  const fadingStations = plan.due;
+  const toReview = plan.due;
 
-  const parts = [plan.due > 0 && `${plan.due} to review`, plan.freshAllowed > 0 && `${plan.freshAllowed} new ready`].filter(Boolean);
-  const summary = parts.length ? parts.join(" · ") : plan.fresh > 0 ? "Today's new links are done. Nothing is fading." : "Nothing due. Every station is lit.";
+  const parts = [plan.due > 0 && `${plan.due} to review`, plan.freshAllowed > 0 && `${plan.freshAllowed} new to learn`].filter(Boolean);
+  const summary = parts.length ? `Today: ${parts.join(" · ")}` : plan.fresh > 0 ? "Today's new ideas are done. Nothing needs a review." : "Nothing to review. You know it all for now.";
 
   const headline =
-    fadingStations > 0 ? `${fadingStations} ${fadingStations === 1 ? "station is" : "stations are"} fading.` : nothing && plan.fresh === 0 ? "Every station is lit." : "Ready when you are.";
+    toReview > 0 ? `${toReview} ${toReview === 1 ? "idea needs" : "ideas need"} a quick review.` : nothing && plan.fresh === 0 ? "You're all caught up." : "Ready when you are.";
 
   return (
-    <section aria-labelledby="route-h" className={cn("grid gap-5 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-10", className)}>
-      <div className="flex items-end gap-2 sm:gap-4 2xl:col-start-1 2xl:row-start-1">
-        <LinKy size={112} mood={nothing && plan.fresh === 0 ? "celebrate" : "happy"} moodKy={fadingStations > 0 ? "thinking" : undefined} />
+    <section aria-labelledby="route-h" className={cn("grid gap-5", className)}>
+      <div className="flex items-end gap-2 sm:gap-4">
+        <LinKy size={112} mood={nothing && plan.fresh === 0 ? "celebrate" : "happy"} moodKy={toReview > 0 ? "thinking" : undefined} />
         <div className="relative mb-8 min-w-0 flex-1 rounded-3xl border-2 border-border bg-surface px-4 py-3 sm:px-5">
           <span aria-hidden className="absolute -left-[0.5625rem] bottom-6 size-4 rotate-45 border-b-2 border-l-2 border-border bg-surface" />
           <p className="text-sm font-extrabold text-text-2">{greeting()}</p>
@@ -46,20 +41,7 @@ export function StudyLauncher({ className }: { className?: string }) {
         </div>
       </div>
 
-      {stops.length >= 2 && (
-        <div className="flex max-w-3xl flex-col gap-3 rounded-3xl bg-surface-2 p-4 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1 2xl:max-w-none 2xl:self-stretch 2xl:justify-center 2xl:p-6">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-base font-black">
-            <span className="text-sm font-extrabold text-text-2">Today&apos;s route</span>
-            <span>
-              {stops[0].label} <span className="font-bold text-text-2">to</span> {stops[stops.length - 1].label}
-            </span>
-            <span className="whitespace-nowrap text-sm font-extrabold text-text-2">· {stops.length - 1} stops</span>
-          </p>
-          <RouteStrip stops={stops} maxStops={7} label="Today's route" />
-        </div>
-      )}
-
-      <div className="flex max-w-3xl flex-col gap-3 2xl:col-start-1 2xl:row-start-2">
+      <div className="flex max-w-3xl flex-col gap-3">
         <button
           type="button"
           onClick={() => router.push(nothing && plan.fresh > 0 ? `/session?min=${minutes}&more=1` : `/session?min=${minutes}`)}

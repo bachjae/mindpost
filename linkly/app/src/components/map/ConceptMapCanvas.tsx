@@ -103,7 +103,7 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, borderColor: color }}
         >
           {data?.ghost ? `${data.label}?` : data?.label}
-          {data?.due && !data.ghost ? <span className="ml-1 text-amber">(fading)</span> : null}
+          {data?.due && !data.ghost ? <span className="ml-1 text-amber">(review due)</span> : null}
         </div>
       </EdgeLabelRenderer>
     </>

@@ -45,10 +45,10 @@ function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
           </Link>
         </h3>
         <p className="mt-2 flex flex-wrap gap-1.5 text-[0.8125rem] font-extrabold text-text-2">
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{map.concepts.length} stations</span>
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{map.concepts.length} ideas</span>
           <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{real.length} links</span>
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{lit} lit</span>
-          {due > 0 && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-amber">{due} fading</span>}
+          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{lit} learned</span>
+          {due > 0 && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-amber">{due} to review</span>}
           {ghosts > 0 && <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-blue">{ghosts} to explain</span>}
           {fresh > 0 && <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{fresh} to quiz</span>}
         </p>
@@ -59,7 +59,7 @@ function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
       <div className="flex shrink-0 gap-2">
         {map.links.length > 0 && (
           <Link href={`/nb/${nb.id}/learn/${map.id}`} className={buttonClass(ghosts > 0 ? "primary" : "secondary", "sm")}>
-            <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this map" : "Watch the lesson"}
+            <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this" : "Watch the lesson"}
           </Link>
         )}
         <Link href={`/nb/${nb.id}/map/${map.id}`} className={buttonClass("secondary", "sm")} aria-label={`Open map: ${map.title}`}>
@@ -80,8 +80,8 @@ function NextStep({ nb }: { nb: Notebook }) {
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <Lin size={72} mood={learnMap ? "teach" : "thinking"} />
         <div className="min-w-0 flex-1">
-          <div className="sign">Next stop</div>
-          <div className="mt-0.5 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link is" : "links are"} fading`}</div>
+          <div className="sign">Next up</div>
+          <div className="mt-0.5 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link needs" : "links need"} a review`}</div>
           <p className="text-sm font-semibold text-text-2">
           {learnMap ? "Lin explains it with a picture and a walkthrough, then asks you to explain each link." : "A quick review brings them back before you forget."}
           </p>
@@ -132,7 +132,7 @@ export default function NotebookPage() {
                 {nb.subject && nb.subject !== "General" && <div className="sign">{nb.subject}</div>}
                 <h1 className="text-3xl sm:text-4xl">{nb.title}</h1>
                 <p className="mt-1 text-[0.9375rem] font-bold text-text-2">
-                  {nb.maps.length} {nb.maps.length === 1 ? "map" : "maps"} · {litStars(nb)} lit · {Math.round(notebookMastery(nb) * 100)}% mastered
+                  {nb.maps.length} {nb.maps.length === 1 ? "topic" : "topics"} · {litStars(nb)} ideas learned · {Math.round(notebookMastery(nb) * 100)}% mastered
                 </p>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function NotebookPage() {
 
           <section aria-labelledby="maps-h">
             <h2 id="maps-h" className="mb-3 text-2xl">
-              Concept maps
+              Topics
             </h2>
             <ul className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
               {nb.maps.map((m) => (

@@ -5,7 +5,7 @@ import { Ky, Lin, LinKy } from "@/components/Lin";
 import { StartButton } from "@/components/StartButton";
 
 const STOPS = [
-  { title: "Bring your notes", body: "Paste them, upload slides or a PDF, speak, snap a photo of handwriting, or import Quizlet and Anki.", color: "var(--line-blue)", bg: "bg-blue-soft" },
+  { title: "Bring your notes", body: "Paste them, upload slides or a PDF, record a lecture, snap a photo of handwriting, or import Quizlet and Anki.", color: "var(--line-blue)", bg: "bg-blue-soft" },
   { title: "Lin draws the map", body: "Lin finds how the ideas connect and explains it with a diagram and a walkthrough, one link at a time.", color: "var(--line-orange)", bg: "bg-orange-soft" },
   { title: "You explain it back", body: "Lin asks why each link holds and Ky cheers when you get it. Stuck? A hint, then a picture, then the answer.", color: "var(--line-green)", bg: "bg-green-soft" },
 ];
@@ -15,7 +15,7 @@ const FEATURES = [
   { title: "5, 15 or 25 minutes", body: "One Study button. Reviews of what you're about to forget come first, then something new." },
   { title: "Built around your exam", body: "Set the date. New material is paced, reviews land the night before, and you get a practice test." },
   { title: "Myth catcher", body: "Lin spots the pattern behind wrong answers and turns it into a myth card you have to bust." },
-  { title: "Your metro map", body: "Every notebook is a line and every idea a station. Master it and it lights up; let it slip and it's flagged for review." },
+  { title: "Runs on your device", body: "Lin's AI can download once and then think right in your browser. Free, no account, and your notes stay with you." },
   { title: "Grounded in your notes", body: "Answers quote your own notes. Anything from outside them is labeled, so you know what to double-check." },
 ];
 
@@ -59,7 +59,7 @@ export default function Landing() {
               >
                 I already have an account
               </Link>
-              <span className="text-center text-sm font-bold text-text-2">Takes 1 minute · 18+ during beta</span>
+              <span className="text-center text-sm font-bold text-text-2">Takes 1 minute · free · ages 13+</span>
             </div>
           </div>
 
@@ -90,7 +90,7 @@ export default function Landing() {
               <div className="mt-3 flex items-end gap-2">
                 <Ky size={44} mood="celebrate" />
                 <p className="rounded-3xl rounded-bl-lg bg-green-soft px-4 py-2.5 text-[0.9375rem] font-semibold">
-                  Yes! <b className="font-black">+1 station</b> lit on your metro map.
+                  Yes! <b className="font-black">+1 idea</b> learned. I&apos;ll bring it back before you forget it.
                 </p>
               </div>
             </div>
@@ -160,7 +160,7 @@ export default function Landing() {
 
       <footer className="border-t-2 border-border py-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-5 text-sm font-bold text-text-2">
-          <span>Linkly beta · for learners 18+</span>
+          <span>Linkly beta · for learners 13+</span>
           <Link href="/privacy" className="ml-auto hover:text-text">
             Privacy
           </Link>

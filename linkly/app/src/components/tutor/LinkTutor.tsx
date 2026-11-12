@@ -87,6 +87,7 @@ export function LinkTutor({
           target: { label: tgt.label, description: tgt.description },
           type: link.type,
           explanation: link.explanation,
+          reason: link.reason,
         }
       : undefined;
 
@@ -132,7 +133,7 @@ export function LinkTutor({
       return r.nb;
     });
     updateProfile((p) => recordStudy(p, { reviews: 1, correct: opts.correct ? 1 : 0, starsLit }));
-    if (starsLit > 0) toast(`+${starsLit} station${starsLit > 1 ? "s" : ""} lit on your metro map!`, "good");
+    if (starsLit > 0) toast(`+${starsLit} idea${starsLit > 1 ? "s" : ""} learned!`, "good");
     setResult({ rating, starsLit, correct: opts.correct, mythTitle });
   };
 

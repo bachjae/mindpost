@@ -3,15 +3,37 @@ import type { Task, TaskIn, TaskOut } from "./schemas";
 
 export class AiError extends Error {}
 
-export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
+export interface CallOptions {
+  /** Status line (and 0..1 progress when known) for slow jobs. Only the on-device AI reports this. */
+  onProgress?: (label: string, fraction?: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Ask Lin's AI. If the student has set up the on-device model, the request never leaves the
+ * browser; otherwise it goes to the app's server (a hosted model, or the simple demo matcher).
+ */
+export async function callAi<T extends Task>(task: T, input: TaskIn<T>, opts: CallOptions = {}): Promise<TaskOut<T>> {
+  const { localAiEnabled } = await import("./local/engine");
+  if (localAiEnabled()) {
+    const { runLocal } = await import("./local/run");
+    try {
+      return await runLocal(task, input, opts);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") throw e;
+      throw new AiError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    }
+  }
   let res: Response;
   try {
     res = await fetch(`/api/ai/${task}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
+      signal: opts.signal,
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new AiError("You seem to be offline. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));

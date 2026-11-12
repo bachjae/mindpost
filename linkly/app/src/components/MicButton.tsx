@@ -8,8 +8,10 @@ type SR = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   start: () => void;
   stop: () => void;
+  abort: () => void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
@@ -28,21 +30,42 @@ export function speechSupported() {
   return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
 }
 
+/** Dictated speech has no punctuation: start with a capital and end the phrase with a full stop. */
+export function tidyPhrase(text: string): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const cap = t[0].toUpperCase() + t.slice(1);
+  return /[.!?…,;:]$/.test(cap) ? cap : cap + ".";
+}
+
+const ERRORS: Record<string, string> = {
+  "not-allowed": "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.",
+  "service-not-allowed": "Dictation is turned off on this device. Record audio instead, or type.",
+  "audio-capture": "No microphone found. Plug one in or check your sound settings.",
+  network: "Live dictation needs an internet connection. Record audio instead: that works offline.",
+  "language-not-supported": "Dictation doesn't support this language. Record audio instead.",
+};
+
 /**
  * Speech-to-text button using the browser's speech recognition.
- * onText receives final text chunks; onInterim receives the live partial text.
+ * onText receives finished phrases; onInterim receives the live partial text.
  */
 export function MicButton({
   onText,
   onInterim,
+  onListening,
   continuous = false,
+  punctuate = false,
   className,
   size = "md",
   label = "Speak your answer",
 }: {
   onText: (text: string) => void;
   onInterim?: (text: string) => void;
+  onListening?: (on: boolean) => void;
   continuous?: boolean;
+  /** Add a capital and a full stop to each phrase (for long dictation). */
+  punctuate?: boolean;
   className?: string;
   size?: "md" | "lg";
   label?: string;
@@ -52,59 +75,102 @@ export function MicButton({
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<SR | null>(null);
   const wantOn = useRef(false);
+  const restarts = useRef(0);
+  const cb = useRef({ onText, onInterim, onListening });
+  useEffect(() => {
+    cb.current = { onText, onInterim, onListening };
+  });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection must run after mount
     setSupported(speechSupported());
     return () => {
       wantOn.current = false;
-      recRef.current?.stop();
+      try {
+        recRef.current?.abort();
+      } catch {
+        /* already stopped */
+      }
     };
   }, []);
 
-  const start = () => {
+  const setOn = (on: boolean) => {
+    setListening(on);
+    cb.current.onListening?.(on);
+  };
+
+  const begin = () => {
     const rec = getRecognition();
     if (!rec) return;
+    // Android Chrome repeats everything said so far in every result when `continuous` is on,
+    // which fills the notes with duplicates. There, listen one phrase at a time and restart.
+    const android = /Android/i.test(navigator.userAgent);
     rec.lang = navigator.language || "en-US";
-    rec.continuous = continuous;
+    rec.continuous = continuous && !android;
     rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    // Each session numbers its results from 0; remember which ones were already delivered.
+    let delivered = 0;
+    let heard = false;
     rec.onresult = (e) => {
       let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      for (let i = Math.max(e.resultIndex, 0); i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) onText(r[0].transcript.trim());
-        else interim += r[0].transcript;
+        const text = r[0].transcript.trim();
+        if (r.isFinal) {
+          if (i < delivered || !text) continue;
+          delivered = i + 1;
+          heard = true;
+          restarts.current = 0;
+          cb.current.onText(punctuate ? tidyPhrase(text) : text);
+        } else interim += r[0].transcript;
       }
-      onInterim?.(interim);
+      cb.current.onInterim?.(interim.trim());
     };
     rec.onerror = (e) => {
-      if (e.error === "not-allowed") setError("Microphone access was blocked. Allow it in your browser settings.");
-      else if (e.error !== "no-speech" && e.error !== "aborted") setError("Couldn't hear that. Try again.");
+      if (e.error === "no-speech" || e.error === "aborted") return; // silence is fine: keep listening
+      setError(ERRORS[e.error] ?? "Dictation stopped unexpectedly. Tap the mic to try again.");
       wantOn.current = false;
     };
     rec.onend = () => {
-      onInterim?.("");
-      if (wantOn.current && continuous) {
-        try {
-          rec.start();
-          return;
-        } catch {
-          /* fall through */
-        }
+      cb.current.onInterim?.("");
+      // Browsers end the session after a pause; keep going until the student taps stop.
+      if (wantOn.current && continuous && (heard || restarts.current < 20)) {
+        if (!heard) restarts.current++;
+        setTimeout(() => {
+          if (wantOn.current) begin();
+        }, 150);
+        return;
       }
-      setListening(false);
+      wantOn.current = false;
+      setOn(false);
     };
-    setError(null);
     recRef.current = rec;
+    try {
+      rec.start();
+    } catch {
+      setError("Couldn't start the microphone. Tap the mic to try again.");
+      wantOn.current = false;
+      setOn(false);
+    }
+  };
+
+  const start = () => {
+    setError(null);
     wantOn.current = true;
-    rec.start();
-    setListening(true);
+    restarts.current = 0;
+    setOn(true);
+    begin();
   };
 
   const stop = () => {
     wantOn.current = false;
-    recRef.current?.stop();
-    setListening(false);
+    try {
+      recRef.current?.stop();
+    } catch {
+      /* already stopped */
+    }
+    setOn(false);
   };
 
   if (!supported) return null;

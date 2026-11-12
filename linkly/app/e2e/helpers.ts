@@ -21,6 +21,10 @@ export async function passAgeGate(page: Page, year = new Date().getFullYear() - 
     await page.getByLabel("Birth year").selectOption(String(year));
     await page.getByRole("button", { name: "Continue" }).click();
   }
+  // After the age check the student picks: own notes, or the 1-minute sample.
+  const sample = page.getByRole("button", { name: "Try a 1-minute sample first" });
+  await sample.or(demo).first().waitFor();
+  if (await sample.isVisible()) await sample.click();
   await expect(demo).toBeVisible();
   // The store debounces writes to IndexedDB; wait so a following full navigation keeps the profile.
   await expect.poll(() => readKv(page, "profile").then((p: any) => !!p?.ageConfirmed)).toBe(true);
@@ -32,7 +36,7 @@ export async function createNotebookFromText(page: Page, title: string, notes: s
   await page.goto("/new");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Your notes").fill(notes);
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
   // New notebooks open on the first map's lesson (or the notebook page if Lin found no links).
   await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
   const id = page.url().split("/nb/")[1].split("/")[0];
@@ -42,7 +46,7 @@ export async function createNotebookFromText(page: Page, title: string, notes: s
   return id;
 }
 
-/** After "Build my maps": wait for the lesson (or notebook) page, then open the notebook page. Returns the id. */
+/** After "Build my study set": wait for the lesson (or notebook) page, then open the notebook page. Returns the id. */
 export async function landOnNotebook(page: Page): Promise<string> {
   await page.waitForURL(/\/nb\/[^/]+(\/learn\/[^/]+)?$/);
   const id = page.url().split("/nb/")[1].split("/")[0];
@@ -150,10 +154,8 @@ export function writeNotebooks(page: Page, fn: (nbs: any[]) => any[]) {
   );
 }
 
-/** Sessions open on the route card; board the train to start the questions. */
+/** Wait for the first question of a session. */
 export async function board(page: Page) {
-  const btn = page.getByRole("button", { name: "Board the train" });
-  await expect(btn).toBeVisible();
-  await expect(page.getByRole("list", { name: "Today's route" })).toBeVisible();
-  await btn.click();
+  // Sessions now open straight on the first question.
+  await expect(page.locator("#answer-box")).toBeVisible();
 }

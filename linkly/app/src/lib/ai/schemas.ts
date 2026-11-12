@@ -18,9 +18,10 @@ export const ExtractOut = z.object({
     .array(
       z.object({
         title: z.string(),
-        concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(2).max(15),
+        concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(1).max(15),
         // Lin's proposed links (become dashed "ghost" links the student explains). Uses concept labels.
-        links: z.array(z.object({ from: z.string(), to: z.string(), type: LinkTypeZ })).max(24),
+        // "why" is Lin's reason from the notes; it backs the grading and the reveal.
+        links: z.array(z.object({ from: z.string(), to: z.string(), type: LinkTypeZ, why: z.string() })).max(24),
       }),
     )
     .min(1)
@@ -33,6 +34,7 @@ export const LinkContext = z.object({
   target: z.object({ label: short, description: short.optional() }),
   type: LinkTypeZ,
   explanation: short.optional(),
+  reason: short.optional(), // Lin's reason from the notes (set when Lin drew the link)
 });
 const Depth = z.enum(["explain", "apply", "transfer"]);
 export const QuestionIn = z.object({
@@ -71,8 +73,9 @@ export const GradeOut = z.object({
 // ---- challenge: the student argues one of Lin's ghost links is wrong ----
 export const ChallengeIn = z.object({ link: LinkContext, argument: short, notes });
 export const ChallengeOut = z.object({
-  verdict: z.enum(["remove", "keep"]), // remove = the student is right, the link doesn't hold
+  // Reasoning first, verdict second: small models decide better after they have written the reason.
   feedback: z.string(),
+  verdict: z.enum(["remove", "keep"]), // remove = the student is right, the link doesn't hold
   sources: z.array(z.string()).max(3),
   outsideNotes: z.boolean(),
 });
@@ -165,12 +168,16 @@ export const TranscribeIn = z.object({
 });
 export const TranscribeOut = z.object({ text: z.string() });
 
+// ---- tidy: a raw transcript -> clean study notes ----
+export const TidyIn = z.object({ transcript: z.string().min(20).max(24_000) });
+export const TidyOut = z.object({ notes: z.string() });
+
 // ---- suggest links between imported flashcard concepts ----
 export const SuggestIn = z.object({
   concepts: z.array(z.object({ id: z.string(), label: short, description: short.optional() })).min(2).max(15),
 });
 export const SuggestOut = z.object({
-  links: z.array(z.object({ source: z.string(), target: z.string(), type: LinkTypeZ })).max(20),
+  links: z.array(z.object({ source: z.string(), target: z.string(), type: LinkTypeZ, why: z.string() })).max(20),
 });
 
 export const TASKS = {
@@ -184,6 +191,7 @@ export const TASKS = {
   summaryFeedback: { in: SummaryFeedbackIn, out: SummaryFeedbackOut },
   summary: { in: SummaryIn, out: SummaryOut },
   transcribe: { in: TranscribeIn, out: TranscribeOut },
+  tidy: { in: TidyIn, out: TidyOut },
   suggest: { in: SuggestIn, out: SuggestOut },
 } as const;
 

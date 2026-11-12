@@ -7,7 +7,7 @@ test("chemistry sample: trend grid with switchable trends", async ({ page }) => 
   await page.goto("/new");
   await page.getByRole("button", { name: /Periodic trends/ }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Periodic trends");
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
   await page.waitForURL(/\/learn\//);
   const figure = page.getByRole("figure");
   await expect(figure.getByText("Trends", { exact: true })).toBeVisible();
@@ -21,7 +21,7 @@ test("accounting sample: balance diagram for the accounting equation", async ({ 
   await passAgeGate(page);
   await page.goto("/new");
   await page.getByRole("button", { name: /Accounting basics/ }).click();
-  await page.getByRole("button", { name: "Build my maps" }).click();
+  await page.getByRole("button", { name: "Build my study set" }).click();
   await page.waitForURL(/\/learn\//);
   const figure = page.getByRole("figure");
   await expect(figure.getByText("Balance", { exact: true })).toBeVisible();

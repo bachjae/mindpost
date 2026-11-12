@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { BookOpen, Flame, Home, Plus, Route, Settings } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, Flame, Home, Plus, Settings } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
 import { cn } from "@/lib/util";
@@ -31,7 +31,9 @@ export function Logo({ className }: { className?: string }) {
 
 const NAV = [
   { href: "/home", label: "Home", icon: Home },
-  { href: "/metro", label: "Metro", icon: Route },
+  { href: "/session", label: "Study", icon: BookOpen },
+  { href: "/new", label: "Add notes", icon: Plus },
+  { href: "/metro", label: "Progress", icon: ChartNoAxesColumn },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -40,7 +42,7 @@ function isActive(pathname: string, href: string) {
 }
 
 /**
- * App chrome. Three places: Home (study + notebooks), a notebook, and the Metro map.
+ * App chrome. Four places, the same on every screen size: Home, Study, Add notes, Progress.
  * Phones get a bottom bar; `focus` hides it during sessions, lessons, chat and the map.
  * Redirects to onboarding until age is confirmed.
  */
@@ -76,12 +78,12 @@ export function AppShell({
             <Logo />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
-            {[...NAV, { href: "/new", label: "New notebook", icon: Plus }].map(({ href, label, icon: Icon }) => {
-              const active = href === "/new" ? pathname === "/new" : isActive(pathname, href);
+            {NAV.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
               return (
                 <Link
                   key={href}
-                  href={href}
+                  href={href === "/session" ? `/session?min=${minutes}` : href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-10 items-center gap-2 rounded-full border-2 px-4 text-[0.9375rem] font-extrabold transition-colors",
@@ -125,10 +127,11 @@ export function AppShell({
       </main>
       {!focus && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-bg sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-          <div className="mx-auto grid h-[4.5rem] max-w-md grid-cols-3 gap-2 px-4 py-2">
+          <div className="mx-auto grid h-[4.5rem] max-w-md grid-cols-4 gap-1 px-3 py-2">
             <TabLink href="/home" label="Home" active={isActive(pathname, "/home")} tone="green" icon={<Home className="size-6" strokeWidth={2.6} aria-hidden />} />
-            <TabLink href={`/session?min=${minutes}`} label={`Study ${minutes} min`} active={pathname === "/session"} tone="blue" icon={<BookOpen className="size-6" strokeWidth={2.6} aria-hidden />} />
-            <TabLink href="/metro" label="Metro" active={isActive(pathname, "/metro")} tone="orange" icon={<Route className="size-6" strokeWidth={2.6} aria-hidden />} />
+            <TabLink href={`/session?min=${minutes}`} label="Study" active={pathname === "/session"} tone="blue" icon={<BookOpen className="size-6" strokeWidth={2.6} aria-hidden />} />
+            <TabLink href="/new" label="Add notes" active={pathname === "/new"} tone="purple" icon={<Plus className="size-6" strokeWidth={3} aria-hidden />} />
+            <TabLink href="/metro" label="Progress" active={isActive(pathname, "/metro")} tone="orange" icon={<ChartNoAxesColumn className="size-6" strokeWidth={2.6} aria-hidden />} />
           </div>
         </nav>
       )}
@@ -140,6 +143,7 @@ const TONES = {
   green: { icon: "text-[var(--line-green)]", on: "border-[var(--line-green)]/40 bg-green-soft" },
   blue: { icon: "text-[var(--line-blue)]", on: "border-[var(--line-blue)]/40 bg-blue-soft" },
   orange: { icon: "text-[var(--line-orange)]", on: "border-[var(--line-orange)]/40 bg-orange-soft" },
+  purple: { icon: "text-[var(--line-purple)]", on: "border-[var(--line-purple)]/40 bg-[color-mix(in_srgb,var(--line-purple)_14%,var(--surface))]" },
 };
 
 function TabLink({ href, label, active, icon, tone }: { href: string; label: string; active: boolean; icon: React.ReactNode; tone: keyof typeof TONES }) {

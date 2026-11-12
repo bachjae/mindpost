@@ -21,7 +21,7 @@ export function StationRun({ done, total, color, max = 8 }: { done: number; tota
   const n = Math.max(1, Math.min(total, max));
   const filled = total ? Math.round((done / total) * n) : 0;
   return (
-    <span className="flex items-center" aria-label={`${done} of ${total} stations lit`} role="img">
+    <span className="flex items-center" aria-label={`${done} of ${total} ideas learned`} role="img">
       {Array.from({ length: n }, (_, i) => (
         <span key={i} className="flex flex-1 items-center last:flex-none">
           <span className="size-3 shrink-0 rounded-full border-[0.1875rem]" style={{ borderColor: i < filled ? color : "var(--border-strong)", background: i < filled ? color : "var(--surface)" }} />

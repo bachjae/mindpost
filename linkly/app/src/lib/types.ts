@@ -73,6 +73,8 @@ export interface LinkRecord {
   target: string; // concept id
   type: LinkType;
   explanation?: string;
+  /** Lin's reason from the notes for a link it drew. Backs the grading and the reveal. */
+  reason?: string;
   /** "ghost" = drawn by Lin, not yet explained by the student. Missing = a real link. */
   status?: "ghost" | "real";
   card: StoredCard | null; // null = never quizzed
@@ -95,6 +97,7 @@ export interface SuggestedLink {
   source: string;
   target: string;
   type: LinkType;
+  why?: string;
 }
 
 export interface ConceptMap {
@@ -183,7 +186,7 @@ export interface DayStats {
 }
 
 export interface Profile {
-  ageConfirmed: boolean; // 18+ during beta
+  ageConfirmed: boolean; // 13 or older
   onboarded: boolean;
   streak: number;
   longestStreak: number;

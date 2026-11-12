@@ -28,7 +28,7 @@ export default function TermsPage() {
 
       <h2 className="mt-10 text-xl">Who can use it</h2>
       <p className="mt-3 leading-relaxed text-text-2">
-        You must be 18 or older during the beta. See our{" "}
+        You must be 13 or older to use Linkly. If you are under 18, ask a parent or guardian to read these terms with you. See our{" "}
         <Link href="/privacy" className="underline">
           Privacy page
         </Link>{" "}

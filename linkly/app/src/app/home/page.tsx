@@ -10,6 +10,7 @@ import { StudyLauncher } from "@/components/StudyLauncher";
 import { Button, ButtonLink } from "@/components/ui";
 import { Modal } from "@/components/Modal";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { LocalAiSetup, useAiKind } from "@/components/LocalAi";
 import { notebookLine } from "@/lib/lines";
 import { daysUntilExam, dueLinks, litStars, unseenLinks } from "@/lib/srs";
 import { isGhost, type Notebook } from "@/lib/types";
@@ -28,7 +29,7 @@ function NotebookTile({ nb, onDelete }: { nb: Notebook; onDelete: () => void }) 
   const toLearn = nb.maps.reduce((n, m) => n + m.links.filter(isGhost).length, 0);
   const days = daysUntilExam(nb);
   const status =
-    days !== null && days >= 0 ? `Exam ${examLabel(days).toLowerCase()}` : due > 0 ? `${due} fading` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "Sample" : "All learned";
+    days !== null && days >= 0 ? `Exam ${examLabel(days).toLowerCase()}` : due > 0 ? `${due} to review` : toLearn > 0 ? `${toLearn} to learn` : nb.isDemo ? "Sample" : "All learned";
   return (
     <li className="group/tile relative">
       <button
@@ -45,7 +46,7 @@ function NotebookTile({ nb, onDelete }: { nb: Notebook; onDelete: () => void }) 
         className="group flex h-full flex-col gap-3 rounded-3xl border-2 p-4 transition-transform hover:-translate-y-0.5"
         style={{ background: `color-mix(in srgb, ${line.color} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${line.color} 28%, var(--surface))` }}
       >
-        <ProgressRing done={lit} total={total} color={line.color} label={`${lit} of ${total} stations lit`} />
+        <ProgressRing done={lit} total={total} color={line.color} label={`${lit} of ${total} ideas learned`} />
         <span className="text-[1.0625rem] font-black leading-snug group-hover:underline">{nb.title}</span>
         <span className={cn("mt-auto text-sm font-extrabold", due > 0 ? "text-amber" : "text-text-2")}>{status}</span>
       </Link>
@@ -56,6 +57,7 @@ function NotebookTile({ nb, onDelete }: { nb: Notebook; onDelete: () => void }) 
 export default function HomePage() {
   const { notebooks, profile, mode, syncError, deleteNotebook } = useLinkly();
   const [deleting, setDeleting] = useState<Notebook | null>(null);
+  const ai = useAiKind();
   const streak = currentStreak(profile);
   const week = weekStats(profile);
   const exams = notebooks
@@ -79,6 +81,8 @@ export default function HomePage() {
           ) : (
             <StudyLauncher />
           )}
+
+          {ai.kind === "demo" && <LocalAiSetup compact />}
 
           {exams.length > 0 && (
             <section aria-labelledby="exam-h" className="rounded-3xl bg-gold-soft p-4 sm:p-5">
@@ -178,13 +182,13 @@ export default function HomePage() {
               })}
             </ol>
             <p className="mt-3 text-sm font-bold text-text-2">
-              This week: <b className="font-black text-text">{week.reviews}</b> reviews · <b className="font-black text-text">+{week.starsLit}</b> stations · <b className="font-black text-text">{week.mythsBusted}</b> myths busted
+              This week: <b className="font-black text-text">{week.reviews}</b> reviews · <b className="font-black text-text">+{week.starsLit}</b> ideas learned · <b className="font-black text-text">{week.mythsBusted}</b> myths busted
             </p>
           </section>
 
           <Link href="/metro" className="group block rounded-3xl border-2 border-border p-4 hover:bg-surface-2">
             <div className="flex items-center justify-between">
-              <span className="text-lg font-black group-hover:underline">Your metro</span>
+              <span className="text-lg font-black group-hover:underline">Your progress map</span>
               <ChevronRight className="size-5 text-text-2" strokeWidth={2.5} aria-hidden />
             </div>
             <div className="mt-2 rounded-2xl bg-surface-2 p-2">

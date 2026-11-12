@@ -102,10 +102,10 @@ describe("ghost links", () => {
             { label: "Rain", description: "", sourceQuote: "" },
           ],
           links: [
-            { from: "sun", to: "Rain", type: "causes" },
-            { from: "Rain", to: "Sun", type: "leads_to" },
-            { from: "Sun", to: "Sun", type: "causes" },
-            { from: "Moon", to: "Rain", type: "causes" },
+            { from: "sun", to: "Rain", type: "causes", why: "" },
+            { from: "Rain", to: "Sun", type: "leads_to", why: "" },
+            { from: "Sun", to: "Sun", type: "causes", why: "" },
+            { from: "Moon", to: "Rain", type: "causes", why: "" },
           ],
         },
       ],
@@ -336,7 +336,7 @@ Transpiration is when plants release water vapor from their leaves.`;
   });
 
   it("refuses handwriting without a real model", async () => {
-    await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/Gemini/);
+    await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/on-device AI/);
   });
 });
 
