@@ -10,6 +10,10 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   1. **Review**: one recall question at a time, marked, with the answer shown; spaced by FSRS. Misses come back once more in the same sitting.
   2. **Explain it back**: teach a topic from memory (typed or spoken) and get the list of what you left out or got wrong.
   3. **Practice exam**: a timed paper (multiple choice + written) marked at the end, with weak topics.
+- **Feed** (a main tab): full-screen cards like a short-video feed. Swipe up for the next card; flashcards are graded
+  Tinder-style (tap to flip, swipe right = knew it, left = again, sparkle = too easy). Cards are made from the notebooks with no
+  AI call: flip cards, true/false, "which idea is this?", myth or fact, and quotes from the notes. Spaced repetition picks
+  the order (due, new, then weakest); a "nice run" card every 10 gives an easy place to stop. Keys: space, ← →, ↓.
 - **Talk**: ask the tutor about your notes by typing or in a hands-free voice conversation (it listens, answers aloud, listens again).
 - **Notes**: the source text, key points, and "add by talking": dictated notes are drawn as new topics.
 - **Voice**: dictation runs on the device, nothing uploaded (approach borrowed from OpenWhispr). A voice detector (Silero VAD,

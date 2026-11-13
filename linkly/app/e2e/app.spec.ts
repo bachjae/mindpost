@@ -225,3 +225,24 @@ test("settings: appearance and voice choices are saved", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Browser's built-in" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("feed: tap to flip, swipe right to grade, and the review is saved", async ({ page }) => {
+  await passAgeGate(page);
+  await page.goto("/feed");
+  await expect(page.getByText("0 today")).toBeVisible();
+  await page.getByRole("button", { name: "Show the answer" }).first().click();
+  const card = page.getByRole("button", { name: "Answer shown" }).first();
+  const box = (await card.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, y, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2 + 200, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByText("1 today")).toBeVisible();
+  // The next card is a keyboard away too: ← / → answer, ↓ moves on.
+  await page.keyboard.press("ArrowDown");
+  await flushStore(page);
+  const nb = (await readNotebooks(page)).find((n) => n.id === "demo-photosynthesis");
+  expect(nb.maps[0].links.filter((l: any) => l.card).length).toBeGreaterThanOrEqual(1);
+});

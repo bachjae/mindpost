@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Flame, GraduationCap, Home, Mic, Plus, Settings, UserRound } from "lucide-react";
+import { Flame, GalleryVerticalEnd, GraduationCap, Home, Mic, Plus, Settings } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { reviewCounts } from "@/lib/srs";
 import { cn, currentStreak, dayKey } from "@/lib/util";
@@ -34,18 +34,19 @@ function StreakChip() {
 
 const TABS = [
   { href: "/home", label: "Home", icon: Home, match: (p: string) => p === "/home" || (p.startsWith("/nb/") && !p.endsWith("/ask")) },
-  { href: "/study", label: "Study", icon: GraduationCap, match: (p: string) => p.startsWith("/study") || p.startsWith("/session") },
+  { href: "/feed", label: "Feed", icon: GalleryVerticalEnd, match: (p: string) => p.startsWith("/feed") },
   { href: "/new", label: "Add", icon: Plus, match: (p: string) => p.startsWith("/new") },
+  { href: "/study", label: "Study", icon: GraduationCap, match: (p: string) => p.startsWith("/study") || p.startsWith("/session") },
   { href: "/talk", label: "Talk", icon: Mic, match: (p: string) => p.startsWith("/talk") || p.endsWith("/ask") },
-  { href: "/settings", label: "You", icon: UserRound, match: (p: string) => p.startsWith("/settings") },
 ];
 
 /**
- * App chrome, phone first: a tab bar under the thumb (Home, Study, + Add, Talk, You); on wide screens the same sit in the top bar.
- * `focus` removes all chrome (study sessions, the editor); `wide` gives the whole width.
+ * App chrome, phone first: a tab bar under the thumb (Home, Feed, + Add, Study, Talk); on wide screens the same sit in the top bar.
+ * `focus` removes all chrome (study sessions, the editor); `wide` gives the whole width;
+ * `immersive` fills the screen between the bars (the Feed), with no top bar on phones.
  * Redirects to onboarding until age is confirmed.
  */
-export function AppShell({ children, wide = false, requireOnboarded = true, focus = false }: { children: React.ReactNode; wide?: boolean; requireOnboarded?: boolean; focus?: boolean }) {
+export function AppShell({ children, wide = false, requireOnboarded = true, focus = false, immersive = false }: { children: React.ReactNode; wide?: boolean; requireOnboarded?: boolean; focus?: boolean; immersive?: boolean }) {
   const { ready, profile, notebooks } = useLinkly();
   const pathname = usePathname();
   const router = useRouter();
@@ -64,18 +65,18 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
   }, [ready, requireOnboarded, profile.ageConfirmed, router]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={cn("flex flex-col", immersive ? "h-dvh overflow-hidden" : "min-h-dvh")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
         Skip to content
       </a>
       {!focus && (
-        <header className="sticky top-0 z-30 bg-bg/90 backdrop-blur">
+        <header className={cn("sticky top-0 z-30 bg-bg/90 backdrop-blur", immersive && "hidden sm:block")}>
           <div className="mx-auto flex h-[4.5rem] max-w-3xl items-center gap-2 px-4 sm:px-6">
             <Link href="/home" aria-label="Linkly home" className="mr-3">
               <Logo />
             </Link>
             <nav aria-label="Main" className="ui hidden flex-1 items-center gap-1 sm:flex">
-              {TABS.filter((t) => t.href !== "/settings").map(({ href, label, icon: Icon, match }) => {
+              {TABS.map(({ href, label, icon: Icon, match }) => {
                 const active = match(pathname);
                 return (
                   <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex h-11 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-medium transition-colors", active ? "bg-ink text-on-primary" : "text-text-2 hover:bg-surface hover:text-text")}>
@@ -87,15 +88,20 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
             </nav>
             <span className="ml-auto" />
             <StreakChip />
-            <span className="hidden sm:block">
-              <RoundLink href="/settings" label="Settings" active={pathname === "/settings"}>
-                <Settings strokeWidth={1.5} aria-hidden />
-              </RoundLink>
-            </span>
+            <RoundLink href="/settings" label="Settings" active={pathname === "/settings"}>
+              <Settings strokeWidth={1.5} aria-hidden />
+            </RoundLink>
           </div>
         </header>
       )}
-      <main id="main" className={cn("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-3xl px-4 pt-3 sm:px-6 sm:pt-6", !wide && (focus ? "pb-8" : "pb-32 sm:pb-12"))}>
+      <main
+        id="main"
+        className={cn(
+          "mx-auto w-full flex-1",
+          immersive ? "min-h-0 max-w-none pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:pb-0" : wide ? "max-w-none" : "max-w-3xl px-4 pt-3 sm:px-6 sm:pt-6",
+          !wide && !immersive && (focus ? "pb-8" : "pb-32 sm:pb-12"),
+        )}
+      >
         {ready && (profile.ageConfirmed || !requireOnboarded) ? (
           children
         ) : (

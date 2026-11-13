@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { buildFeed } from "@/lib/feed";
+import { demoNotebook } from "@/lib/demo";
+
+describe("feed", () => {
+  const nb = demoNotebook();
+  const profile = { dailyNew: 10 };
+
+  it("starts with new material as flip cards and never runs dry", () => {
+    const seen = new Set<string>();
+    const first = buildFeed([nb], profile, { seed: 1, count: 12, offset: 0, seen });
+    expect(first.length).toBe(12);
+    expect(first[0].kind).toBe("flip");
+    for (const c of first) if ("linkId" in c) seen.add(c.linkId);
+    const more = buildFeed([nb], profile, { seed: 1, count: 12, offset: 12, seen });
+    expect(more.length).toBe(12);
+    expect(new Set([...first, ...more].map((c) => c.key)).size).toBe(24);
+  });
+
+  it("mixes card kinds once material is known, and true/false cards are well formed", () => {
+    const studied = { ...nb, maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, status: "real" as const, card: { due: new Date(Date.now() + 864e5).toISOString(), stability: 3, difficulty: 5, elapsed_days: 1, scheduled_days: 3, learning_steps: 0, reps: 2, lapses: 0, state: 2, last_review: new Date().toISOString() } as never })) })) };
+    const cards = buildFeed([studied], profile, { seed: 7, count: 40, offset: 0, seen: new Set() });
+    const kinds = new Set(cards.map((c) => c.kind));
+    expect(kinds.has("flip")).toBe(true);
+    expect(kinds.has("truefalse")).toBe(true);
+    for (const c of cards) {
+      if (c.kind === "truefalse") expect(c.statement.length).toBeGreaterThan(5);
+      if (c.kind === "which") {
+        expect(c.options).toContain(c.answer);
+        expect(c.description.toLowerCase()).not.toContain(c.answer.toLowerCase());
+      }
+    }
+  });
+
+  it("is empty without notebooks", () => {
+    expect(buildFeed([], profile, { seed: 1, count: 5, offset: 0, seen: new Set() })).toEqual([]);
+  });
+});
