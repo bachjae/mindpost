@@ -65,7 +65,7 @@ function NotebookCard({ nb, profile, i }: { nb: Notebook; profile: Profile; i: n
         </span>
         <span className="mt-2.5 flex items-center gap-2.5">
           <Meter value={mastery} className="flex-1" label={`${pct}% known`} />
-          <span className="ui w-16 shrink-0 text-right text-[0.75rem] font-bold tabular-nums">{pct}% known</span>
+          {pct > 0 ? <span className="ui w-16 shrink-0 text-right text-[0.75rem] font-bold tabular-nums">{pct}% known</span> : <span className="hand w-16 shrink-0 text-right text-[1.125rem]">fresh!</span>}
         </span>
       </span>
     </Link>
@@ -110,24 +110,6 @@ export default function HomePage() {
 
         <Stats profile={profile} />
 
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            { href: "/talk", icon: Mic, title: "Talk it through", sub: "Ask out loud" },
-            { href: "/new", icon: Plus, title: "Add notes", sub: "Paste, snap or speak" },
-          ].map(({ href, icon: Icon, title, sub }) => (
-            <Link key={href} href={href} className="sheet press group relative flex flex-col gap-3 p-4">
-              <span className="flex size-11 items-center justify-center rounded-full bg-ink text-on-primary">
-                <Icon className="size-5" strokeWidth={2} aria-hidden />
-              </span>
-              <span>
-                <span className="ui block text-[0.9375rem] font-bold leading-tight">{title}</span>
-                <span className="ui mt-0.5 block text-[0.75rem] text-text-2">{sub}</span>
-              </span>
-              <ArrowUpRight className="absolute right-3 top-3 size-5 text-muted transition-colors group-hover:text-spot" strokeWidth={2} aria-hidden />
-            </Link>
-          ))}
-        </div>
-
         {syncError && (
           <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-spot p-3 text-[0.8125rem]">
             Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
@@ -147,6 +129,24 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { href: "/talk", icon: Mic, title: "Talk it through", sub: "Ask out loud" },
+            { href: "/new", icon: Plus, title: "Add notes", sub: "Paste, snap or speak" },
+          ].map(({ href, icon: Icon, title, sub }) => (
+            <Link key={href} href={href} className="sheet press group relative flex flex-col gap-3 p-4">
+              <span className="flex size-11 items-center justify-center rounded-full bg-ink text-on-primary">
+                <Icon className="size-5" strokeWidth={2} aria-hidden />
+              </span>
+              <span>
+                <span className="ui block text-[0.9375rem] font-bold leading-tight">{title}</span>
+                <span className="ui mt-0.5 block text-[0.75rem] text-text-2">{sub}</span>
+              </span>
+              <ArrowUpRight className="absolute right-3 top-3 size-5 text-muted transition-colors group-hover:text-spot" strokeWidth={2} aria-hidden />
+            </Link>
+          ))}
+        </div>
 
         {mode === "guest" && (
           <p className="ui px-1 text-center text-[0.8125rem] text-text-2">

@@ -272,8 +272,8 @@ p { text-wrap: pretty; }
 /* Exercise-book paper: ruled lines and a red margin rule */
 .margin-rule { position: relative; }
 .margin-rule::before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 1.75rem;
-  border-left: 1.5px solid color-mix(in srgb, var(--spot) 55%, transparent);
+  content: ""; position: absolute; top: 0; bottom: 0; left: 2.25rem;
+  border-left: 1.5px solid color-mix(in srgb, var(--spot) 75%, transparent);
   pointer-events: none;
 }
 

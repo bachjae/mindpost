@@ -65,7 +65,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         Study from your <span className="squiggle">own notes</span>.
       </h1>
       <p className="mt-3 text-lg text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.</p>
-      <div className="sheet ruled margin-rule mt-8 py-5 pl-11 pr-5">
+      <div className="sheet ruled margin-rule mt-8 py-5 pl-12 pr-5">
       <label htmlFor="birth-year" className="label block !text-spot-text">
         One question first: when were you born?
       </label>

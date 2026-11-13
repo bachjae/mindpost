@@ -3,7 +3,8 @@ import { ArrowRight, Check } from "lucide-react";
 import { dueText } from "@/components/study/RecallCard";
 import { ButtonLink, Ring } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { nextDue, reviewCounts } from "@/lib/srs";
+import { nextDue, reviewCounts, reviewQueue } from "@/lib/srs";
+import { conceptById } from "@/lib/notebook";
 import type { Notebook } from "@/lib/types";
 import { cn, dayKey, weekStats } from "@/lib/util";
 
@@ -17,6 +18,23 @@ export function useDailyGoal(notebooks: Notebook[]) {
   return { waiting, doneToday, goal, fresh: c.freshToday, progress: Math.min(1, doneToday / goal) };
 }
 
+/** A peek at the first card waiting, so starting feels concrete. */
+function firstUp(notebooks: Notebook[], profile: Parameters<typeof reviewQueue>[1]): { a: string; b: string } | { myth: string } | null {
+  const item = reviewQueue(notebooks, profile, { max: 1 })[0];
+  if (!item) return null;
+  const nb = notebooks.find((n) => n.id === item.notebookId);
+  if (!nb) return null;
+  if (item.kind === "myth") {
+    const m = nb.myths.find((x) => x.id === item.mythId);
+    return m ? { myth: m.title } : null;
+  }
+  const map = nb.maps.find((m) => m.id === item.mapId);
+  const link = map?.links.find((l) => l.id === item.linkId);
+  const a = map && link ? conceptById(map, link.source)?.label : undefined;
+  const b = map && link ? conceptById(map, link.target)?.label : undefined;
+  return a && b ? { a, b } : null;
+}
+
 /** The one loud thing on Home and Study: today's goal as a ring, what's waiting, and a single button to start. */
 export function TodayCard({ notebooks, href = "/session", week = true }: { notebooks: Notebook[]; href?: string; week?: boolean }) {
   const { profile } = useLinkly();
@@ -24,6 +42,7 @@ export function TodayCard({ notebooks, href = "/session", week = true }: { noteb
   const next = nextDue(notebooks);
   const w = weekStats(profile);
   const met = waiting === 0 && doneToday > 0;
+  const up = waiting > 0 ? firstUp(notebooks, profile) : null;
   return (
     <section aria-label="Today" className="sheet-ink dot-grid relative overflow-hidden p-5 sm:p-6">
       <div className="flex items-center gap-5">
@@ -56,8 +75,22 @@ export function TodayCard({ notebooks, href = "/session", week = true }: { noteb
           )}
         </div>
       </div>
+      {up && (
+        <p className="ui mt-4 flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+          <span className="font-bold uppercase tracking-[0.08em] opacity-60">First up</span>
+          {"myth" in up ? (
+            <span className="rounded-full border border-on-primary/30 px-2.5 py-0.5 font-semibold">Myth: {up.myth}</span>
+          ) : (
+            <>
+              <span className="rounded-full border border-on-primary/30 px-2.5 py-0.5 font-semibold">{up.a}</span>
+              <ArrowRight className="size-3.5 text-spot" strokeWidth={2.5} aria-hidden />
+              <span className="rounded-full border border-on-primary/30 px-2.5 py-0.5 font-semibold">{up.b}</span>
+            </>
+          )}
+        </p>
+      )}
       {waiting > 0 && (
-        <ButtonLink href={href} variant="primary" size="lg" className="mt-5 w-full border-bg shadow-[3px_3px_0_0_var(--bg)] sm:w-auto">
+        <ButtonLink href={href} variant="primary" size="lg" className="mt-4 w-full border-bg shadow-[3px_3px_0_0_var(--bg)] sm:w-auto">
           {doneToday > 0 ? "Keep going" : "Start today's review"} <ArrowRight className="size-5" strokeWidth={2.25} aria-hidden />
         </ButtonLink>
       )}

@@ -67,7 +67,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
         <div className="sheet-ink dot-grid relative overflow-hidden px-6 pb-7 pt-8 text-center">
           <Burst count={18} />
           <Stamp rotate={-8} className="!bg-transparent text-[0.75rem]">
-            Session done
+            {left === 0 && !nbId ? "Goal met" : "Session done"}
           </Stamp>
           <div className="mt-5 flex justify-center">
             <Ring value={stats.done ? stats.correct / stats.done : 0} size={148} stroke={12} track="color-mix(in srgb, var(--on-primary) 16%, transparent)" label={`${stats.correct} of ${stats.done} right`}>
@@ -92,7 +92,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
         {missed.length > 0 && (
           <section>
             <Label>Look at again</Label>
-            <ul className="sheet margin-rule mt-2 divide-y divide-border pl-11 pr-4">
+            <ul className="sheet margin-rule mt-2 divide-y divide-border pl-12 pr-4">
               {[...new Set(missed)].map((m) => (
                 <li key={m} className="ui py-3 text-[0.9375rem] font-medium">
                   {m}

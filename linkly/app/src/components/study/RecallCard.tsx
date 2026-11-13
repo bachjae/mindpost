@@ -87,7 +87,7 @@ function Shell({
   };
   return (
     <article className="flex flex-col gap-5">
-      <header className="sheet ruled margin-rule animate-rise space-y-3 overflow-hidden py-5 pl-11 pr-5">
+      <header className="sheet ruled margin-rule animate-rise space-y-3 overflow-hidden py-5 pl-12 pr-5">
         <Label className="!text-spot-text">{kicker}</Label>
         {cue}
         <h2 className="text-2xl leading-snug sm:text-[1.75rem]" aria-live="polite">

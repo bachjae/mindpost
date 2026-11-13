@@ -1,7 +1,7 @@
 # Linkly
 
 Study from your own notes. Linkly draws your notes as diagrams, quizzes you until they stick,
-and lets you talk them through out loud. Paper-and-ink interface, built phone first: a tab bar (Home, Study, Talk, Add), big cards, no color, no mascots.
+and lets you talk them through out loud. Paper-and-ink interface with one red-pencil accent, built phone first: a tab bar (Home, Study, Talk, Add), printed cards, a daily goal ring, streak stamps and mastery meters. No mascots.
 
 - **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
   a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,

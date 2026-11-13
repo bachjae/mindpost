@@ -14,11 +14,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 sm:bottom-6 flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`ui animate-pop pointer-events-auto max-w-md rounded-[3px] border border-ink bg-ink px-4 py-2.5 text-[0.875rem] text-on-primary ${t.tone === "bad" ? "border-dashed" : ""}`}
+            className={`ui animate-rise pointer-events-auto max-w-md rounded-xl border-[1.5px] px-4 py-2.5 text-[0.875rem] font-semibold ${t.tone === "bad" ? "border-spot bg-ink text-on-primary shadow-[3px_3px_0_0_var(--spot)]" : "border-ink bg-ink text-on-primary shadow-[3px_3px_0_0_var(--spot)]"}`}
           >
             {t.text}
           </div>

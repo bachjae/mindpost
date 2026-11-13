@@ -18,20 +18,21 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
   const days = daysUntilExam(nb);
   return (
     <header className="mb-5 space-y-4">
-      <div className="flex items-start gap-1">
-        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
+      <div className="flex items-center gap-1">
+        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
           <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
         </Link>
-        <div className="min-w-0 flex-1 pt-1">
-          <h1 className="text-2xl leading-tight sm:text-3xl">{nb.title}</h1>
-          <p className="ui mt-1 text-[0.8125rem] text-text-2">
-            {[nb.subject && nb.subject !== "General" ? nb.subject : null, `${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, `${ideas} ideas`].filter(Boolean).join(" · ")}
-          </p>
-        </div>
+        <span className="ui min-w-0 flex-1 truncate text-[0.75rem] font-bold uppercase tracking-[0.08em] text-text-2">{nb.subject && nb.subject !== "General" ? nb.subject : "Notebook"}</span>
         {aside}
-        <Ring value={mastery} size={58} stroke={6} className="ml-1" label={`${pct}% known`}>
-          <span className="ui text-[0.8125rem] font-extrabold leading-none tabular-nums">{pct}%</span>
-          <span className="ui text-[0.5rem] font-bold uppercase tracking-[0.08em] text-text-2">known</span>
+      </div>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.75rem] leading-[1.1] sm:text-4xl">{nb.title}</h1>
+          <p className="ui mt-1.5 text-[0.8125rem] text-text-2">{`${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"} · ${ideas} ideas`}</p>
+        </div>
+        <Ring value={mastery} size={64} stroke={6} label={`${pct}% known`}>
+          <span className="ui text-[0.875rem] font-extrabold leading-none tabular-nums">{pct}%</span>
+          <span className="ui mt-0.5 text-[0.5rem] font-bold uppercase tracking-[0.08em] text-text-2">known</span>
         </Ring>
       </div>
       {(waiting > 0 || (days !== null && days >= 0)) && (

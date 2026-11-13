@@ -2,20 +2,23 @@
 import { test, expect } from "./fixtures";
 import { createNotebookFromText, passAgeGate, readNotebooks, flushStore, GOOD_ANSWER } from "./helpers";
 
-test("landing page is a quiet page with one way in", async ({ page }) => {
+test("landing page: paper, ink and one red pencil, with one way in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Study from your own notes." })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();
-  // Paper and ink: no saturated color anywhere on the page.
+  // Paper, ink and one red pencil: the only saturated colour on the page is vermilion.
   const saturated = await page.evaluate(() => {
-    const sat = (c: string) => {
+    const offHue = (c: string) => {
       const m = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
-      if (m.length < 3 || (m.length > 3 && m[3] === 0)) return 0;
-      return Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]);
+      if (m.length < 3 || (m.length > 3 && m[3] === 0)) return false;
+      const [r, g, b] = m;
+      if (Math.max(r, g, b) - Math.min(r, g, b) <= 24) return false;
+      // Vermilion family: red is the strongest channel and blue the weakest (or close to green).
+      return !(r >= g && r >= b && b <= g + 6);
     };
     return [...document.querySelectorAll("*")].filter((el) => {
       const s = getComputedStyle(el);
-      return sat(s.color) > 24 || sat(s.backgroundColor) > 24 || sat(s.borderTopColor) > 24;
+      return offHue(s.color) || offHue(s.backgroundColor) || offHue(s.borderTopColor);
     }).length;
   });
   expect(saturated).toBe(0);

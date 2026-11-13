@@ -208,7 +208,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         </header>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered}/${questions.length}`}>
-          <span role="timer" aria-label="Time left" className={cn("ui flex h-9 shrink-0 items-center rounded-full bg-ink px-3 text-[0.8125rem] font-bold tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
+          <span role="timer" aria-label="Time left" className={cn("ui flex h-9 shrink-0 items-center rounded-full px-3 text-[0.8125rem] font-bold tabular-nums", left <= 60 ? "bg-spot text-on-spot" : "bg-ink text-on-primary", left <= 30 && "animate-blink")}>
             {fmt(left)}
           </span>
         </SessionBar>
@@ -219,10 +219,10 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           const a = answers[i];
           const m = marks[i];
           return (
-            <li key={i} data-question={q.type} className="sheet p-4">
+            <li key={i} data-question={q.type} className="sheet margin-rule py-4 pl-12 pr-4">
               <div className="min-w-0 space-y-3">
                 <p className="text-[1.0625rem] font-medium leading-snug">
-                  <span className="ui mr-2 inline-flex size-6 items-center justify-center rounded-full bg-ink align-[0.1em] text-[0.75rem] font-bold tabular-nums text-on-primary">{i + 1}</span>
+                  <span className="hand absolute left-1.5 w-6 text-center text-[1.5rem] leading-none tabular-nums">{i + 1}</span>
                   {q.prompt}
                 </p>
                 {q.type === "choice" ? (
@@ -241,7 +241,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                           onClick={() => set(i, { choice: k })}
                           className={cn(
                             "flex min-h-12 w-full items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2.5 text-left text-[0.9375rem] transition-colors active:scale-[0.99]",
-                            done ? (right ? "border-ink bg-ink text-on-primary" : wrong ? "border-dashed border-ink" : "border-border text-text-2") : picked ? "border-ink bg-ink text-on-primary" : "border-ink/25 hover:border-ink",
+                            done ? (right ? "border-ink bg-ink text-on-primary" : wrong ? "border-dashed border-spot bg-spot-soft/60 text-spot-text" : "border-border text-text-2") : picked ? "border-ink bg-ink text-on-primary shadow-[2px_2px_0_0_var(--spot)]" : "border-ink/25 bg-surface hover:border-ink",
                           )}
                         >
                           <span className="ui flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
@@ -260,7 +260,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 {done && m && (
                   <div className="space-y-1 border-t border-border pt-3 text-[0.9375rem]">
                     <div className="ui flex items-baseline gap-3 text-[0.8125rem]">
-                      <span className={m.score === 1 ? "rounded-full bg-ink px-2.5 py-0.5 font-semibold text-on-primary" : "rounded-full border-[1.5px] border-dashed border-ink px-2.5 py-0.5 font-semibold"}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
+                      <span className={m.score === 1 ? "rounded-full bg-spot px-2.5 py-0.5 font-bold text-on-spot" : "rounded-full border-[1.5px] border-dashed border-spot px-2.5 py-0.5 font-bold text-spot-text"}>{m.score === 1 ? "✓ 1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
                       {m.feedback && <span className="text-text-2">{m.feedback}</span>}
                     </div>
                     <p>
