@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, FileUp, Keyboard, Layers, Mic, TriangleAlert, Upload, X } from "lucide-react";
+import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, TriangleAlert, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
@@ -324,8 +324,11 @@ function NewNotebook() {
   if (building) {
     return (
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
-        <Spinner className="size-5" />
-        <h2 className="text-xl">{MESSAGES[msgIdx]}</h2>
+        <span className="relative flex size-20 items-center justify-center">
+          <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-spot" aria-hidden />
+          <PenLine className="size-7 animate-wiggle" strokeWidth={2} aria-hidden />
+        </span>
+        <h2 className="text-2xl">{MESSAGES[msgIdx]}</h2>
         <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
       </Card>
     );
@@ -334,7 +337,9 @@ function NewNotebook() {
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-4xl">New notebook</h1>
+        <h1 className="text-4xl">
+          New <span className="squiggle">notebook</span>
+        </h1>
         <p className="mt-1 text-text-2">Bring in your notes. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
       </div>
 
@@ -368,7 +373,7 @@ function NewNotebook() {
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
                 "flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-extrabold transition-colors",
-                active ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+                active ? "border-ink bg-ink text-on-primary shadow-[2px_2px_0_0_var(--spot)]" : "border-ink/25 bg-surface text-text-2 hover:border-ink",
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -384,7 +389,7 @@ function NewNotebook() {
             <label htmlFor="paste-text" className="sr-only">
               Your notes
             </label>
-            <Textarea id="paste-text" className="min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
+            <Textarea id="paste-text" className="ruled-field min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
             <CharCount n={pasteText.trim().length} />
             {!pasteText.trim() && (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -397,7 +402,7 @@ function NewNotebook() {
                       setPasteText(sm.notes);
                       if (!title.trim()) setTitle(sm.title);
                     }}
-                    className="h-8 rounded-full border border-border bg-surface px-3 font-bold text-primary hover:bg-surface-2"
+                    className="h-8 rounded-full border-[1.5px] border-ink bg-surface px-3 font-bold shadow-[2px_2px_0_0_var(--ink)] hover:bg-spot-soft active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
                   >
                     {sm.title} <span className="font-semibold text-text-2">({sm.subject})</span>
                   </button>
@@ -423,7 +428,7 @@ function NewNotebook() {
               }}
               className={cn(
                 "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors focus-within:border-primary",
-                dragging ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2",
+                dragging ? "border-spot bg-spot-soft" : "border-ink/40 bg-surface hover:border-ink",
               )}
             >
               {fileBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}
@@ -484,7 +489,7 @@ function NewNotebook() {
           <div>
             <label
               htmlFor="photo-input"
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center transition-colors focus-within:border-primary hover:bg-surface-2"
+              className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 bg-surface px-4 py-8 text-center transition-colors focus-within:border-ink hover:border-ink"
             >
               <Camera className="size-7 text-primary" aria-hidden />
               <span className="font-bold">Take or choose photos of your notes</span>
@@ -570,7 +575,7 @@ function NewNotebook() {
               <div>
                 <label
                   htmlFor="anki-input"
-                  className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center transition-colors focus-within:border-primary hover:bg-surface-2"
+                  className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 bg-surface px-4 py-8 text-center transition-colors focus-within:border-ink hover:border-ink"
                 >
                   {ankiBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}
                   <span className="font-bold">{ankiBusy ? "Reading your deck…" : "Choose an Anki deck (.apkg) or text export (.txt)"}</span>

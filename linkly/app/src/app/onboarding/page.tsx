@@ -60,17 +60,21 @@ function AgeGate({ onPass }: { onPass: () => void }) {
       }}
     >
       <Logo />
-      <h1 className="mt-8 text-4xl">Study from your own notes.</h1>
-      <p className="mt-3 text-lg text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud. One question first.</p>
-      <label htmlFor="birth-year" className="label mt-10 block !text-text">
-        When were you born?
+      <p className="hand mt-8 -rotate-2 text-[1.625rem]">welcome in!</p>
+      <h1 className="mt-1 text-[2.5rem] leading-[1.05]">
+        Study from your <span className="squiggle">own notes</span>.
+      </h1>
+      <p className="mt-3 text-lg text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.</p>
+      <div className="sheet ruled margin-rule mt-8 py-5 pl-11 pr-5">
+      <label htmlFor="birth-year" className="label block !text-spot-text">
+        One question first: when were you born?
       </label>
       <div className="mt-2 flex gap-2">
       <select
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="ui h-11 flex-1 rounded-[3px] border border-border-strong bg-surface px-3 text-[0.9375rem] focus:border-ink focus:outline-none"
+        className="ui h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[0.9375rem] font-semibold focus:shadow-[var(--print)] focus:outline-none"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -84,7 +88,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="ui h-11 flex-1 rounded-[3px] border border-border-strong bg-surface px-3 text-[0.9375rem] focus:border-ink focus:outline-none"
+        className="ui h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[0.9375rem] font-semibold focus:shadow-[var(--print)] focus:outline-none"
       >
         <option value="">Year</option>
         {years.map((y) => (
@@ -94,9 +98,10 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         ))}
       </select>
       </div>
-      <Button type="submit" size="lg" className="mt-6" disabled={!year || !month}>
+      <Button type="submit" size="lg" className="mt-5 w-full" disabled={!year || !month}>
         Continue
       </Button>
+      </div>
       <p className="ui mt-5 text-[0.75rem] text-text-2">
         We don&apos;t store your birth date. By continuing you agree to our{" "}
         <Link href="/terms" className="underline">

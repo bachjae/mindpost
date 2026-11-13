@@ -8,17 +8,25 @@
   }
 }
 
-/* Linkly design tokens: paper and ink.
-   One warm paper ground, one ink. No accent colors: weight, rules and dashes carry meaning,
-   the way a printed page (or an e-ink screen) does. */
+/* Linkly design tokens: paper, ink and one red pencil.
+   A warm paper ground and one ink carry the page, the way a printed page (or an e-ink screen) does.
+   Vermilion is the teacher's red pencil: progress, streaks, the one thing to press. Nothing else gets colour. */
 :root {
-  --bg: #f5f3ec;
-  --surface: #faf9f4;
-  --surface-2: #ece9df;
-  --surface-3: #e0dcd0;
-  --border: #d3cfc3;
+  --bg: #f3efe4;
+  --surface: #fbf9f3;
+  --surface-2: #ebe6d8;
+  --surface-3: #ddd7c6;
+  --border: #d3cdbc;
   --border-strong: #8b877c;
   --ink: #1b1b19;
+  --spot: #d6402a;
+  --spot-hover: #bf3420;
+  --spot-soft: #f7dcd3;
+  --spot-text: #b5321f;
+  --on-spot: #fffaf3;
+  --print: 3px 3px 0 0 var(--ink);
+  --print-lg: 5px 5px 0 0 var(--ink);
+  --grain-opacity: 0.5;
   --ink-soft: rgba(27, 27, 25, 0.8);
   --text: #1b1b19;
   --text-2: #4d4b45;
@@ -78,6 +86,14 @@
   --primary-hover: #ffffff;
   --on-primary: #121211;
   --highlight: rgba(232, 229, 220, 0.18);
+  --spot: #ff6a4d;
+  --spot-hover: #ff8166;
+  --spot-soft: #3a1f19;
+  --spot-text: #ff8a70;
+  --on-spot: #1a0d0a;
+  --print: 3px 3px 0 0 #45443f;
+  --print-lg: 5px 5px 0 0 #45443f;
+  --grain-opacity: 0.25;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -96,6 +112,14 @@
     --primary-hover: #ffffff;
     --on-primary: #121211;
     --highlight: rgba(232, 229, 220, 0.18);
+    --spot: #ff6a4d;
+    --spot-hover: #ff8166;
+    --spot-soft: #3a1f19;
+    --spot-text: #ff8a70;
+    --on-spot: #1a0d0a;
+    --print: 3px 3px 0 0 #45443f;
+    --print-lg: 5px 5px 0 0 #45443f;
+    --grain-opacity: 0.25;
     color-scheme: dark;
   }
 }
@@ -134,6 +158,12 @@
   --color-blue-soft: var(--blue-soft);
   --color-orange-soft: var(--orange-soft);
   --color-white: var(--on-primary);
+  --color-spot: var(--spot);
+  --color-spot-hover: var(--spot-hover);
+  --color-spot-soft: var(--spot-soft);
+  --color-spot-text: var(--spot-text);
+  --color-on-spot: var(--on-spot);
+  --font-hand: var(--font-caveat), "Bradley Hand", "Segoe Print", cursive;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-literata), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-serif: var(--font-literata), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -160,7 +190,10 @@ html {
 
 body {
   color: var(--text);
-  background: var(--bg);
+  background-color: var(--bg);
+  /* Paper grain: a faint fibre noise, like newsprint or an e-ink panel. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
   font-family: var(--font-sans);
   font-weight: 400;
   line-height: 1.5;
@@ -206,18 +239,103 @@ p { text-wrap: pretty; }
   box-decoration-break: clone;
 }
 
-/* A panel: paper on paper, one hairline */
+/* A panel: paper on paper, one ink rule, printed a little off the page. */
 .sheet {
   background: var(--surface);
   border: 1.5px solid var(--ink);
   border-radius: var(--radius-card);
+  box-shadow: var(--print);
 }
 /* The one loud thing on a screen: ink panel, paper text */
 .sheet-ink {
   background: var(--ink);
   color: var(--on-primary);
   border-radius: var(--radius-card);
+  box-shadow: 4px 4px 0 0 var(--spot);
 }
+/* Something you can press: lifts on hover, presses flat into the page. */
+.press { transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s; }
+@media (hover: hover) {
+  .press:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--ink); }
+}
+.press:active { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--ink) !important; }
+
+/* Dot grid and ruled-line paper for feature panels */
+.dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, currentColor 22%, transparent) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+.ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--ink) 9%, transparent) 27px 28px);
+}
+
+/* Exercise-book paper: ruled lines and a red margin rule */
+.margin-rule { position: relative; }
+.margin-rule::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 1.75rem;
+  border-left: 1.5px solid color-mix(in srgb, var(--spot) 55%, transparent);
+  pointer-events: none;
+}
+
+/* A writing field on ruled paper */
+.ruled-field {
+  line-height: 28px !important;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--ink) 10%, transparent) 27px 28px);
+  background-position: 0 calc(0.75rem + 2px);
+  background-attachment: local;
+}
+
+/* Red-pencil handwriting, for margin notes only */
+.hand { font-family: var(--font-hand); font-weight: 600; letter-spacing: 0; line-height: 1.05; color: var(--spot-text); }
+
+/* A hand-drawn red underline under a word */
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 20 2, 40 9, 60 5 S 100 2, 118 6' fill='none' stroke='%23d6402a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 0.32em;
+  padding-bottom: 0.08em;
+}
+
+/* A rubber stamp: red, slightly turned, double ring */
+.stamp {
+  color: var(--spot);
+  border: 2.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+@keyframes stamp-in {
+  0% { opacity: 0; transform: scale(2.2) rotate(var(--stamp-rot, -12deg)); }
+  60% { opacity: 1; transform: scale(0.92) rotate(var(--stamp-rot, -12deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--stamp-rot, -12deg)); }
+}
+.animate-stamp { animation: stamp-in 0.42s cubic-bezier(.2,.9,.3,1.2) both; }
+
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise 0.45s cubic-bezier(.2,.8,.2,1) both; }
+.delay-1 { animation-delay: 60ms; } .delay-2 { animation-delay: 120ms; } .delay-3 { animation-delay: 180ms; } .delay-4 { animation-delay: 240ms; } .delay-5 { animation-delay: 300ms; }
+
+/* Ink burst: little dots that fly out from a correct answer */
+@keyframes burst {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.3); }
+}
+.burst-dot { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 999px; animation: burst 0.7s cubic-bezier(.1,.7,.3,1) both; }
+
+@keyframes ring-fill { from { stroke-dashoffset: var(--ring-len); } }
+.ring-anim { animation: ring-fill 0.9s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.animate-wiggle { animation: wiggle 0.5s ease-in-out 2; }
+
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Flat buttons (the class name is historical) */

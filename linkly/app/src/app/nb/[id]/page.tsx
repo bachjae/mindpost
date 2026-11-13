@@ -26,7 +26,7 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
   return (
     <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
       <div className="flex items-start gap-3 border-b border-border p-4 sm:p-5">
-        <span className="ui flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-bold text-on-primary">{n}</span>
+        <span className="flex size-9 shrink-0 -rotate-6 items-center justify-center rounded-full border-[1.5px] border-ink bg-spot font-display text-base font-bold text-on-spot shadow-[2px_2px_0_0_var(--ink)]">{n}</span>
         <div className="min-w-0 flex-1">
           <h2 id={`fig-h-${map.id}`} className="text-xl leading-tight sm:text-2xl">
             {map.title}
@@ -67,7 +67,7 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
           { href: `/session?mode=explain&nb=${nb.id}&map=${map.id}`, label: "Explain", icon: PenLine },
           { href: `/session?nb=${nb.id}&map=${map.id}`, label: "Quiz", icon: Repeat },
         ].map(({ href, label, icon: Icon }) => (
-          <Link key={label} href={href} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink text-[0.875rem] font-semibold hover:bg-surface-2 active:scale-[0.98]">
+          <Link key={label} href={href} className={cn("press flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink text-[0.875rem] font-bold shadow-[var(--print)]", label === "Quiz" ? "bg-spot text-on-spot" : "bg-surface")}>
             <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
             {label}
           </Link>
@@ -150,8 +150,8 @@ export default function NotebookPage() {
               {nb.maps.length > 1 && (
                 <nav aria-label="Topics" className="ui -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
                   {nb.maps.map((m, i) => (
-                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink">
-                      <span className="tabular-nums text-muted">{i + 1}</span>
+                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink/30 bg-surface px-3 text-[0.8125rem] font-semibold hover:border-ink">
+                      <span className="tabular-nums text-spot-text">{i + 1}</span>
                       {m.title}
                     </a>
                   ))}

@@ -44,7 +44,7 @@ export default function StudyPage() {
       <NotebookHeader nb={nb} />
       <div className="space-y-4">
         {/* 1. Review */}
-        <section aria-labelledby="review-h" className={waiting ? "sheet-ink p-5" : "sheet p-5"}>
+        <section aria-labelledby="review-h" className={waiting ? "sheet-ink dot-grid p-5" : "sheet p-5"}>
           <div className="flex items-center gap-3">
             <IconTile className={waiting ? "border-on-primary/60 bg-transparent" : undefined}>
               <Repeat strokeWidth={1.75} />
@@ -69,7 +69,7 @@ export default function StudyPage() {
             </span>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "paper" : "secondary"} className="w-full sm:w-auto">
+            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "primary" : "secondary"} className={waiting ? "w-full border-bg shadow-[3px_3px_0_0_var(--bg)] sm:w-auto" : "w-full sm:w-auto"}>
               {waiting ? `Review ${waiting} ${waiting === 1 ? "question" : "questions"}` : "Nothing due"}
             </ButtonLink>
             {!waiting && counts.fresh > 0 && (

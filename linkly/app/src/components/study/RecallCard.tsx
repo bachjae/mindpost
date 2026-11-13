@@ -10,7 +10,7 @@ import { questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
 import { IdeaIcon } from "../learn/icons";
-import { Button, Label, Spinner } from "../ui";
+import { Burst, Button, Label, Spinner, Stamp } from "../ui";
 import { AnswerField } from "./AnswerField";
 
 export interface TutorResult {
@@ -87,11 +87,11 @@ function Shell({
   };
   return (
     <article className="flex flex-col gap-5">
-      <header className="space-y-3">
-        <Label>{kicker}</Label>
+      <header className="sheet ruled margin-rule animate-rise space-y-3 overflow-hidden py-5 pl-11 pr-5">
+        <Label className="!text-spot-text">{kicker}</Label>
         {cue}
         <h2 className="text-2xl leading-snug sm:text-[1.75rem]" aria-live="polite">
-          {question || <span className="text-muted">Writing a question</span>}
+          {question || <span className="animate-blink text-muted">Writing a question…</span>}
         </h2>
       </header>
 
@@ -130,13 +130,21 @@ function Shell({
         </>
       ) : (
         <div className="animate-pop space-y-4" data-verdict={marked.verdict}>
-          {myAnswer && <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] text-text-2">{myAnswer}</p>}
-          <div className={cn("rounded-2xl p-4", marked.verdict === "correct" ? "bg-ink text-on-primary" : "border-[1.5px] border-dashed border-ink")}>
-            <div className="ui flex items-center gap-2.5 text-lg font-bold">
-              <span className={cn("flex size-8 items-center justify-center rounded-full", marked.verdict === "correct" ? "bg-on-primary text-ink" : "border-[1.5px] border-ink")}>
-                {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={3} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.5} aria-hidden /> : <X className="size-5" strokeWidth={2.5} aria-hidden />}
-              </span>
-              {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
+          {myAnswer && <p className="hand ml-auto w-fit max-w-[90%] -rotate-1 whitespace-pre-wrap rounded-2xl rounded-br-md border border-ink/15 bg-surface px-4 py-2.5 text-[1.375rem] !leading-tight !text-ink">{myAnswer}</p>}
+          <div className={cn("relative rounded-2xl border-[1.5px] p-4", marked.verdict === "correct" ? "border-ink bg-ink text-on-primary shadow-[4px_4px_0_0_var(--spot)]" : marked.verdict === "partial" ? "border-ink bg-surface shadow-[var(--print)]" : "border-dashed border-spot bg-spot-soft/50")}>
+            {marked.verdict === "correct" && !marked.result.removed && <Burst />}
+            <div className="flex items-start justify-between gap-3">
+              <div className="ui flex items-center gap-2.5 text-lg font-bold">
+                <span className={cn("flex size-9 items-center justify-center rounded-full", marked.verdict === "correct" ? "animate-stamp bg-spot text-on-spot" : marked.verdict === "partial" ? "border-[1.5px] border-ink" : "border-[1.5px] border-spot text-spot")}>
+                  {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={3.25} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.5} aria-hidden /> : <X className="size-5" strokeWidth={2.5} aria-hidden />}
+                </span>
+                {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
+              </div>
+              {!marked.result.removed && (
+                <Stamp rotate={marked.verdict === "correct" ? -12 : 8} className={cn("shrink-0 text-[0.6875rem]", marked.verdict === "correct" && "text-spot")}>
+                  {marked.verdict === "correct" ? (marked.result.rating === 4 ? "Excellent" : "Got it") : marked.verdict === "partial" ? "Almost" : "Again soon"}
+                </Stamp>
+              )}
             </div>
             <p className="mt-2 text-[0.9375rem] leading-snug opacity-90">{marked.feedback}</p>
           </div>
@@ -166,7 +174,7 @@ function Shell({
   );
 }
 
-const pill = "h-10 rounded-full border-[1.5px] border-ink/30 px-4 font-semibold text-text-2 hover:border-ink hover:text-text disabled:opacity-40";
+const pill = "h-10 rounded-full border-[1.5px] border-ink/30 bg-surface px-4 font-semibold text-text-2 hover:border-ink hover:text-text active:scale-[0.97] disabled:opacity-40";
 
 /** Recall one connection between two ideas. */
 export function RecallCard({
@@ -280,12 +288,12 @@ export function RecallCard({
       kicker={`${frozen.topic} · ${fresh ? "New" : DEPTH[depth]}`}
       cue={
         <div className="ui flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">
-          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3 py-1">
+          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 shadow-[2px_2px_0_0_var(--ink)]">
             <IdeaIcon item={{ label: frozen.a }} className="size-4" />
             {frozen.a}
           </span>
-          <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
-          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3 py-1">
+          <ArrowRight className="size-4 text-spot" strokeWidth={2.5} aria-hidden />
+          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 shadow-[2px_2px_0_0_var(--ink)]">
             <IdeaIcon item={{ label: frozen.b }} className="size-4" />
             {frozen.b}
           </span>

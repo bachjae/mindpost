@@ -7,7 +7,7 @@ import type { TaskOut } from "@/lib/ai/schemas";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { Button, ButtonLink, EmptyState, Spinner } from "../ui";
+import { Burst, Button, ButtonLink, EmptyState, Ring, Spinner, Stamp } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { SessionBar } from "./SessionBar";
 
@@ -158,12 +158,20 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       {done ? (
         <header className="space-y-4 pb-8">
           <SessionBar back={back} title={`Practice exam · ${nb.title}`} />
-          <div className="sheet-ink p-6 text-center">
-            <div className="ui text-[0.6875rem] font-bold uppercase tracking-[0.08em] opacity-70">Your score</div>
-            <h1 className="mt-1 font-sans text-6xl font-extrabold tabular-nums">
+          <div className="sheet-ink dot-grid relative overflow-hidden px-6 pb-7 pt-8 text-center">
+            {pct >= 70 && <Burst count={18} />}
+            <Stamp rotate={-8} className="text-[0.75rem]">
+              {pct >= 90 ? "Top marks" : pct >= 70 ? "Passed" : pct >= 50 ? "Getting there" : "Practice run"}
+            </Stamp>
+            <div className="mt-5 flex justify-center">
+              <Ring value={pct / 100} size={148} stroke={12} track="color-mix(in srgb, var(--on-primary) 16%, transparent)" label={`${pct}%`}>
+                <span className="font-display text-5xl font-bold leading-none tabular-nums">{pct}%</span>
+                <span className="ui mt-1 text-[0.6875rem] font-bold uppercase tracking-[0.1em] opacity-60">Your score</span>
+              </Ring>
+            </div>
+            <h1 className="mt-4 font-display text-3xl tabular-nums">
               {Number.isInteger(score) ? score : score.toFixed(1)} / {questions.length}
             </h1>
-            <p className="ui mt-1 text-lg font-semibold">{pct}%</p>
           </div>
           <p className="ui text-center text-[0.875rem] text-text-2">
             Finished in {fmt(spent)}

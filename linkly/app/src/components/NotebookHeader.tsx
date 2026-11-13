@@ -1,12 +1,21 @@
 "use client";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { useLinkly } from "@/lib/store/StoreProvider";
+import { daysUntilExam, notebookMastery, reviewCounts } from "@/lib/srs";
+import { Ring } from "./ui";
 import type { Notebook } from "@/lib/types";
 import { NotebookTabs } from "./NotebookTabs";
 
-/** The top of every notebook page: back, title, and its four tabs. */
+/** The top of every notebook page: back, title, how well it's known, and its four tabs. */
 export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.ReactNode }) {
+  const { profile } = useLinkly();
   const ideas = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
+  const mastery = notebookMastery(nb);
+  const pct = Math.round(mastery * 100);
+  const c = reviewCounts([nb], profile);
+  const waiting = c.due + c.freshToday;
+  const days = daysUntilExam(nb);
   return (
     <header className="mb-5 space-y-4">
       <div className="flex items-start gap-1">
@@ -20,7 +29,21 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
           </p>
         </div>
         {aside}
+        <Ring value={mastery} size={58} stroke={6} className="ml-1" label={`${pct}% known`}>
+          <span className="ui text-[0.8125rem] font-extrabold leading-none tabular-nums">{pct}%</span>
+          <span className="ui text-[0.5rem] font-bold uppercase tracking-[0.08em] text-text-2">known</span>
+        </Ring>
       </div>
+      {(waiting > 0 || (days !== null && days >= 0)) && (
+        <div className="ui flex flex-wrap gap-2 text-[0.75rem] font-bold">
+          {waiting > 0 && (
+            <Link href={`/session?nb=${nb.id}`} className="flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-spot px-3 text-on-spot shadow-[2px_2px_0_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none">
+              {waiting} to review <ArrowRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+            </Link>
+          )}
+          {days !== null && days >= 0 && <span className="flex h-8 items-center rounded-full border-[1.5px] border-dashed border-ink px-3">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
+        </div>
+      )}
       <NotebookTabs nbId={nb.id} />
     </header>
   );

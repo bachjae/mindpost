@@ -40,7 +40,7 @@ test("a new user lands on the sample notebook, drawn as a diagram", async ({ pag
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   for (const tab of ["Diagrams", "Study", "Talk", "Notes"]) await expect(page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: tab })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("to review");
+  await expect(page.getByRole("heading", { name: /cards? to go/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ test("review: answer from memory, get marked, see the answer, miss comes back", 
     await expect(page.getByLabel("Progress", { exact: true })).toContainText(`/ ${total + 1}`);
   }
   await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("right.");
+  await expect(page.getByText(/\d+ of \d+ right/)).toBeVisible();
   await flushStore(page);
   const nb = (await readNotebooks(page)).find((n) => n.id === id);
   expect(nb.maps.flatMap((m: any) => m.links).filter((l: any) => l.card).length).toBeGreaterThanOrEqual(1);

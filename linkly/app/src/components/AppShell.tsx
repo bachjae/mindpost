@@ -2,15 +2,37 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { GraduationCap, Home, Mic, Plus, Settings } from "lucide-react";
+import { Flame, GraduationCap, Home, Mic, Plus, Settings } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { reviewCounts } from "@/lib/srs";
-import { cn } from "@/lib/util";
+import { cn, currentStreak, dayKey } from "@/lib/util";
 import { Spinner } from "./ui";
 
-/** The Linkly wordmark: set in type, nothing else. */
+/** The Linkly wordmark: set in type, with the red pencil's full stop. */
 export function Logo({ className }: { className?: string }) {
-  return <span className={cn("font-display text-[1.375rem] font-bold tracking-tight", className)}>Linkly</span>;
+  return (
+    <span className={cn("font-display text-[1.5rem] font-bold tracking-tight", className)}>
+      Linkly<span className="text-spot">.</span>
+    </span>
+  );
+}
+
+/** Days in a row, always in view. Lit once you've studied today. */
+function StreakChip() {
+  const { profile, ready } = useLinkly();
+  if (!ready) return null;
+  const streak = currentStreak(profile);
+  const today = (profile.days[dayKey()]?.reviews ?? 0) > 0;
+  return (
+    <Link
+      href="/study"
+      aria-label={`${streak} day streak${today ? "" : ", not yet studied today"}`}
+      className={cn("ui flex h-9 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-[0.875rem] font-bold tabular-nums", today ? "border-spot bg-spot-soft text-spot-text" : "border-ink/30 text-text-2")}
+    >
+      <Flame className={cn("size-4", today ? "fill-spot text-spot" : "")} strokeWidth={2.25} aria-hidden />
+      {streak}
+    </Link>
+  );
 }
 
 const TABS = [
@@ -50,14 +72,16 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
               {TABS.map(({ href, label, icon: Icon, match }) => {
                 const active = match(pathname);
                 return (
-                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.875rem] font-semibold", active ? "bg-ink text-on-primary" : "text-text-2 hover:bg-surface-2 hover:text-text")}>
+                  <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("relative flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.875rem] font-semibold", active ? "bg-ink text-on-primary" : "text-text-2 hover:bg-surface-2 hover:text-text")}>
                     <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
                     {label}
                   </Link>
                 );
               })}
             </nav>
-            <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn("ml-auto flex size-11 items-center justify-center rounded-full hover:bg-surface-2", pathname === "/settings" ? "bg-surface-2 text-text" : "text-text-2")}>
+            <span className="ml-auto" />
+            <StreakChip />
+            <Link href="/settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined} className={cn("flex size-11 items-center justify-center rounded-full hover:bg-surface-2", pathname === "/settings" ? "bg-surface-2 text-text" : "text-text-2")}>
               <Settings className="size-[1.375rem]" strokeWidth={1.5} aria-hidden />
             </Link>
           </div>
@@ -73,7 +97,7 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
         )}
       </main>
       {!focus && (
-        <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-bg sm:hidden">
+        <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-bg/95 backdrop-blur sm:hidden">
           <div className="ui mx-auto grid h-16 max-w-md grid-cols-4 px-2">
             {TABS.map(({ href, label, icon: Icon, match }) => {
               const active = match(pathname);
@@ -81,9 +105,13 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
                 <Link key={href} href={href} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold">
                   <span className={cn("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors", active ? "bg-ink text-on-primary" : "text-text-2")}>
                     <Icon className="size-[1.375rem]" strokeWidth={active ? 2 : 1.5} aria-hidden />
-                    {href === "/study" && due > 0 && !active && <span className="absolute right-2 top-0.5 size-2 rounded-full bg-ink ring-2 ring-bg" aria-label={`${due} due`} />}
+                    {href === "/study" && due > 0 && !active && (
+                      <span className="absolute -right-0.5 -top-1 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-spot px-1 text-[0.625rem] font-bold text-on-spot ring-2 ring-bg" aria-label={`${due} due`}>
+                        {due > 99 ? "99+" : due}
+                      </span>
+                    )}
                   </span>
-                  <span className={active ? "text-text" : "text-text-2"}>{label}</span>
+                  <span className={active ? "font-bold text-text" : "text-text-2"}>{label}</span>
                 </Link>
               );
             })}

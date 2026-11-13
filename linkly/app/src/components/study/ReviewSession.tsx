@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { Button, ButtonLink, Label } from "../ui";
+import { Flame } from "lucide-react";
+import { currentStreak } from "@/lib/util";
+import { Burst, Button, ButtonLink, Label, Ring, Stamp } from "../ui";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
 import { SessionBar } from "./SessionBar";
 
@@ -57,24 +59,40 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
 
   if (stopped || idx >= queue.length) {
     const next = nextDue(scope);
+    const streak = currentStreak(profile);
     const left = reviewQueue(scope, profile).length;
     return (
       <div className="mx-auto max-w-xl space-y-5">
         <SessionBar back={back} title={`Review · ${title}`} />
-        <div className="sheet-ink p-6 text-center">
-          <div className="ui text-[0.6875rem] font-bold uppercase tracking-[0.08em] opacity-70">Done</div>
-          <h1 className="mt-2 font-sans text-5xl font-extrabold tabular-nums">
-            {stats.correct} of {stats.done} right.
-          </h1>
+        <div className="sheet-ink dot-grid relative overflow-hidden px-6 pb-7 pt-8 text-center">
+          <Burst count={18} />
+          <Stamp rotate={-8} className="!bg-transparent text-[0.75rem]">
+            Session done
+          </Stamp>
+          <div className="mt-5 flex justify-center">
+            <Ring value={stats.done ? stats.correct / stats.done : 0} size={148} stroke={12} track="color-mix(in srgb, var(--on-primary) 16%, transparent)" label={`${stats.correct} of ${stats.done} right`}>
+              <span className="font-display text-5xl font-bold leading-none tabular-nums">{stats.done ? Math.round((stats.correct / stats.done) * 100) : 0}%</span>
+              <span className="ui mt-1 text-[0.6875rem] font-bold uppercase tracking-[0.1em] opacity-60">
+                {stats.correct} of {stats.done} right
+              </span>
+            </Ring>
+          </div>
+          <h1 className="mt-5 font-display text-3xl">{stats.done && stats.correct === stats.done ? "A clean sheet." : stats.correct / Math.max(1, stats.done) >= 0.7 ? "Strong work." : "Every miss is a lesson."}</h1>
+          {streak > 0 && (
+            <p className="ui mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border-[1.5px] border-spot px-4 py-1.5 text-[0.875rem] font-bold text-spot">
+              <Flame className="size-4 fill-spot" strokeWidth={2.25} aria-hidden />
+              {streak}-day streak
+            </p>
+          )}
         </div>
-        <p className="ui text-center text-[0.875rem] text-text-2">
-          {missed.length ? "Misses come back soon." : ""}{" "}
+        <p className="hand -rotate-1 text-center text-[1.5rem]">
+          {missed.length ? "Misses come back soon." : "Nothing to fix. Nice."}{" "}
           {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
         </p>
         {missed.length > 0 && (
           <section>
             <Label>Look at again</Label>
-            <ul className="sheet mt-2 divide-y divide-border px-4">
+            <ul className="sheet margin-rule mt-2 divide-y divide-border pl-11 pr-4">
               {[...new Set(missed)].map((m) => (
                 <li key={m} className="ui py-3 text-[0.9375rem] font-medium">
                   {m}
