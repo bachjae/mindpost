@@ -49,7 +49,7 @@ export function SpeechModelPicker() {
   );
 
   if (!gpu || !model) return null;
-  const auto = speechModel(autoModelId(gpu), gpu);
+  const auto = speechModel(autoModelId(), gpu);
   const options: { id: SpeechModelChoice; label: string; sub: string; disabled?: boolean }[] = [
     { id: "auto", label: "Auto", sub: `${auto.label} on this device` },
     { id: "fast", label: "Fast", sub: `${speechModel("fast").sizeMB} MB` },

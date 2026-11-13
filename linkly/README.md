@@ -16,7 +16,7 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   `@ricky0123/vad-web`) finds where each sentence ends; a speech model in a web worker (transformers.js) writes it down;
   the text is tidied (fillers, repeats, capitals) and misheard terms are snapped to the notebook's own words.
   Models, picked per device or in Settings: **Fast** Moonshine base (~125 MB, phones), **Accurate** Whisper small.en
-  (~250 MB, laptops), **Best** Whisper large-v3-turbo (~565–760 MB, needs WebGPU). On a noisy, quiet test recording the
+  (~250 MB, laptops), **Best** Whisper large-v3-turbo (~565–760 MB, needs WebGPU; opt-in and experimental — not yet tried on a real graphics chip). On a noisy, quiet test recording the
   old Whisper base setup got 21% of words wrong; Fast 11.5%, Accurate 4.4%. COOP/COEP headers enable multi-threaded WASM.
   Falls back to the browser's speech recognition.
 - **Reading aloud**: tutor replies and lesson walkthroughs are read by Kokoro-82M (Apache-2.0, `kokoro-js`) on the device:

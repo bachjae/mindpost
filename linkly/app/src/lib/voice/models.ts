@@ -36,7 +36,7 @@ export function speechModel(id: SpeechModelId, gpu: GpuInfo = { webgpu: false, f
   return {
     id,
     label: "Best",
-    blurb: "Whisper large-v3-turbo, the model OpenWhispr uses. Needs a graphics chip (WebGPU).",
+    blurb: "Whisper large-v3-turbo, the model OpenWhispr uses. Experimental: needs a good graphics chip (WebGPU).",
     repo: "onnx-community/whisper-large-v3-turbo",
     kind: "whisper",
     device: "webgpu",
@@ -68,18 +68,18 @@ export function isPhone(): boolean {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 }
 
-/** Auto: the best model this device can run without strain. */
-export function autoModelId(gpu: GpuInfo): SpeechModelId {
+/** Auto: the best model this device can run without strain. "Best" (WebGPU) is opt-in until it's been tried on real
+ *  graphics chips; Fast and Accurate are tested end to end in a browser. */
+export function autoModelId(): SpeechModelId {
   const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
   if (isPhone() || mem < 4) return "fast";
-  if (gpu.webgpu && mem >= 8) return "best";
   return "accurate";
 }
 
 /** The model to use for a saved choice. "best" quietly becomes "accurate" where there's no WebGPU. */
 export async function resolveModel(choice: SpeechModelChoice | undefined): Promise<SpeechModel> {
   const gpu = await gpuInfo();
-  let id: SpeechModelId = !choice || choice === "auto" ? autoModelId(gpu) : choice;
+  let id: SpeechModelId = !choice || choice === "auto" ? autoModelId() : choice;
   if (id === "best" && !gpu.webgpu) id = "accurate";
   return speechModel(id, gpu);
 }
