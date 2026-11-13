@@ -44,7 +44,7 @@ function Frame({ card, label, children, rail = true }: { card: FeedCard; label: 
     <div className="relative flex h-full flex-col">
       <div className="ui mb-3 flex items-center gap-2 px-1 text-[0.8125rem] text-text-2">
         <span className="rounded-full bg-surface px-3 py-1 font-medium text-text">{label}</span>
-        <span className="min-w-0 truncate">{card.topic}</span>
+        <span className="line-clamp-2 min-w-0 leading-snug">{card.topic}</span>
       </div>
       {children}
       {rail && (

@@ -9,7 +9,7 @@ import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
-import { emptyNotebook, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
+import { emptyNotebook, headingOf, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -217,8 +217,14 @@ function NewNotebook() {
         const b64 = await downscaleToJpeg(files[i]).catch(() => {
           throw new Error("We couldn't open that image. Try a JPG or PNG.");
         });
-        const out = await callAi("transcribe", { mimeType: "image/jpeg", dataBase64: b64 });
-        const t = out.text.trim();
+        // The AI reads handwriting best; without it (no key, offline), the device reads the print itself.
+        let t = "";
+        try {
+          t = (await callAi("transcribe", { mimeType: "image/jpeg", dataBase64: b64 })).text.trim();
+        } catch {
+          const { readPhotoOnDevice } = await import("@/lib/import/ocr");
+          t = (await readPhotoOnDevice(b64)).trim();
+        }
         if (!t) throw new Error("No writing found in this photo. Try better light.");
         setPhotoText((prev) => (prev ? prev + "\n\n" : "") + t);
         patch(id, { status: "done" });
@@ -300,8 +306,9 @@ function NewNotebook() {
       } else {
         const notes = text;
         const t = title.trim();
-        const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), ...(t ? { title: t } : {}) });
-        nb = emptyNotebook(t || out.title);
+        const heading = t || headingOf(notes);
+        const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), ...(heading ? { title: heading } : {}) });
+        nb = emptyNotebook(heading || out.title);
         nb.subject = out.subject;
         nb.notes = notes.slice(0, MAX_NOTES_CHARS);
         const kind: SourceKind = tab === "file" ? fileKind : tab === "speak" ? "speech" : tab === "photo" ? "image" : "text";
@@ -326,7 +333,7 @@ function NewNotebook() {
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
         <span className="relative flex size-20 items-center justify-center">
           <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-ink" aria-hidden />
-          <PenLine className="size-7 animate-wiggle" strokeWidth={2} aria-hidden />
+          <PenLine className="size-7 animate-pulse" strokeWidth={2} aria-hidden />
         </span>
         <h2 className="text-2xl">{MESSAGES[msgIdx]}</h2>
         <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>

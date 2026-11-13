@@ -249,3 +249,14 @@ export function copyAsNew(nb: Notebook): Notebook {
     sources: [...nb.sources, sourceInfo("share", `Copied from "${nb.title}"`, "")],
   };
 }
+
+/** The notes' own heading, when the first line looks like one (short, no full stop). Skips "Slide 1:" markers. */
+export function headingOf(notes: string): string {
+  const line = notes
+    .split("\n")
+    .map((l) => l.replace(/^#+\s*/, "").replace(/^slide \d+:?\s*$/i, "").trim())
+    .find(Boolean);
+  if (!line) return "";
+  const words = line.split(/\s+/).length;
+  return line.length >= 3 && line.length <= 70 && words <= 10 && !/[.!?,;:]$/.test(line) ? line : "";
+}

@@ -1119,6 +1119,7 @@ export function DiagramView({
   }, [stamp]);
   // The student asked for another template: show it.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a request from outside (the Redraw menu) switches the view
     if (diagramNonce) setView("diagram");
   }, [diagramNonce]);
 
