@@ -7,7 +7,7 @@ import { Spinner } from "./ui";
 export { dictationSupported as speechSupported } from "@/lib/voice/useDictation";
 
 /**
- * Dictation button. Speech is turned into text on this device (Whisper); nothing is uploaded.
+ * Dictation button. Speech is turned into text on this device (a voice detector plus Moonshine or Whisper); nothing is uploaded.
  * onText receives finished text at each pause; onInterim receives live partial text where the engine has it.
  */
 export function MicButton({
@@ -37,7 +37,7 @@ export function MicButton({
   const listening = d.status === "listening";
   const busy = d.status === "transcribing";
   const downloading = d.loading !== null && d.loading < 1 && d.status !== "idle";
-  const note = d.error ?? (downloading ? `Getting the speech model, ${Math.round((d.loading ?? 0) * 100)}% (first time only)` : busy ? "Writing it down" : listening ? "Listening. Tap to stop" : null);
+  const note = d.error ?? (downloading ? `Getting the speech model, ${Math.round((d.loading ?? 0) * 100)}% (first time only)` : busy || (listening && d.writing) ? "Writing it down…" : listening ? "Listening. Tap to stop" : null);
   return (
     <span className={cn("relative inline-flex shrink-0 items-center gap-2", className)}>
       <button

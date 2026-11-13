@@ -12,8 +12,13 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   3. **Practice exam**: a timed paper (multiple choice + written) marked at the end, with weak topics.
 - **Talk**: ask the tutor about your notes by typing or in a hands-free voice conversation (it listens, answers aloud, listens again).
 - **Notes**: the source text, key points, and "add by talking": dictated notes are drawn as new topics.
-- **Voice**: dictation runs on the device with Whisper (transformers.js, in a web worker; ~75 MB model, downloaded on first use,
-  nothing uploaded). Falls back to the browser's speech recognition. Replies are read with the device's own voices.
+- **Voice**: dictation runs on the device, nothing uploaded (approach borrowed from OpenWhispr). A voice detector (Silero VAD,
+  `@ricky0123/vad-web`) finds where each sentence ends; a speech model in a web worker (transformers.js) writes it down;
+  the text is tidied (fillers, repeats, capitals) and misheard terms are snapped to the notebook's own words.
+  Models, picked per device or in Settings: **Fast** Moonshine base (~125 MB, phones), **Accurate** Whisper small.en
+  (~250 MB, laptops), **Best** Whisper large-v3-turbo (~565–760 MB, needs WebGPU). On a noisy, quiet test recording the
+  old Whisper base setup got 21% of words wrong; Fast 11.5%, Accurate 4.4%. COOP/COEP headers enable multi-threaded WASM.
+  Falls back to the browser's speech recognition. Replies are read with the device's own voices.
 - Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
