@@ -34,6 +34,7 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)
 - Brand: [`docs/brand/`](docs/brand/)
 - App: [`app/`](app/) (Next.js 16)
+- Android: [`mobile/`](mobile/) (Capacitor shell around the site; build with `npm run apk`)
 - Database: [`supabase/migrations/`](supabase/migrations/) (cloud), [`local/`](local/) (local Docker copy)
 
 ## Run locally (with a local database)

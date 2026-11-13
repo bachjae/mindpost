@@ -1,0 +1,14 @@
+{
+  "appId": "app.linkly.study",
+  "appName": "Linkly",
+  "webDir": "www",
+  "server": {
+    "url": "https://linkly-weld-nine.vercel.app/home",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#e8e7e2",
+    "allowMixedContent": false
+  }
+}
