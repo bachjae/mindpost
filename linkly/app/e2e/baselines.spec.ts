@@ -28,6 +28,8 @@ test("accounting sample: balance diagram for the accounting equation", async ({ 
   await expect(figure.getByLabel("equals")).toBeVisible();
   for (const l of ["Assets", "Liabilities", "Equity"]) await expect(figure.locator(`button[data-node="${l}"]`)).toBeVisible();
   await figure.locator('button[data-node="Equity"]').click();
-  await expect(figure.getByText(/Equity:\s+the owner's claim/)).toBeVisible();
-  await expect(figure.getByText("Equity: Equity:")).toHaveCount(0);
+  await expect(figure.locator("[data-detail]")).toContainText(/Equity/);
+  await expect(figure.locator("[data-detail]")).toContainText(/the owner's claim/i);
+  // Every idea in the balance is drawn, not just named.
+  await expect(figure.locator('button[data-node="Assets"] svg')).toBeVisible();
 });

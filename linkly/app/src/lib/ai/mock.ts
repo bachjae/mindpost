@@ -1,6 +1,7 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
+import { glyphFor } from "../art/match";
 import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { guessTitle, isAdminLine, isCourseHeading, isJunkLabel, splitSections, studyText } from "../notes";
 
@@ -483,11 +484,11 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     .map((st) => {
       for (const t of LINK_TYPES) {
         const at = st.indexOf(` ${t.verb} `);
-        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb };
+        if (at > 0) return { from: st.slice(0, at).trim(), to: st.slice(at + t.verb.length + 2).trim(), label: t.verb, why: bestSentences(input.notes, st, 1)[0] ?? "" };
       }
       return null;
     })
-    .filter((x): x is { from: string; to: string; label: string } => !!x);
+    .filter((x): x is { from: string; to: string; label: string; why: string } => !!x);
 
   let concepts = [...input.concepts];
   let edges = parsed;
@@ -506,6 +507,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   const item = (c: { label: string; description?: string }) => ({
     label: c.label,
     detail: detail(c),
+    icon: "",
     parent: "",
     side: "both" as "left" | "right" | "both",
     when: "",
@@ -513,7 +515,69 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     row: 0,
     col: 0,
   });
-  const blank = { sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [] as TaskOut<"diagram">["trends"] };
+  const blank = { sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [] as TaskOut<"diagram">["trends"], curves: [] as TaskOut<"diagram">["curves"] };
+  const why = (q: string) => bestSentences(input.notes, q, 1)[0] ?? "";
+
+  // Graph: supply and demand, or "as X increases, Y decreases".
+  if (!focus) {
+    if (/\bsupply\b/.test(notesLower) && /\bdemand\b/.test(notesLower) && /price|curve|equilibrium|quantity/.test(notesLower)) {
+      const eqm = input.concepts.find((c) => /equilibrium/i.test(c.label));
+      return {
+        ...blank,
+        kind: "graph",
+        title: input.title,
+        caption: "Where the two lines cross, the amount people want to buy equals the amount sellers offer.",
+        axes: { x: "Quantity", y: "Price" },
+        curves: [
+          { name: "Demand", shape: "falling", why: why("demand price falls") || "At a lower price people want to buy more." },
+          { name: "Supply", shape: "rising", why: why("supply price rises") || "At a higher price sellers offer more." },
+        ],
+        items: [{ ...item(eqm ?? { label: "Equilibrium", description: why("equilibrium") || "The price where supply equals demand." }), parent: "", col: 10 }, ...concepts.filter((c) => c !== eqm).slice(0, 5).map(item)],
+        edges: [],
+      };
+    }
+    for (const sn of sentences(input.notes)) {
+      const m = sn.match(/^as (?:the )?([a-z][a-z ]{2,30}?) (increases|rises|goes up|grows),? (?:the )?([a-z][a-z ]{2,30}?) (increases|rises|goes up|grows|decreases|falls|drops|goes down)/i);
+      if (!m) continue;
+      const up = /increases|rises|up|grows/i.test(m[4]);
+      return {
+        ...blank,
+        kind: "graph",
+        title: input.title,
+        caption: sn,
+        axes: { x: titleCase(m[1].trim()), y: titleCase(m[3].trim()) },
+        curves: [{ name: titleCase(m[3].trim()), shape: up ? "rising" : "falling", why: sn }],
+        items: concepts.map(item).slice(0, 6),
+        edges: [],
+      };
+    }
+  }
+
+  // Formula: "F = m × a" with the symbols explained ("F is the force").
+  if (!focus) {
+    const f = input.notes.match(/(?:^|[\s:(])([A-Za-z]{1,3}\s*=\s*[A-Za-z0-9 ×*·/^()+-]*[×*·/^][A-Za-z0-9 ×*·/^()+-]*[A-Za-z0-9)])/m);
+    if (f) {
+      const symbols = [...new Set(f[1].match(/[A-Za-z]+/g) ?? [])];
+      const terms = symbols
+        .map((sym) => {
+          const m = input.notes.match(new RegExp(`\\b${sym}\\s+(?:is|=|stands for|means)\\s+(?:the\\s+)?([a-z][a-z ]{2,40}?)(?=[,.;\\n(]|\\s+(?:in|and|measured)\\b|$)`, "m"));
+          return m ? { sym, name: titleCase(m[1].trim()) } : null;
+        })
+        .filter((x): x is { sym: string; name: string } => !!x);
+      if (terms.length >= 2) {
+        return {
+          ...blank,
+          kind: "formula",
+          title: input.title,
+          caption: `Each symbol stands for one quantity. Tap a symbol to see what it means.`,
+          relation: f[1].trim(),
+          items: terms.map((t) => ({ ...item({ label: t.name, description: bestSentences(input.notes, `${t.sym} ${t.name}`, 1)[0] }), value: t.sym })),
+          edges: [],
+        };
+      }
+    }
+  }
+
 
   // Trends: "<quantity> increases/decreases across a period ... and increases/decreases down a group".
   if (!focus && /\bacross\b.*\b(period|row)\b|\bdown\b.*\b(group|column)\b/.test(notesLower)) {
@@ -597,6 +661,45 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   };
 }
 
+/** Demo sketch: the ideas as drawings set out left to right, with an arrow for each connection. */
+function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
+  const ideas = input.concepts.slice(0, 8);
+  const n = ideas.length;
+  const cols = n <= 4 ? n : Math.ceil(n / 2);
+  const at = (i: number) => {
+    const row = n <= 4 ? 0 : Math.floor(i / cols);
+    const inRow = n <= 4 ? n : row === 0 ? cols : n - cols;
+    const k = n <= 4 ? i : i - row * cols;
+    return { x: 12 + (inRow > 1 ? (76 / (inRow - 1)) * k : 38), y: n <= 4 ? 45 : row === 0 ? 28 : 70 };
+  };
+  const shapes: TaskOut<"sketch">["shapes"] = [];
+  const blankShape = { w: 12, h: 12, x2: 0, y2: 0, color: "blue" as const, text: "", about: "" };
+  for (const st of input.links.slice(0, 10)) {
+    for (const t of LINK_TYPES) {
+      const cut = st.indexOf(` ${t.verb} `);
+      if (cut <= 0) continue;
+      const a = ideas.findIndex((c) => c.label === st.slice(0, cut).trim());
+      const b = ideas.findIndex((c) => c.label === st.slice(cut + t.verb.length + 2).trim());
+      if (a < 0 || b < 0 || a === b) break;
+      const p = at(a);
+      const q = at(b);
+      const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      const pad = 10;
+      shapes.push({ ...blankShape, kind: "arrow", x: p.x + ((q.x - p.x) / d) * pad, y: p.y + ((q.y - p.y) / d) * pad, x2: q.x - ((q.x - p.x) / d) * pad, y2: q.y - ((q.y - p.y) / d) * pad, color: "orange", text: t.verb, about: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
+      break;
+    }
+  }
+  ideas.forEach((c, i) => {
+    const p = at(i);
+    const about = c.description || bestSentences(input.notes, c.label, 1)[0] || "";
+    const known = glyphFor(c.label, about);
+    shapes.push(known ? { ...blankShape, kind: "picture", ...p, w: 15, text: c.label, about } : { ...blankShape, kind: "circle", ...p, w: 15, h: 15, color: (["blue", "green", "yellow", "purple", "orange"] as const)[i % 5], text: c.label, about });
+    if (known) shapes.push({ ...blankShape, kind: "label", x: p.x, y: p.y + 12.5, text: c.label });
+  });
+  const outdoors = /sun|rain|cloud|river|ocean|plant|tree|soil|mountain|weather/i.test(ideas.map((c) => c.label).join(" "));
+  return { title: input.title, caption: sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title, background: outdoors ? "sky" : "paper", shapes };
+}
+
 /** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
 function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
   const steps = input.links.map((l) => {
@@ -631,6 +734,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     question,
     challenge,
     diagram,
+    sketch,
     walkthrough,
     grade,
     chat,

@@ -7,9 +7,10 @@ import { AppShell } from "@/components/AppShell";
 import { Ky, Lin } from "@/components/Lin";
 import { DiagramView } from "@/components/learn/DiagramView";
 import { WalkMap } from "@/components/learn/WalkMap";
+import { useToast } from "@/components/Toast";
 import { Button, ButtonLink, EmptyState, Spinner } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
-import { diagramInput, walkInput, walkSteps } from "@/lib/lesson";
+import { diagramInput, sketchInput, walkInput, walkSteps } from "@/lib/lesson";
 import { updateMap } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { linkVerb, type ConceptMap, type Lesson, type Notebook } from "@/lib/types";
@@ -65,12 +66,26 @@ function Lesson({ nb, map }: { nb: Notebook; map: ConceptMap }) {
   const [loadingDiagram, setLoadingDiagram] = useState(false);
   const [loadingWalk, setLoadingWalk] = useState(false);
   const lesson = map.lesson;
+  const [sketching, setSketching] = useState(false);
   const asked = useRef({ diagram: false, walk: false });
+  const toast = useToast();
 
   const saveLesson = useCallback(
     (fn: (l: Lesson) => Lesson) => updateNotebook(nb.id, (cur) => updateMap(cur, map.id, (m) => ({ ...m, lesson: fn(m.lesson ?? { createdAt: new Date().toISOString() }) }))),
     [nb.id, map.id, updateNotebook],
   );
+
+  const drawPicture = useCallback(async () => {
+    setSketching(true);
+    try {
+      const sk = await callAi("sketch", sketchInput(nb, map));
+      saveLesson((l) => ({ ...l, sketch: sk }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Lin couldn't draw that one. Try again.", "bad");
+    } finally {
+      setSketching(false);
+    }
+  }, [nb, map, saveLesson, toast]);
 
   const drawDiagram = useCallback(async () => {
     setLoadingDiagram(true);
@@ -128,7 +143,7 @@ function Lesson({ nb, map }: { nb: Notebook; map: ConceptMap }) {
       {step === "picture" ? (
         <section className="mt-5 space-y-4" aria-label="Big picture">
           {lesson?.diagram ? (
-            <DiagramView diagram={lesson.diagram} onRedraw={loadingDiagram ? undefined : () => void drawDiagram()} />
+            <DiagramView diagram={lesson.diagram} hideTitle sketch={lesson.sketch} onSketch={() => void drawPicture()} sketching={sketching} onRedraw={loadingDiagram ? undefined : () => void drawDiagram()} />
           ) : diagramError ? (
             <div role="alert" className="rounded-3xl border border-coral bg-coral-soft p-5">
               <p className="font-bold text-coral">{diagramError}</p>

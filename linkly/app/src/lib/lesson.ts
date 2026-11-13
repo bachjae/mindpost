@@ -60,3 +60,14 @@ export function walkSteps(map: ConceptMap, walk: Walkthrough | undefined): WalkS
   }
   return steps;
 }
+
+/** Request for a composed picture of a whole topic. */
+export function sketchInput(nb: Notebook, map: ConceptMap): TaskIn<"sketch"> {
+  const concepts = map.concepts.slice(0, 15).map((c) => ({ label: c.label.slice(0, 200), description: c.description?.slice(0, 400) }));
+  return {
+    notes: notesContext(nb.notes, concepts.map((c) => c.label), 8_000),
+    title: map.title.slice(0, 200),
+    concepts: concepts.length ? concepts : [{ label: map.title.slice(0, 200) }],
+    links: map.links.slice(0, 24).map((l) => linkStatement(map, l)),
+  };
+}

@@ -380,7 +380,7 @@ describe("visual lessons", () => {
       JSON.stringify({ kind: "Cause_Effect", title: "t", items: [{ label: "A" }, { label: "B", detail: "b" }], edges: [{ from: "A", to: "B" }] }),
     );
     expect(fixed.kind).toBe("cause_effect");
-    expect(fixed.items[0]).toEqual({ label: "A", detail: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
+    expect(fixed.items[0]).toEqual({ label: "A", detail: "", icon: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
     expect(fixed.sides).toEqual({ left: "", right: "" });
     expect(fixed.trends).toEqual([]);
   });
@@ -520,5 +520,49 @@ describe("session routes", () => {
     // The start really is random across seeds.
     const starts = new Set(["a", "b", "c", "d", "e", "f"].map((s) => planRoute(items, [nb], seededRandom(s)).stops[0].label));
     expect(starts.size).toBeGreaterThan(1);
+  });
+});
+
+describe("drawings", () => {
+  it("picks a drawing from an idea's words", async () => {
+    const { glyphFor } = await import("@/lib/art/match");
+    expect(glyphFor("Sunlight")).toBe("sun");
+    expect(glyphFor("Evaporation")).toBe("vapor");
+    expect(glyphFor("Liabilities")).toBe("receipt");
+    expect(glyphFor("CO2")).toBe("chem:CO₂");
+    expect(glyphFor("Zxqv", "", "coin")).toBe("coin");
+    expect(glyphFor("Zxqv", "Stored in the bank")).toBe("bank");
+    expect(glyphFor("Zxqv")).toBe("");
+  });
+
+  it("every drawing the matcher can pick exists", async () => {
+    const { RULE_IDS } = await import("@/lib/art/match");
+    const { GLYPHS } = await import("@/components/art/glyphs");
+    for (const id of RULE_IDS) expect(Object.keys(GLYPHS), id).toContain(id);
+  });
+
+  it("fits an illustration only when the topic really is that subject", async () => {
+    const { fitScene } = await import("@/components/art/scenes");
+    const water = fitScene("Clouds & more", [{ label: "Evaporation", detail: "Water turns to vapor." }, { label: "Condensation" }, { label: "Runoff" }, { label: "Water" }]);
+    expect(water?.scene.id).toBe("water-cycle");
+    const evap = water!.entries.find((e) => e.part.id === "evaporation")!;
+    expect(evap.detail).toBe("Water turns to vapor.");
+    expect(water!.entries.find((e) => e.part.id === "sun")!.item).toBe(-1);
+    expect(fitScene("Photosynthesis", [{ label: "Sunlight" }, { label: "Chlorophyll" }, { label: "Glucose" }])?.scene.id).toBe("photosynthesis");
+    expect(fitScene("Inflation", [{ label: "Money supply" }, { label: "Prices" }, { label: "Demand" }])).toBeNull();
+  });
+
+  it("the demo AI draws graphs, formulas and composed pictures", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const { TASKS } = await import("@/lib/ai/schemas");
+    const graph = await runMock("diagram", { notes: "Demand: at a lower price people buy more. Supply: at a higher price sellers offer more. Equilibrium: the price where supply equals demand.", title: "Markets", concepts: [{ label: "Demand" }, { label: "Supply" }, { label: "Equilibrium" }], links: [] });
+    expect(graph.kind).toBe("graph");
+    expect(graph.curves.map((c) => c.shape)).toEqual(["falling", "rising"]);
+    const formula = await runMock("diagram", { notes: "Newton's second law: F = m × a. F is the force in newtons. m is the mass in kilograms. a is the acceleration.", title: "Second law", concepts: [{ label: "Force" }, { label: "Mass" }], links: [] });
+    expect(formula.kind).toBe("formula");
+    expect(formula.relation).toBe("F = m × a");
+    const sketch = await runMock("sketch", { notes: "The sun heats the ocean. Water evaporates and forms clouds.", title: "Water", concepts: [{ label: "Sun" }, { label: "Ocean" }, { label: "Clouds" }], links: ["Sun causes Clouds"] });
+    expect(TASKS.sketch.out.safeParse(sketch).success).toBe(true);
+    expect(sketch.shapes.filter((x) => x.kind === "picture")).toHaveLength(3);
   });
 });

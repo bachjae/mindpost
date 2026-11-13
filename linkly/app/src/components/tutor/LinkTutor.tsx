@@ -11,6 +11,8 @@ import { isGhost, linkVerb, whyQuestion, type ChatMessage, type QuestionDepth, t
 import { linkLine } from "@/lib/lines";
 import { cn, isLowEffort, recordStudy } from "@/lib/util";
 import { useToast } from "../Toast";
+import { Glyph } from "../art/glyphs";
+import { glyphFor, tintFor } from "@/lib/art/match";
 import { Ky, Lin } from "../Lin";
 import { Button, Badge } from "../ui";
 import { AnswerBox } from "./AnswerBox";
@@ -301,14 +303,16 @@ export function LinkTutor({
           </Badge>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 font-black">
-          <span className="rounded-xl border-2 px-2.5 py-1" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+          <span className="flex items-center gap-1.5 rounded-xl border-2 py-1 pl-1.5 pr-2.5" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+            <Glyph name={glyphFor(srcLabel) || "?"} label={srcLabel} tint={tintFor(srcLabel)} size={30} className="shrink-0" />
             {srcLabel}
           </span>
           <span className={cn("rounded-full border-2 px-2.5 py-0.5 text-[0.8125rem] font-extrabold", ghost && "border-dashed")} style={{ borderColor: tint, color: "var(--text)" }}>
             {link ? linkVerb(link.type) : "…"}
           </span>
           <ArrowRight className="size-4 text-text-2" strokeWidth={3} aria-hidden />
-          <span className="rounded-xl border-2 px-2.5 py-1" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+          <span className="flex items-center gap-1.5 rounded-xl border-2 py-1 pl-1.5 pr-2.5" style={{ background: `color-mix(in srgb, ${tint} 12%, var(--surface))`, borderColor: `color-mix(in srgb, ${tint} 35%, var(--surface))` }}>
+            <Glyph name={glyphFor(tgtLabel) || "?"} label={tgtLabel} tint={tintFor(tgtLabel)} size={30} className="shrink-0" />
             {tgtLabel}
           </span>
         </div>

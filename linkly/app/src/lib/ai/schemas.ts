@@ -81,7 +81,8 @@ export const ChallengeOut = z.object({
 });
 
 // ---- diagram: a visual explanation drawn from a fixed set of templates ----
-export const DIAGRAM_KINDS = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "trend", "balance"] as const;
+export const DIAGRAM_KINDS = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "trend", "balance", "graph", "formula"] as const;
+export const CURVE_SHAPES = ["rising", "falling", "peak", "valley", "flat", "s_curve", "exponential", "decay"] as const;
 const Change = z.enum(["increases", "decreases", "none"]);
 export const DiagramZ = z.object({
   kind: z.enum(DIAGRAM_KINDS),
@@ -92,6 +93,7 @@ export const DiagramZ = z.object({
       z.object({
         label: z.string(), // 1-4 words
         detail: z.string(), // 1 sentence, shown when tapped
+        icon: z.string().default(""), // one plain word for a picture of this idea ("sun", "coin", "heart")
         parent: z.string(), // hierarchy: label of the parent ("" for the top)
         side: z.enum(["left", "right", "both"]), // compare / balance: which side
         when: z.string(), // timeline: date or stage name
@@ -102,13 +104,46 @@ export const DiagramZ = z.object({
     )
     .min(2)
     .max(12),
-  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string() })).max(14), // cause_effect arrows
+  edges: z.array(z.object({ from: z.string(), to: z.string(), label: z.string(), why: z.string().default("") })).max(14), // cause_effect arrows; why = the reason in one short sentence
   sides: z.object({ left: z.string(), right: z.string() }), // compare: the two things compared
   relation: z.string(), // balance: what joins the two sides, e.g. "=" or "→"
   axes: z.object({ x: z.string(), y: z.string() }), // trend: what moving right / moving down means
   trends: z
     .array(z.object({ quantity: z.string(), across: Change, down: Change, why: z.string() }))
     .max(6), // trend: how each quantity changes moving right (across) and moving down
+  // graph: the lines on the chart, by shape (axes.x / axes.y name the axes)
+  curves: z.array(z.object({ name: z.string(), shape: z.enum(CURVE_SHAPES), why: z.string() })).max(4).default([]),
+});
+
+// ---- sketch: the AI composes a picture from simple shapes and the app's drawing library ----
+export const SKETCH_COLORS = ["blue", "green", "yellow", "red", "purple", "orange", "brown", "grey", "white"] as const;
+export const SketchIn = z.object({
+  notes,
+  title: z.string().max(200),
+  concepts: z.array(z.object({ label: short, description: short.optional() })).min(1).max(15),
+  links: z.array(short).max(24),
+});
+export const SketchOut = z.object({
+  title: z.string(),
+  caption: z.string(),
+  background: z.enum(["sky", "paper", "night", "water", "lab"]).default("paper"),
+  shapes: z
+    .array(
+      z.object({
+        kind: z.enum(["picture", "circle", "box", "arrow", "line", "label"]),
+        x: z.number().min(0).max(100), // centre (or start of an arrow / line), 0-100 across
+        y: z.number().min(0).max(100), // 0-100 down
+        w: z.number().min(0).max(100).default(12), // width (pictures are square: w is the size)
+        h: z.number().min(0).max(100).default(12),
+        x2: z.number().min(0).max(100).default(0), // arrow / line: where it ends
+        y2: z.number().min(0).max(100).default(0),
+        color: z.enum(SKETCH_COLORS).default("blue"),
+        text: z.string().default(""), // picture: one word for what to draw; others: the words to print
+        about: z.string().default(""), // one sentence shown when the student taps it ("" = not tappable)
+      }),
+    )
+    .min(2)
+    .max(32),
 });
 export const DiagramIn = z.object({
   notes,
@@ -185,6 +220,7 @@ export const TASKS = {
   question: { in: QuestionIn, out: QuestionOut },
   challenge: { in: ChallengeIn, out: ChallengeOut },
   diagram: { in: DiagramIn, out: DiagramZ },
+  sketch: { in: SketchIn, out: SketchOut },
   walkthrough: { in: WalkthroughIn, out: WalkthroughOut },
   grade: { in: GradeIn, out: GradeOut },
   chat: { in: ChatIn, out: ChatOut },
@@ -197,6 +233,7 @@ export const TASKS = {
 
 export type Task = keyof typeof TASKS;
 export type Diagram = z.infer<typeof DiagramZ>;
+export type Sketch = z.infer<typeof SketchOut>;
 export type Walkthrough = z.infer<typeof WalkthroughOut>;
 /** What callers send (fields with defaults are optional). */
 export type TaskIn<T extends Task> = z.input<(typeof TASKS)[T]["in"]>;

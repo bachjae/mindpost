@@ -1,6 +1,6 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
-import type { Diagram, Walkthrough } from "./ai/schemas";
-export type { Diagram, Walkthrough };
+import type { Diagram, Sketch, Walkthrough } from "./ai/schemas";
+export type { Diagram, Sketch, Walkthrough };
 
 export type LinkType =
   | "causes"
@@ -112,6 +112,8 @@ export interface ConceptMap {
 
 export interface Lesson {
   diagram?: Diagram;
+  /** A picture the AI composed for this topic (used when no ready-made illustration fits). */
+  sketch?: Sketch;
   walk?: Walkthrough;
   createdAt: string;
 }

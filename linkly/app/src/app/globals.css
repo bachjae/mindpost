@@ -62,6 +62,17 @@
   --lin-shade: #4d58e6;
   --ky: #ffc93c;
   --ky-shade: #efa313;
+  /* drawings */
+  --art-ink: #27313f;
+  --art-pick: #188543;
+  --on-ink: #ffffff;
+  /* diagram tiles: six soft colours */
+  --t0-bg: #e6efff; --t0-bd: #3b7bea;
+  --t1-bg: #e1f6e8; --t1-bd: #22a35a;
+  --t2-bg: #fff1d1; --t2-bd: #e5a100;
+  --t3-bg: #ffe6e6; --t3-bd: #ea5455;
+  --t4-bg: #efe8ff; --t4-bd: #8b5cf6;
+  --t5-bg: #ffeadb; --t5-bd: #f0702e;
 }
 
 :root[data-theme="dark"] {
@@ -107,6 +118,14 @@
     --line-green: #3cc273;
     --line-purple: #a78bfa;
     --line-orange: #ff9a5c;
+    --on-ink: #0f1720;
+    --art-pick: #3cc273;
+    --t0-bg: #1b2a4a; --t0-bd: #5b8ff0;
+    --t1-bg: #15362a; --t1-bd: #3cc184;
+    --t2-bg: #3a3014; --t2-bd: #f6c53b;
+    --t3-bg: #3f1e22; --t3-bd: #ff6b6b;
+    --t4-bg: #2c2148; --t4-bd: #a78bfa;
+    --t5-bg: #3d2614; --t5-bd: #ff9a45;
     color-scheme: dark;
   }
 @media (prefers-color-scheme: dark) {
@@ -153,6 +172,14 @@
     --line-green: #3cc273;
     --line-purple: #a78bfa;
     --line-orange: #ff9a5c;
+    --on-ink: #0f1720;
+    --art-pick: #3cc273;
+    --t0-bg: #1b2a4a; --t0-bd: #5b8ff0;
+    --t1-bg: #15362a; --t1-bd: #3cc184;
+    --t2-bg: #3a3014; --t2-bd: #f6c53b;
+    --t3-bg: #3f1e22; --t3-bd: #ff6b6b;
+    --t4-bg: #2c2148; --t4-bd: #a78bfa;
+    --t5-bg: #3d2614; --t5-bd: #ff9a45;
     color-scheme: dark;
   }
 }
@@ -165,6 +192,7 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--muted);
@@ -378,3 +406,27 @@ h1 { line-height: 1.1; }
 
 @keyframes walk-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.55; } }
 .walk-current { animation: walk-pulse 1.6s ease-in-out infinite; }
+
+/* Diagram tiles: every idea is a soft coloured card with a drawing in it, lifted like the app's buttons. */
+.tone-0 { background: var(--t0-bg); border-color: var(--t0-bd); }
+.tone-1 { background: var(--t1-bg); border-color: var(--t1-bd); }
+.tone-2 { background: var(--t2-bg); border-color: var(--t2-bd); }
+.tone-3 { background: var(--t3-bg); border-color: var(--t3-bd); }
+.tone-4 { background: var(--t4-bg); border-color: var(--t4-bd); }
+.tone-5 { background: var(--t5-bg); border-color: var(--t5-bd); }
+.diagram-node { color: var(--text); box-shadow: 0 3px 0 var(--border); }
+.diagram-node.is-picked { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 35%, transparent), 0 3px 0 var(--primary-lip); border-color: var(--primary); }
+.diagram-node.is-found { border-color: var(--green); }
+.venn-a { background: color-mix(in srgb, var(--t0-bg) 80%, transparent); border-color: var(--t0-bd); }
+.venn-b { background: color-mix(in srgb, var(--t5-bg) 80%, transparent); border-color: var(--t5-bd); }
+.venn-both { background: var(--surface); border-color: var(--border-strong); }
+.venn-a-head { background: var(--t0-bd); color: #fff; }
+.venn-b-head { background: var(--t5-bd); color: #fff; }
+
+/* Drawings */
+.art-spot:focus-visible { outline: none; }
+.art-spot:focus-visible rect, .art-spot:focus-visible circle:last-of-type { stroke: var(--art-pick); stroke-width: 4; }
+@keyframes art-flow { to { stroke-dashoffset: -40; } }
+.art-flow { animation: art-flow 1.4s linear infinite; }
+@keyframes art-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.art-shake { animation: art-shake 0.18s linear 3; }

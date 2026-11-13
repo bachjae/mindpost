@@ -1,10 +1,21 @@
+import { Glyph } from "@/components/art/glyphs";
+import { glyphFor } from "@/lib/art/match";
 import type { Notebook } from "@/lib/types";
 import { notebookLine } from "@/lib/lines";
 import { cn } from "@/lib/util";
 
 /** The round colored "line" badge for a notebook, like a metro line bullet. */
-export function LineBullet({ nb, size = 36, className }: { nb: Pick<Notebook, "id" | "title" | "subject" | "lineColor">; size?: number; className?: string }) {
+export function LineBullet({ nb, size = 36, className }: { nb: Pick<Notebook, "id" | "title" | "subject" | "lineColor"> & Partial<Pick<Notebook, "maps">>; size?: number; className?: string }) {
   const line = notebookLine(nb);
+  // A drawing of the subject when there is one; the line letter otherwise.
+  const art = glyphFor(nb.title, `${nb.subject ?? ""} ${(nb.maps ?? []).map((m) => `${m.title} ${m.concepts.slice(0, 4).map((c) => c.label).join(" ")}`).join(" ")}`);
+  if (art) {
+    return (
+      <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-[35%]", className)} style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, background: `color-mix(in srgb, ${line.color} 24%, var(--surface))`, boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${line.color} 55%, var(--surface))` }}>
+        <Glyph name={art} label={nb.title} size={size * 0.74} />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden

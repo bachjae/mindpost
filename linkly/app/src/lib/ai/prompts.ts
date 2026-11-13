@@ -48,8 +48,32 @@ Pick the ONE template that fits the content best:
   quantities themselves as items: they are already in trends.
 - "balance": two sides that must stay equal or that react (e.g. "Assets = Liabilities + Equity", a chemical equation).
   relation = "=" or "→". Each item has side "left" or "right"; value = how it changes in the example (e.g. "+$5,000").
-Rules: 3-8 items. Labels 1-4 words. detail = one plain sentence from the notes. caption = the big idea in 1-2 sentences.
-Fields that don't apply to the chosen template: use "" (or [] for edges/trends, "both" for side, 0 for row/col).`,
+- "graph": how one quantity changes with another (supply and demand, reaction rate vs temperature, population over time).
+  axes.x / axes.y = the two quantities. curves: 1-4 lines, each with name, shape ("rising", "falling", "peak", "valley", "flat",
+  "s_curve", "exponential" or "decay") and why = the reason for that shape in one sentence. items = important points on the chart:
+  parent = the name of the curve the point sits on ("" = where the first two curves cross), col = how far along the x axis (0-20).
+- "formula": one equation and what each symbol means (F = m × a, PV = nRT). relation = the whole equation as text.
+  items = one per symbol: value = the symbol exactly as written in the equation, label = what it stands for, detail = what it means and its unit.
+Rules: 3-8 items. Labels 1-4 words.
+detail = one concrete sentence: what the item IS and what it DOES in this topic, with a number, example or condition from the notes when there is one. Never just restate the label.
+icon = ONE plain everyday word for a picture of the item (e.g. sun, cloud, heart, coin, factory, crown, magnet). Use "" if nothing fits.
+For "cause_effect" edges also set why = the mechanism in ONE short sentence from the notes: this is what the student must learn.
+caption = the big idea in 1-2 sentences.
+Fields that don't apply to the chosen template: use "" (or [] for edges/trends/curves, "both" for side, 0 for row/col).`,
+
+  sketch: `Draw ONE picture that shows this topic the way a good textbook illustration would: the real things, where they are, and what moves between them.
+The canvas is 100 wide and 100 tall; x goes right, y goes down. Keep everything between 6 and 94. Leave space between things.
+You compose the picture from shapes:
+- "picture": a ready-made drawing. text = ONE plain word for it (sun, cloud, rain, tree, leaf, ocean, mountain, cell, heart, lungs, brain, atom, flask, battery, bulb, coin, bank, factory, people, crown, book, computer, ...). x,y = its centre, w = its size (10-24).
+- "circle" and "box": a plain coloured shape with text printed inside (for things that have no ready-made drawing). x,y = centre, w,h = size.
+- "arrow": something moving or causing, from x,y to x2,y2. text = a 1-3 word label for it ("" if obvious).
+- "line": a plain connector from x,y to x2,y2.
+- "label": words only, centred on x,y. Use sparingly.
+about = one sentence from the notes explaining that part (for pictures, circles, boxes and arrows the student should understand); "" otherwise.
+background = "sky" for outdoors, "water", "night" for space, "lab" for experiments, else "paper".
+Use 6-20 shapes. Put causes on the left or top and effects on the right or bottom. Every important concept appears once. caption = the big idea in 1-2 sentences.`,
+
+
 
   walkthrough: `Narrate the student's concept map like a friendly tutor drawing it on a whiteboard, one link at a time.
 Order the steps so the story makes sense (causes before effects, whole before parts). Use every link id exactly once.
