@@ -28,24 +28,24 @@ function MapPageInner() {
     );
   }
   return (
-    <div className="flex h-[calc(100dvh-3.5625rem)] flex-col">
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-border px-3 py-2 [scrollbar-width:none]">
-        <Link href={`/nb/${nb.id}`} className="flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">
-          <ChevronLeft className="size-4" aria-hidden /> <span className="max-w-40 truncate">{nb.title}</span>
+    <div className="flex h-dvh flex-col">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        <Link href={`/nb/${nb.id}`} className="flex h-10 min-w-0 max-w-full items-center gap-1 rounded-full bg-surface pl-2 pr-4 text-[0.875rem] font-medium hover:bg-surface-2">
+          <ChevronLeft className="size-4 shrink-0" aria-hidden /> <span className="min-w-0 truncate">{nb.title}</span>
         </Link>
         <h1 className="sr-only">{map.title}</h1>
-        <nav aria-label="Maps in this notebook" className="flex gap-1">
+        <nav aria-label="Maps in this notebook" className="flex min-w-0 flex-wrap gap-1.5">
           {nb.maps.map((m) => (
             <Link
               key={m.id}
               href={`/nb/${nb.id}/map/${m.id}`}
               aria-current={m.id === map.id ? "page" : undefined}
               className={cn(
-                "h-9 shrink-0 rounded-xl px-3 text-sm font-extrabold leading-9",
-                m.id === map.id ? "bg-primary-soft text-primary" : "text-text-2 hover:bg-surface-2",
+                "flex h-10 min-w-0 max-w-full items-center rounded-full px-4 text-[0.875rem] font-medium",
+                m.id === map.id ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text",
               )}
             >
-              {m.title}
+              <span className="truncate">{m.title}</span>
             </Link>
           ))}
         </nav>

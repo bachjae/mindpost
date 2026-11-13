@@ -25,9 +25,9 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
   return (
     <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
-      <div className="flex items-center gap-3 p-5 pb-2">
+      <div className="flex flex-wrap items-start gap-3 p-5 pb-2">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 font-display text-base font-medium">{n}</span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[9rem] flex-1">
           <h2 id={`fig-h-${map.id}`} className="break-words text-[1.375rem] leading-tight sm:text-[1.75rem]">
             {map.title}
           </h2>
@@ -148,9 +148,9 @@ export default function NotebookPage() {
           ) : (
             <div className="space-y-4">
               {nb.maps.length > 1 && (
-                <nav aria-label="Topics" className="ui -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                <nav aria-label="Topics" className="ui flex flex-wrap gap-2">
                   {nb.maps.map((m, i) => (
-                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[0.875rem] font-medium hover:bg-surface-2">
+                    <a key={m.id} href={`#fig-${m.id}`} className="flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[0.875rem] font-medium leading-tight hover:bg-surface-2">
                       <span className="tabular-nums text-muted">{i + 1}</span>
                       {m.title}
                     </a>

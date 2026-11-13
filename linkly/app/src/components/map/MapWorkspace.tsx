@@ -215,8 +215,8 @@ export function MapWorkspace({
   return (
     <div className="relative flex h-full min-h-0 w-full">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="z-10 flex flex-col gap-2 border-b-2 border-border bg-bg px-3 py-2.5">
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+        <div className="z-10 flex flex-col gap-2 bg-bg px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {nextQuizLink && (
               <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
                 <GraduationCap className="size-4" aria-hidden /> Quiz me

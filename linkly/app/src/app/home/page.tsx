@@ -20,7 +20,7 @@ function Counters({ notebooks, profile }: { notebooks: Notebook[]; profile: Prof
   const streak = currentStreak(profile);
   const items = [
     { icon: CalendarDays, label: "Due today", value: pad(waiting), unit: waiting === 1 ? "card" : "cards", href: "/session" },
-    { icon: Sparkles, label: "New ideas", value: pad(c.fresh), unit: "to learn", href: "/study" },
+    { icon: Sparkles, label: "New", value: pad(c.fresh), unit: c.fresh === 1 ? "idea" : "ideas", href: "/study" },
     { icon: Flame, label: "Streak", value: pad(streak), unit: streak === 1 ? "day" : "days", href: "/study" },
     { icon: Layers, label: "Known", value: String(known), unit: "%", href: "/study" },
   ];
@@ -28,16 +28,16 @@ function Counters({ notebooks, profile }: { notebooks: Notebook[]; profile: Prof
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Your numbers">
       {items.map(({ icon: Icon, label, value, unit, href }, i) => (
         <li key={label}>
-          <Link href={href} className={cn("tile animate-rise flex h-[9.5rem] flex-col justify-between p-4 transition-colors hover:bg-surface", `delay-${i + 1}`)}>
-            <span className="ui flex items-center gap-2.5 text-[0.9375rem]">
-              <span className="flex size-9 items-center justify-center rounded-full bg-surface">
+          <Link href={href} className={cn("tile animate-rise flex h-36 flex-col justify-between p-3.5 transition-colors hover:bg-surface min-[360px]:h-[9.5rem] min-[360px]:p-4", `delay-${i + 1}`)}>
+            <span className="ui flex min-w-0 items-center gap-2 text-[0.875rem] min-[360px]:gap-2.5 min-[360px]:text-[0.9375rem]">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface min-[360px]:size-9">
                 <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
               </span>
               {label}
             </span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="font-display text-[2.75rem] font-normal leading-none tracking-tight tabular-nums">{value}</span>
-              <span className="ui text-[0.9375rem] text-text-2">{unit}</span>
+            <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span className="font-display text-[2.25rem] font-normal leading-none tracking-tight tabular-nums min-[360px]:text-[2.75rem]">{value}</span>
+              <span className="ui text-[0.875rem] text-text-2 min-[360px]:text-[0.9375rem]">{unit}</span>
             </span>
           </Link>
         </li>

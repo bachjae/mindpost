@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { notebookMastery, reviewCounts } from "@/lib/srs";
 import type { Profile } from "@/lib/types";
-import { addDays, cn, currentStreak, dayKey } from "@/lib/util";
+import { addDays, cn, dayKey } from "@/lib/util";
 
 /** The last seven days as tall pills, today filled in ink. A dot under a day means you studied. */
 function WeekPills({ profile }: { profile: Profile }) {
@@ -80,7 +80,6 @@ export default function StudyHub() {
   const week = Array.from({ length: 7 }, (_, i) => profile.days[addDays(today, i - 6)]);
   const reviews = week.reduce((n, d) => n + (d?.reviews ?? 0), 0);
   const correct = week.reduce((n, d) => n + (d?.correct ?? 0), 0);
-  const streak = currentStreak(profile);
 
   return (
     <AppShell>
@@ -103,7 +102,7 @@ export default function StudyHub() {
               {reviews ? Math.round((correct / reviews) * 100) : 0}
               <span className="text-[1.5rem] text-text-2">%</span>
             </span>
-            <span className="ui text-[0.875rem] text-text-2">right · {streak}-day streak</span>
+            <span className="ui text-[0.875rem] text-text-2">right this week</span>
           </div>
         </div>
 

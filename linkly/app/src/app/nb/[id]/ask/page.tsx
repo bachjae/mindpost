@@ -191,7 +191,7 @@ function TalkInner() {
               <ul className="space-y-2">
                 {starters.map((s) => (
                   <li key={s}>
-                    <button type="button" onClick={() => void send(s)} className="ui press group flex min-h-12 w-full items-center gap-3 rounded-xl border border-ink bg-surface px-4 py-2.5 text-left text-[0.9375rem] font-medium shadow-[2px_2px_0_0_var(--ink)]">
+                    <button type="button" onClick={() => void send(s)} className="ui press group flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-surface py-2.5 pl-5 pr-2.5 text-left text-[0.9375rem] font-medium">
                       <span className="min-w-0 flex-1">{s}</span>
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 group-hover:bg-ink group-hover:text-on-primary"><ArrowUp className="size-4 rotate-45" aria-hidden /></span>
                     </button>
@@ -311,7 +311,7 @@ function TalkInner() {
               {dictation.error}
             </p>
           )}
-          <div className="ui mt-2.5 flex gap-2 overflow-x-auto text-[0.75rem] [scrollbar-width:none]">
+          <div className="ui mt-2.5 flex flex-wrap gap-2 text-[0.75rem]">
             {canSpeak && (
               <button type="button" role="switch" aria-checked={speakReplies} onClick={() => updateProfile((p) => ({ ...p, speakReplies: !speakReplies }))} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-semibold", speakReplies ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
                 <Volume2 className="size-3.5" aria-hidden /> Read replies aloud

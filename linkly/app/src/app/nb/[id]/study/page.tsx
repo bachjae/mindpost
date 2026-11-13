@@ -46,19 +46,19 @@ export default function StudyPage() {
         {/* 1. Review */}
         <section aria-labelledby="review-h" className={waiting ? "sheet-ink p-5" : "sheet p-5"}>
           <div className="flex items-center gap-3">
-            <IconTile className={waiting ? "border-on-primary/60 bg-transparent" : undefined}>
+            <IconTile className={waiting ? "!bg-on-primary/15" : undefined}>
               <Repeat strokeWidth={1.75} />
             </IconTile>
             <div className="min-w-0 flex-1">
-              <h2 id="review-h" className="font-sans text-lg font-bold leading-tight">
+              <h2 id="review-h" className="text-[1.25rem] leading-tight">
                 Review
               </h2>
               <p className="ui text-[0.8125rem] opacity-75">Quick questions from memory</p>
             </div>
-            <span className="ui text-right text-[0.8125rem] font-semibold tabular-nums">
+            <span className="ui shrink-0 text-right text-[0.8125rem] tabular-nums">
               {waiting ? (
                 <>
-                  <span className="block text-3xl font-extrabold leading-none">{waiting}</span>
+                  <span className="block font-display text-[2.25rem] font-normal leading-none">{waiting}</span>
                   waiting
                 </>
               ) : next ? (
@@ -69,7 +69,7 @@ export default function StudyPage() {
             </span>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "primary" : "secondary"} className={waiting ? "w-full border-bg shadow-[3px_3px_0_0_var(--bg)] sm:w-auto" : "w-full sm:w-auto"}>
+            <ButtonLink href={`/session?nb=${nb.id}`} variant={waiting ? "paper" : "ink"} className="w-full sm:w-auto">
               {waiting ? `Review ${waiting} ${waiting === 1 ? "question" : "questions"}` : "Nothing due"}
             </ButtonLink>
             {!waiting && counts.fresh > 0 && (
@@ -87,7 +87,7 @@ export default function StudyPage() {
                   <li key={m.id}>
                     <Link href={`/session?nb=${nb.id}&map=${m.id}`} className="block">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 truncate font-medium">{m.title}</span>
+                        <span className="min-w-0 font-medium">{m.title}</span>
                         <span className="shrink-0 tabular-nums opacity-75">
                           {h.strong}/{h.total} learned{h.due ? ` · ${h.due} due` : ""}
                         </span>
@@ -108,7 +108,7 @@ export default function StudyPage() {
               <PenLine strokeWidth={1.75} />
             </IconTile>
             <div>
-              <h2 id="explain-h" className="font-sans text-lg font-bold leading-tight">
+              <h2 id="explain-h" className="text-[1.25rem] leading-tight">
                 Explain it back
               </h2>
               <p className="ui text-[0.8125rem] text-text-2">Teach a topic. See your gaps.</p>
@@ -117,8 +117,8 @@ export default function StudyPage() {
           <ul className="mt-4 space-y-2">
             {nb.maps.map((m) => (
               <li key={m.id}>
-                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="ui flex min-h-12 items-center gap-3 rounded-xl border border-ink/25 px-3.5 py-2 hover:border-ink hover:bg-surface-2 active:scale-[0.99]">
-                  <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{m.title}</span>
+                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="ui flex min-h-12 items-center gap-3 rounded-2xl bg-surface-2 px-4 py-2.5 hover:bg-surface-3 active:scale-[0.99]">
+                  <span className="min-w-0 flex-1 text-[0.9375rem] font-medium leading-snug">{m.title}</span>
                   <span className="shrink-0 text-[0.75rem] tabular-nums text-text-2">{m.explain ? `${m.explain.score}% · ${m.explain.missing.length + m.explain.incorrect.length} gaps` : "not tried"}</span>
                   <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
@@ -134,7 +134,7 @@ export default function StudyPage() {
               <ClipboardCheck strokeWidth={1.75} />
             </IconTile>
             <div className="min-w-0 flex-1">
-              <h2 id="exam-h" className="font-sans text-lg font-bold leading-tight">
+              <h2 id="exam-h" className="text-[1.25rem] leading-tight">
                 Practice exam
               </h2>
               <p className="ui text-[0.8125rem] text-text-2">{upcoming ? (days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`) : "Timed paper, marked for you"}</p>
@@ -175,7 +175,7 @@ export default function StudyPage() {
               min={dayKey()}
               value={nb.examDate ?? ""}
               onChange={(e) => updateNotebook(nb.id, (cur) => setExamDate(cur, e.target.value || undefined))}
-              className="h-10 rounded-xl border border-ink/30 bg-transparent px-2.5 text-text focus:border-ink"
+              className="h-10 min-w-0 rounded-full border border-transparent bg-surface-2 px-3 text-text focus:border-ink"
             />
             {nb.examDate && (
               <button type="button" className="font-semibold underline underline-offset-4" onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}>
@@ -193,7 +193,7 @@ export default function StudyPage() {
                 <TriangleAlert strokeWidth={1.75} />
               </IconTile>
               <div>
-                <h2 id="myth-h" className="font-sans text-lg font-bold leading-tight">
+                <h2 id="myth-h" className="text-[1.25rem] leading-tight">
                   Misconceptions
                 </h2>
                 <p className="ui text-[0.8125rem] text-text-2">{myths.length} to fix. They come up in Review.</p>

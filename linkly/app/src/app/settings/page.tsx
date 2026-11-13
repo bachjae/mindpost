@@ -53,10 +53,10 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="prose-page space-y-4">
-        <h1 className="mb-6 text-4xl">Settings</h1>
+        <h1 className="mb-6 px-1 text-[2.25rem] sm:text-5xl">Settings</h1>
 
         <Card className="space-y-3">
-          <h2 className="text-lg">Account</h2>
+          <h2 className="text-[1.25rem]">Account</h2>
           {guest ? (
             <>
               <p className="text-text-2">You&apos;re using Linkly as a guest. Data lives only on this device.</p>
@@ -71,11 +71,11 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg">Appearance</h2>
+          <h2 className="text-[1.25rem]">Appearance</h2>
           <ThemePicker />
         </Card>
         <Card className="space-y-3">
-          <h2 className="text-lg">Voice</h2>
+          <h2 className="text-[1.25rem]">Voice</h2>
           <p className="text-text-2">Dictation turns your speech into text. By default it runs on this device with Whisper: nothing you say is uploaded. The speech model (about 75 MB) downloads the first time you use the microphone.</p>
           <div role="radiogroup" aria-label="Dictation engine" className="flex flex-wrap gap-2">
             {([["whisper", "Whisper, on this device"], ["browser", "Browser's built-in"]] as const).map(([id, label]) => (
@@ -85,7 +85,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={(profile.dictation ?? "whisper") === id}
                 onClick={() => updateProfile((p) => ({ ...p, dictation: id }))}
-                className={`ui h-9 rounded-[3px] border px-3.5 text-[0.8125rem] font-medium ${(profile.dictation ?? "whisper") === id ? "border-ink bg-ink text-on-primary" : "border-border-strong text-text-2 hover:border-ink hover:text-text"}`}
+                className={`ui h-11 rounded-full px-4 text-[0.875rem] font-medium transition-colors ${(profile.dictation ?? "whisper") === id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text"}`}
               >
                 {label}
               </button>
@@ -98,7 +98,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg">Study reminders</h2>
+          <h2 className="text-[1.25rem]">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
             <span id="nudge-label" className="text-text">Email me when reviews are due (at most once a day)</span>
             <button
@@ -108,16 +108,16 @@ export default function SettingsPage() {
               aria-labelledby="nudge-label"
               disabled={guest}
               onClick={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))}
-              className={`relative h-6 w-11 shrink-0 rounded-full border border-ink transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-ink" : "bg-transparent"}`}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-ink" : "bg-surface-3"}`}
             >
-              <span className={`absolute left-0.5 top-0.5 size-[1.125rem] rounded-full transition-transform ${profile.emailNudges ? "translate-x-5 bg-bg" : "bg-ink"}`} />
+              <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
           {guest && <p className="text-sm text-muted">Sign in to get reminders.</p>}
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg">Your data</h2>
+          <h2 className="text-[1.25rem]">Your data</h2>
           <p className="text-text-2">
             {guest ? "Everything is stored on this device." : "Deleting removes your account and everything in it permanently."}
           </p>
@@ -126,7 +126,7 @@ export default function SettingsPage() {
             <Button variant="danger" onClick={() => setConfirming(true)}>Delete all my data</Button>
           </div>
           {confirming && (
-            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 border border-dashed border-ink p-4">
+            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-[22px] border border-dashed border-ink p-4">
               <h3 id="del-title" className="font-bold">Delete everything?</h3>
               <p className="text-sm text-text">
                 This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
@@ -141,7 +141,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-lg">Privacy promises</h2>
+          <h2 className="text-[1.25rem]">Privacy promises</h2>
           <ul className="list-disc space-y-1 pl-5 text-text-2">
             <li>Your notes are private by default.</li>
             <li>We never sell your data.</li>
@@ -154,7 +154,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="space-y-1">
-          <h2 className="text-lg">About</h2>
+          <h2 className="text-[1.25rem]">About</h2>
           <p className="text-text-2">Linkly beta · 18+ only</p>
           {ai && (
             <p className="text-sm text-text-2" data-testid="ai-status">

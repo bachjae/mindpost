@@ -13,7 +13,7 @@ const base =
 const variants: Record<Variant, string> = {
   primary: "bg-ink text-on-primary hover:bg-primary-hover",
   ink: "bg-ink text-on-primary hover:bg-primary-hover",
-  secondary: "bg-surface text-text hover:bg-surface-2",
+  secondary: "bg-surface-2 text-text hover:bg-surface-3",
   ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
   danger: "border border-dashed border-ink bg-transparent text-text hover:bg-ink hover:text-on-primary",
   // For use on an ink panel.
@@ -182,7 +182,7 @@ export function RowLink({ href, icon, title, meta, aside, className }: { href: s
     <Link href={href} className={cn("sheet press flex min-h-[4.75rem] items-center gap-3.5 p-4", className)}>
       <IconTile>{icon}</IconTile>
       <span className="min-w-0 flex-1">
-        <span className="ui block truncate text-base font-semibold leading-snug">{title}</span>
+        <span className="ui line-clamp-2 block text-base font-medium leading-snug">{title}</span>
         {meta && <span className="ui mt-0.5 block truncate text-[0.8125rem] text-text-2">{meta}</span>}
       </span>
       {aside}
@@ -203,7 +203,7 @@ export function RoundLink({ href, label, children, className, active }: { href: 
 /** The round "go" arrow at the end of a card. */
 export function GoArrow({ className }: { className?: string }) {
   return (
-    <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full bg-ink text-on-primary", className)} aria-hidden>
+    <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-on-primary min-[360px]:size-12", className)} aria-hidden>
       <ArrowUpRight className="size-5" strokeWidth={2} />
     </span>
   );
@@ -211,5 +211,5 @@ export function GoArrow({ className }: { className?: string }) {
 
 /** A small rounded pill: "Today", "1h 30m". Ink when it's the key fact. */
 export function Pill({ children, ink, className }: { children: ReactNode; ink?: boolean; className?: string }) {
-  return <span className={cn("ui inline-flex h-11 items-center rounded-full px-5 text-[0.9375rem] font-medium", ink ? "bg-ink text-on-primary" : "bg-surface-2 text-text", className)}>{children}</span>;
+  return <span className={cn("ui inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[0.875rem] font-medium min-[360px]:h-11 min-[360px]:px-5 min-[360px]:text-[0.9375rem]", ink ? "bg-ink text-on-primary" : "bg-surface-2 text-text", className)}>{children}</span>;
 }

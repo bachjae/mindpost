@@ -344,13 +344,13 @@ function NewNotebook() {
       </div>
 
       <div className="mb-4">
-        <label htmlFor="nb-title" className="mb-1.5 block text-sm font-bold">
+        <label htmlFor="nb-title" className="mb-1.5 block px-1 text-[0.9375rem] font-medium">
           Title <span className="font-medium text-muted">(optional)</span>
         </label>
         <Input id="nb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Photosynthesis, Chapter 4" />
       </div>
 
-      <div role="tablist" aria-label="How do you want to add notes?" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label="How do you want to add notes?" className="mb-3 flex flex-wrap gap-2">
         {TABS.map((t, i) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -372,7 +372,7 @@ function NewNotebook() {
               }}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-extrabold transition-colors",
+                "flex h-11 items-center gap-2 rounded-full px-4 text-[0.875rem] font-medium transition-colors",
                 active ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text",
               )}
             >
