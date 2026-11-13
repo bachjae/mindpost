@@ -54,7 +54,8 @@ export function gpuInfo(): Promise<GpuInfo> {
   gpuProbe = (async () => {
     try {
       const gpu = (navigator as { gpu?: { requestAdapter: () => Promise<{ features: Set<string> } | null> } }).gpu;
-      const adapter = gpu ? await gpu.requestAdapter() : null;
+      // Some browsers never answer; don't let that hold up the microphone.
+      const adapter = gpu ? await Promise.race([gpu.requestAdapter(), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
       return { webgpu: !!adapter, f16: !!adapter?.features.has("shader-f16") };
     } catch {
       return { webgpu: false, f16: false };

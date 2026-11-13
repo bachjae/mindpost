@@ -228,6 +228,10 @@ export interface Profile {
   dictation?: "whisper" | "browser";
   /** Which on-device speech model: picked by the device, or chosen in Settings. */
   speechModel?: "auto" | "fast" | "accurate" | "best";
+  /** How replies and lessons are read aloud: a natural voice on this device (Kokoro), or the device's own voices. */
+  readVoice?: "natural" | "device";
+  /** Which natural voice. */
+  readVoiceId?: "af_heart" | "af_bella" | "bf_emma" | "am_michael";
 }
 
 export const DEFAULT_DAILY_NEW = 10;

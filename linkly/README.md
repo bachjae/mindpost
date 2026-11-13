@@ -18,7 +18,12 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   Models, picked per device or in Settings: **Fast** Moonshine base (~125 MB, phones), **Accurate** Whisper small.en
   (~250 MB, laptops), **Best** Whisper large-v3-turbo (~565–760 MB, needs WebGPU). On a noisy, quiet test recording the
   old Whisper base setup got 21% of words wrong; Fast 11.5%, Accurate 4.4%. COOP/COEP headers enable multi-threaded WASM.
-  Falls back to the browser's speech recognition. Replies are read with the device's own voices.
+  Falls back to the browser's speech recognition.
+- **Reading aloud**: tutor replies and lesson walkthroughs are read by Kokoro-82M (Apache-2.0, `kokoro-js`) on the device:
+  fp16 on the CPU (163 MB) or fp32 on WebGPU (326 MB), one sentence at a time with the next prepared while one plays.
+  Four voices in Settings, with samples. Phones default to the device's own voices (Kokoro is slow on phone CPUs);
+  the device voice also reads while Kokoro downloads the first time. (fish-speech was considered: its models are
+  11–41 GB and need a GPU server, so it doesn't fit an in-browser app.)
 - Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)

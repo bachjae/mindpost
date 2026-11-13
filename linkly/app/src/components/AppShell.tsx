@@ -6,6 +6,7 @@ import { Flame, GraduationCap, Home, Mic, Plus, Settings, UserRound } from "luci
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { reviewCounts } from "@/lib/srs";
 import { cn, currentStreak, dayKey } from "@/lib/util";
+import { prepareNaturalVoice, setReadVoice } from "@/lib/voice/speak";
 import { RoundLink, Spinner } from "./ui";
 
 /** The Linkly wordmark: set in type, nothing else. */
@@ -49,6 +50,14 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
   const pathname = usePathname();
   const router = useRouter();
   const due = ready ? reviewCounts(notebooks, profile).due : 0;
+
+  // The reading voice is a setting; speak() is called from many places, so it learns the choice here.
+  useEffect(() => {
+    setReadVoice(profile.readVoice, profile.readVoiceId);
+    // Once downloaded, have the natural voice ready before it's needed (after the page has settled).
+    const t = setTimeout(prepareNaturalVoice, 4000);
+    return () => clearTimeout(t);
+  }, [profile.readVoice, profile.readVoiceId]);
 
   useEffect(() => {
     if (ready && requireOnboarded && !profile.ageConfirmed) router.replace("/onboarding");

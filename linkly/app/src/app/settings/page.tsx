@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
+import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -77,6 +78,7 @@ export default function SettingsPage() {
         </Card>
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Voice</h2>
+          <h3 className="text-[1.0625rem]">Dictation</h3>
           <p className="text-text-2">Dictation turns your speech into text. By default it runs on this device: nothing you say is uploaded. The speech model downloads once (or now, below), then works offline.</p>
           <div role="radiogroup" aria-label="Dictation engine" className="flex flex-wrap gap-2">
             {([["whisper", "On this device"], ["browser", "Browser's built-in"]] as const).map(([id, label]) => (
@@ -93,6 +95,8 @@ export default function SettingsPage() {
             ))}
           </div>
           {(profile.dictation ?? "whisper") === "whisper" && <SpeechModelPicker />}
+          <h3 className="pt-2 text-[1.0625rem]">Reading aloud</h3>
+          <ReadVoicePicker />
           <label className="ui flex cursor-pointer items-center gap-2 text-[0.875rem]">
             <input type="checkbox" className="size-3.5 accent-[var(--ink)]" checked={profile.speakReplies ?? true} onChange={(e) => updateProfile((p) => ({ ...p, speakReplies: e.target.checked }))} />
             Read the tutor&apos;s replies aloud in conversations
