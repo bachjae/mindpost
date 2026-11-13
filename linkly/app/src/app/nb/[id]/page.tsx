@@ -25,10 +25,10 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
   return (
     <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-border p-4 sm:p-5">
-        <span className="ui flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-bold text-on-primary">{n}</span>
-        <div className="min-w-0 flex-1">
-          <h2 id={`fig-h-${map.id}`} className="text-xl leading-tight sm:text-2xl">
+      <div className="flex flex-wrap items-start gap-3 p-5 pb-2">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 font-display text-base font-medium">{n}</span>
+        <div className="min-w-[9rem] flex-1">
+          <h2 id={`fig-h-${map.id}`} className="break-words text-[1.375rem] leading-tight sm:text-[1.75rem]">
             {map.title}
           </h2>
           <p className="ui mt-1 text-[0.75rem] font-medium text-text-2" role="status">
@@ -45,7 +45,7 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
               setNonce((n) => n + 1);
               onDraw(e.target.value as DiagramKind | "auto");
             }}
-            className="h-9 max-w-[7.5rem] rounded-full border-[1.5px] border-ink/30 bg-transparent px-2.5 text-[0.75rem] font-semibold focus:border-ink"
+            className="h-10 w-[6.25rem] rounded-full border border-transparent bg-surface-2 px-3 text-[0.8125rem] font-medium focus:border-ink"
             aria-label={`Draw ${map.title} as`}
           >
             <option value="">Redraw</option>
@@ -61,19 +61,19 @@ function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Note
       <div className={cn("p-3 transition-opacity sm:p-5", drawing && "opacity-50")}>
         <DiagramView diagram={diagram} titled={false} sketch={map.lesson?.sketch} onSketch={onSketch} sketching={sketching} diagramNonce={nonce} />
       </div>
-      <div className="ui grid grid-cols-3 gap-2 border-t border-border p-3 sm:p-4">
+      <div className="ui grid grid-cols-3 gap-2 p-4 pt-1 sm:p-5 sm:pt-1">
         {[
           { href: `/nb/${nb.id}/learn/${map.id}`, label: "Listen", icon: Volume2 },
           { href: `/session?mode=explain&nb=${nb.id}&map=${map.id}`, label: "Explain", icon: PenLine },
           { href: `/session?nb=${nb.id}&map=${map.id}`, label: "Quiz", icon: Repeat },
         ].map(({ href, label, icon: Icon }) => (
-          <Link key={label} href={href} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink text-[0.875rem] font-semibold hover:bg-surface-2 active:scale-[0.98]">
+          <Link key={label} href={href} className={cn("flex h-12 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-medium transition-colors active:scale-[0.98]", label === "Quiz" ? "bg-ink text-on-primary" : "bg-surface-2 hover:bg-surface-3")}>
             <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
             {label}
           </Link>
         ))}
       </div>
-      <Link href={`/nb/${nb.id}/map/${map.id}`} className="ui block border-t border-border py-2.5 text-center text-[0.75rem] font-medium text-text-2 hover:text-text">
+      <Link href={`/nb/${nb.id}/map/${map.id}`} className="ui block border-t border-border py-3 text-center text-[0.8125rem] text-text-2 hover:text-text">
         Edit ideas and connections
       </Link>
     </section>
@@ -148,9 +148,9 @@ export default function NotebookPage() {
           ) : (
             <div className="space-y-4">
               {nb.maps.length > 1 && (
-                <nav aria-label="Topics" className="ui -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                <nav aria-label="Topics" className="ui flex flex-wrap gap-2">
                   {nb.maps.map((m, i) => (
-                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink">
+                    <a key={m.id} href={`#fig-${m.id}`} className="flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[0.875rem] font-medium leading-tight hover:bg-surface-2">
                       <span className="tabular-nums text-muted">{i + 1}</span>
                       {m.title}
                     </a>

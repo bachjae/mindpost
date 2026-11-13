@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, FileUp, Keyboard, Layers, Mic, TriangleAlert, Upload, X } from "lucide-react";
+import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, TriangleAlert, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
@@ -9,7 +9,7 @@ import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
-import { emptyNotebook, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
+import { emptyNotebook, headingOf, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -217,8 +217,14 @@ function NewNotebook() {
         const b64 = await downscaleToJpeg(files[i]).catch(() => {
           throw new Error("We couldn't open that image. Try a JPG or PNG.");
         });
-        const out = await callAi("transcribe", { mimeType: "image/jpeg", dataBase64: b64 });
-        const t = out.text.trim();
+        // The AI reads handwriting best; without it (no key, offline), the device reads the print itself.
+        let t = "";
+        try {
+          t = (await callAi("transcribe", { mimeType: "image/jpeg", dataBase64: b64 })).text.trim();
+        } catch {
+          const { readPhotoOnDevice } = await import("@/lib/import/ocr");
+          t = (await readPhotoOnDevice(b64)).trim();
+        }
         if (!t) throw new Error("No writing found in this photo. Try better light.");
         setPhotoText((prev) => (prev ? prev + "\n\n" : "") + t);
         patch(id, { status: "done" });
@@ -300,8 +306,9 @@ function NewNotebook() {
       } else {
         const notes = text;
         const t = title.trim();
-        const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), ...(t ? { title: t } : {}) });
-        nb = emptyNotebook(t || out.title);
+        const heading = t || headingOf(notes);
+        const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), ...(heading ? { title: heading } : {}) });
+        nb = emptyNotebook(heading || out.title);
         nb.subject = out.subject;
         nb.notes = notes.slice(0, MAX_NOTES_CHARS);
         const kind: SourceKind = tab === "file" ? fileKind : tab === "speak" ? "speech" : tab === "photo" ? "image" : "text";
@@ -324,8 +331,11 @@ function NewNotebook() {
   if (building) {
     return (
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
-        <Spinner className="size-5" />
-        <h2 className="text-xl">{MESSAGES[msgIdx]}</h2>
+        <span className="relative flex size-20 items-center justify-center">
+          <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-ink" aria-hidden />
+          <PenLine className="size-7 animate-pulse" strokeWidth={2} aria-hidden />
+        </span>
+        <h2 className="text-2xl">{MESSAGES[msgIdx]}</h2>
         <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
       </Card>
     );
@@ -334,18 +344,20 @@ function NewNotebook() {
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-4xl">New notebook</h1>
+        <h1 className="text-4xl">
+          <span className="text-muted">New</span> notebook
+        </h1>
         <p className="mt-1 text-text-2">Bring in your notes. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
       </div>
 
       <div className="mb-4">
-        <label htmlFor="nb-title" className="mb-1.5 block text-sm font-bold">
+        <label htmlFor="nb-title" className="mb-1.5 block px-1 text-[0.9375rem] font-medium">
           Title <span className="font-medium text-muted">(optional)</span>
         </label>
         <Input id="nb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Photosynthesis, Chapter 4" />
       </div>
 
-      <div role="tablist" aria-label="How do you want to add notes?" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label="How do you want to add notes?" className="mb-3 flex flex-wrap gap-2">
         {TABS.map((t, i) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -367,8 +379,8 @@ function NewNotebook() {
               }}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-extrabold transition-colors",
-                active ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+                "flex h-11 items-center gap-2 rounded-full px-4 text-[0.875rem] font-medium transition-colors",
+                active ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text",
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -397,7 +409,7 @@ function NewNotebook() {
                       setPasteText(sm.notes);
                       if (!title.trim()) setTitle(sm.title);
                     }}
-                    className="h-8 rounded-full border border-border bg-surface px-3 font-bold text-primary hover:bg-surface-2"
+                    className="h-9 rounded-full bg-surface px-4 font-medium hover:bg-surface-3 active:scale-[0.98]"
                   >
                     {sm.title} <span className="font-semibold text-text-2">({sm.subject})</span>
                   </button>
@@ -423,7 +435,7 @@ function NewNotebook() {
               }}
               className={cn(
                 "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors focus-within:border-primary",
-                dragging ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2",
+                dragging ? "border-ink bg-surface-2" : "border-ink/30 bg-surface hover:border-ink",
               )}
             >
               {fileBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}
@@ -484,7 +496,7 @@ function NewNotebook() {
           <div>
             <label
               htmlFor="photo-input"
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center transition-colors focus-within:border-primary hover:bg-surface-2"
+              className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 bg-surface px-4 py-8 text-center transition-colors focus-within:border-ink hover:border-ink"
             >
               <Camera className="size-7 text-primary" aria-hidden />
               <span className="font-bold">Take or choose photos of your notes</span>
@@ -570,7 +582,7 @@ function NewNotebook() {
               <div>
                 <label
                   htmlFor="anki-input"
-                  className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center transition-colors focus-within:border-primary hover:bg-surface-2"
+                  className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 bg-surface px-4 py-8 text-center transition-colors focus-within:border-ink hover:border-ink"
                 >
                   {ankiBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}
                   <span className="font-bold">{ankiBusy ? "Reading your deck…" : "Choose an Anki deck (.apkg) or text export (.txt)"}</span>

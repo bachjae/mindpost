@@ -602,3 +602,15 @@ describe("new pictures from the demo AI", () => {
     expect(TASKS.diagram.out.parse(old).curves).toEqual([]);
   });
 });
+
+import { headingOf } from "@/lib/notebook";
+describe("headingOf", () => {
+  it("uses the notes' own heading", () => {
+    expect(headingOf("The Heart and Circulation\nThe heart pumps blood.")).toBe("The Heart and Circulation");
+    expect(headingOf("# Cell biology\n- cells")).toBe("Cell biology");
+    expect(headingOf("Slide 1:\nThe Heart and Circulation\nPumps")).toBe("The Heart and Circulation");
+  });
+  it("ignores a sentence", () => {
+    expect(headingOf("He tells us that at this festive season of the year, things happen.")).toBe("");
+  });
+});

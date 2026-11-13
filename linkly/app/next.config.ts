@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+          // Cross-origin isolation lets on-device speech models use several CPU threads (several times faster).
+          // "credentialless" still loads public files (models, fonts) from other sites without extra headers.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
         ],
       },
     ];

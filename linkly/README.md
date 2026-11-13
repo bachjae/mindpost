@@ -1,7 +1,7 @@
 # Linkly
 
 Study from your own notes. Linkly draws your notes as diagrams, quizzes you until they stick,
-and lets you talk them through out loud. Paper-and-ink interface, built phone first: a tab bar (Home, Study, Talk, Add), big cards, no color, no mascots.
+and lets you talk them through out loud. E-ink interface (greys only), built phone first: soft rounded cards, pill buttons, a tab bar with a centre Add button, a progress page with a hatched weekly chart. No colour, no mascots.
 
 - **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
   a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,
@@ -10,16 +10,31 @@ and lets you talk them through out loud. Paper-and-ink interface, built phone fi
   1. **Review**: one recall question at a time, marked, with the answer shown; spaced by FSRS. Misses come back once more in the same sitting.
   2. **Explain it back**: teach a topic from memory (typed or spoken) and get the list of what you left out or got wrong.
   3. **Practice exam**: a timed paper (multiple choice + written) marked at the end, with weak topics.
+- **Feed** (a main tab): full-screen cards like a short-video feed. Swipe up for the next card; flashcards are graded
+  Tinder-style (tap to flip, swipe right = knew it, left = again, sparkle = too easy). Cards are made from the notebooks with no
+  AI call: flip cards, true/false, "which idea is this?", myth or fact, and quotes from the notes. Spaced repetition picks
+  the order (due, new, then weakest); a "nice run" card every 10 gives an easy place to stop. Keys: space, ← →, ↓.
 - **Talk**: ask the tutor about your notes by typing or in a hands-free voice conversation (it listens, answers aloud, listens again).
 - **Notes**: the source text, key points, and "add by talking": dictated notes are drawn as new topics.
-- **Voice**: dictation runs on the device with Whisper (transformers.js, in a web worker; ~75 MB model, downloaded on first use,
-  nothing uploaded). Falls back to the browser's speech recognition. Replies are read with the device's own voices.
+- **Voice**: dictation runs on the device, nothing uploaded (approach borrowed from OpenWhispr). A voice detector (Silero VAD,
+  `@ricky0123/vad-web`) finds where each sentence ends; a speech model in a web worker (transformers.js) writes it down;
+  the text is tidied (fillers, repeats, capitals) and misheard terms are snapped to the notebook's own words.
+  Models, picked per device or in Settings: **Fast** Moonshine base (~125 MB, phones), **Accurate** Whisper small.en
+  (~250 MB, laptops), **Best** Whisper large-v3-turbo (~565–760 MB, needs WebGPU; opt-in and experimental — not yet tried on a real graphics chip). On a noisy, quiet test recording the
+  old Whisper base setup got 21% of words wrong; Fast 11.5%, Accurate 4.4%. COOP/COEP headers enable multi-threaded WASM.
+  Falls back to the browser's speech recognition.
+- **Reading aloud**: tutor replies and lesson walkthroughs are read by Kokoro-82M (Apache-2.0, `kokoro-js`) on the device:
+  fp16 on the CPU (163 MB) or fp32 on WebGPU (326 MB), one sentence at a time with the next prepared while one plays.
+  Four voices in Settings, with samples. Phones default to the device's own voices (Kokoro is slow on phone CPUs);
+  the device voice also reads while Kokoro downloads the first time. (fish-speech was considered: its models are
+  11–41 GB and need a GPU server, so it doesn't fit an in-browser app.)
 - Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)
 - Brand: [`docs/brand/`](docs/brand/)
 - App: [`app/`](app/) (Next.js 16)
+- Android: [`mobile/`](mobile/) (Capacitor shell around the site; build with `npm run apk`)
 - Database: [`supabase/migrations/`](supabase/migrations/) (cloud), [`local/`](local/) (local Docker copy)
 
 ## Run locally (with a local database)

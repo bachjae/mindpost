@@ -7,7 +7,7 @@ import type { TaskOut } from "@/lib/ai/schemas";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { Button, ButtonLink, EmptyState, Spinner } from "../ui";
+import { Button, ButtonLink, EmptyState, Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { SessionBar } from "./SessionBar";
 
@@ -158,12 +158,17 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       {done ? (
         <header className="space-y-4 pb-8">
           <SessionBar back={back} title={`Practice exam · ${nb.title}`} />
-          <div className="sheet-ink p-6 text-center">
-            <div className="ui text-[0.6875rem] font-bold uppercase tracking-[0.08em] opacity-70">Your score</div>
-            <h1 className="mt-1 font-sans text-6xl font-extrabold tabular-nums">
+          <div className="sheet px-6 pb-7 pt-8 text-center">
+            <div className="flex justify-center">
+              <Ring value={pct / 100} size={156} stroke={10} label={`${pct}%`}>
+                <span className="font-display text-[3rem] font-normal leading-none tabular-nums">{pct}%</span>
+                <span className="ui mt-1 text-[0.8125rem] text-text-2">Your score</span>
+              </Ring>
+            </div>
+            <h1 className="mt-6 text-[2rem] tabular-nums">
               {Number.isInteger(score) ? score : score.toFixed(1)} / {questions.length}
             </h1>
-            <p className="ui mt-1 text-lg font-semibold">{pct}%</p>
+            <p className="ui mt-1 text-[0.9375rem] text-text-2">{pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. Read the answers below."}</p>
           </div>
           <p className="ui text-center text-[0.875rem] text-text-2">
             Finished in {fmt(spent)}
@@ -200,7 +205,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         </header>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered}/${questions.length}`}>
-          <span role="timer" aria-label="Time left" className={cn("ui flex h-9 shrink-0 items-center rounded-full bg-ink px-3 text-[0.8125rem] font-bold tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
+          <span role="timer" aria-label="Time left" className={cn("ui flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-[0.875rem] font-medium tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
             {fmt(left)}
           </span>
         </SessionBar>
@@ -211,10 +216,10 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           const a = answers[i];
           const m = marks[i];
           return (
-            <li key={i} data-question={q.type} className="sheet p-4">
+            <li key={i} data-question={q.type} className="sheet p-5">
               <div className="min-w-0 space-y-3">
                 <p className="text-[1.0625rem] font-medium leading-snug">
-                  <span className="ui mr-2 inline-flex size-6 items-center justify-center rounded-full bg-ink align-[0.1em] text-[0.75rem] font-bold tabular-nums text-on-primary">{i + 1}</span>
+                  <span className="ui mr-2.5 inline-flex size-7 items-center justify-center rounded-full bg-surface-2 align-[0.1em] text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
                   {q.prompt}
                 </p>
                 {q.type === "choice" ? (
@@ -232,11 +237,11 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                           disabled={done}
                           onClick={() => set(i, { choice: k })}
                           className={cn(
-                            "flex min-h-12 w-full items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2.5 text-left text-[0.9375rem] transition-colors active:scale-[0.99]",
-                            done ? (right ? "border-ink bg-ink text-on-primary" : wrong ? "border-dashed border-ink" : "border-border text-text-2") : picked ? "border-ink bg-ink text-on-primary" : "border-ink/25 hover:border-ink",
+                            "flex min-h-[3.25rem] w-full items-center gap-3 rounded-full border px-4 py-2.5 text-left text-[0.9375rem] transition-colors active:scale-[0.99]",
+                            done ? (right ? "border-ink bg-ink text-on-primary" : wrong ? "border-dashed border-ink/60" : "border-transparent bg-surface-2 text-text-2") : picked ? "border-ink bg-ink text-on-primary" : "border-transparent bg-surface-2 hover:border-ink/30",
                           )}
                         >
-                          <span className="ui flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
+                          <span className="ui flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
                           <span className={cn("min-w-0 flex-1", wrong && "line-through decoration-1")}>{o}</span>
                           {done && right && <span className="ui text-[0.6875rem] uppercase tracking-wider">Correct</span>}
                           {wrong && <span className="ui text-[0.6875rem] uppercase tracking-wider">Your answer</span>}
@@ -252,7 +257,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 {done && m && (
                   <div className="space-y-1 border-t border-border pt-3 text-[0.9375rem]">
                     <div className="ui flex items-baseline gap-3 text-[0.8125rem]">
-                      <span className={m.score === 1 ? "rounded-full bg-ink px-2.5 py-0.5 font-semibold text-on-primary" : "rounded-full border-[1.5px] border-dashed border-ink px-2.5 py-0.5 font-semibold"}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
+                      <span className={m.score === 1 ? "rounded-full bg-ink px-3 py-1 font-medium text-on-primary" : "rounded-full border border-dashed border-ink px-3 py-1 font-medium"}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
                       {m.feedback && <span className="text-text-2">{m.feedback}</span>}
                     </div>
                     <p>

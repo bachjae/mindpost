@@ -166,7 +166,7 @@ function TalkInner() {
         nb={nb}
         aside={
           messages.length > 0 ? (
-            <button type="button" onClick={clear} aria-label="Clear conversation" title="Clear conversation" className="flex size-11 shrink-0 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text">
+            <button type="button" onClick={clear} aria-label="Clear conversation" title="Clear conversation" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface text-text hover:bg-surface-2">
               <Trash2 className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
           ) : null
@@ -177,18 +177,23 @@ function TalkInner() {
           {messages.length === 0 && (
             <div className="space-y-4 pt-2">
               <div className="flex flex-col items-center gap-3 py-4 text-center">
-                <IconTile ink className="size-16 rounded-full [&>svg]:size-7">
-                  <Mic strokeWidth={1.75} />
-                </IconTile>
-                <h2 className="text-2xl">Ask anything</h2>
-                <p className="ui text-[0.875rem] text-text-2">Tap the mic and talk, or type.</p>
+                <span className="relative flex size-24 items-center justify-center">
+                  <span className="absolute inset-0 rounded-full bg-surface" aria-hidden />
+                  <IconTile ink className="relative size-14 rounded-full [&>svg]:size-6">
+                    <Mic strokeWidth={2} />
+                  </IconTile>
+                </span>
+                <h2 className="text-[1.75rem]">
+                  <span className="text-muted">Ask</span> anything
+                </h2>
+                <p className="ui text-[0.875rem] text-text-2">Tap the mic and talk, or type. Answers come from your notes.</p>
               </div>
               <ul className="space-y-2">
                 {starters.map((s) => (
                   <li key={s}>
-                    <button type="button" onClick={() => void send(s)} className="ui flex min-h-12 w-full items-center gap-3 rounded-xl border-[1.5px] border-ink/25 px-4 py-2.5 text-left text-[0.9375rem] font-medium hover:border-ink hover:bg-surface-2 active:scale-[0.99]">
+                    <button type="button" onClick={() => void send(s)} className="ui press group flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-surface py-2.5 pl-5 pr-2.5 text-left text-[0.9375rem] font-medium">
                       <span className="min-w-0 flex-1">{s}</span>
-                      <ArrowUp className="size-4 shrink-0 rotate-45 text-muted" aria-hidden />
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 group-hover:bg-ink group-hover:text-on-primary"><ArrowUp className="size-4 rotate-45" aria-hidden /></span>
                     </button>
                   </li>
                 ))}
@@ -198,11 +203,11 @@ function TalkInner() {
           {messages.map((m, i) =>
             m.role === "student" ? (
               <div key={i} data-role="student" className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-[0.9375rem] text-on-primary">{m.text}</p>
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[0.9375rem] text-on-primary">{m.text}</p>
               </div>
             ) : (
               <div key={i} data-role="lin" className="max-w-[92%]">
-                <div className="rounded-2xl rounded-bl-md border-[1.5px] border-ink bg-surface px-4 py-3">
+                <div className="rounded-[22px] rounded-bl-md bg-surface px-4 py-3">
                   <p className="read whitespace-pre-wrap text-base">{m.text}</p>
                   {m.outsideNotes && <p className="ui mt-2 text-[0.75rem] font-medium text-text-2">Beyond your notes: double-check this.</p>}
                   {!!m.sources?.length && (
@@ -226,14 +231,14 @@ function TalkInner() {
             ),
           )}
           {busy && (
-            <div className="flex w-fit items-center gap-1.5 rounded-2xl rounded-bl-md border-[1.5px] border-ink bg-surface px-4 py-3.5" aria-label="Thinking">
+            <div className="flex w-fit items-center gap-1.5 rounded-2xl rounded-bl-md border border-ink bg-surface px-4 py-3.5" aria-label="Thinking">
               {[0, 1, 2].map((k) => (
                 <span key={k} className="size-1.5 animate-blink rounded-full bg-ink" style={{ animationDelay: `${k * 180}ms` }} />
               ))}
             </div>
           )}
           {error && (
-            <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.875rem]">
+            <p role="alert" className="ui rounded-xl border border-dashed border-ink p-3 text-[0.875rem]">
               {error}
             </p>
           )}
@@ -243,7 +248,7 @@ function TalkInner() {
         <div className="sticky bottom-16 z-20 -mx-4 border-t border-border bg-bg px-4 pb-3 pt-3 sm:bottom-0 sm:-mx-6 sm:px-6">
           {talking ? (
             <div className="flex items-center gap-3">
-              <span role="status" className="ui flex min-w-0 flex-1 items-center gap-3 rounded-2xl border-[1.5px] border-ink px-4 py-3 text-[0.9375rem] font-semibold">
+              <span role="status" className="ui flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-ink px-4 py-3 text-[0.9375rem] font-semibold">
                 {busy || dictation.status === "transcribing" ? (
                   <Spinner />
                 ) : (
@@ -286,7 +291,7 @@ function TalkInner() {
                   rows={1}
                   disabled={busy}
                   placeholder="Ask about your notes"
-                  className="block max-h-36 min-h-14 w-full resize-none rounded-2xl border-[1.5px] border-ink/40 bg-surface px-4 py-3.5 text-base leading-normal placeholder:text-muted focus:border-ink focus:outline-none"
+                  className="block max-h-36 min-h-14 w-full resize-none rounded-2xl border border-ink/40 bg-surface px-4 py-3.5 text-base leading-normal placeholder:text-muted focus:border-ink focus:outline-none"
                   style={{ fieldSizing: "content" } as React.CSSProperties}
                 />
               </label>
@@ -306,13 +311,13 @@ function TalkInner() {
               {dictation.error}
             </p>
           )}
-          <div className="ui mt-2.5 flex gap-2 overflow-x-auto text-[0.75rem] [scrollbar-width:none]">
+          <div className="ui mt-2.5 flex flex-wrap gap-2 text-[0.75rem]">
             {canSpeak && (
-              <button type="button" role="switch" aria-checked={speakReplies} onClick={() => updateProfile((p) => ({ ...p, speakReplies: !speakReplies }))} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3 font-semibold", speakReplies ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
+              <button type="button" role="switch" aria-checked={speakReplies} onClick={() => updateProfile((p) => ({ ...p, speakReplies: !speakReplies }))} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-semibold", speakReplies ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
                 <Volume2 className="size-3.5" aria-hidden /> Read replies aloud
               </button>
             )}
-            <button type="button" role="switch" aria-checked={guide} onClick={() => setGuide((g) => !g)} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3 font-semibold", guide ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
+            <button type="button" role="switch" aria-checked={guide} onClick={() => setGuide((g) => !g)} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-semibold", guide ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
               Guide me, don&apos;t tell me
             </button>
           </div>

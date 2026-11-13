@@ -1,26 +1,52 @@
 "use client";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { useLinkly } from "@/lib/store/StoreProvider";
+import { daysUntilExam, notebookMastery, reviewCounts } from "@/lib/srs";
+import { Ring } from "./ui";
 import type { Notebook } from "@/lib/types";
 import { NotebookTabs } from "./NotebookTabs";
 
-/** The top of every notebook page: back, title, and its four tabs. */
+/** The top of every notebook page: round back button, the title, how well it's known, and its four tabs as pills. */
 export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.ReactNode }) {
+  const { profile } = useLinkly();
   const ideas = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
+  const mastery = notebookMastery(nb);
+  const pct = Math.round(mastery * 100);
+  const c = reviewCounts([nb], profile);
+  const waiting = c.due + c.freshToday;
+  const days = daysUntilExam(nb);
   return (
-    <header className="mb-5 space-y-4">
-      <div className="flex items-start gap-1">
-        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
-          <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
+    <header className="mb-5 space-y-5">
+      <div className="flex items-center gap-2">
+        <Link href="/home" aria-label="Back to home" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface hover:bg-surface-2">
+          <ChevronLeft className="size-[1.375rem]" strokeWidth={1.75} aria-hidden />
         </Link>
-        <div className="min-w-0 flex-1 pt-1">
-          <h1 className="text-2xl leading-tight sm:text-3xl">{nb.title}</h1>
-          <p className="ui mt-1 text-[0.8125rem] text-text-2">
-            {[nb.subject && nb.subject !== "General" ? nb.subject : null, `${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, `${ideas} ideas`].filter(Boolean).join(" · ")}
-          </p>
-        </div>
+        <span className="ml-auto" />
         {aside}
       </div>
+      <div className="flex items-end gap-4 px-1">
+        <div className="min-w-0 flex-1">
+          <p className="ui text-[0.9375rem] text-text-2">
+            {[nb.subject && nb.subject !== "General" ? nb.subject : null, `${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, `${ideas} ideas`].filter(Boolean).join(" · ")}
+          </p>
+          <h1 className="mt-1 text-[2.25rem] leading-[1.08] sm:text-5xl">{nb.title}</h1>
+        </div>
+        <Ring value={mastery} size={64} stroke={5} label={`${pct}% known`} track="var(--surface)">
+          <span className="ui text-[0.9375rem] font-medium leading-none tabular-nums">{pct}%</span>
+          <span className="ui mt-0.5 text-[0.625rem] text-text-2">known</span>
+        </Ring>
+      </div>
+      {(waiting > 0 || (days !== null && days >= 0)) && (
+        <div className="ui flex flex-wrap gap-2 px-1 text-[0.875rem]">
+          {waiting > 0 && (
+            <Link href={`/session?nb=${nb.id}`} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 font-medium text-on-primary active:scale-[0.98]">
+              {waiting} to review <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+            </Link>
+          )}
+          {days !== null && days >= 0 && <span className="flex h-9 items-center rounded-full bg-surface px-4">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
+        </div>
+      )}
       <NotebookTabs nbId={nb.id} />
     </header>
   );

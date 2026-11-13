@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { Button, ButtonLink, Label } from "../ui";
+import { Flame } from "lucide-react";
+import { currentStreak } from "@/lib/util";
+import { Button, ButtonLink, Label, Ring } from "../ui";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
 import { SessionBar } from "./SessionBar";
 
@@ -57,24 +59,35 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
 
   if (stopped || idx >= queue.length) {
     const next = nextDue(scope);
+    const streak = currentStreak(profile);
     const left = reviewQueue(scope, profile).length;
     return (
       <div className="mx-auto max-w-xl space-y-5">
         <SessionBar back={back} title={`Review · ${title}`} />
-        <div className="sheet-ink p-6 text-center">
-          <div className="ui text-[0.6875rem] font-bold uppercase tracking-[0.08em] opacity-70">Done</div>
-          <h1 className="mt-2 font-sans text-5xl font-extrabold tabular-nums">
-            {stats.correct} of {stats.done} right.
-          </h1>
+        <div className="sheet px-6 pb-7 pt-8 text-center">
+          <div className="flex justify-center">
+            <Ring value={stats.done ? stats.correct / stats.done : 0} size={156} stroke={10} label={`${stats.correct} of ${stats.done} right`}>
+              <span className="font-display text-[3rem] font-normal leading-none tabular-nums">{stats.done ? Math.round((stats.correct / stats.done) * 100) : 0}%</span>
+              <span className="ui mt-1 text-[0.8125rem] text-text-2">
+                {stats.correct} of {stats.done} right
+              </span>
+            </Ring>
+          </div>
+          <h1 className="mt-6 text-[2rem] leading-tight">{left === 0 && !nbId ? "Today's goal is done." : stats.done && stats.correct === stats.done ? "A clean sheet." : stats.correct / Math.max(1, stats.done) >= 0.7 ? "Strong work." : "Every miss is a lesson."}</h1>
+          <p className="ui mt-2 text-[0.9375rem] text-text-2">
+            {missed.length ? "Misses come back soon." : "Nothing to fix."} {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
+          </p>
+          {streak > 0 && (
+            <p className="ui mx-auto mt-5 flex h-10 w-fit items-center gap-2 rounded-full bg-ink px-4 text-[0.9375rem] font-medium text-on-primary">
+              <Flame className="size-4 fill-current" strokeWidth={1.75} aria-hidden />
+              {streak}-day streak
+            </p>
+          )}
         </div>
-        <p className="ui text-center text-[0.875rem] text-text-2">
-          {missed.length ? "Misses come back soon." : ""}{" "}
-          {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
-        </p>
         {missed.length > 0 && (
           <section>
             <Label>Look at again</Label>
-            <ul className="sheet mt-2 divide-y divide-border px-4">
+            <ul className="sheet mt-2 divide-y divide-border px-5">
               {[...new Set(missed)].map((m) => (
                 <li key={m} className="ui py-3 text-[0.9375rem] font-medium">
                   {m}
@@ -117,7 +130,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     <div className="mx-auto max-w-xl">
       <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} / ${queue.length}`}>
         {stats.done > 0 && (
-          <button type="button" className="ui h-9 shrink-0 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink" onClick={() => setStopped(true)}>
+          <button type="button" className="ui h-10 shrink-0 rounded-full bg-surface-2 px-4 text-[0.875rem] font-medium hover:bg-surface-3" onClick={() => setStopped(true)}>
             Finish
           </button>
         )}

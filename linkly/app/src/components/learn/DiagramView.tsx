@@ -100,8 +100,10 @@ function sizes(narrow: boolean, tight = false) {
 
 function labelSize(label: string, tw: number): number {
   const longest = Math.max(...label.split(/[\s-]+/).map((w) => w.length), 1);
-  const fit = (tw - 12) / (longest * 0.62);
-  return Math.max(9, Math.min(tw >= 110 ? 13 : 12, Math.floor(fit * 2) / 2));
+  // The longest word fits on one line, and the whole label fits in three lines.
+  const word = (tw - 12) / (longest * 0.62);
+  const whole = ((tw - 12) * 3) / (label.length * 0.6);
+  return Math.max(9, Math.min(tw >= 110 ? 13 : 12, Math.floor(Math.min(word, whole) * 2) / 2));
 }
 
 /** One idea as a picture with its name. In a quiz it stays blank until found. */
@@ -143,7 +145,7 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       ) : (
         <>
           <EntryArt entry={e} size={art} className="shrink-0" />
-          <span className="ui line-clamp-2 w-full font-bold leading-[1.15]" style={{ fontSize: labelSize(e.label, box.w) }}>
+          <span className="ui line-clamp-3 w-full font-semibold leading-[1.12] [overflow-wrap:anywhere]" title={e.label} style={{ fontSize: labelSize(e.label, box.w) }}>
             {e.label}
           </span>
         </>
@@ -740,7 +742,7 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
                 className={cn("ui flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-ink/70 text-[0.6875rem] font-bold leading-tight sm:text-[0.8125rem]", selected === idx && "ring-4 ring-primary/40")}
                 style={{ background: bg, color: strength > 0.5 ? "var(--on-primary)" : "var(--text)" }}
               >
-                <span className="max-w-full truncate px-0.5">{it.label}</span>
+                <span className="max-w-full truncate px-0.5" title={it.label}>{it.label}</span>
                 {it.value && <span className="max-w-full truncate px-0.5 text-[0.5625rem] font-bold opacity-80 sm:text-[0.6875rem]">{it.value}</span>}
               </button>
             ) : (
@@ -1029,7 +1031,7 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "ui flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 text-[0.8125rem] font-bold transition-colors";
+const toolBtn = "ui flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition-colors";
 
 /**
  * A whole figure: the picture (illustration or template diagram), what the tapped part means,
@@ -1117,6 +1119,7 @@ export function DiagramView({
   }, [stamp]);
   // The student asked for another template: show it.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a request from outside (the Redraw menu) switches the view
     if (diagramNonce) setView("diagram");
   }, [diagramNonce]);
 
@@ -1207,31 +1210,31 @@ export function DiagramView({
 
       {/* View and mode */}
       {!compact && (
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="ui flex rounded-full bg-surface-2 p-1">
+            <div role="tablist" aria-label="View" className="ui flex rounded-full bg-surface-2 p-0.5">
               {(
                 [
                   ["picture", "Picture", ImageIcon],
                   ["diagram", "Diagram", Shapes],
                 ] as const
               ).map(([v, text, Icon]) => (
-                <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => switchTo(v)} className={cn("flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-bold transition-colors", shown === v ? "bg-surface text-text shadow-sm" : "text-text-2 hover:text-text")}>
+                <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => switchTo(v)} className={cn("flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium transition-colors", shown === v ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}>
                   <Icon className="size-4" strokeWidth={2.25} aria-hidden />
                   {text}
                 </button>
               ))}
             </div>
           )}
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex shrink-0 gap-2">
             {canPlay && !quiz && (
-              <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text hover:border-primary")}>
+              <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-ink text-on-primary" : "bg-surface-2 text-text hover:bg-surface-3")}>
                 {playing ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
                 <span className={narrow && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
               </button>
             )}
             {canQuiz && (
-              <button type="button" onClick={() => (quiz ? setQuiz(null) : startQuiz())} aria-pressed={!!quiz} aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"} className={cn(toolBtn, quiz ? "border-ink bg-ink text-on-ink" : "border-border bg-surface text-text hover:border-primary")}>
+              <button type="button" onClick={() => (quiz ? setQuiz(null) : startQuiz())} aria-pressed={!!quiz} aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"} className={cn(toolBtn, quiz ? "bg-ink text-on-ink" : "bg-surface-2 text-text hover:bg-surface-3")}>
                 {quiz ? <X className="size-4" strokeWidth={2.5} aria-hidden /> : <GraduationCap className="size-4" strokeWidth={2.25} aria-hidden />}
                 {quiz ? "Stop test" : "Test me"}
               </button>

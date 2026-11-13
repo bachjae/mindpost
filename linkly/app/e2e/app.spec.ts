@@ -2,11 +2,11 @@
 import { test, expect } from "./fixtures";
 import { createNotebookFromText, passAgeGate, readNotebooks, flushStore, GOOD_ANSWER } from "./helpers";
 
-test("landing page is a quiet page with one way in", async ({ page }) => {
+test("landing page is a quiet greyscale page with one way in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Study from your own notes." })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();
-  // Paper and ink: no saturated color anywhere on the page.
+  // An e-ink page: no saturated colour anywhere.
   const saturated = await page.evaluate(() => {
     const sat = (c: string) => {
       const m = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
@@ -40,7 +40,7 @@ test("a new user lands on the sample notebook, drawn as a diagram", async ({ pag
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   for (const tab of ["Diagrams", "Study", "Talk", "Notes"]) await expect(page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: tab })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("to review");
+  await expect(page.getByText(/\d+ cards? to review/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ test("review: answer from memory, get marked, see the answer, miss comes back", 
     await expect(page.getByLabel("Progress", { exact: true })).toContainText(`/ ${total + 1}`);
   }
   await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("right.");
+  await expect(page.getByText(/\d+ of \d+ right/)).toBeVisible();
   await flushStore(page);
   const nb = (await readNotebooks(page)).find((n) => n.id === id);
   expect(nb.maps.flatMap((m: any) => m.links).filter((l: any) => l.card).length).toBeGreaterThanOrEqual(1);
@@ -224,4 +224,25 @@ test("settings: appearance and voice choices are saved", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("radio", { name: "Browser's built-in" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("feed: tap to flip, swipe right to grade, and the review is saved", async ({ page }) => {
+  await passAgeGate(page);
+  await page.goto("/feed");
+  await expect(page.getByText("0 today")).toBeVisible();
+  await page.getByRole("button", { name: "Show the answer" }).first().click();
+  const card = page.getByRole("button", { name: "Answer shown" }).first();
+  const box = (await card.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, y, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2 + 200, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByText("1 today")).toBeVisible();
+  // The next card is a keyboard away too: ← / → answer, ↓ moves on.
+  await page.keyboard.press("ArrowDown");
+  await flushStore(page);
+  const nb = (await readNotebooks(page)).find((n) => n.id === "demo-photosynthesis");
+  expect(nb.maps[0].links.filter((l: any) => l.card).length).toBeGreaterThanOrEqual(1);
 });
