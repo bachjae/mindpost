@@ -1291,7 +1291,7 @@ export function Glyph({ name, label = "", tint, size, className, title }: { name
   const draw = GLYPHS[name];
   const chem = !draw && name.startsWith("chem:") ? name.slice(5) : null;
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    <svg viewBox="0 0 64 64" width={size} height={size} className={`art-svg${className ? ` ${className}` : ""}`} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       <g {...INK}>{draw ? draw() : chem ? <ChemBall text={chem} fill={tint} /> : <Monogram text={label || name} fill={tint} />}</g>
     </svg>
   );

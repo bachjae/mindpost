@@ -39,7 +39,7 @@ function press(fn: () => void) {
 
 export function PictureFrame({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <svg viewBox="0 0 800 500" className={className ?? "block h-auto w-full rounded-2xl"} role="group" aria-label={label} style={{ fontFamily: "var(--font-ui)" }}>
+    <svg viewBox="0 0 800 500" className={`art-svg ${className ?? "block h-auto w-full rounded-2xl border border-border"}`} role="group" aria-label={label} style={{ fontFamily: "var(--font-ui)" }}>
       <g {...INK}>{children}</g>
     </svg>
   );
@@ -66,19 +66,19 @@ export function Spots({ spots, narrow, selected, onSelect, quiz }: { spots: Spot
             <g key={i} {...press(() => onSelect(i))} data-node={s.label} aria-label={s.label} aria-pressed={on} className="art-spot cursor-pointer outline-none">
               {far && <path d={`M${lx} ${ly}L${s.x} ${s.y}`} stroke="var(--art-ink)" strokeWidth="2.5" strokeLinecap="round" />}
               {far && <circle cx={s.x} cy={s.y} r="4.5" fill="#fff" stroke="var(--art-ink)" strokeWidth="2.5" />}
-              <rect x={lx - w / 2} y={ly - 16} width={w} height="32" rx="16" fill={found ? "#22A35A" : on ? "var(--art-pick)" : "#fff"} stroke="var(--art-ink)" strokeWidth="2.5" />
+              <rect x={lx - w / 2} y={ly - 16} width={w} height="32" rx="16" fill={found || on ? "var(--art-ink)" : "#fff"} stroke="var(--art-ink)" strokeWidth="2.5" />
               <text x={lx} y={ly + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="800" fill={found || on ? "#fff" : "var(--art-ink)"}>
                 {text}
               </text>
             </g>
           );
         }
-        const fill = found ? "#22A35A" : wrong ? "#E5484D" : on ? "var(--art-pick)" : "#fff";
-        const dark = found || wrong || on;
+        const fill = found || on ? "var(--art-ink)" : "#fff";
+        const dark = found || on;
         return (
           <g key={i} {...press(() => onSelect(i))} data-node={quiz && !found ? undefined : s.label} data-pin={i} aria-label={quiz && !found ? `Unnamed part ${i + 1}` : s.label} aria-pressed={on} className={`art-spot cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
             <circle cx={s.x} cy={s.y} r={pinR + 10} fill="transparent" />
-            <circle cx={s.x} cy={s.y} r={pinR} fill={fill} stroke="var(--art-ink)" strokeWidth={narrow ? 3.5 : 2.5} />
+            <circle cx={s.x} cy={s.y} r={pinR} fill={fill} stroke="var(--art-ink)" strokeWidth={narrow ? 3.5 : 2.5} strokeDasharray={wrong ? "5 5" : undefined} />
             <text x={s.x} y={s.y + 1} textAnchor="middle" dominantBaseline="central" fontSize={narrow ? 25 : 17} fontWeight="900" fill={dark ? "#fff" : "var(--art-ink)"}>
               {quiz ? (found ? "✓" : "?") : i + 1}
             </text>

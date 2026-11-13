@@ -10,21 +10,10 @@ import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
+import { KIND_LABEL } from "@/lib/diagram";
 import type { Diagram, Sketch } from "@/lib/types";
 import { cn } from "@/lib/util";
-
-export const KIND_LABEL: Record<Diagram["kind"], string> = {
-  process: "Steps",
-  cycle: "Cycle",
-  cause_effect: "Cause and effect",
-  hierarchy: "Parts and types",
-  compare: "Comparison",
-  timeline: "Timeline",
-  trend: "Trends",
-  balance: "Balance",
-  graph: "Graph",
-  formula: "Formula",
-};
+export { KIND_LABEL };
 
 type Item = Diagram["items"][number];
 
@@ -138,12 +127,12 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
         !quiz && "hover:-translate-y-0.5 hover:shadow-md",
         selected === i && !quiz && "is-picked z-10",
         found && "is-found",
-        wrong && "art-shake !border-coral",
+        wrong && "art-shake !border-dashed",
       )}
     >
       {badge !== undefined && <span className="ui absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.6875rem] font-bold text-on-ink shadow-sm">{badge}</span>}
       {found && (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-green text-white">
+        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-on-ink">
           <Check className="size-3" strokeWidth={3.5} aria-hidden />
         </span>
       )}
@@ -181,7 +170,7 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
         hidden ? "border-dashed border-border-strong text-muted" : "border-border",
         selected === i && !quiz && "is-picked",
         quiz?.found.has(i) && "is-found",
-        wrong && "art-shake !border-coral",
+        wrong && "art-shake !border-dashed",
         className,
       )}
     >
@@ -224,17 +213,18 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
     return wires.map((wire) => {
       if (!wire.label) return null;
       const size = { w: wire.label.length * 6.4 + 18, h: 22 };
-      let best: P = bez(wire.p, 0.5);
-      for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
+      let best: P | null = null;
+      for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
         const [x, y] = bez(wire.p, t);
         const me = { x, y, ...size };
-        const clash = placed.some((o) => hits(me, o)) || boxes.some((b) => hits(me, { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 4, h: b.h + 4 }));
+        const clash = placed.some((o) => hits(me, o)) || boxes.some((b) => hits(me, { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 6, h: b.h + 6 }));
         if (!clash) {
           best = [x, y];
           break;
         }
       }
-      placed.push({ x: best[0], y: best[1], ...size });
+      // No clear spot: leave the label off. The written connections below always say it.
+      if (best) placed.push({ x: best[0], y: best[1], ...size });
       return best;
     });
   }, [wires, boxes]);
@@ -1039,7 +1029,7 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "ui flex h-9 items-center gap-1.5 rounded-full border-2 px-3 text-[0.8125rem] font-bold transition-colors";
+const toolBtn = "ui flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 text-[0.8125rem] font-bold transition-colors";
 
 /**
  * A whole figure: the picture (illustration or template diagram), what the tapped part means,
@@ -1050,10 +1040,10 @@ export function DiagramView({
   sketch,
   compact = false,
   titled = true,
-  hideTitle = false,
   onRedraw,
   onSketch,
   sketching = false,
+  diagramNonce = 0,
   className,
 }: {
   diagram: Diagram;
@@ -1061,12 +1051,12 @@ export function DiagramView({
   sketch?: Sketch;
   compact?: boolean;
   titled?: boolean;
-  /** The page already names the topic: show only the kind of figure. */
-  hideTitle?: boolean;
   onRedraw?: () => void;
   /** Ask the AI to draw a picture (offered when the app has no illustration for the topic). */
   onSketch?: () => void;
   sketching?: boolean;
+  /** Changes when the student asks for another template: switches to the diagram view. */
+  diagramNonce?: number;
   className?: string;
 }) {
   const [boxRef, width] = useWidth<HTMLDivElement>();
@@ -1117,18 +1107,18 @@ export function DiagramView({
   // A redrawn diagram starts fresh.
   const stamp = `${d.kind}|${items.map((i) => i.label).join("|")}`;
   const lastStamp = useRef(stamp);
-  const lastKind = useRef(d.kind);
   useEffect(() => {
     if (lastStamp.current === stamp) return;
     lastStamp.current = stamp;
-    // Asked for another template: show it.
-    if (lastKind.current !== d.kind) setView("diagram");
-    lastKind.current = d.kind;
     setSelected(null);
     setPickedEdge(null);
     setQuiz(null);
     setPlaying(false);
-  }, [stamp, d.kind]);
+  }, [stamp]);
+  // The student asked for another template: show it.
+  useEffect(() => {
+    if (diagramNonce) setView("diagram");
+  }, [diagramNonce]);
 
   // Which entries can be stepped through or quizzed, in teaching order.
   const order = useMemo(() => {
@@ -1205,7 +1195,7 @@ export function DiagramView({
         <div className="mb-3 flex items-baseline gap-3">
           <div className="min-w-0 flex-1">
             <div className="label">{label}</div>
-            {!compact && !hideTitle && <div className="font-display text-xl font-bold leading-tight">{d.title}</div>}
+            {!compact && <div className="font-display text-xl font-bold leading-tight">{d.title}</div>}
           </div>
           {onRedraw && (
             <button type="button" onClick={onRedraw} className="ui flex items-center gap-1 text-[0.8125rem] font-semibold text-text-2 hover:text-text">
@@ -1241,7 +1231,7 @@ export function DiagramView({
               </button>
             )}
             {canQuiz && (
-              <button type="button" onClick={() => (quiz ? setQuiz(null) : startQuiz())} aria-pressed={!!quiz} className={cn(toolBtn, quiz ? "border-ink bg-ink text-on-ink" : "border-border bg-surface text-text hover:border-primary")}>
+              <button type="button" onClick={() => (quiz ? setQuiz(null) : startQuiz())} aria-pressed={!!quiz} aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"} className={cn(toolBtn, quiz ? "border-ink bg-ink text-on-ink" : "border-border bg-surface text-text hover:border-primary")}>
                 {quiz ? <X className="size-4" strokeWidth={2.5} aria-hidden /> : <GraduationCap className="size-4" strokeWidth={2.25} aria-hidden />}
                 {quiz ? "Stop test" : "Test me"}
               </button>

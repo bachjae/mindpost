@@ -1,13 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { ThemePicker } from "@/components/ThemePicker";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { LocalAiSetup, useAiKind } from "@/components/LocalAi";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -17,7 +16,14 @@ export default function SettingsPage() {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const ai = useAiKind();
+  const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/ai/status")
+      .then((r) => r.json())
+      .then(setAi)
+      .catch(() => setAi(null));
+  }, []);
 
   function exportData() {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, notebooks }, null, 2)], { type: "application/json" });
@@ -46,8 +52,8 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-5">
-        <h1 className="text-4xl">Settings</h1>
+      <div className="prose-page space-y-4">
+        <h1 className="mb-6 text-4xl">Settings</h1>
 
         <Card className="space-y-3">
           <h2 className="text-lg">Account</h2>
@@ -64,23 +70,37 @@ export default function SettingsPage() {
           )}
         </Card>
 
-        <Card className="space-y-3" id="ai">
-          <h2 className="text-lg">Lin&apos;s AI</h2>
-          <p className="text-sm text-text-2" data-testid="ai-status">
-            Tutor AI: <strong className="text-text">{ai.label}</strong>
-          </p>
-          {ai.kind === "demo" && <p className="text-text-2">Basic mode only matches words, so maps and feedback are rough. Download the free AI model below for real answers.</p>}
-          <LocalAiSetup />
-        </Card>
-
         <Card className="space-y-3">
           <h2 className="text-lg">Appearance</h2>
           <ThemePicker />
         </Card>
         <Card className="space-y-3">
+          <h2 className="text-lg">Voice</h2>
+          <p className="text-text-2">Dictation turns your speech into text. By default it runs on this device with Whisper: nothing you say is uploaded. The speech model (about 75 MB) downloads the first time you use the microphone.</p>
+          <div role="radiogroup" aria-label="Dictation engine" className="flex flex-wrap gap-2">
+            {([["whisper", "Whisper, on this device"], ["browser", "Browser's built-in"]] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={(profile.dictation ?? "whisper") === id}
+                onClick={() => updateProfile((p) => ({ ...p, dictation: id }))}
+                className={`ui h-9 rounded-[3px] border px-3.5 text-[0.8125rem] font-medium ${(profile.dictation ?? "whisper") === id ? "border-ink bg-ink text-on-primary" : "border-border-strong text-text-2 hover:border-ink hover:text-text"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="ui flex cursor-pointer items-center gap-2 text-[0.875rem]">
+            <input type="checkbox" className="size-3.5 accent-[var(--ink)]" checked={profile.speakReplies ?? true} onChange={(e) => updateProfile((p) => ({ ...p, speakReplies: e.target.checked }))} />
+            Read the tutor&apos;s replies aloud in conversations
+          </label>
+        </Card>
+
+        <Card className="space-y-3">
           <h2 className="text-lg">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
-            <span id="nudge-label" className="text-text">Email me when ideas need a review (max once a day)</span>
+            <span id="nudge-label" className="text-text">Email me when reviews are due (at most once a day)</span>
             <button
               type="button"
               role="switch"
@@ -88,9 +108,9 @@ export default function SettingsPage() {
               aria-labelledby="nudge-label"
               disabled={guest}
               onClick={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))}
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-primary" : "bg-border"}`}
+              className={`relative h-6 w-11 shrink-0 rounded-full border border-ink transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-ink" : "bg-transparent"}`}
             >
-              <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
+              <span className={`absolute left-0.5 top-0.5 size-[1.125rem] rounded-full transition-transform ${profile.emailNudges ? "translate-x-5 bg-bg" : "bg-ink"}`} />
             </button>
           </div>
           {guest && <p className="text-sm text-muted">Sign in to get reminders.</p>}
@@ -106,10 +126,10 @@ export default function SettingsPage() {
             <Button variant="danger" onClick={() => setConfirming(true)}>Delete all my data</Button>
           </div>
           {confirming && (
-            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-2xl border-2 border-coral/30 bg-coral-soft font-bold p-4">
-              <h3 id="del-title" className="font-bold text-coral">Delete everything?</h3>
+            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 border border-dashed border-ink p-4">
+              <h3 id="del-title" className="font-bold">Delete everything?</h3>
               <p className="text-sm text-text">
-                This removes all notebooks, maps and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
+                This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
               </p>
               <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
               <div className="flex gap-2">
@@ -135,7 +155,15 @@ export default function SettingsPage() {
 
         <Card className="space-y-1">
           <h2 className="text-lg">About</h2>
-          <p className="text-text-2">Linkly beta · ages 13+</p>
+          <p className="text-text-2">Linkly beta · 18+ only</p>
+          {ai && (
+            <p className="text-sm text-text-2" data-testid="ai-status">
+              Tutor AI:{" "}
+              <strong className="text-text">
+                {ai.mode === "ollama" ? `Local (Ollama · ${ai.model})` : ai.mode === "gemini" ? `Google (${ai.model})` : "Demo mode (no AI model connected)"}
+              </strong>
+            </p>
+          )}
         </Card>
       </div>
     </AppShell>

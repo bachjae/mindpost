@@ -4,7 +4,6 @@ import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
 import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type SuggestedLink } from "./types";
 import { uid } from "./util";
 import { tidyMap } from "./layout";
-import { findQuote, guessTitle, isJunkLabel, noteSentences, quoteInNotes, sameLabel } from "./notes";
 
 export const MAX_NOTES_CHARS = 200_000;
 
@@ -29,74 +28,31 @@ export function layoutConcepts<T extends { label: string }>(items: T[], width = 
   });
 }
 
-const MEMBERSHIP = new Set<LinkType>(["is_part_of", "is_a", "example_of"]);
-const MAX_MAP = 12;
-
-type RawMap = TaskOut<"extract">["maps"][number];
-
-/** Drop junk and duplicate ideas, then fold maps that are too small to study into a neighbour. */
-function cleanRawMaps(maps: RawMap[]): RawMap[] {
-  const cleaned = maps.map((m) => {
-    const concepts: RawMap["concepts"] = [];
-    for (const c of m.concepts) {
-      const label = c.label.trim().replace(/\s+/g, " ");
-      if (!label || isJunkLabel(label) || concepts.some((x) => sameLabel(x.label, label))) continue;
-      concepts.push({ ...c, label });
-    }
-    return { ...m, concepts, links: m.links ?? [] };
-  });
-  const merged: RawMap[] = [];
-  for (const m of cleaned) {
-    if (!m.concepts.length) continue;
-    const prev = merged[merged.length - 1];
-    const small = m.concepts.length < 4 || (prev && prev.concepts.length < 4);
-    if (prev && small && prev.concepts.length + m.concepts.length <= MAX_MAP) {
-      const extra = m.concepts.filter((c) => !prev.concepts.some((x) => sameLabel(x.label, c.label)));
-      merged[merged.length - 1] = {
-        // The bigger half names the merged map.
-        title: prev.concepts.length >= m.concepts.length ? prev.title : m.title,
-        concepts: [...prev.concepts, ...extra],
-        links: [...prev.links, ...m.links],
-      };
-    } else merged.push(m);
-  }
-  return merged.filter((m) => m.concepts.length >= 2);
-}
-
-/**
- * Model output → concept maps. Everything the model says is checked against the notes:
- * titles, course names and admin lines never become ideas, quotes must really be in the notes,
- * links must join two real ideas, and the overall topic doesn't get linked to everything.
- */
-export function mapsFromExtract(out: TaskOut<"extract">, notes = ""): ConceptMap[] {
-  const sentences = notes ? noteSentences(notes) : [];
-  const raw = cleanRawMaps(out.maps);
-  const topicNames = [out.title, notes ? guessTitle(notes) : ""].filter(Boolean);
-  return raw.map((m) => {
-    const title = raw.length === 1 && m.concepts.length !== out.maps[0]?.concepts.length && out.title ? out.title : m.title;
-    const concepts: Concept[] = layoutConcepts(m.concepts).map((c) => ({
+export function mapsFromExtract(out: TaskOut<"extract">): ConceptMap[] {
+  return out.maps.map((m) => {
+    const seen = new Set<string>();
+    const unique = m.concepts.filter((c) => {
+      const k = c.label.trim().toLowerCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    const concepts: Concept[] = layoutConcepts(unique).map((c) => ({
       id: uid(8),
-      label: c.label.slice(0, 60),
+      label: c.label.trim().slice(0, 60),
       description: c.description,
-      sourceQuote: notes ? (c.sourceQuote && quoteInNotes(notes, c.sourceQuote) ? c.sourceQuote : findQuote(notes, c.label, sentences)) : c.sourceQuote,
+      sourceQuote: c.sourceQuote,
       x: c.x,
       y: c.y,
     }));
-    const idOf = (label: string) => concepts.find((c) => sameLabel(c.label, label))?.id ?? "";
-    let proposed = m.links
-      .map((l) => ({ source: idOf(l.from), target: idOf(l.to), type: l.type, why: l.why }))
-      .filter((l) => l.source && l.target && l.source !== l.target);
-    // The overall topic ("Cell respiration") would otherwise be linked to every idea in its own notes.
-    const topicIds = new Set(concepts.filter((c) => [...topicNames, m.title].some((t) => sameLabel(t, c.label))).map((c) => c.id));
-    if (topicIds.size) {
-      const touches = (l: SuggestedLink) => topicIds.has(l.source) || topicIds.has(l.target);
-      const degree = (id: string) => proposed.filter((l) => l.source === id || l.target === id).length;
-      // "X is part of <topic>" adds nothing when X is already linked to something specific.
-      proposed = proposed.filter((l) => !(touches(l) && MEMBERSHIP.has(l.type) && degree(topicIds.has(l.source) ? l.target : l.source) > 1));
-      let kept = 0;
-      proposed = proposed.filter((l) => !touches(l) || ++kept <= 2);
-    }
-    return tidyMap(withGhostLinks({ id: uid(8), title: title || "Key ideas", concepts, links: [] }, proposed));
+    const byLabel = new Map(concepts.map((c) => [c.label.toLowerCase(), c.id]));
+    const map: ConceptMap = { id: uid(8), title: m.title, concepts, links: [] };
+    return tidyMap(
+      withGhostLinks(
+        map,
+        (m.links ?? []).map((l) => ({ source: byLabel.get(l.from.trim().toLowerCase()) ?? "", target: byLabel.get(l.to.trim().toLowerCase()) ?? "", type: l.type })),
+      ),
+    );
   });
 }
 
@@ -107,8 +63,7 @@ export function withGhostLinks(map: ConceptMap, proposed: SuggestedLink[]): Conc
   for (const p of proposed) {
     if (!ids.has(p.source) || !ids.has(p.target) || p.source === p.target) continue;
     if (links.some((l) => (l.source === p.source && l.target === p.target) || (l.source === p.target && l.target === p.source))) continue;
-    const reason = p.why?.trim().slice(0, 300);
-    links.push({ ...newLink(p.source, p.target, p.type), status: "ghost", ...(reason ? { reason } : {}) });
+    links.push({ ...newLink(p.source, p.target, p.type), status: "ghost" });
   }
   return { ...map, links, suggestions: undefined };
 }

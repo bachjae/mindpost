@@ -27,11 +27,10 @@ export default function PrivacyPage() {
 
       <h2 className="mt-10 text-xl">Age requirement</h2>
       <p className="mt-3 leading-relaxed text-text-2">
-        You must be 13 or older to use Linkly. We ask for a birth month and
-        year once to check this and keep only a yes or no, never the date. We
-        do not knowingly collect data from children under 13. If we learn we
-        have, we delete it. Linkly has no ads, no tracking and no public
-        profiles, for students of any age.
+        You must be 18 or older to use Linkly during the beta, because our AI
+        provider&apos;s terms require adult users. Under-18s may not use it. We
+        do not knowingly collect data from minors. If we learn we have, we
+        delete it.
       </p>
 
       <h2 className="mt-10 text-xl">Without an account</h2>
@@ -57,22 +56,8 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2 className="mt-10 text-xl">AI on your own device</h2>
-      <p className="mt-3 leading-relaxed text-text-2">
-        Linkly can download an open AI model (Google&apos;s Gemma, released for
-        anyone to run) into your browser. When it is turned on, concept
-        extraction, questions, grading, chat, summaries and reading photos all
-        run on your device, and recorded audio is turned into text on your
-        device too. That content is not sent to us or to any AI company. The
-        model files themselves are downloaded from Hugging Face, which sees
-        your IP address like any website does. Settings shows which AI is in
-        use and lets you remove the model.
-      </p>
-
       <h2 className="mt-10 text-xl">AI processing (Google Gemini API)</h2>
       <p className="mt-3 leading-relaxed text-text-2">
-        If the on-device model is not turned on and this site has a hosted AI
-        connected, the following applies.{" "}
         To extract concepts, ask and grade questions, chat, summarize, and read
         handwriting, Linkly sends the relevant note text, your answers, and
         uploaded images to Google&apos;s Gemini API, which runs Google&apos;s
@@ -138,7 +123,7 @@ export default function PrivacyPage() {
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>The app is hosted on Vercel.</li>
         <li>Database and sign-in are on Supabase.</li>
-        <li>AI runs on your own device (a downloaded Gemma model), or is provided by Google (Gemini API) when a hosted model is connected.</li>
+        <li>AI is provided by Google (Gemini API), or by a model on your own computer if you run Linkly locally.</li>
       </ul>
 
       <h2 className="mt-10 text-xl">Changes</h2>

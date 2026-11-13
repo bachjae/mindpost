@@ -4,7 +4,7 @@ import { BookmarkPlus } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { ConceptMap } from "@/lib/types";
 
-/** Lets the student save a concept Lin suggested into one of the notebook's maps. */
+/** Lets the student save a concept the tutor suggested into one of the notebook's maps. */
 export function SaveToMap({
   maps,
   saveable,
@@ -18,7 +18,7 @@ export function SaveToMap({
   const [saved, setSaved] = useState(false);
   if (!maps.length) return null;
   return (
-    <div className="ml-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2.5 text-sm">
+    <div className="ui mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2.5 text-[0.8125rem]">
       <span className="font-semibold">Save “{saveable.label}” as a concept?</span>
       <label className="sr-only" htmlFor="save-map">
         Map to save into

@@ -160,3 +160,32 @@ describe("Ollama provider (fake local server)", () => {
     process.env.OLLAMA_URL = url;
   });
 });
+
+describe("demo AI: study tasks", () => {
+  const notes = "Evaporation: heat turns water into vapour. Condensation: vapour cools into droplets. Evaporation leads to condensation because warm vapour rises and cools.";
+  const concepts = [
+    { label: "Evaporation", description: "Heat turns water into vapour." },
+    { label: "Condensation", description: "Vapour cools into droplets." },
+    { label: "Precipitation", description: "Droplets fall as rain." },
+    { label: "Collection", description: "Water gathers in oceans." },
+  ];
+  it("writes an exam with answerable choice questions and marks written answers", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const out = await runMock("exam", { notes, title: "Water", topics: [{ title: "Water cycle", concepts, links: ["Evaporation leads to Condensation"] }], count: 5, weak: [] });
+    expect(out.questions.length).toBeGreaterThanOrEqual(4);
+    for (const q of out.questions.filter((x) => x.type === "choice")) {
+      expect(q.options).toHaveLength(4);
+      expect(q.model).toContain(q.options[q.answer]);
+      expect(q.prompt).not.toContain(q.options[q.answer]);
+    }
+    const marks = await runMock("mark", { notes, items: [{ prompt: "How does evaporation lead to condensation?", model: "Warm vapour rises and cools into droplets.", answer: "The warm vapour rises, cools and becomes droplets" }, { prompt: "x", model: "y", answer: "no" }] });
+    expect(marks.results.map((r) => r.score)).toEqual([1, 0]);
+  });
+  it("finds the gaps in an explanation", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const out = await runMock("explain", { notes, topic: "Water cycle", concepts, links: [], explanation: "Evaporation is when heat turns water into vapour, then condensation makes droplets." });
+    expect(out.covered).toEqual(["Evaporation", "Condensation"]);
+    expect(out.missing.map((m) => m.idea)).toEqual(["Precipitation", "Collection"]);
+    expect(out.followUp).toContain("Precipitation");
+  });
+});

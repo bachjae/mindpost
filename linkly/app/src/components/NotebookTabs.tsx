@@ -1,30 +1,29 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenText, Map as MapIcon, MessageCircleQuestion } from "lucide-react";
+import { GraduationCap, Mic, NotebookText, Shapes } from "lucide-react";
 import { cn } from "@/lib/util";
 
-/** Everything about one notebook lives under these tabs. */
+/** Everything about one notebook lives under these four tabs: a segmented control that stays in reach. */
 export function NotebookTabs({ nbId, className }: { nbId: string; className?: string }) {
   const pathname = usePathname();
+  const base = `/nb/${nbId}`;
   const tabs = [
-    { href: `/nb/${nbId}`, label: "Maps", icon: MapIcon, active: pathname === `/nb/${nbId}` || pathname.includes("/map/") || pathname.includes("/learn/") },
-    { href: `/nb/${nbId}/ask`, label: "Ask Lin", icon: MessageCircleQuestion, active: pathname.endsWith("/ask") },
-    { href: `/nb/${nbId}/summary`, label: "Summary", icon: BookOpenText, active: pathname.endsWith("/summary") },
+    { href: base, label: "Diagrams", icon: Shapes, active: pathname === base || pathname.includes("/map/") || pathname.includes("/learn/") },
+    { href: `${base}/study`, label: "Study", icon: GraduationCap, active: pathname.endsWith("/study") },
+    { href: `${base}/ask`, label: "Talk", icon: Mic, active: pathname.endsWith("/ask") },
+    { href: `${base}/notes`, label: "Notes", icon: NotebookText, active: pathname.endsWith("/notes") },
   ];
   return (
-    <nav aria-label="Notebook" className={cn("flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 [scrollbar-width:none]", className)}>
+    <nav aria-label="Notebook" className={cn("ui grid grid-cols-4 gap-1 rounded-2xl border-[1.5px] border-ink bg-surface p-1", className)}>
       {tabs.map(({ href, label, icon: Icon, active }) => (
         <Link
           key={href}
           href={href}
           aria-current={active ? "page" : undefined}
-          className={cn(
-            "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[0.9375rem] font-extrabold transition-colors",
-            active ? "bg-surface text-text shadow-[0_2px_0_var(--border)]" : "text-text-2 hover:text-text",
-          )}
+          className={cn("flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-[0.875rem]", active ? "bg-ink text-on-primary" : "text-text-2 hover:bg-surface-2 hover:text-text")}
         >
-          <Icon className="size-4" strokeWidth={2.5} aria-hidden />
+          <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
           {label}
         </Link>
       ))}

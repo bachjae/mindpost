@@ -47,4 +47,3 @@ next-env.d.ts
 # alternate build output
 /.next-cloud/
 /e2e/.auth/
-/.next-e2e/

@@ -102,10 +102,10 @@ describe("ghost links", () => {
             { label: "Rain", description: "", sourceQuote: "" },
           ],
           links: [
-            { from: "sun", to: "Rain", type: "causes", why: "" },
-            { from: "Rain", to: "Sun", type: "leads_to", why: "" },
-            { from: "Sun", to: "Sun", type: "causes", why: "" },
-            { from: "Moon", to: "Rain", type: "causes", why: "" },
+            { from: "sun", to: "Rain", type: "causes" },
+            { from: "Rain", to: "Sun", type: "leads_to" },
+            { from: "Sun", to: "Sun", type: "causes" },
+            { from: "Moon", to: "Rain", type: "causes" },
           ],
         },
       ],
@@ -324,19 +324,21 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(TASKS.grade.out.safeParse(reveal).success).toBe(true);
   });
 
-  it("Ask Lin never reveals before it is allowed", async () => {
+  it("guided talk never reveals before it is allowed; explain mode answers at once", async () => {
     const messages = [{ role: "student" as const, text: "What is condensation?" }];
-    const first = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: false });
+    const first = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: false, mode: "guide" });
     expect(first.kind).not.toBe("reveal");
-    const nudge = await runMock("chat", { notes, messages: [...messages, { role: "lin", text: first.message }, { role: "student", text: "just tell me" }], realAttempts: 0, allowReveal: false });
+    const nudge = await runMock("chat", { notes, messages: [...messages, { role: "lin", text: first.message }, { role: "student", text: "just tell me" }], realAttempts: 0, allowReveal: false, mode: "guide" });
     expect(nudge.countsAsAttempt).toBe(false);
-    const reveal = await runMock("chat", { notes, messages: [...messages, { role: "student", text: "it is when vapor gets hot" }], realAttempts: 3, allowReveal: true });
+    const reveal = await runMock("chat", { notes, messages: [...messages, { role: "student", text: "it is when vapor gets hot" }], realAttempts: 3, allowReveal: true, mode: "guide" });
     expect(reveal.kind).toBe("reveal");
+    const direct = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: true, mode: "explain" });
+    expect(direct.kind).toBe("reveal");
     expect(TASKS.chat.out.safeParse(reveal).success).toBe(true);
   });
 
   it("refuses handwriting without a real model", async () => {
-    await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/on-device AI/);
+    await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/Gemini/);
   });
 });
 
@@ -482,44 +484,56 @@ describe("auto layout on a dense map", () => {
   });
 });
 
-describe("metro lines", () => {
-  it("gives notebooks distinct colors, oldest first, and keeps assigned ones", async () => {
-    const { assignLineColors, nextLineColor, notebookLine } = await import("@/lib/lines");
-    const mk = (id: string, at: string, lineColor?: number) => ({ ...demoNotebook(), id, createdAt: at, lineColor });
-    const out = assignLineColors([mk("b", "2026-02-01"), mk("a", "2026-01-01"), mk("c", "2026-03-01", 0)]);
-    expect(out.map((n) => n.lineColor)).toEqual([2, 1, 0]);
-    expect(nextLineColor(out)).toBe(3);
-    expect(notebookLine({ ...out[0], subject: "Biology" }).letter).toBe("B");
+describe("diagrams from connections", () => {
+  const c = (id: string, label: string) => ({ id, label, description: `${label} described`, x: 0, y: 0 });
+  const l = (source: string, target: string, type: "causes" | "is_part_of" | "leads_to") => ({ id: `${source}-${target}`, source, target, type, card: null, history: [], createdAt: "" });
+
+  it("draws a single path of causes as steps and a closed one as a cycle", async () => {
+    const { diagramFromMap } = await import("@/lib/diagram");
+    const concepts = [c("a", "Evaporation"), c("b", "Condensation"), c("c", "Rain")];
+    const path = diagramFromMap({ id: "m", title: "Water", concepts, links: [l("a", "b", "leads_to"), l("b", "c", "leads_to")] });
+    expect(path.kind).toBe("process");
+    expect(path.items.map((i) => i.label)).toEqual(["Evaporation", "Condensation", "Rain"]);
+    const loop = diagramFromMap({ id: "m", title: "Water", concepts, links: [l("a", "b", "leads_to"), l("b", "c", "leads_to"), l("c", "a", "leads_to")] });
+    expect(loop.kind).toBe("cycle");
+  });
+
+  it("draws parts and types as a tree, and branching causes as labelled arrows", async () => {
+    const { diagramFromMap, topicDiagram } = await import("@/lib/diagram");
+    const concepts = [c("a", "Cell"), c("b", "Nucleus"), c("c", "Ribosome")];
+    const tree = diagramFromMap({ id: "m", title: "Cells", concepts, links: [l("b", "a", "is_part_of"), l("c", "a", "is_part_of")] });
+    expect(tree.kind).toBe("hierarchy");
+    expect(tree.items.find((i) => i.label === "Nucleus")?.parent).toBe("Cell");
+    const nb = demoNotebook();
+    const d = topicDiagram(nb.maps[0]);
+    expect(d.kind).toBe("cause_effect");
+    expect(d.edges.length).toBe(nb.maps[0].links.length);
+    expect(d.edges[0].label).toBeTruthy();
   });
 });
 
-describe("session routes", () => {
-  it("rides real links from a random start, changing trains only when the track ends", async () => {
-    const { planRoute, seededRandom } = await import("@/lib/route");
-    const nb = demoNotebook(); // sun-glu, h2o-o2, co2-glu, chl-sun (two separate pieces of track)
-    const items = studyPlan([nb], {}, 25).queue;
-    const myth = { kind: "myth" as const, notebookId: nb.id, mythId: "m1", urgency: 0.8 };
-    for (const seed of ["a", "b", "c", "d"]) {
-      const r = planRoute([...items, myth], [nb], seededRandom(seed));
-      expect(r.queue).toHaveLength(5);
-      expect(r.queue[4]).toBe(myth);
-      expect(r.arrivals[4]).toBe(-1);
-      // Every link appears once.
-      expect(new Set(r.queue.slice(0, 4).map((q) => (q as { linkId: string }).linkId)).size).toBe(4);
-      // Each ride goes from the stop before its arrival to its arrival, along that link.
-      const links = nb.maps[0].links;
-      r.queue.slice(0, 4).forEach((q, i) => {
-        const link = links.find((l) => l.id === (q as { linkId: string }).linkId)!;
-        const to = r.stops[r.arrivals[i]].key.split(":")[2];
-        const from = r.stops[r.arrivals[i] - 1].key.split(":")[2];
-        expect([link.source, link.target].sort()).toEqual([from, to].sort());
-      });
-      // Two separate pieces of track: exactly one change of trains.
-      expect(r.stops.filter((s) => s.transfer)).toHaveLength(1);
-    }
-    // The start really is random across seeds.
-    const starts = new Set(["a", "b", "c", "d", "e", "f"].map((s) => planRoute(items, [nb], seededRandom(s)).stops[0].label));
-    expect(starts.size).toBeGreaterThan(1);
+describe("diagram drawings", () => {
+  it("picks a fitting drawing for an idea and falls back to a neutral one", async () => {
+    const { guessIcon, resolveIcon } = await import("@/lib/icons");
+    expect(guessIcon("Sunlight")).toBe("sun");
+    expect(guessIcon("Glucose", "Sugar the plant uses for energy")).toBe("candy");
+    expect(guessIcon("Liabilities")).toBe("landmark");
+    expect(guessIcon("Zxqv")).toBe("circle-dot");
+    // A saved id wins when we can draw it; an unknown one is replaced by the best guess.
+    expect(resolveIcon({ label: "Water", icon: "flame" })).toBe("flame");
+    expect(resolveIcon({ label: "Water", icon: "made-up" })).toBe("droplets");
+  });
+});
+
+describe("review queue", () => {
+  it("puts due connections first and caps new ones at the daily limit", async () => {
+    const { reviewQueue, reviewCounts } = await import("@/lib/srs");
+    const nb = demoNotebook();
+    const all = reviewQueue([nb], {});
+    expect(all.length).toBe(nb.maps[0].links.length);
+    expect(reviewQueue([nb], { dailyNew: 2 }).length).toBe(2);
+    expect(reviewQueue([nb], { dailyNew: 2 }, { more: true }).length).toBe(Math.min(7, all.length));
+    expect(reviewCounts([nb], { dailyNew: 2 })).toMatchObject({ due: 0, freshToday: 2 });
   });
 });
 
@@ -529,40 +543,62 @@ describe("drawings", () => {
     expect(glyphFor("Sunlight")).toBe("sun");
     expect(glyphFor("Evaporation")).toBe("vapor");
     expect(glyphFor("Liabilities")).toBe("receipt");
+    expect(glyphFor("Mitochondria")).toBe("mito");
+    // Chemical formulas become a labelled ball.
     expect(glyphFor("CO2")).toBe("chem:CO₂");
+    expect(glyphFor("Carbon dioxide")).toBe("chem:CO₂");
+    // The description and the AI's hint are fallbacks, in that order of trust.
     expect(glyphFor("Zxqv", "", "coin")).toBe("coin");
     expect(glyphFor("Zxqv", "Stored in the bank")).toBe("bank");
     expect(glyphFor("Zxqv")).toBe("");
   });
 
   it("every drawing the matcher can pick exists", async () => {
-    const { RULE_IDS } = await import("@/lib/art/match");
+    const { glyphFor, RULE_IDS } = await import("@/lib/art/match");
     const { GLYPHS } = await import("@/components/art/glyphs");
     for (const id of RULE_IDS) expect(Object.keys(GLYPHS), id).toContain(id);
+    // A drawing's own name always picks it.
+    expect(glyphFor("Zxqv", "", "flask")).toBe("flask");
+    for (const w of "sun rain cloud ocean heart brain atom coin bank crown book clock virus volcano".split(" ")) expect(Object.keys(GLYPHS), w).toContain(glyphFor(w));
   });
 
   it("fits an illustration only when the topic really is that subject", async () => {
     const { fitScene } = await import("@/components/art/scenes");
     const water = fitScene("Clouds & more", [{ label: "Evaporation", detail: "Water turns to vapor." }, { label: "Condensation" }, { label: "Runoff" }, { label: "Water" }]);
     expect(water?.scene.id).toBe("water-cycle");
+    // Parts take the student's own words and explanations; the rest keep their default names and are marked as extra.
     const evap = water!.entries.find((e) => e.part.id === "evaporation")!;
     expect(evap.detail).toBe("Water turns to vapor.");
+    expect(evap.item).toBe(0);
     expect(water!.entries.find((e) => e.part.id === "sun")!.item).toBe(-1);
     expect(fitScene("Photosynthesis", [{ label: "Sunlight" }, { label: "Chlorophyll" }, { label: "Glucose" }])?.scene.id).toBe("photosynthesis");
+    // Unrelated topics get no picture.
     expect(fitScene("Inflation", [{ label: "Money supply" }, { label: "Prices" }, { label: "Demand" }])).toBeNull();
+    expect(fitScene("French Revolution", [{ label: "Bastille" }, { label: "Louis XVI" }])).toBeNull();
   });
+});
 
-  it("the demo AI draws graphs, formulas and composed pictures", async () => {
+describe("new pictures from the demo AI", () => {
+  it("draws supply and demand as a graph, a formula as symbols, and can compose a picture", async () => {
     const { runMock } = await import("@/lib/ai/mock");
     const { TASKS } = await import("@/lib/ai/schemas");
     const graph = await runMock("diagram", { notes: "Demand: at a lower price people buy more. Supply: at a higher price sellers offer more. Equilibrium: the price where supply equals demand.", title: "Markets", concepts: [{ label: "Demand" }, { label: "Supply" }, { label: "Equilibrium" }], links: [] });
     expect(graph.kind).toBe("graph");
     expect(graph.curves.map((c) => c.shape)).toEqual(["falling", "rising"]);
+    expect(TASKS.diagram.out.safeParse(graph).success).toBe(true);
+
     const formula = await runMock("diagram", { notes: "Newton's second law: F = m × a. F is the force in newtons. m is the mass in kilograms. a is the acceleration.", title: "Second law", concepts: [{ label: "Force" }, { label: "Mass" }], links: [] });
     expect(formula.kind).toBe("formula");
     expect(formula.relation).toBe("F = m × a");
+    expect(formula.items.map((i) => i.value)).toEqual(["F", "m", "a"]);
+
     const sketch = await runMock("sketch", { notes: "The sun heats the ocean. Water evaporates and forms clouds.", title: "Water", concepts: [{ label: "Sun" }, { label: "Ocean" }, { label: "Clouds" }], links: ["Sun causes Clouds"] });
     expect(TASKS.sketch.out.safeParse(sketch).success).toBe(true);
     expect(sketch.shapes.filter((x) => x.kind === "picture")).toHaveLength(3);
+    expect(sketch.shapes.some((x) => x.kind === "arrow")).toBe(true);
+    // Older saved diagrams have no curves: the schema fills them in.
+    const { curves: _drop, ...old } = graph;
+    void _drop;
+    expect(TASKS.diagram.out.parse(old).curves).toEqual([]);
   });
 });

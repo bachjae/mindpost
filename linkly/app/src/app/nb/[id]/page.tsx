@@ -1,241 +1,169 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Layers, Mic, Presentation, Share2, ShieldAlert, Trash2, Upload } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { ExamCard } from "@/components/ExamCard";
-import { Lin } from "@/components/Lin";
-import { Modal } from "@/components/Modal";
-import { NotebookTabs } from "@/components/NotebookTabs";
-import { ShareDialog } from "@/components/ShareDialog";
-import { MythTutor } from "@/components/tutor/MythTutor";
-import { Badge, Button, ButtonLink, Card, EmptyState, buttonClass } from "@/components/ui";
-import { LineBullet, StationRun } from "@/components/LineBullet";
-import { notebookLine } from "@/lib/lines";
+import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
+import { DiagramView } from "@/components/learn/DiagramView";
+import { useToast } from "@/components/Toast";
+import { ButtonLink } from "@/components/ui";
+import { callAi } from "@/lib/ai/client";
+import { KIND_LABEL, topicDiagram, type DiagramKind } from "@/lib/diagram";
+import { diagramInput, sketchInput } from "@/lib/lesson";
+import { updateMap } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { conceptMastery, isDue, litStars, notebookMastery, LIT_THRESHOLD } from "@/lib/srs";
-import { isGhost, type ConceptMap, type Notebook, type SourceKind } from "@/lib/types";
+import { isDue } from "@/lib/srs";
+import { isGhost, type ConceptMap, type Notebook } from "@/lib/types";
+import { cn } from "@/lib/util";
+import { PenLine, Repeat, Volume2 } from "lucide-react";
 
-const SOURCE_ICON: Record<SourceKind, typeof FileText> = {
-  text: FileText,
-  pdf: Upload,
-  slides: Upload,
-  speech: Mic,
-  image: ImageIcon,
-  quizlet: Layers,
-  anki: Layers,
-  share: Share2,
-};
+const REDRAW: DiagramKind[] = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "graph", "formula"];
 
-function MapRow({ nb, map }: { nb: Notebook; map: ConceptMap }) {
-  const now = new Date();
-  const line = notebookLine(nb);
-  const lit = map.concepts.filter((c) => conceptMastery(map, c.id, now) >= LIT_THRESHOLD).length;
-  const due = map.links.filter((l) => !isGhost(l) && isDue(l.card, now)).length;
-  const ghosts = map.links.filter(isGhost).length;
-  const fresh = map.links.filter((l) => !isGhost(l) && !l.card).length;
-  const real = map.links.filter((l) => !isGhost(l));
+function Figure({ nb, map, n, drawing, sketching, onDraw, onSketch }: { nb: Notebook; map: ConceptMap; n: number; drawing: boolean; sketching: boolean; onDraw: (prefer: DiagramKind | "auto") => void; onSketch: () => void }) {
+  const diagram = topicDiagram(map);
+  const [nonce, setNonce] = useState(0);
+  const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
   return (
-    <li className="flex flex-col gap-3 rounded-3xl border-2 border-border p-4 sm:flex-row sm:items-center sm:gap-5 xl:flex-col xl:items-stretch">
-      <div className="min-w-0 flex-1">
-        <h3 className="text-xl leading-tight">
-          <Link href={`/nb/${nb.id}/map/${map.id}`} className="hover:underline">
-            {map.title}
-          </Link>
-        </h3>
-        <p className="mt-2 flex flex-wrap gap-1.5 text-[0.8125rem] font-extrabold text-text-2">
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{map.concepts.length} ideas</span>
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{real.length} links</span>
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{lit} learned</span>
-          {due > 0 && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-amber">{due} to review</span>}
-          {ghosts > 0 && <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-blue">{ghosts} to explain</span>}
-          {fresh > 0 && <span className="rounded-full bg-surface-2 px-2.5 py-0.5">{fresh} to quiz</span>}
-        </p>
-        <div className="mt-3 max-w-sm">
-          <StationRun done={lit} total={map.concepts.length} color={line.color} />
-        </div>
-      </div>
-      <div className="flex shrink-0 gap-2">
-        {map.links.length > 0 && (
-          <Link href={`/nb/${nb.id}/learn/${map.id}`} className={buttonClass(ghosts > 0 ? "primary" : "secondary", "sm")}>
-            <Presentation className="size-4" aria-hidden /> {ghosts > 0 ? "Learn this" : "Watch the lesson"}
-          </Link>
-        )}
-        <Link href={`/nb/${nb.id}/map/${map.id}`} className={buttonClass("secondary", "sm")} aria-label={`Open map: ${map.title}`}>
-          Map <ChevronRight className="size-4" aria-hidden />
-        </Link>
-      </div>
-    </li>
-  );
-}
-
-/** The one thing to do next in this notebook. */
-function NextStep({ nb }: { nb: Notebook }) {
-  const learnMap = nb.maps.find((m) => m.links.some(isGhost));
-  const due = nb.maps.reduce((n, m) => n + m.links.filter((l) => !isGhost(l) && isDue(l.card)).length, 0);
-  if (!learnMap && !due) return null;
-  return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-primary-soft p-5 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <Lin size={72} mood={learnMap ? "teach" : "thinking"} />
+    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
+      <div className="flex items-start gap-3 border-b border-border p-4 sm:p-5">
+        <span className="ui flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-bold text-on-primary">{n}</span>
         <div className="min-w-0 flex-1">
-          <div className="sign">Next up</div>
-          <div className="mt-0.5 text-xl font-black">{learnMap ? `Learn "${learnMap.title}"` : `${due} ${due === 1 ? "link needs" : "links need"} a review`}</div>
-          <p className="text-sm font-semibold text-text-2">
-          {learnMap ? "Lin explains it with a picture and a walkthrough, then asks you to explain each link." : "A quick review brings them back before you forget."}
+          <h2 id={`fig-h-${map.id}`} className="text-xl leading-tight sm:text-2xl">
+            {map.title}
+          </h2>
+          <p className="ui mt-1 text-[0.75rem] font-medium text-text-2" role="status">
+            {drawing ? "Redrawing…" : `${KIND_LABEL[diagram.kind]} · ${map.concepts.length} ideas${due ? ` · ${due} due` : ""}`}
           </p>
         </div>
+        <label className="ui shrink-0">
+          <span className="sr-only">Draw {map.title} as</span>
+          <select
+            value=""
+            disabled={drawing}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setNonce((n) => n + 1);
+              onDraw(e.target.value as DiagramKind | "auto");
+            }}
+            className="h-9 max-w-[7.5rem] rounded-full border-[1.5px] border-ink/30 bg-transparent px-2.5 text-[0.75rem] font-semibold focus:border-ink"
+            aria-label={`Draw ${map.title} as`}
+          >
+            <option value="">Redraw</option>
+            <option value="auto">Best fit</option>
+            {REDRAW.filter((k) => k !== diagram.kind).map((k) => (
+              <option key={k} value={k}>
+                {KIND_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      {learnMap ? (
-        <ButtonLink href={`/nb/${nb.id}/learn/${learnMap.id}`}>
-          <Presentation className="size-5" aria-hidden /> Start lesson
-        </ButtonLink>
-      ) : (
-        <ButtonLink href="/session?min=5">Review now</ButtonLink>
-      )}
-    </div>
+      <div className={cn("p-3 transition-opacity sm:p-5", drawing && "opacity-50")}>
+        <DiagramView diagram={diagram} titled={false} sketch={map.lesson?.sketch} onSketch={onSketch} sketching={sketching} diagramNonce={nonce} />
+      </div>
+      <div className="ui grid grid-cols-3 gap-2 border-t border-border p-3 sm:p-4">
+        {[
+          { href: `/nb/${nb.id}/learn/${map.id}`, label: "Listen", icon: Volume2 },
+          { href: `/session?mode=explain&nb=${nb.id}&map=${map.id}`, label: "Explain", icon: PenLine },
+          { href: `/session?nb=${nb.id}&map=${map.id}`, label: "Quiz", icon: Repeat },
+        ].map(({ href, label, icon: Icon }) => (
+          <Link key={label} href={href} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink text-[0.875rem] font-semibold hover:bg-surface-2 active:scale-[0.98]">
+            <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </div>
+      <Link href={`/nb/${nb.id}/map/${map.id}`} className="ui block border-t border-border py-2.5 text-center text-[0.75rem] font-medium text-text-2 hover:text-text">
+        Edit ideas and connections
+      </Link>
+    </section>
   );
 }
 
 export default function NotebookPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const { getNotebook, deleteNotebook, ready } = useLinkly();
+  const { getNotebook, updateNotebook, ready } = useLinkly();
   const nb = getNotebook(id);
-  const [share, setShare] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [mythId, setMythId] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<string | null>(null);
+  const [sketching, setSketching] = useState<string | null>(null);
+  const asked = useRef(new Set<string>());
+  const toast = useToast();
 
-  if (ready && !nb) {
-    return (
-      <AppShell>
-        <EmptyState title="Notebook not found" body="It may have been deleted.">
-          <ButtonLink href="/home">Back home</ButtonLink>
-        </EmptyState>
-      </AppShell>
-    );
-  }
+  const drawPicture = useCallback(
+    async (map: ConceptMap) => {
+      const cur = getNotebook(id);
+      if (!cur) return;
+      setSketching(map.id);
+      try {
+        const sk = await callAi("sketch", sketchInput(cur, map));
+        updateNotebook(id, (n) => updateMap(n, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), sketch: sk } })));
+      } catch (e) {
+        toast(e instanceof Error ? e.message : "Couldn't draw that one. Try again.", "bad");
+      } finally {
+        setSketching((x) => (x === map.id ? null : x));
+      }
+    },
+    [getNotebook, id, updateNotebook, toast],
+  );
+
+  const draw = useCallback(
+    async (map: ConceptMap, prefer: DiagramKind | "auto") => {
+      const cur = getNotebook(id);
+      if (!cur) return;
+      setDrawing(map.id);
+      try {
+        const d = await callAi("diagram", { ...diagramInput(cur, map), prefer });
+        updateNotebook(id, (n) => updateMap(n, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), diagram: d } })));
+      } catch {
+        /* the drawing built from the connections stays */
+      } finally {
+        setDrawing((x) => (x === map.id ? null : x));
+      }
+    },
+    [getNotebook, id, updateNotebook],
+  );
+
+  // Each topic gets a considered drawing once; until it arrives the page shows one built from the connections.
+  useEffect(() => {
+    if (!nb || drawing) return;
+    const next = nb.maps.find((m) => !m.lesson?.diagram && m.concepts.length >= 2 && !asked.current.has(m.id));
+    if (!next) return;
+    asked.current.add(next.id);
+    void draw(next, "auto");
+  }, [nb, drawing, draw]);
 
   return (
     <AppShell>
-      {nb && (
-        <div className="space-y-8">
-          <header className="space-y-4">
-            <Link href="/home" className="-ml-1 inline-flex h-9 items-center gap-1 text-sm font-bold text-text-2 hover:text-text">
-              <ChevronLeft className="size-4" aria-hidden /> Home
-            </Link>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-center gap-4">
-                <LineBullet nb={nb} size={60} />
-                <div className="min-w-0">
-                {nb.subject && nb.subject !== "General" && <div className="sign">{nb.subject}</div>}
-                <h1 className="text-3xl sm:text-4xl">{nb.title}</h1>
-                <p className="mt-1 text-[0.9375rem] font-bold text-text-2">
-                  {nb.maps.length} {nb.maps.length === 1 ? "topic" : "topics"} · {litStars(nb)} ideas learned · {Math.round(notebookMastery(nb) * 100)}% mastered
-                </p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" onClick={() => setShare(true)}>
-                  <Share2 className="size-4" aria-hidden /> Share
-                </Button>
-                <Button variant="secondary" onClick={() => setConfirmDelete(true)} aria-label="Delete notebook" className="text-coral">
-                  <Trash2 className="size-4" aria-hidden /> Delete
-                </Button>
-              </div>
+      {ready && !nb ? (
+        <NotebookMissing />
+      ) : nb ? (
+        <>
+          <NotebookHeader nb={nb} />
+          {nb.maps.length === 0 ? (
+            <div className="sheet space-y-3 p-5 text-center">
+              <h2 className="text-2xl">No diagrams yet</h2>
+              <p className="text-text-2">Add more detail and Linkly will draw it.</p>
+              <ButtonLink href={`/nb/${nb.id}/notes`}>Open notes</ButtonLink>
             </div>
-            <NotebookTabs nbId={nb.id} className="max-w-md" />
-          </header>
-
-          <NextStep nb={nb} />
-
-          <section aria-labelledby="maps-h">
-            <h2 id="maps-h" className="mb-3 text-2xl">
-              Topics
-            </h2>
-            <ul className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-              {nb.maps.map((m) => (
-                <MapRow key={m.id} nb={nb} map={m} />
-              ))}
-            </ul>
-          </section>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ExamCard nb={nb} />
-            <Card>
-              <div className="flex items-center gap-2">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-coral-soft"><ShieldAlert className="size-5 text-coral" strokeWidth={2.5} aria-hidden /></span>
-                <h2 className="text-xl">Myth cards</h2>
-              </div>
-              {nb.myths.length === 0 ? (
-                <p className="mt-2 text-[0.9375rem] font-semibold text-text-2">No myths spotted yet. When Lin notices a pattern in wrong answers, it becomes a myth card here for you to bust.</p>
-              ) : (
-                <ul className="mt-3 space-y-2">
-                  {nb.myths.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0">
-                      <div className="min-w-0">
-                        <div className="font-bold">{m.title}</div>
-                        <div className="truncate text-sm text-text-2">“{m.statement}”</div>
-                      </div>
-                      {m.status === "busted" ? (
-                        <Badge tone="good">Busted</Badge>
-                      ) : (
-                        <Button size="sm" onClick={() => setMythId(m.id)}>
-                          Bust it ({m.bustCount}/2)
-                        </Button>
-                      )}
-                    </li>
+          ) : (
+            <div className="space-y-4">
+              {nb.maps.length > 1 && (
+                <nav aria-label="Topics" className="ui -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                  {nb.maps.map((m, i) => (
+                    <a key={m.id} href={`#fig-${m.id}`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink/30 px-3 text-[0.8125rem] font-semibold hover:border-ink">
+                      <span className="tabular-nums text-muted">{i + 1}</span>
+                      {m.title}
+                    </a>
                   ))}
-                </ul>
+                </nav>
               )}
-            </Card>
-          </div>
-
-          <section aria-labelledby="src-h">
-            <h2 id="src-h" className="text-lg">
-              Sources
-            </h2>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {nb.sources.map((s) => {
-                const Icon = SOURCE_ICON[s.kind] ?? FileText;
-                return (
-                  <li key={s.id} className="flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-sm font-bold">
-                    <Icon className="size-4 text-text-2" aria-hidden /> {s.name}
-                    {s.chars > 0 && <span className="text-text-2">· {Math.round(s.chars / 100) / 10}k chars</span>}
-                  </li>
-                );
-              })}
-            </ul>
-            <details className="mt-3 rounded-3xl border-2 border-border bg-surface p-4">
-              <summary className="cursor-pointer font-black">View notes text</summary>
-              <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap font-sans text-sm text-text-2">{nb.notes}</pre>
-            </details>
-          </section>
-
-          <ShareDialog notebookId={nb.id} open={share} onClose={() => setShare(false)} />
-          <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this notebook?">
-            <p className="text-text-2">This removes its maps, progress and myth cards. This can&apos;t be undone.</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={async () => {
-                  await deleteNotebook(nb.id);
-                  router.push("/home");
-                }}
-              >
-                Delete
-              </Button>
+              {nb.maps.map((m, i) => (
+                <Figure key={m.id} nb={nb} map={m} n={i + 1} drawing={drawing === m.id} sketching={sketching === m.id} onDraw={(k) => void draw(m, k)} onSketch={() => void drawPicture(m)} />
+              ))}
             </div>
-          </Modal>
-          <Modal open={!!mythId} onClose={() => setMythId(null)} title="Bust a myth" wide>
-            <div className="h-[60dvh]">{mythId && <MythTutor nbId={nb.id} mythId={mythId} onFinished={() => setMythId(null)} />}</div>
-          </Modal>
-        </div>
-      )}
+          )}
+        </>
+      ) : null}
     </AppShell>
   );
 }

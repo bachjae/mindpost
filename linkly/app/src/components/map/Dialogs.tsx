@@ -90,7 +90,7 @@ export function LinkDialog({
         </fieldset>
         <div>
           <label htmlFor="link-why" className="mb-1.5 block text-sm font-bold text-text-2">
-            Why? <span className="font-normal">(optional, Lin will ask anyway)</span>
+            Why? <span className="font-normal">(optional)</span>
           </label>
           <div className="flex items-start gap-2">
             <Textarea id="link-why" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Because…" maxLength={600} />

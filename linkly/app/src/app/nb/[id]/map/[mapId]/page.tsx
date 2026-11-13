@@ -18,8 +18,7 @@ function MapPageInner() {
   const map = nb?.maps.find((m) => m.id === mapId);
   const defaultView = useDefaultView();
   const [chosen, setChosen] = useState<MapView | null>(null);
-  // A station tapped on the Metro map should show that concept on the map, even on a phone.
-  const view = chosen ?? (focus ? "canvas" : defaultView);
+    const view = chosen ?? (focus ? "canvas" : defaultView);
 
   if (!nb || !map) {
     return (
@@ -29,7 +28,7 @@ function MapPageInner() {
     );
   }
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col">
+    <div className="flex h-[calc(100dvh-3.5625rem)] flex-col">
       <div className="flex items-center gap-2 overflow-x-auto border-b border-border px-3 py-2 [scrollbar-width:none]">
         <Link href={`/nb/${nb.id}`} className="flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-bold text-text-2 hover:bg-surface-2">
           <ChevronLeft className="size-4" aria-hidden /> <span className="max-w-40 truncate">{nb.title}</span>

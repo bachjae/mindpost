@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Lin } from "@/components/Lin";
 import { Card, Spinner } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 
@@ -24,7 +23,6 @@ function Inner() {
 
   return (
     <Card className="w-full max-w-md space-y-3 text-center" role="status">
-      <div className="flex justify-center"><Lin size={72} mood={state === "done" ? "sleepy" : "thinking"} /></div>
       {state === "working" && <Spinner className="mx-auto" />}
       {state === "done" && (
         <>

@@ -18,10 +18,9 @@ export const ExtractOut = z.object({
     .array(
       z.object({
         title: z.string(),
-        concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(1).max(15),
-        // Lin's proposed links (become dashed "ghost" links the student explains). Uses concept labels.
-        // "why" is Lin's reason from the notes; it backs the grading and the reveal.
-        links: z.array(z.object({ from: z.string(), to: z.string(), type: LinkTypeZ, why: z.string() })).max(24),
+        concepts: z.array(z.object({ label: z.string(), description: z.string(), sourceQuote: z.string() })).min(2).max(15),
+        // Proposed connections (new until the student explains them). Uses concept labels.
+        links: z.array(z.object({ from: z.string(), to: z.string(), type: LinkTypeZ })).max(24),
       }),
     )
     .min(1)
@@ -34,7 +33,6 @@ export const LinkContext = z.object({
   target: z.object({ label: short, description: short.optional() }),
   type: LinkTypeZ,
   explanation: short.optional(),
-  reason: short.optional(), // Lin's reason from the notes (set when Lin drew the link)
 });
 const Depth = z.enum(["explain", "apply", "transfer"]);
 export const QuestionIn = z.object({
@@ -70,12 +68,11 @@ export const GradeOut = z.object({
   outsideNotes: z.boolean(),
 });
 
-// ---- challenge: the student argues one of Lin's ghost links is wrong ----
+// ---- challenge: the student argues a proposed connection is wrong ----
 export const ChallengeIn = z.object({ link: LinkContext, argument: short, notes });
 export const ChallengeOut = z.object({
-  // Reasoning first, verdict second: small models decide better after they have written the reason.
-  feedback: z.string(),
   verdict: z.enum(["remove", "keep"]), // remove = the student is right, the link doesn't hold
+  feedback: z.string(),
   sources: z.array(z.string()).max(3),
   outsideNotes: z.boolean(),
 });
@@ -92,7 +89,7 @@ export const DiagramZ = z.object({
     .array(
       z.object({
         label: z.string(), // 1-4 words
-        detail: z.string(), // 1 sentence, shown when tapped
+        detail: z.string(), // 1 sentence: what it is and what it does here
         icon: z.string().default(""), // one plain word for a picture of this idea ("sun", "coin", "heart")
         parent: z.string(), // hierarchy: label of the parent ("" for the top)
         side: z.enum(["left", "right", "both"]), // compare / balance: which side
@@ -151,9 +148,10 @@ export const DiagramIn = z.object({
   concepts: z.array(z.object({ label: short, description: short.optional() })).min(1).max(15),
   links: z.array(short).max(24), // "A causes B" statements
   focus: short.default(""), // a single link to explain, or "" for the whole map
+  prefer: z.enum(["auto", ...DIAGRAM_KINDS]).default("auto"), // the student asked for this template
 });
 
-// ---- walkthrough: Lin narrates a map one link at a time ----
+// ---- walkthrough: the tutor narrates a topic one connection at a time ----
 export const WalkthroughIn = z.object({
   notes,
   title: z.string().max(200),
@@ -166,12 +164,16 @@ export const WalkthroughOut = z.object({
   outro: z.string(),
 });
 
-// ---- chat: Ask Lin (Socratic only) ----
+// ---- chat: talk your notes through with the tutor ----
 export const ChatIn = z.object({
   notes,
   messages: z.array(z.object({ role: z.enum(["student", "lin"]), text: z.string().max(4_000) })).min(1).max(40),
   realAttempts: z.number().int().min(0),
   allowReveal: z.boolean(),
+  /** "explain": answer, then check understanding. "guide": questions and hints only (Socratic). */
+  mode: z.enum(["explain", "guide"]).default("explain"),
+  /** The reply will be read aloud: short sentences, no lists or symbols. */
+  spoken: z.boolean().default(false),
 });
 export const ChatOut = z.object({
   message: z.string(),
@@ -203,16 +205,65 @@ export const TranscribeIn = z.object({
 });
 export const TranscribeOut = z.object({ text: z.string() });
 
-// ---- tidy: a raw transcript -> clean study notes ----
-export const TidyIn = z.object({ transcript: z.string().min(20).max(24_000) });
-export const TidyOut = z.object({ notes: z.string() });
-
 // ---- suggest links between imported flashcard concepts ----
 export const SuggestIn = z.object({
   concepts: z.array(z.object({ id: z.string(), label: short, description: short.optional() })).min(2).max(15),
 });
 export const SuggestOut = z.object({
-  links: z.array(z.object({ source: z.string(), target: z.string(), type: LinkTypeZ, why: z.string() })).max(20),
+  links: z.array(z.object({ source: z.string(), target: z.string(), type: LinkTypeZ })).max(20),
+});
+
+// ---- explain: the student teaches a topic back (Feynman); find the gaps ----
+export const ExplainIn = z.object({
+  notes,
+  topic: z.string().max(200),
+  concepts: z.array(z.object({ label: short, description: short.optional() })).max(15),
+  links: z.array(short).max(24), // "A causes B" statements the explanation should cover
+  explanation: z.string().min(1).max(8_000),
+});
+export const ExplainOut = z.object({
+  score: z.number().min(0).max(100),
+  covered: z.array(z.string()).max(12),
+  missing: z.array(z.object({ idea: z.string(), fix: z.string() })).max(6), // fix = the idea explained in one sentence
+  incorrect: z.array(z.object({ said: z.string(), fix: z.string() })).max(4),
+  feedback: z.string(),
+  followUp: z.string(), // one question aimed at the biggest gap ("" when nothing is missing)
+});
+
+// ---- exam: a mixed practice paper written from the notes ----
+export const ExamIn = z.object({
+  notes,
+  title: z.string().max(200),
+  topics: z
+    .array(z.object({ title: z.string().max(200), concepts: z.array(z.object({ label: short, description: short.optional() })).max(15), links: z.array(short).max(24) }))
+    .min(1)
+    .max(8),
+  count: z.number().int().min(3).max(20),
+  weak: z.array(short).max(10).default([]), // ideas the student keeps getting wrong: ask more about these
+});
+export const ExamOut = z.object({
+  questions: z
+    .array(
+      z.object({
+        type: z.enum(["choice", "short"]),
+        topic: z.string(),
+        prompt: z.string(),
+        options: z.array(z.string()).max(4), // choice: exactly 4; short: []
+        answer: z.number().int().min(0).max(3), // choice: index of the right option; short: 0
+        model: z.string(), // the right answer in 1-2 sentences, shown when marking
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+// ---- mark: grade the written answers of a practice paper in one go ----
+export const MarkIn = z.object({
+  notes,
+  items: z.array(z.object({ prompt: short, model: short, answer: short })).min(1).max(20),
+});
+export const MarkOut = z.object({
+  results: z.array(z.object({ score: z.number().min(0).max(1), feedback: z.string() })).max(20),
 });
 
 export const TASKS = {
@@ -227,8 +278,10 @@ export const TASKS = {
   summaryFeedback: { in: SummaryFeedbackIn, out: SummaryFeedbackOut },
   summary: { in: SummaryIn, out: SummaryOut },
   transcribe: { in: TranscribeIn, out: TranscribeOut },
-  tidy: { in: TidyIn, out: TidyOut },
   suggest: { in: SuggestIn, out: SuggestOut },
+  explain: { in: ExplainIn, out: ExplainOut },
+  exam: { in: ExamIn, out: ExamOut },
+  mark: { in: MarkIn, out: MarkOut },
 } as const;
 
 export type Task = keyof typeof TASKS;

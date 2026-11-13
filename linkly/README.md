@@ -1,14 +1,19 @@
 # Linkly
 
-Study by connecting ideas. Two buddies, Lin and Ky, turn your notes into a map of how ideas connect (dashed "ghost" links),
-explain it visually (diagrams and a narrated walkthrough), then Lin asks you why each link holds until it clicks and Ky cheers you on.
+Study from your own notes. Linkly draws your notes as diagrams, quizzes you until they stick,
+and lets you talk them through out loud. Paper-and-ink interface, built phone first: a tab bar (Home, Study, Talk, Add), big cards, no color, no mascots.
 
-- **Study** is one button (5, 15 or 25 minutes): reviews first, then something new, each question following on from the last.
-- **Add notes** any way: type, upload a PDF or slides, snap a photo, record a lecture, pick an audio file, or dictate.
-- **Progress**: how much of each notebook you know, and a map of your ideas that fills in as you learn them.
-- **Free AI on your own device**: Lin's brain (Gemma 4) downloads once into the browser. No account, no key.
-- For students aged 13 and up.
-- **Exam date** per notebook paces new links and unlocks a practice test.
+- **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
+  a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,
+  and you can ask for another form ("Draw as").
+- **Study** has three modes, all under one tab:
+  1. **Review**: one recall question at a time, marked, with the answer shown; spaced by FSRS. Misses come back once more in the same sitting.
+  2. **Explain it back**: teach a topic from memory (typed or spoken) and get the list of what you left out or got wrong.
+  3. **Practice exam**: a timed paper (multiple choice + written) marked at the end, with weak topics.
+- **Talk**: ask the tutor about your notes by typing or in a hands-free voice conversation (it listens, answers aloud, listens again).
+- **Notes**: the source text, key points, and "add by talking": dictated notes are drawn as new topics.
+- **Voice**: dictation runs on the device with Whisper (transformers.js, in a web worker; ~75 MB model, downloaded on first use,
+  nothing uploaded). Falls back to the browser's speech recognition. Replies are read with the device's own voices.
 - Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
@@ -41,29 +46,9 @@ Without Docker you can still run the app in guest mode (data saved in the browse
 cd linkly/app && npm install && npm run dev
 ```
 
-No AI key is needed. Open the app, go to **Settings → Lin's AI** (or the card on Home) and press **Download**: a Gemma 4 model
-(2.6 to 3.9 GB, one time) is saved in the browser and runs on your device with WebGPU. Until then the app is in **basic mode**
-(simple word matching, no real AI).
+No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
 
-## AI options
-
-| Option | Setup | Notes |
-|---|---|---|
-| **On this device** (recommended) | Press Download in the app | Needs a recent Chrome, Edge or Safari with WebGPU and about 6-8 GB of memory. Private, works offline. |
-| Ollama | See below | Runs on your own computer; only you can use it. |
-| Gemini API | `GEMINI_API_KEY` | Adults only under Google's terms: don't use it on a site open to 13-17 year olds (decision L1). |
-| Basic mode | Nothing | Word matching. Fine for tests, poor for studying. |
-
-Try the app's real prompts on the on-device model without a browser (CPU, slow but faithful):
-
-```bash
-cd linkly/app
-npx tsx scripts/try-local-model.mts extract my-notes.txt   # notes -> ideas and links
-npx tsx scripts/try-local-model.mts all                    # every tutor task
-npx tsx scripts/try-speech.mts clip.wav                    # audio -> text
-```
-
-## Local AI with Ollama (optional)
+## Free local AI (Ollama + Gemma), no account needed
 
 1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`).
 2. Download the model once (about 10 GB):
@@ -110,7 +95,7 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts + sync + sharing | Publishable/anon key (public). Never use the service_role key here. |
 | `CRON_SECRET` | Daily reminder emails | Any long random string. Also store it in the DB (below). |
 | `RESEND_API_KEY` | Daily reminder emails | resend.com, with a verified sender domain. |
-| `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Lin <lin@yourdomain>`, `https://linkly.vercel.app`. |
+| `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Linkly <study@yourdomain>`, `https://linkly.vercel.app`. |
 
 ## One-time setup checklist
 

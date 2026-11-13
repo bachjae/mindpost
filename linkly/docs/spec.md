@@ -16,7 +16,7 @@ Mascots: **Lin** (asks the questions) and **Ky** (cheers), two linked buddies dr
 
 ## 2. Core loop
 
-1. **Bring notes in**: typed text, PDF/slides, live dictation, recorded or uploaded audio, photos of handwritten notes, Quizlet/Anki import.
+1. **Bring notes in**: typed text, PDF/slides, live speech-to-text, photos of handwritten notes, Quizlet/Anki import.
 2. **AI extracts concepts** → split into small maps (8–15 concepts) inside a **notebook** per upload. Student can add/remove concepts.
 3. **Student draws links** between concepts, picks a type (*causes, is part of, example of, opposite of…*) and optionally explains it (typed or spoken).
 4. **Tutor questions the links** ("Why does X lead to Y?") using the **hint ladder**: guiding question → bigger hint → answer + explanation after ~3 real attempts. Link marked weak.
