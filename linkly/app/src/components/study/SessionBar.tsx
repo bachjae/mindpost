@@ -7,8 +7,8 @@ import { ProgressBar } from "../ui";
 export function SessionBar({ back, title, value, count, children }: { back: string; title: string; value?: number; count?: string; children?: React.ReactNode }) {
   return (
     <div className="sticky top-0 z-20 -mx-1 mb-5 pt-2 sm:pt-3">
-      <div className="flex min-h-14 items-center gap-3 rounded-full border-[1.5px] border-ink bg-surface py-1.5 pl-1.5 pr-2 shadow-[var(--print)]">
-        <Link href={back} aria-label="Close" className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
+      <div className="flex min-h-[3.75rem] items-center gap-3 rounded-full bg-surface py-1.5 pl-1.5 pr-2">
+        <Link href={back} aria-label="Close" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-2 hover:bg-surface-3">
           <X className="size-5" strokeWidth={2} aria-hidden />
         </Link>
         <div className="min-w-0 flex-1">

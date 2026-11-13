@@ -11,7 +11,7 @@ import { DiagramView } from "../learn/DiagramView";
 import { topicDiagram } from "@/lib/diagram";
 import { Check } from "lucide-react";
 import { IdeaIcon } from "../learn/icons";
-import { Burst, Button, ButtonLink, EmptyState, Label, Ring, Spinner, Stamp } from "../ui";
+import { Button, ButtonLink, EmptyState, Label, Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { SessionBar } from "./SessionBar";
 
@@ -64,21 +64,18 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
     return (
       <div className="mx-auto max-w-xl space-y-5">
         <SessionBar back={`/nb/${nbId}/study`} title={`Explain · ${map.title}`} />
-        <header className="sheet-ink dot-grid relative overflow-hidden p-5">
-          {gaps === 0 && <Burst count={16} />}
+        <header className="sheet p-5">
           <div className="flex items-center gap-4">
-            <Ring value={result.score / 100} size={92} stroke={9} track="color-mix(in srgb, var(--on-primary) 16%, transparent)" label={`Coverage ${result.score}%`}>
-              <span className="font-display text-2xl font-bold leading-none tabular-nums">{result.score}%</span>
-              <span className="ui text-[0.5625rem] font-bold uppercase tracking-[0.1em] opacity-60">Coverage</span>
+            <Ring value={result.score / 100} size={96} stroke={8} label={`Coverage ${result.score}%`}>
+              <span className="font-display text-[1.75rem] font-normal leading-none tabular-nums">{result.score}%</span>
+              <span className="ui text-[0.6875rem] text-text-2">Coverage</span>
             </Ring>
             <div className="min-w-0 flex-1">
-              <Stamp rotate={-6} className="text-[0.625rem]">
-                {gaps === 0 ? "Full marks" : result.score >= 70 ? "Nearly there" : "Keep at it"}
-              </Stamp>
-              <h1 className="mt-2 font-display text-[1.75rem] leading-tight">{gaps === 0 ? "Nothing missing." : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close.`}</h1>
+              <p className="ui text-[0.9375rem] text-text-2">{gaps === 0 ? "Full marks" : result.score >= 70 ? "Nearly there" : "Keep at it"}</p>
+              <h1 className="mt-1 text-[1.75rem] leading-tight">{gaps === 0 ? "Nothing missing." : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close.`}</h1>
             </div>
           </div>
-          <p className="mt-4 text-[0.9375rem] opacity-90">{result.feedback}</p>
+          <p className="mt-4 text-[0.9375rem] text-text-2">{result.feedback}</p>
         </header>
 
         {result.incorrect.length > 0 && (
@@ -166,7 +163,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
       </header>
       <AnswerField value={text} onChange={setText} rows={6} autoFocus disabled={busy} label="Your explanation" placeholder="Start with the big idea, then walk through it step by step." />
       {error && (
-        <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.875rem]">
+        <p role="alert" className="ui rounded-xl border border-dashed border-ink p-3 text-[0.875rem]">
           {error}
         </p>
       )}
@@ -175,7 +172,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
       </Button>
       <div className="ui flex items-center justify-between text-[0.8125rem] text-text-2">
         <span className="tabular-nums">{words} words</span>
-        <button type="button" className="h-10 rounded-full border-[1.5px] border-ink/30 px-4 font-semibold hover:border-ink hover:text-text" onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
+        <button type="button" className="h-10 rounded-full border border-ink/30 px-4 font-semibold hover:border-ink hover:text-text" onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
           {showDiagram ? "Hide diagram" : "Peek at diagram"}
         </button>
       </div>

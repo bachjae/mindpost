@@ -40,7 +40,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`animate-rise max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border-[1.5px] border-ink bg-surface p-6 shadow-[var(--print-lg)] sm:rounded-3xl ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`animate-rise max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-6 sm:rounded-[28px] ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-2xl font-bold">{title}</h2>

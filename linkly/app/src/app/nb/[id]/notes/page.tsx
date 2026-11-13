@@ -73,11 +73,11 @@ export default function NotesPage() {
       <NotebookHeader
         nb={nb}
         aside={
-          <div className="flex shrink-0">
-            <button type="button" aria-label="Share" title="Share" className="flex size-11 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text" onClick={() => setShare(true)}>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" aria-label="Share" title="Share" className="flex size-12 items-center justify-center rounded-full bg-surface text-text hover:bg-surface-2" onClick={() => setShare(true)}>
               <Share2 className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
-            <button type="button" aria-label="Delete notebook" title="Delete notebook" className="flex size-11 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text" onClick={() => setConfirmDelete(true)}>
+            <button type="button" aria-label="Delete notebook" title="Delete notebook" className="flex size-12 items-center justify-center rounded-full bg-surface text-text hover:bg-surface-2" onClick={() => setConfirmDelete(true)}>
               <Trash2 className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
           </div>
@@ -120,12 +120,12 @@ export default function NotesPage() {
             <ul className="mt-4 space-y-2.5 text-[0.9375rem]">
               {points.map((p, i) =>
                 p.toLowerCase().startsWith("big idea:") ? (
-                  <li key={i} className="rounded-xl bg-ink p-3 font-semibold text-on-primary shadow-[3px_3px_0_0_var(--spot)]">
+                  <li key={i} className="rounded-2xl bg-ink p-4 font-medium text-on-primary">
                     {p}
                   </li>
                 ) : (
                   <li key={i} className="flex gap-2.5">
-                    <span aria-hidden className="mt-[0.45rem] size-2 shrink-0 rotate-45 bg-spot" />
+                    <span aria-hidden className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-ink" />
                     <span>{p.replace(/^[-*•]\s*/, "")}</span>
                   </li>
                 ),
@@ -135,12 +135,12 @@ export default function NotesPage() {
         </section>
 
         {error && (
-          <p role="alert" className="ui rounded-xl border-[1.5px] border-dashed border-ink p-3 text-[0.875rem]">
+          <p role="alert" className="ui rounded-xl border border-dashed border-ink p-3 text-[0.875rem]">
             {error}
           </p>
         )}
 
-        <section aria-labelledby="notes-h" className="sheet margin-rule overflow-hidden py-4 pl-12 pr-4 sm:py-6 sm:pr-6">
+        <section aria-labelledby="notes-h" className="sheet p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="notes-h" className="text-2xl">
               Your notes
@@ -154,7 +154,7 @@ export default function NotesPage() {
               </li>
             ))}
           </ul>
-          <div className="read ruled mt-4 whitespace-pre-wrap text-[1.0625rem] !leading-[28px]">{nb.notes.trim() || <span className="text-muted">No text in this notebook.</span>}</div>
+          <div className="read mt-4 whitespace-pre-wrap text-[1.0625rem]">{nb.notes.trim() || <span className="text-muted">No text in this notebook.</span>}</div>
         </section>
       </div>
 

@@ -119,13 +119,13 @@ export default function WalkthroughPage() {
                   <span className={at === 0 ? "marker" : undefined}>{intro}</span>
                 </p>
               )}
-              <ol className="relative space-y-3 pl-10 before:absolute before:bottom-6 before:left-[0.9rem] before:top-6 before:border-l-2 before:border-dashed before:border-spot/50">
+              <ol className="relative space-y-3 pl-10 before:absolute before:bottom-6 before:left-[0.9rem] before:top-6 before:border-l before:border-dashed before:border-ink/30">
                 {steps.map((s, k) => {
                   const link = map.links.find((l) => l.id === s.linkId);
                   return (
-                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet relative p-4 transition-colors", at === k + 1 && "!bg-spot-soft")}>
-                      <span className={cn("absolute -left-10 top-4 flex size-7 items-center justify-center rounded-full border-[1.5px] border-ink font-display text-[0.875rem] font-bold", at === k + 1 ? "bg-spot text-on-spot" : "bg-surface")}>{k + 1}</span>
-                      <div className="ui text-[0.8125rem] font-bold text-spot-text">
+                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet relative p-4 transition-colors", at === k + 1 && "ring-1 ring-ink")}>
+                      <span className={cn("absolute -left-10 top-4 flex size-7 items-center justify-center rounded-full border border-ink font-display text-[0.875rem] font-bold", at === k + 1 ? "bg-spot text-on-spot" : "bg-surface")}>{k + 1}</span>
+                      <div className="ui text-[0.875rem] font-medium text-text-2">
                         {link && linkStatement(map, link)}
                       </div>
                       <p className="read mt-2 text-[1.0625rem]">{s.say}</p>

@@ -2,23 +2,20 @@
 import { test, expect } from "./fixtures";
 import { createNotebookFromText, passAgeGate, readNotebooks, flushStore, GOOD_ANSWER } from "./helpers";
 
-test("landing page: paper, ink and one red pencil, with one way in", async ({ page }) => {
+test("landing page is a quiet greyscale page with one way in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Study from your own notes." })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();
-  // Paper, ink and one red pencil: the only saturated colour on the page is vermilion.
+  // An e-ink page: no saturated colour anywhere.
   const saturated = await page.evaluate(() => {
-    const offHue = (c: string) => {
+    const sat = (c: string) => {
       const m = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
-      if (m.length < 3 || (m.length > 3 && m[3] === 0)) return false;
-      const [r, g, b] = m;
-      if (Math.max(r, g, b) - Math.min(r, g, b) <= 24) return false;
-      // Vermilion family: red is the strongest channel and blue the weakest (or close to green).
-      return !(r >= g && r >= b && b <= g + 6);
+      if (m.length < 3 || (m.length > 3 && m[3] === 0)) return 0;
+      return Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]);
     };
     return [...document.querySelectorAll("*")].filter((el) => {
       const s = getComputedStyle(el);
-      return offHue(s.color) || offHue(s.backgroundColor) || offHue(s.borderTopColor);
+      return sat(s.color) > 24 || sat(s.backgroundColor) > 24 || sat(s.borderTopColor) > 24;
     }).length;
   });
   expect(saturated).toBe(0);
@@ -43,7 +40,7 @@ test("a new user lands on the sample notebook, drawn as a diagram", async ({ pag
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   for (const tab of ["Diagrams", "Study", "Talk", "Notes"]) await expect(page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: tab })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /cards? to go/ })).toBeVisible();
+  await expect(page.getByText(/\d+ cards? to review/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 

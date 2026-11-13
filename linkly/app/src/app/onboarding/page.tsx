@@ -60,13 +60,12 @@ function AgeGate({ onPass }: { onPass: () => void }) {
       }}
     >
       <Logo />
-      <p className="hand mt-8 -rotate-2 text-[1.625rem]">welcome in!</p>
-      <h1 className="mt-1 text-[2.5rem] leading-[1.05]">
-        Study from your <span className="squiggle">own notes</span>.
+      <h1 className="mt-8 text-[2.5rem] leading-[1.08]">
+        <span className="text-muted">Study from</span> your own notes.
       </h1>
       <p className="mt-3 text-lg text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.</p>
-      <div className="sheet ruled margin-rule mt-8 py-5 pl-12 pr-5">
-      <label htmlFor="birth-year" className="label block !text-spot-text">
+      <div className="sheet mt-8 p-5">
+      <label htmlFor="birth-year" className="label block !text-text">
         One question first: when were you born?
       </label>
       <div className="mt-2 flex gap-2">
@@ -74,7 +73,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="ui h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[0.9375rem] font-semibold focus:shadow-[var(--print)] focus:outline-none"
+        className="ui h-12 min-w-0 flex-1 rounded-full border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -88,7 +87,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="ui h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[0.9375rem] font-semibold focus:shadow-[var(--print)] focus:outline-none"
+        className="ui h-12 min-w-0 flex-1 rounded-full border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none"
       >
         <option value="">Year</option>
         {years.map((y) => (

@@ -10,7 +10,7 @@ import { questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
 import { IdeaIcon } from "../learn/icons";
-import { Burst, Button, Label, Spinner, Stamp } from "../ui";
+import { Button, Label, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 
 export interface TutorResult {
@@ -87,10 +87,10 @@ function Shell({
   };
   return (
     <article className="flex flex-col gap-5">
-      <header className="sheet ruled margin-rule animate-rise space-y-3 overflow-hidden py-5 pl-12 pr-5">
-        <Label className="!text-spot-text">{kicker}</Label>
+      <header className="sheet animate-rise space-y-4 p-6">
+        <Label>{kicker}</Label>
         {cue}
-        <h2 className="text-2xl leading-snug sm:text-[1.75rem]" aria-live="polite">
+        <h2 className="text-[1.625rem] leading-snug sm:text-[2rem]" aria-live="polite">
           {question || <span className="animate-blink text-muted">Writing a question…</span>}
         </h2>
       </header>
@@ -122,7 +122,7 @@ function Shell({
               </button>
             )}
             {onRemove && (
-              <button type="button" onClick={onRemove} disabled={busy} className={cn(pill, "border-dashed")} title="Remove this connection from the notebook">
+              <button type="button" onClick={onRemove} disabled={busy} className={cn(pill, "border border-dashed border-ink/40 bg-transparent")} title="Remove this connection from the notebook">
                 Wrong, remove it
               </button>
             )}
@@ -130,26 +130,18 @@ function Shell({
         </>
       ) : (
         <div className="animate-pop space-y-4" data-verdict={marked.verdict}>
-          {myAnswer && <p className="hand ml-auto w-fit max-w-[90%] -rotate-1 whitespace-pre-wrap rounded-2xl rounded-br-md border border-ink/15 bg-surface px-4 py-2.5 text-[1.375rem] !leading-tight !text-ink">{myAnswer}</p>}
-          <div className={cn("relative rounded-2xl border-[1.5px] p-4", marked.verdict === "correct" ? "border-ink bg-ink text-on-primary shadow-[4px_4px_0_0_var(--spot)]" : marked.verdict === "partial" ? "border-ink bg-surface shadow-[var(--print)]" : "border-dashed border-spot bg-spot-soft/50")}>
-            {marked.verdict === "correct" && !marked.result.removed && <Burst />}
-            <div className="flex items-start justify-between gap-3">
-              <div className="ui flex items-center gap-2.5 text-lg font-bold">
-                <span className={cn("flex size-9 items-center justify-center rounded-full", marked.verdict === "correct" ? "animate-stamp bg-spot text-on-spot" : marked.verdict === "partial" ? "border-[1.5px] border-ink" : "border-[1.5px] border-spot text-spot")}>
-                  {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={3.25} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.5} aria-hidden /> : <X className="size-5" strokeWidth={2.5} aria-hidden />}
-                </span>
-                {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
-              </div>
-              {!marked.result.removed && (
-                <Stamp rotate={marked.verdict === "correct" ? -12 : 8} className={cn("shrink-0 text-[0.6875rem]", marked.verdict === "correct" && "text-spot")}>
-                  {marked.verdict === "correct" ? (marked.result.rating === 4 ? "Excellent" : "Got it") : marked.verdict === "partial" ? "Almost" : "Again soon"}
-                </Stamp>
-              )}
+          {myAnswer && <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-surface-3 px-4 py-3 text-[0.9375rem]">{myAnswer}</p>}
+          <div className={cn("rounded-[28px] p-5", marked.verdict === "correct" ? "sheet-ink" : marked.verdict === "partial" ? "sheet" : "border border-dashed border-ink/60")}>
+            <div className="ui flex items-center gap-3 text-[1.25rem] font-medium">
+              <span className={cn("animate-check flex size-10 items-center justify-center rounded-full", marked.verdict === "correct" ? "bg-on-primary text-ink" : marked.verdict === "partial" ? "bg-surface-2" : "border border-ink")}>
+                {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={2.5} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.25} aria-hidden /> : <X className="size-5" strokeWidth={2.25} aria-hidden />}
+              </span>
+              {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
             </div>
-            <p className="mt-2 text-[0.9375rem] leading-snug opacity-90">{marked.feedback}</p>
+            <p className="mt-2.5 text-[0.9375rem] leading-snug opacity-80">{marked.feedback}</p>
           </div>
           {marked.answer && (
-            <div className="sheet p-4">
+            <div className="sheet p-5">
               <Label>{marked.verdict === "correct" ? "From your notes" : "The answer"}</Label>
               <p className="read mt-1.5 whitespace-pre-wrap text-[1.0625rem]">{marked.answer}</p>
               {marked.sources.length > 0 && marked.verdict !== "correct" && (
@@ -174,7 +166,7 @@ function Shell({
   );
 }
 
-const pill = "h-10 rounded-full border-[1.5px] border-ink/30 bg-surface px-4 font-semibold text-text-2 hover:border-ink hover:text-text active:scale-[0.97] disabled:opacity-40";
+const pill = "h-11 rounded-full bg-surface px-5 font-medium text-text-2 hover:text-text active:scale-[0.97] disabled:opacity-40";
 
 /** Recall one connection between two ideas. */
 export function RecallCard({
@@ -287,13 +279,13 @@ export function RecallCard({
     <Shell
       kicker={`${frozen.topic} · ${fresh ? "New" : DEPTH[depth]}`}
       cue={
-        <div className="ui flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">
-          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 shadow-[2px_2px_0_0_var(--ink)]">
+        <div className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-medium">
+          <span className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3.5">
             <IdeaIcon item={{ label: frozen.a }} className="size-4" />
             {frozen.a}
           </span>
-          <ArrowRight className="size-4 text-spot" strokeWidth={2.5} aria-hidden />
-          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 shadow-[2px_2px_0_0_var(--ink)]">
+          <ArrowRight className="size-4 text-muted" strokeWidth={2} aria-hidden />
+          <span className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3.5">
             <IdeaIcon item={{ label: frozen.b }} className="size-4" />
             {frozen.b}
           </span>

@@ -44,7 +44,7 @@ export default function StudyPage() {
       <NotebookHeader nb={nb} />
       <div className="space-y-4">
         {/* 1. Review */}
-        <section aria-labelledby="review-h" className={waiting ? "sheet-ink dot-grid p-5" : "sheet p-5"}>
+        <section aria-labelledby="review-h" className={waiting ? "sheet-ink p-5" : "sheet p-5"}>
           <div className="flex items-center gap-3">
             <IconTile className={waiting ? "border-on-primary/60 bg-transparent" : undefined}>
               <Repeat strokeWidth={1.75} />
@@ -117,7 +117,7 @@ export default function StudyPage() {
           <ul className="mt-4 space-y-2">
             {nb.maps.map((m) => (
               <li key={m.id}>
-                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="ui flex min-h-12 items-center gap-3 rounded-xl border-[1.5px] border-ink/25 px-3.5 py-2 hover:border-ink hover:bg-surface-2 active:scale-[0.99]">
+                <Link href={`/session?mode=explain&nb=${nb.id}&map=${m.id}`} className="ui flex min-h-12 items-center gap-3 rounded-xl border border-ink/25 px-3.5 py-2 hover:border-ink hover:bg-surface-2 active:scale-[0.99]">
                   <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{m.title}</span>
                   <span className="shrink-0 text-[0.75rem] tabular-nums text-text-2">{m.explain ? `${m.explain.score}% · ${m.explain.missing.length + m.explain.incorrect.length} gaps` : "not tried"}</span>
                   <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
@@ -175,7 +175,7 @@ export default function StudyPage() {
               min={dayKey()}
               value={nb.examDate ?? ""}
               onChange={(e) => updateNotebook(nb.id, (cur) => setExamDate(cur, e.target.value || undefined))}
-              className="h-10 rounded-xl border-[1.5px] border-ink/30 bg-transparent px-2.5 text-text focus:border-ink"
+              className="h-10 rounded-xl border border-ink/30 bg-transparent px-2.5 text-text focus:border-ink"
             />
             {nb.examDate && (
               <button type="button" className="font-semibold underline underline-offset-4" onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}>

@@ -7,7 +7,7 @@ import { Ring } from "./ui";
 import type { Notebook } from "@/lib/types";
 import { NotebookTabs } from "./NotebookTabs";
 
-/** The top of every notebook page: back, title, how well it's known, and its four tabs. */
+/** The top of every notebook page: round back button, the title, how well it's known, and its four tabs as pills. */
 export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.ReactNode }) {
   const { profile } = useLinkly();
   const ideas = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
@@ -17,32 +17,34 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
   const waiting = c.due + c.freshToday;
   const days = daysUntilExam(nb);
   return (
-    <header className="mb-5 space-y-4">
-      <div className="flex items-center gap-1">
-        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
-          <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
+    <header className="mb-5 space-y-5">
+      <div className="flex items-center gap-2">
+        <Link href="/home" aria-label="Back to home" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface hover:bg-surface-2">
+          <ChevronLeft className="size-[1.375rem]" strokeWidth={1.75} aria-hidden />
         </Link>
-        <span className="ui min-w-0 flex-1 truncate text-[0.75rem] font-bold uppercase tracking-[0.08em] text-text-2">{nb.subject && nb.subject !== "General" ? nb.subject : "Notebook"}</span>
+        <span className="ml-auto" />
         {aside}
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-end gap-4 px-1">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[1.75rem] leading-[1.1] sm:text-4xl">{nb.title}</h1>
-          <p className="ui mt-1.5 text-[0.8125rem] text-text-2">{`${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"} · ${ideas} ideas`}</p>
+          <p className="ui text-[0.9375rem] text-text-2">
+            {[nb.subject && nb.subject !== "General" ? nb.subject : null, `${nb.maps.length} ${nb.maps.length === 1 ? "topic" : "topics"}`, `${ideas} ideas`].filter(Boolean).join(" · ")}
+          </p>
+          <h1 className="mt-1 text-[2.25rem] leading-[1.08] sm:text-5xl">{nb.title}</h1>
         </div>
-        <Ring value={mastery} size={64} stroke={6} label={`${pct}% known`}>
-          <span className="ui text-[0.875rem] font-extrabold leading-none tabular-nums">{pct}%</span>
-          <span className="ui mt-0.5 text-[0.5rem] font-bold uppercase tracking-[0.08em] text-text-2">known</span>
+        <Ring value={mastery} size={64} stroke={5} label={`${pct}% known`} track="var(--surface)">
+          <span className="ui text-[0.9375rem] font-medium leading-none tabular-nums">{pct}%</span>
+          <span className="ui mt-0.5 text-[0.625rem] text-text-2">known</span>
         </Ring>
       </div>
       {(waiting > 0 || (days !== null && days >= 0)) && (
-        <div className="ui flex flex-wrap gap-2 text-[0.75rem] font-bold">
+        <div className="ui flex flex-wrap gap-2 px-1 text-[0.875rem]">
           {waiting > 0 && (
-            <Link href={`/session?nb=${nb.id}`} className="flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-spot px-3 text-on-spot shadow-[2px_2px_0_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none">
-              {waiting} to review <ArrowRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+            <Link href={`/session?nb=${nb.id}`} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 font-medium text-on-primary active:scale-[0.98]">
+              {waiting} to review <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
             </Link>
           )}
-          {days !== null && days >= 0 && <span className="flex h-8 items-center rounded-full border-[1.5px] border-dashed border-ink px-3">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
+          {days !== null && days >= 0 && <span className="flex h-9 items-center rounded-full bg-surface px-4">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
         </div>
       )}
       <NotebookTabs nbId={nb.id} />

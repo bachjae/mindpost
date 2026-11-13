@@ -47,9 +47,9 @@ export function MicButton({
         aria-label={listening ? "Stop dictating" : label}
         title={listening ? "Stop" : label}
         className={cn(
-          "ui inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink transition-colors active:scale-[0.97]",
+          "ui inline-flex shrink-0 items-center justify-center gap-2 rounded-full transition-colors active:scale-[0.97]",
           size === "lg" ? "h-14 min-w-14 px-3.5" : "h-12 min-w-12 px-3",
-          listening ? "bg-ink text-on-primary" : "bg-transparent text-text hover:bg-surface-2",
+          listening ? "bg-ink text-on-primary" : "bg-surface text-text hover:bg-surface-2",
         )}
       >
         {busy ? <Spinner /> : listening ? <Square className="size-3.5 fill-current" aria-hidden /> : <Mic className="size-6" strokeWidth={1.75} aria-hidden />}

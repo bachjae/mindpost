@@ -325,7 +325,7 @@ function NewNotebook() {
     return (
       <Card className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status" aria-live="polite">
         <span className="relative flex size-20 items-center justify-center">
-          <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-spot" aria-hidden />
+          <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-ink" aria-hidden />
           <PenLine className="size-7 animate-wiggle" strokeWidth={2} aria-hidden />
         </span>
         <h2 className="text-2xl">{MESSAGES[msgIdx]}</h2>
@@ -338,7 +338,7 @@ function NewNotebook() {
     <>
       <div className="mb-5">
         <h1 className="text-4xl">
-          New <span className="squiggle">notebook</span>
+          <span className="text-muted">New</span> notebook
         </h1>
         <p className="mt-1 text-text-2">Bring in your notes. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
       </div>
@@ -373,7 +373,7 @@ function NewNotebook() {
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
                 "flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-extrabold transition-colors",
-                active ? "border-ink bg-ink text-on-primary shadow-[2px_2px_0_0_var(--spot)]" : "border-ink/25 bg-surface text-text-2 hover:border-ink",
+                active ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text",
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -389,7 +389,7 @@ function NewNotebook() {
             <label htmlFor="paste-text" className="sr-only">
               Your notes
             </label>
-            <Textarea id="paste-text" className="ruled-field min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
+            <Textarea id="paste-text" className="min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
             <CharCount n={pasteText.trim().length} />
             {!pasteText.trim() && (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -402,7 +402,7 @@ function NewNotebook() {
                       setPasteText(sm.notes);
                       if (!title.trim()) setTitle(sm.title);
                     }}
-                    className="h-8 rounded-full border-[1.5px] border-ink bg-surface px-3 font-bold shadow-[2px_2px_0_0_var(--ink)] hover:bg-spot-soft active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                    className="h-9 rounded-full bg-surface px-4 font-medium hover:bg-surface-3 active:scale-[0.98]"
                   >
                     {sm.title} <span className="font-semibold text-text-2">({sm.subject})</span>
                   </button>
@@ -428,7 +428,7 @@ function NewNotebook() {
               }}
               className={cn(
                 "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors focus-within:border-primary",
-                dragging ? "border-spot bg-spot-soft" : "border-ink/40 bg-surface hover:border-ink",
+                dragging ? "border-ink bg-surface-2" : "border-ink/30 bg-surface hover:border-ink",
               )}
             >
               {fileBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}

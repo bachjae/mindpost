@@ -18,7 +18,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`ui animate-rise pointer-events-auto max-w-md rounded-xl border-[1.5px] px-4 py-2.5 text-[0.875rem] font-semibold ${t.tone === "bad" ? "border-spot bg-ink text-on-primary shadow-[3px_3px_0_0_var(--spot)]" : "border-ink bg-ink text-on-primary shadow-[3px_3px_0_0_var(--spot)]"}`}
+            className={`ui animate-rise pointer-events-auto max-w-md rounded-full bg-ink px-5 py-3 text-[0.9375rem] font-medium text-on-primary ${t.tone === "bad" ? "outline outline-1 outline-offset-2 outline-dashed outline-ink" : ""}`}
           >
             {t.text}
           </div>

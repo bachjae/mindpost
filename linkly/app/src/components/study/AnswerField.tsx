@@ -45,7 +45,7 @@ export function AnswerField({
           autoFocus={autoFocus}
           disabled={disabled}
           placeholder={placeholder}
-          className="block w-full resize-none rounded-2xl border-[1.5px] border-ink/40 bg-surface px-4 py-3.5 text-base leading-relaxed text-text placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60"
+          className="block w-full resize-none rounded-[22px] border border-transparent bg-surface px-4 py-3.5 text-base leading-relaxed text-text placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60"
           style={{ fieldSizing: "content", minHeight: `${rows * 1.7 + 1.5}rem` } as React.CSSProperties}
         />
       </label>
