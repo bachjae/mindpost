@@ -58,7 +58,8 @@ interface Settings {
   notebooks: Notebook[];
 }
 
-function snapshot(notebooks: Notebook[]) {
+/** Due dates of everything scheduled, and how many connections are still to learn. */
+export function dueSnapshot(notebooks: Notebook[]) {
   const due: string[] = [];
   for (const nb of notebooks) {
     for (const m of nb.maps) for (const l of m.links) if (l.card) due.push(l.card.due);
@@ -71,7 +72,7 @@ function snapshot(notebooks: Notebook[]) {
 
 async function save(token: string, sub: PushSubscription, s: Settings) {
   const json = sub.toJSON();
-  const { due, fresh } = snapshot(s.notebooks);
+  const { due, fresh } = dueSnapshot(s.notebooks);
   const { error } = await getSupabase()!.rpc("push_save", {
     p_token: token,
     p_endpoint: json.endpoint,

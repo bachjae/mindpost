@@ -71,3 +71,52 @@ test("scroll guard: pick apps, see setup steps and the nudge page", async ({ pag
 test("push cron route needs the secret", async ({ request }) => {
   expect((await request.get("/api/cron/push")).status()).toBe(401);
 });
+
+test("android app: the native scroll guard is set up from Settings, no phone automation needed", async ({ page }) => {
+  // A stand-in for the Android app's Capacitor bridge and its ScrollGuard plugin.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __calls: [string, unknown][]; Capacitor: unknown };
+    w.__calls = [];
+    const state = { usageAccess: false, overlay: false, notifications: false, enabled: false, watching: [] as string[] };
+    w.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: (n: string) => n === "ScrollGuard",
+      nativePromise: async (plugin: string, method: string, opts?: { enabled?: boolean; apps?: string[] }) => {
+        w.__calls.push([method, opts ?? null]);
+        if (method === "openUsageAccess") state.usageAccess = true;
+        if (method === "requestNotifications") state.notifications = true;
+        if (method === "configure") {
+          state.enabled = !!opts?.enabled;
+          state.watching = opts?.enabled ? (opts.apps ?? []) : [];
+          return { ...state, missing: [] };
+        }
+        return { ...state };
+      },
+    };
+  });
+  await passAgeGate(page);
+  await page.goto("/settings");
+  const guard = page.locator("#scroll-guard");
+  await guard.getByRole("button", { name: "TikTok" }).click();
+  // The browser-only parts (push times, Shortcuts steps) are replaced by the native setup.
+  await expect(guard.getByRole("heading", { name: "Catch me when I open them" })).toBeVisible();
+  await expect(guard.getByText("Reminders at scroll time")).toHaveCount(0);
+  const turnOn = guard.getByRole("button", { name: "Turn on" });
+  await expect(turnOn).toBeDisabled(); // needs usage access first
+  await guard.getByRole("button", { name: "Open settings" }).first().click();
+  // Coming back from Android settings refreshes the steps.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await guard.getByRole("button", { name: "Allow" }).click();
+  await expect(turnOn).toBeEnabled();
+  await turnOn.click();
+  await expect(guard.getByText("On for tiktok")).toBeVisible();
+  const configure = await page.evaluate(() => (window as unknown as { __calls: [string, { apps: string[]; due: number[]; fresh: number }][] }).__calls.find((c) => c[0] === "configure")?.[1]);
+  expect(configure?.apps).toEqual(["tiktok"]);
+  expect(Array.isArray(configure?.due)).toBe(true);
+  expect(configure!.fresh).toBeGreaterThan(0); // the sample notebook has connections to learn
+
+  // The nudge page's "Not now" hands control back to the app that was opened.
+  await page.goto("/nudge?app=tiktok");
+  await page.getByRole("button", { name: "Not now" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __calls: [string][] }).__calls.some((c) => c[0] === "back"))).toBe(true);
+});

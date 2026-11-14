@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, Check, Copy, Plus, ShieldCheck, Smartphone, X } from "lucide-react";
 import { Button, Card, Chip, IconTile, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
+import { AndroidGuard } from "@/components/AndroidGuard";
+import { hasNativeGuard } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { DEFAULT_SCROLL_TIMES, GUARD_APPS, MAX_CUSTOM_APP, MAX_SCROLL_TIMES, appList, appName, isTime, nudgePath } from "@/lib/guard";
 import { disablePush, enablePush, pushSupport, pushToken, testPush, type PushSupport } from "@/lib/push/client";
@@ -34,6 +36,8 @@ export function ScrollGuard() {
   const [phone, setPhone] = useState<"iphone" | "samsung" | "android">("iphone");
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
+  // In the Android app the phone itself watches for the apps (see AndroidGuard).
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
     // Browser-only checks (service worker, permissions, user agent) must run after mount.
@@ -41,6 +45,7 @@ export function ScrollGuard() {
     /* eslint-disable react-hooks/set-state-in-effect -- feature detection must run after mount */
     setSupport(s);
     setOrigin(window.location.origin);
+    setNative(hasNativeGuard());
     if (/Android/i.test(navigator.userAgent)) setPhone(/SM-|Samsung/i.test(navigator.userAgent) ? "samsung" : "android");
     /* eslint-enable react-hooks/set-state-in-effect */
     if (s === "ok" && Notification.permission === "granted") pushToken().then((t) => setOn(!!t));
@@ -160,135 +165,141 @@ export function ScrollGuard() {
         </form>
       </section>
 
-      <section aria-labelledby="sg-times" className={box}>
-        <div>
-          <h3 id="sg-times" className="ui text-[0.9375rem] font-semibold">1. Reminders at scroll time</h3>
-          <p className="ui text-[0.8125rem] text-text-2">Pick when you usually start scrolling. You get a notification then, if reviews are waiting.</p>
-        </div>
-        <ul className="flex flex-wrap gap-2">
-          {times.map((t, i) => (
-            <li key={i} className="ui flex h-10 items-center gap-1 rounded-full bg-surface pl-4 pr-1">
-              <input
-                type="time"
-                aria-label={`Reminder time ${i + 1}`}
-                value={t}
-                onChange={(e) => isTime(e.target.value) && setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
-                className="bg-transparent text-[0.875rem] font-medium tabular-nums outline-none"
-              />
-              <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-7 items-center justify-center rounded-full text-text-2 hover:bg-surface-2" aria-label={`Remove ${t}`}>
-                <X className="size-4" aria-hidden />
-              </button>
-            </li>
-          ))}
-          {times.length < MAX_SCROLL_TIMES && (
-            <li>
-              <Chip
-                className={chip}
-                onClick={() => {
-                  const free = ["12:00", "16:00", "19:00", "21:00", "22:30", "08:00"].find((x) => !times.includes(x)) ?? "20:00";
-                  setTimes([...times, free]);
-                }}
-              >
-                <Plus className="size-4" aria-hidden /> Add time
-              </Chip>
-            </li>
-          )}
-        </ul>
-        {support && support !== "ok" ? (
-          <p className="ui rounded-[22px] border border-dashed border-ink p-3 text-[0.875rem]" role="note">
-            {SUPPORT_TEXT[support]}
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {on ? (
-              <>
-                <span className="ui flex h-10 items-center gap-1.5 text-[0.875rem] font-semibold">
-                  <Bell className="size-4" aria-hidden /> On for this device
-                </span>
-                <Button size="sm" variant="secondary" disabled={busy} onClick={sendTest}>
-                  Send a test
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={turnOff}>
-                  <BellOff className="size-4" aria-hidden /> Turn off
-                </Button>
-              </>
+      {native ? (
+        <AndroidGuard />
+      ) : (
+        <>
+          <section aria-labelledby="sg-times" className={box}>
+            <div>
+              <h3 id="sg-times" className="ui text-[0.9375rem] font-semibold">1. Reminders at scroll time</h3>
+              <p className="ui text-[0.8125rem] text-text-2">Pick when you usually start scrolling. You get a notification then, if reviews are waiting.</p>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {times.map((t, i) => (
+                <li key={i} className="ui flex h-10 items-center gap-1 rounded-full bg-surface pl-4 pr-1">
+                  <input
+                    type="time"
+                    aria-label={`Reminder time ${i + 1}`}
+                    value={t}
+                    onChange={(e) => isTime(e.target.value) && setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="bg-transparent text-[0.875rem] font-medium tabular-nums outline-none"
+                  />
+                  <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-7 items-center justify-center rounded-full text-text-2 hover:bg-surface-2" aria-label={`Remove ${t}`}>
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+              {times.length < MAX_SCROLL_TIMES && (
+                <li>
+                  <Chip
+                    className={chip}
+                    onClick={() => {
+                      const free = ["12:00", "16:00", "19:00", "21:00", "22:30", "08:00"].find((x) => !times.includes(x)) ?? "20:00";
+                      setTimes([...times, free]);
+                    }}
+                  >
+                    <Plus className="size-4" aria-hidden /> Add time
+                  </Chip>
+                </li>
+              )}
+            </ul>
+            {support && support !== "ok" ? (
+              <p className="ui rounded-[22px] border border-dashed border-ink p-3 text-[0.875rem]" role="note">
+                {SUPPORT_TEXT[support]}
+              </p>
             ) : (
-              <Button size="sm" disabled={busy || !support || !times.length} onClick={turnOn}>
-                <Bell className="size-4" aria-hidden /> Turn on for this device
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {on ? (
+                  <>
+                    <span className="ui flex h-10 items-center gap-1.5 text-[0.875rem] font-semibold">
+                      <Bell className="size-4" aria-hidden /> On for this device
+                    </span>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={sendTest}>
+                      Send a test
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={turnOff}>
+                      <BellOff className="size-4" aria-hidden /> Turn off
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" disabled={busy || !support || !times.length} onClick={turnOn}>
+                    <Bell className="size-4" aria-hidden /> Turn on for this device
+                  </Button>
+                )}
+              </div>
             )}
-          </div>
-        )}
-      </section>
+          </section>
 
-      <section aria-labelledby="sg-open" className={box}>
-        <div>
-          <h3 id="sg-open" className="ui text-[0.9375rem] font-semibold">2. Catch me when I open them</h3>
-          <p className="ui text-[0.8125rem] text-text-2">
-            Websites can&apos;t see other apps, but your phone can. Set this up once in your phone&apos;s own automation app (already installed, nothing to download).
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Your phone">
-          {(
-            [
-              ["iphone", "iPhone"],
-              ["samsung", "Samsung"],
-              ["android", "Other Android"],
-            ] as const
-          ).map(([id, label]) => (
-            <Chip key={id} active={phone === id} onClick={() => setPhone(id)} className={chip}>
-              <Smartphone className="size-4" aria-hidden /> {label}
-            </Chip>
-          ))}
-        </div>
+          <section aria-labelledby="sg-open" className={box}>
+            <div>
+              <h3 id="sg-open" className="ui text-[0.9375rem] font-semibold">2. Catch me when I open them</h3>
+              <p className="ui text-[0.8125rem] text-text-2">
+                Websites can&apos;t see other apps, but your phone can. Set this up once in your phone&apos;s own automation app (already installed, nothing to download).
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Your phone">
+              {(
+                [
+                  ["iphone", "iPhone"],
+                  ["samsung", "Samsung"],
+                  ["android", "Other Android"],
+                ] as const
+              ).map(([id, label]) => (
+                <Chip key={id} active={phone === id} onClick={() => setPhone(id)} className={chip}>
+                  <Smartphone className="size-4" aria-hidden /> {label}
+                </Chip>
+              ))}
+            </div>
 
-        {phone === "iphone" && (
-          <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
-            <li>
-              Open the <strong>Shortcuts</strong> app, go to <strong>Automation</strong>, and tap <strong>+</strong> (New Automation).
-            </li>
-            <li>
-              Pick <strong>App</strong>, choose {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}, keep <strong>Is Opened</strong> ticked, choose{" "}
-              <strong>Run Immediately</strong>, then tap <strong>Next</strong>.
-            </li>
-            <li>
-              Tap <strong>New Blank Automation</strong> and add the action <strong>Show Alert</strong>. Type: <em>Reviews first? 5 minutes, then you&apos;re free.</em>
-            </li>
-            <li>
-              Add the action <strong>Open URLs</strong> and paste this link:
-              <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
-            </li>
-            <li>
-              Tap <strong>Done</strong>. Now when you open one of those apps, you get asked first. <strong>OK</strong> opens your reviews, <strong>Cancel</strong> lets you scroll.
-            </li>
-          </ol>
-        )}
-        {phone === "samsung" && (
-          <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
-            <li>
-              Have the Linkly app, or add Linkly to your Home screen: in Chrome or Samsung Internet, open the menu and tap <strong>Add to Home screen</strong> (or{" "}
-              <strong>Install app</strong>).
-            </li>
-            <li>
-              Open <strong>Settings</strong>, then <strong>Modes and Routines</strong>, then <strong>Routines</strong>, and tap <strong>+</strong>.
-            </li>
-            <li>
-              Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
-            </li>
-            <li>
-              Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Linkly</strong>. Save the routine.
-            </li>
-            <li>Now opening one of those apps brings up Linkly with your reviews first. Menu names can differ a little between phones.</li>
-          </ol>
-        )}
-        {phone === "android" && (
-          <p className="text-[0.9375rem] text-text-2">
-            Most Android phones other than Samsung don&apos;t have a built-in &quot;app opened&quot; trigger. Use the scroll-time reminders above instead: they work on any Android phone in
-            Chrome. You can also open this link anytime to check what&apos;s due:
-            <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
-          </p>
-        )}
-      </section>
+            {phone === "iphone" && (
+              <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
+                <li>
+                  Open the <strong>Shortcuts</strong> app, go to <strong>Automation</strong>, and tap <strong>+</strong> (New Automation).
+                </li>
+                <li>
+                  Pick <strong>App</strong>, choose {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}, keep <strong>Is Opened</strong> ticked, choose{" "}
+                  <strong>Run Immediately</strong>, then tap <strong>Next</strong>.
+                </li>
+                <li>
+                  Tap <strong>New Blank Automation</strong> and add the action <strong>Show Alert</strong>. Type: <em>Reviews first? 5 minutes, then you&apos;re free.</em>
+                </li>
+                <li>
+                  Add the action <strong>Open URLs</strong> and paste this link:
+                  <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
+                </li>
+                <li>
+                  Tap <strong>Done</strong>. Now when you open one of those apps, you get asked first. <strong>OK</strong> opens your reviews, <strong>Cancel</strong> lets you scroll.
+                </li>
+              </ol>
+            )}
+            {phone === "samsung" && (
+              <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
+                <li>
+                  Have the Linkly app, or add Linkly to your Home screen: in Chrome or Samsung Internet, open the menu and tap <strong>Add to Home screen</strong> (or{" "}
+                  <strong>Install app</strong>).
+                </li>
+                <li>
+                  Open <strong>Settings</strong>, then <strong>Modes and Routines</strong>, then <strong>Routines</strong>, and tap <strong>+</strong>.
+                </li>
+                <li>
+                  Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
+                </li>
+                <li>
+                  Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Linkly</strong>. Save the routine.
+                </li>
+                <li>Now opening one of those apps brings up Linkly with your reviews first. Menu names can differ a little between phones.</li>
+              </ol>
+            )}
+            {phone === "android" && (
+              <p className="text-[0.9375rem] text-text-2">
+                Most Android phones other than Samsung don&apos;t have a built-in &quot;app opened&quot; trigger. Use the scroll-time reminders above instead: they work on any Android phone in
+                Chrome. You can also open this link anytime to check what&apos;s due:
+                <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
+              </p>
+            )}
+          </section>
+        </>
+      )}
     </Card>
   );
 }

@@ -125,7 +125,8 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
      database schedule below.
   2. *Catch me when I open them*: a website can't see other apps, so Settings shows a one-time setup in the phone's own
      automation app (iOS Shortcuts "App is opened", Samsung Modes and Routines "App opened") that opens `/nudge`.
-  Timed reminders don't work inside the Android app (its WebView has no Web Push); Settings says so there.
+  In the **Android app** this is automatic instead: the app itself notices the apps opening (usage access), so there is
+  no phone automation to set up. See [`mobile/README.md`](mobile/README.md#scroll-guard-native).
 
 ## One-time setup checklist
 

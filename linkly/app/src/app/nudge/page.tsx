@@ -5,6 +5,7 @@ import { Layers, Repeat } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ButtonLink, Spinner } from "@/components/ui";
 import { appName } from "@/lib/guard";
+import { hasNativeGuard, nativeGuard } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { countDueCards, reviewCounts } from "@/lib/srs";
 import { currentStreak } from "@/lib/util";
@@ -69,7 +70,14 @@ function Nudge() {
             <Layers className="size-5" strokeWidth={1.75} aria-hidden /> Swipe the feed{cards ? ` · ${cards} ${cards === 1 ? "flashcard" : "flashcards"}` : ""}
           </ButtonLink>
         )}
-        <button type="button" onClick={() => setSkipped(true)} className="ui h-12 rounded-full text-[0.9375rem] font-medium underline-offset-4 opacity-75 hover:underline hover:opacity-100">
+        <button
+          type="button"
+          onClick={() => {
+            setSkipped(true);
+            // In the Android app, go straight back to the app they opened.
+            if (hasNativeGuard()) nativeGuard.back().catch(() => {});
+          }}
+          className="ui h-12 rounded-full text-[0.9375rem] font-medium underline-offset-4 opacity-75 hover:underline hover:opacity-100">
           {something ? "Not now" : "Close"}
         </button>
       </div>
