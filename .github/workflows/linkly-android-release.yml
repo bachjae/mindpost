@@ -1,12 +1,18 @@
 # Builds the Linkly Android app (pages bundled in the APK) and publishes it as a GitHub release.
-# Runs when a tag like v1.0.0 is pushed, or by hand from the Actions tab.
+# Runs when the app version (versionName in linkly/mobile/android/app/build.gradle) changes on a push: it
+# releases v<versionName> once, if there is no release with that tag yet. Also on a pushed tag like v1.0.0,
+# or by hand from the Actions tab.
 # Signing: add repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
 # ANDROID_KEY_PASSWORD to sign with your release key. Without them the APK is signed with a throwaway debug key.
 name: Linkly Android release
 
 on:
   push:
+    branches: ["**"]
     tags: ["v*"]
+    paths:
+      - linkly/mobile/android/app/build.gradle
+      - .github/workflows/linkly-android-release.yml
   workflow_dispatch:
     inputs:
       tag:
@@ -19,10 +25,25 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Which release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"
+          else TAG="v$(sed -n 's/.*versionName "\(.*\)".*/\1/p' linkly/mobile/android/app/build.gradle)"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          # A version push releases each version once; later pushes only build and test.
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ "$GITHUB_EVENT_NAME" = "push" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "PUBLISH=no" >> "$GITHUB_ENV"; echo "$TAG is already released."
+          else
+            echo "PUBLISH=yes" >> "$GITHUB_ENV"; echo "Releasing $TAG."
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -76,6 +97,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Linkly-$TAG.apk"
 
       - name: Publish the release
+        if: env.PUBLISH == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
