@@ -32,6 +32,21 @@ describe("feed", () => {
     }
   });
 
+  it("includes AI flashcards: due ones up front, then new ones", () => {
+    const now = new Date();
+    const past = new Date(now.getTime() - 30 * 864e5).toISOString();
+    const flash = {
+      ...nb,
+      maps: [],
+      flashcards: [
+        { id: "c-due", front: "Due?", back: "Yes", createdAt: past, card: { due: past, stability: 2, difficulty: 5, elapsed_days: 3, scheduled_days: 2, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: past } },
+        { id: "c-new", front: "New?", back: "Yes", createdAt: past, card: null },
+      ],
+    };
+    const cards = buildFeed([flash], profile, { seed: 3, count: 2, offset: 0, seen: new Set() });
+    expect(cards.map((c) => (c.kind === "card" ? `${c.cardId}:${c.fresh}` : c.kind))).toEqual(["c-due:false", "c-new:true"]);
+  });
+
   it("is empty without notebooks", () => {
     expect(buildFeed([], profile, { seed: 1, count: 5, offset: 0, seen: new Set() })).toEqual([]);
   });

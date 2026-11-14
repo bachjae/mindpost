@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
-import { ChevronRight, ClipboardCheck, PenLine, Repeat, TriangleAlert } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Layers, PenLine, Repeat, TriangleAlert } from "lucide-react";
 import { Badge, ButtonLink, Chip, IconTile, ProgressBar } from "@/components/ui";
 import { setExamDate } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { daysUntilExam, examPace, isDue, linkLevel, nextDue, reviewCounts, unseenLinks } from "@/lib/srs";
-import { isGhost, type ConceptMap } from "@/lib/types";
+import { daysUntilExam, dueCards, examPace, isDue, linkLevel, newCards, nextDue, reviewCounts, unseenLinks } from "@/lib/srs";
+import { isGhost, type ConceptMap, type Notebook } from "@/lib/types";
 import { dayKey } from "@/lib/util";
 import { dueText } from "@/components/study/RecallCard";
 
@@ -100,6 +100,9 @@ export default function StudyPage() {
             </ul>
           )}
         </section>
+
+        {/* Flashcards from an AI study set: swiped in the feed */}
+        {!!nb.flashcards?.length && <Flashcards nb={nb} />}
 
         {/* 2. Explain it back */}
         <section id="explain" aria-labelledby="explain-h" className="sheet scroll-mt-20 p-5">
@@ -211,5 +214,44 @@ export default function StudyPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+function Flashcards({ nb }: { nb: Notebook }) {
+  const due = dueCards(nb).length;
+  const fresh = newCards(nb).length;
+  const cards = nb.flashcards ?? [];
+  return (
+    <section aria-labelledby="cards-h" className="sheet p-5">
+      <div className="flex items-center gap-3">
+        <IconTile>
+          <Layers strokeWidth={1.75} />
+        </IconTile>
+        <div className="min-w-0 flex-1">
+          <h2 id="cards-h" className="text-[1.25rem] leading-tight">
+            Flashcards
+          </h2>
+          <p className="ui text-[0.8125rem] text-text-2">Swipe right if you knew it, left if not</p>
+        </div>
+        <span className="ui shrink-0 text-right text-[0.8125rem] tabular-nums text-text-2">
+          {cards.length} cards{due ? ` · ${due} due` : ""}
+          {fresh ? ` · ${fresh} new` : ""}
+        </span>
+      </div>
+      <ButtonLink href={`/feed?nb=${nb.id}`} className="mt-4 w-full sm:w-auto">
+        Swipe {due + fresh > 0 ? `${due + Math.min(fresh, 10)} cards` : "the cards"}
+      </ButtonLink>
+      <details className="ui mt-4 border-t border-border pt-3 text-[0.875rem]">
+        <summary className="cursor-pointer font-semibold">See all cards</summary>
+        <ul className="mt-2 divide-y divide-border">
+          {cards.map((c) => (
+            <li key={c.id} className="py-2.5">
+              <p className="font-medium">{c.front}</p>
+              <p className="read mt-0.5 text-text-2">{c.back}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
   );
 }

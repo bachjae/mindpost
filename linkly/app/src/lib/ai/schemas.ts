@@ -266,6 +266,19 @@ export const MarkOut = z.object({
   results: z.array(z.object({ score: z.number().min(0).max(1), feedback: z.string() })).max(20),
 });
 
+// ---- generate: a topic or question (no notes) -> study notes + flashcards ----
+export const GENERATE_LEVELS = ["intro", "course", "deep"] as const;
+export const GenerateIn = z.object({
+  topic: z.string().trim().min(3).max(500),
+  level: z.enum(GENERATE_LEVELS).default("course"),
+});
+export const GenerateOut = z.object({
+  title: z.string(),
+  subject: z.string(),
+  notes: z.string(), // study notes written for the student; they feed "extract" like the student's own notes
+  flashcards: z.array(z.object({ front: z.string(), back: z.string() })).min(4).max(30),
+});
+
 export const TASKS = {
   extract: { in: ExtractIn, out: ExtractOut },
   question: { in: QuestionIn, out: QuestionOut },
@@ -282,6 +295,7 @@ export const TASKS = {
   explain: { in: ExplainIn, out: ExplainOut },
   exam: { in: ExamIn, out: ExamOut },
   mark: { in: MarkIn, out: MarkOut },
+  generate: { in: GenerateIn, out: GenerateOut },
 } as const;
 
 export type Task = keyof typeof TASKS;

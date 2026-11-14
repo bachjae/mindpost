@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, TriangleAlert, Upload, X } from "lucide-react";
+import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, Sparkles, TriangleAlert, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
@@ -9,7 +9,7 @@ import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
-import { emptyNotebook, headingOf, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, withGhostLinks, type Flashcard } from "@/lib/notebook";
+import { emptyNotebook, headingOf, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, studyCards, withGhostLinks, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -18,6 +18,7 @@ import { tidyMap } from "@/lib/layout";
 
 const TABS = [
   { id: "paste", label: "Type or paste", icon: Keyboard },
+  { id: "topic", label: "Just a topic", icon: Sparkles },
   { id: "file", label: "Upload file", icon: FileUp },
   { id: "speak", label: "Speak", icon: Mic },
   { id: "photo", label: "Photo of notes", icon: Camera },
@@ -31,6 +32,15 @@ const MAX_FILE = 4 * 1024 * 1024;
 const MAX_IMAGES = 5;
 
 const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Almost there…"];
+const TOPIC_MESSAGES = ["Researching your topic…", "Writing your study notes…", "Making flashcards…", "Sketching your maps…", "Almost there…"];
+
+const LEVELS = [
+  { id: "intro", label: "Just starting" },
+  { id: "course", label: "Class level" },
+  { id: "deep", label: "Deep dive" },
+] as const;
+type Level = (typeof LEVELS)[number]["id"];
+const TOPIC_IDEAS = ["How does photosynthesis work?", "Supply and demand", "Causes of World War I", "Big O notation"];
 
 interface PhotoItem {
   id: string;
@@ -102,6 +112,9 @@ function NewNotebook() {
 
   const [pasteText, setPasteText] = useState("");
 
+  const [topic, setTopic] = useState("");
+  const [level, setLevel] = useState<Level>("course");
+
   const [fileText, setFileText] = useState("");
   const [fileName, setFileName] = useState("");
   const [fileKind, setFileKind] = useState<SourceKind>("text");
@@ -135,9 +148,10 @@ function NewNotebook() {
 
   useEffect(() => {
     if (!building) return;
-    const t = setInterval(() => setMsgIdx((i) => Math.min(i + 1, MESSAGES.length - 1)), 3500);
+    const n = tab === "topic" ? TOPIC_MESSAGES.length : MESSAGES.length;
+    const t = setInterval(() => setMsgIdx((i) => Math.min(i + 1, n - 1)), 3500);
     return () => clearInterval(t);
-  }, [building]);
+  }, [building, tab]);
 
   const quizletCards = useMemo(() => parseQuizlet(quizletText), [quizletText]);
 
@@ -149,7 +163,9 @@ function NewNotebook() {
   const valid =
     tab === "import"
       ? cards.length >= 2
-      : text.length >= MIN_CHARS && text.length <= (tab === "paste" ? MAX_SEND : MAX_NOTES_CHARS) && !(tab === "file" && fileBusy) && !(tab === "photo" && photoBusy);
+      : tab === "topic"
+        ? topic.trim().length >= 3 && topic.trim().length <= 500
+        : text.length >= MIN_CHARS && text.length <= (tab === "paste" ? MAX_SEND : MAX_NOTES_CHARS) && !(tab === "file" && fileBusy) && !(tab === "photo" && photoBusy);
 
   // ---------- tabs ----------
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -286,7 +302,26 @@ function NewNotebook() {
     setBuilding(true);
     try {
       let nb;
-      if (tab === "import") {
+      if (tab === "topic") {
+        // No notes: the AI writes study notes and flashcards, then the notes become maps like any others.
+        const set = await callAi("generate", { topic: topic.trim(), level });
+        const notes = set.notes.trim();
+        const t = title.trim() || set.title || topic.trim().slice(0, 60);
+        nb = emptyNotebook(t);
+        nb.subject = set.subject;
+        nb.notes = notes.slice(0, MAX_NOTES_CHARS);
+        nb.sources = [sourceInfo("topic", `AI study set: ${topic.trim().slice(0, 80)}`, notes)];
+        nb.flashcards = studyCards(set.flashcards);
+        if (notes.length >= MIN_CHARS) {
+          try {
+            const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), title: t });
+            nb.maps = mapsFromExtract(out);
+          } catch {
+            nb.maps = []; // flashcards still work; maps can be retried by adding notes
+          }
+        }
+        if (!nb.maps.length && !nb.flashcards.length) throw new Error("Couldn't build a study set for that. Try wording the topic differently.");
+      } else if (tab === "import") {
         const deckTitle = title.trim() || (importMode === "anki" ? ankiTitle : "Quizlet set") || "Flashcards";
         nb = notebookFromFlashcards(deckTitle, cards, importMode);
         // Links are proposed between the cards; they show up as dashed links to explain.
@@ -318,7 +353,7 @@ function NewNotebook() {
         if (!nb.maps.length) throw new Error("No clear ideas were found in these notes. Try adding a bit more detail.");
       }
       saveNotebook(nb);
-      // Learn first: Lin explains the first map visually, then the quiz starts.
+      // The notebook opens on its diagrams.
       router.push(`/nb/${nb.id}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Something went wrong. Please try again.";
@@ -335,7 +370,7 @@ function NewNotebook() {
           <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-surface-3 border-t-ink" aria-hidden />
           <PenLine className="size-7 animate-pulse" strokeWidth={2} aria-hidden />
         </span>
-        <h2 className="text-2xl">{MESSAGES[msgIdx]}</h2>
+        <h2 className="text-2xl">{(tab === "topic" ? TOPIC_MESSAGES : MESSAGES)[msgIdx]}</h2>
         <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
       </Card>
     );
@@ -347,7 +382,7 @@ function NewNotebook() {
         <h1 className="text-4xl">
           <span className="text-muted">New</span> notebook
         </h1>
-        <p className="mt-1 text-text-2">Bring in your notes. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
+        <p className="mt-1 text-text-2">Bring in your notes, or just name a topic. Linkly finds the ideas, draws how they connect, and builds your study material from them.</p>
       </div>
 
       <div className="mb-4">
@@ -416,6 +451,59 @@ function NewNotebook() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === "topic" && (
+          <div>
+            <label htmlFor="topic-text" className="mb-1.5 block text-sm font-bold">
+              What do you want to learn?
+            </label>
+            <Textarea
+              id="topic-text"
+              className="min-h-28"
+              value={topic}
+              maxLength={500}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="A topic or a question, e.g. “How do vaccines work?”"
+            />
+            {!topic.trim() && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold text-text-2">Ideas:</span>
+                {TOPIC_IDEAS.map((idea) => (
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => setTopic(idea)}
+                    className="h-9 rounded-full bg-surface px-4 font-medium hover:bg-surface-3 active:scale-[0.98]"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            )}
+            <fieldset className="mt-4">
+              <legend className="mb-1.5 text-sm font-bold">How deep?</legend>
+              <div className="flex flex-wrap gap-2">
+                {LEVELS.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    aria-pressed={level === l.id}
+                    onClick={() => setLevel(l.id)}
+                    className={cn(
+                      "h-9 rounded-full border px-4 text-sm font-semibold transition-colors",
+                      level === l.id ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-text-2 hover:bg-surface-2",
+                    )}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <p className="ui mt-4 rounded-[22px] bg-surface-2 p-3 text-[0.8125rem] text-text-2">
+              Linkly writes study notes and flashcards, then draws diagrams from the notes. AI can make mistakes, so check key facts against your class materials.
+            </p>
           </div>
         )}
 
@@ -629,7 +717,7 @@ function NewNotebook() {
 
       <div className="mt-5 flex justify-end">
         <Button size="lg" onClick={() => void build()} disabled={!valid} className="w-full sm:w-auto">
-          Build my notebook
+          {tab === "topic" ? "Make my study set" : "Build my notebook"}
         </Button>
       </div>
 

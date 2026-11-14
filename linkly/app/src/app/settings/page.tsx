@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
+import { ScrollGuard } from "@/components/ScrollGuard";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 export default function SettingsPage() {
@@ -119,8 +120,10 @@ export default function SettingsPage() {
               <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
-          {guest && <p className="text-sm text-muted">Sign in to get reminders.</p>}
+          {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
         </Card>
+
+        <ScrollGuard />
 
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Your data</h2>

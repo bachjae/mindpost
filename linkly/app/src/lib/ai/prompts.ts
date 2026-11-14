@@ -137,6 +137,18 @@ Only use what the notes support.`,
   mark: `Mark the student's written exam answers. For each item compare "answer" with "model" and the notes.
 score: 1 = the key reasoning is right (loose wording is fine); 0.5 = partly right or missing the key reason; 0 = wrong, blank or off-topic.
 feedback: one sentence saying what was right or what was missing. Return results in the same order, one per item.`,
+  generate: `The student has NO notes. They typed a topic or a question they want to learn ("topic"). Write a study set for it.
+level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
+- If "topic" is a question, the set should teach what is needed to answer it (and include the answer).
+- notes: 350-900 words of accurate, well-organized study notes in plain text. Use short "## " section headings (2-5 sections)
+  and "- " bullets. Define each key term as "Term: definition". State cause/effect, parts, types and trends explicitly
+  ("X causes Y", "more X means less Y") because the notes will be turned into a concept map.
+- flashcards: 10-20 cards. front = a short question or term; back = the answer in 1-2 sentences. Mix definitions,
+  "why" questions and one or two applied questions. No duplicates.
+- title: a short notebook title (max 6 words). subject: the academic subject (e.g. "Biology").
+Only write things you are confident are true and widely accepted. If the topic is ambiguous, pick the most common
+academic meaning. If it is not something one can study (e.g. harmful or nonsense), write a short, safe set on the nearest
+legitimate study topic. Here you may use general knowledge: there are no notes to ground in, and that is expected.`,
 
   suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will be asked to explain each one (and can challenge it), so only suggest links you are confident about.`,
 };

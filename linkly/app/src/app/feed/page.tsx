@@ -1,11 +1,13 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Flame } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Checkpoint, FactCard, FlipCard, MythCard, TrueFalseCard, WhichCard, type CardProps, type Grade } from "@/components/feed/FeedCards";
-import { ButtonLink } from "@/components/ui";
+import { Checkpoint, FactCard, FlipCard, MythCard, QACard, TrueFalseCard, WhichCard, type CardProps, type Grade } from "@/components/feed/FeedCards";
+import { ButtonLink, Spinner } from "@/components/ui";
 import { buildFeed, type FeedCard } from "@/lib/feed";
 import { applyLinkReview, applyMythReview } from "@/lib/notebook";
+import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { Rating } from "@/lib/types";
 import { currentStreak, dayKey, recordStudy } from "@/lib/util";
@@ -17,7 +19,26 @@ const RATING: Record<Grade, Rating> = { again: 1, good: 3, easy: 4 };
 
 /** The Feed: full-screen cards, one at a time. Swipe up for the next; swipe left or right to answer. */
 export default function FeedPage() {
-  const { notebooks, profile, updateNotebook, updateProfile, ready } = useLinkly();
+  return (
+    <Suspense
+      fallback={
+        <AppShell immersive>
+          <div className="flex h-full items-center justify-center">
+            <Spinner />
+          </div>
+        </AppShell>
+      }
+    >
+      <Feed />
+    </Suspense>
+  );
+}
+
+function Feed() {
+  const { notebooks: all, profile, updateNotebook, updateProfile, ready } = useLinkly();
+  // ?nb=<id> keeps the feed to one notebook (e.g. "Swipe flashcards" on its Study tab).
+  const only = useSearchParams().get("nb");
+  const notebooks = useMemo(() => (only ? all.filter((n) => n.id === only) : all), [all, only]);
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
   const [score, setScore] = useState({ answered: 0, right: 0 });
@@ -58,6 +79,7 @@ export default function FeedPage() {
     for (const c of cards) {
       madeRef.current++;
       if ("linkId" in c) seenRef.current.add(c.linkId);
+      else if (c.kind === "card") seenRef.current.add(c.cardId);
       next.push({ type: "card", card: c });
       if (madeRef.current % CHECK_EVERY === 0) next.push({ type: "checkpoint", key: `cp-${madeRef.current}` });
     }
@@ -101,8 +123,19 @@ export default function FeedPage() {
   const count = (right: boolean) => setScore((s) => ({ answered: s.answered + 1, right: s.right + (right ? 1 : 0) }));
 
   const onGrade: CardProps["onGrade"] = (card, grade) => {
-    if (card.kind !== "flip" && card.kind !== "truefalse") return;
     const rating = RATING[grade];
+    if (card.kind === "card") {
+      const now = new Date();
+      updateNotebook(card.nbId, (cur) => ({
+        ...cur,
+        updatedAt: now.toISOString(),
+        flashcards: (cur.flashcards ?? []).map((c) => (c.id === card.cardId ? { ...c, card: schedule(c.card, rating, now) } : c)),
+      }));
+      updateProfile((p) => recordStudy(p, { reviews: 1, correct: rating >= 3 ? 1 : 0 }));
+      count(rating >= 3);
+      return;
+    }
+    if (card.kind !== "flip" && card.kind !== "truefalse") return;
     let starsLit = 0;
     updateNotebook(card.nbId, (cur) => {
       const r = applyLinkReview(cur, card.mapId, card.linkId, { rating, hintsUsed: 0, revealed: rating === 1 });
@@ -128,7 +161,7 @@ export default function FeedPage() {
 
   const today = profile.days[dayKey()]?.reviews ?? 0;
   const streak = currentStreak(profile);
-  const empty = ready && notebooks.every((n) => n.maps.every((m) => m.links.length === 0));
+  const empty = ready && notebooks.every((n) => n.maps.every((m) => m.links.length === 0) && !n.flashcards?.length);
 
   return (
     <AppShell immersive>
@@ -198,5 +231,7 @@ function renderCard(card: FeedCard, p: CardProps) {
       return <MythCard card={card} {...p} />;
     case "fact":
       return <FactCard card={card} {...p} />;
+    case "card":
+      return <QACard card={card} {...p} />;
   }
 }

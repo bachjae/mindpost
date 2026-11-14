@@ -32,6 +32,15 @@ grep -vE '^NEXT_PUBLIC_SUPABASE_(URL|ANON_KEY)=' "$ENV_FILE" > "$ENV_FILE.tmp" |
 } > "$ENV_FILE"
 rm -f "$ENV_FILE.tmp"
 
+# Push keys for scroll-guard reminders (made once, kept in .env.local).
+if ! grep -q '^VAPID_PRIVATE_KEY=' "$ENV_FILE"; then
+  KEYS="$(npx -y web-push@3.6.7 generate-vapid-keys --json)"
+  {
+    echo "NEXT_PUBLIC_VAPID_PUBLIC_KEY=$(echo "$KEYS" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).publicKey)')"
+    echo "VAPID_PRIVATE_KEY=$(echo "$KEYS" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).privateKey)')"
+  } >> "$ENV_FILE"
+fi
+
 echo "▸ Local database ready"
 echo "    Studio (tables):        http://localhost:54323"
 echo "    Mailpit (sign-in mail): http://localhost:54324"

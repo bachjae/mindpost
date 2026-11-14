@@ -1,7 +1,7 @@
 // The Feed: an endless-feeling stream of bite-size cards built from the student's own notebooks, no AI call needed.
 // What comes first is decided by spaced repetition (due, then new, then the weakest), so scrolling is studying.
 import { conceptById } from "./notebook";
-import { dueLinks, dueMyths, newLinks, retrievability } from "./srs";
+import { dueCards, dueLinks, dueMyths, newCards, NEW_CARDS_PER_SESSION, newLinks, retrievability } from "./srs";
 import { isGhost, linkVerb, whyQuestion, type ConceptMap, type LinkRecord, type Notebook, type Profile } from "./types";
 
 interface Base {
@@ -15,6 +15,8 @@ export type FeedCard =
   | (Base & { kind: "truefalse"; mapId: string; linkId: string; statement: string; truth: boolean; correction: string })
   | (Base & { kind: "which"; mapId: string; description: string; options: string[]; answer: string })
   | (Base & { kind: "myth"; mythId: string; statement: string; correction: string })
+  /** A question/answer flashcard from an AI study set. */
+  | (Base & { kind: "card"; cardId: string; front: string; back: string; fresh: boolean })
   | (Base & { kind: "fact"; text: string });
 
 /** Small seeded random numbers, so a feed is stable for a given seed (and testable). */
@@ -92,11 +94,31 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
       for (const link of map.links) if (!isGhost(link) && link.card) rest.push({ nb, map, link, r: retrievability(link.card, now) + rand() * 0.15 });
   rest.sort((a, b) => a.r - b.r);
 
-  const queue: { nbId: string; mapId: string; linkId: string; fresh: boolean }[] = [];
+  // linkId doubles as the queue key; flashcards use their card id and have no map.
+  const queue: { nbId: string; mapId: string; linkId: string; fresh: boolean; card?: true }[] = [];
   const push = (nbId: string, mapId: string, linkId: string, isFresh: boolean) => queue.push({ nbId, mapId, linkId, fresh: isFresh });
-  for (const d of due) if (d.kind === "link") push(d.notebookId, d.mapId, d.linkId, false);
-  for (const f of fresh.slice(0, Math.max(5, profile.dailyNew ?? 10))) if (f.kind === "link") push(f.notebookId, f.mapId, f.linkId, true);
+  const pushCard = (nbId: string, cardId: string, isFresh: boolean) => queue.push({ nbId, mapId: "", linkId: cardId, fresh: isFresh, card: true });
+  const dueFlash = notebooks.flatMap((nb) => dueCards(nb, now).map((c) => ({ nb, c })));
+  dueFlash.sort((a, b) => retrievability(a.c.card, now) - retrievability(b.c.card, now));
+  // Due links and due flashcards take turns, so neither waits behind the other.
+  const dueL = due.filter((d) => d.kind === "link");
+  for (let i = 0; i < Math.max(dueL.length, dueFlash.length); i++) {
+    const d = dueL[i];
+    if (d && d.kind === "link") push(d.notebookId, d.mapId, d.linkId, false);
+    if (dueFlash[i]) pushCard(dueFlash[i].nb.id, dueFlash[i].c.id, false);
+  }
+  // New links and new flashcards take turns too.
+  const freshL = fresh.slice(0, Math.max(5, profile.dailyNew ?? 10));
+  const freshC = notebooks.flatMap((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((c) => ({ nb, c })));
+  for (let i = 0; i < Math.max(freshL.length, freshC.length); i++) {
+    const f = freshL[i];
+    if (f && f.kind === "link") push(f.notebookId, f.mapId, f.linkId, true);
+    if (freshC[i]) pushCard(freshC[i].nb.id, freshC[i].c.id, true);
+  }
   for (const x of rest) push(x.nb.id, x.map.id, x.link.id, false);
+  // Known flashcards keep the feed going too, weakest first.
+  const restCards = notebooks.flatMap((nb) => (nb.flashcards ?? []).filter((c) => c.card && !dueFlash.some((d) => d.c.id === c.id)).map((c) => ({ nb, c, r: retrievability(c.card, now) + rand() * 0.15 })));
+  for (const x of restCards.sort((a, b) => a.r - b.r)) pushCard(x.nb.id, x.c.id, false);
   // Unseen first; once everything has been seen, go round again.
   const fresh1 = queue.filter((q) => !opts.seen.has(q.linkId));
   const order = [...new Map([...fresh1, ...queue].map((q) => [q.linkId, q])).values()];
@@ -125,6 +147,14 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
     }
     const q = order[i % order.length];
     const nb = byId.get(q.nbId);
+    if (q.card) {
+      const sc = nb?.flashcards?.find((c) => c.id === q.linkId);
+      const isFresh = q.fresh && !opts.seen.has(q.linkId) && !used.has(q.linkId);
+      used.add(q.linkId);
+      if (nb && sc) out.push({ kind: "card", key: `sc-${sc.id}-${n}`, nbId: nb.id, topic: nb.title, cardId: sc.id, front: sc.front, back: sc.back, fresh: isFresh });
+      if (i > opts.count * 4) break;
+      continue;
+    }
     const map = nb?.maps.find((m) => m.id === q.mapId);
     const link = map?.links.find((l) => l.id === q.linkId);
     // A link met before (this batch or earlier) comes back in a different form, not as the same new card.

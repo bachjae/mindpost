@@ -752,6 +752,47 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
   };
 }
 
+/**
+ * Demo mode has no model, so it can't know facts about a topic. It writes a clearly labeled study
+ * scaffold (key questions to answer) so the rest of the flow still works offline.
+ */
+function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
+  const raw = input.topic.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "");
+  const topic = raw.length > 60 ? raw.slice(0, 60).replace(/\s+\S*$/, "") : raw;
+  const name = titleCase(topic);
+  const notes = [
+    `## About these notes`,
+    `Demo mode: no AI model is connected, so this is a study plan for ${name} instead of real facts. Fill it in from your textbook or class.`,
+    `## Big picture`,
+    `- Definition: what ${topic} means, in one sentence.`,
+    `- Purpose: why ${topic} matters and what it is used for.`,
+    `- History: where the idea of ${topic} came from.`,
+    `## How it works`,
+    `- Key parts: the main pieces that make up ${topic}.`,
+    `- Process: the steps, in order. Each step leads to the next.`,
+    `- Causes: what makes ${topic} happen. Causes lead to effects.`,
+    `- Effects: what ${topic} changes or produces.`,
+    `## Check yourself`,
+    `- Examples: two real examples of ${topic}.`,
+    `- Misconceptions: one thing people often get wrong about ${topic}.`,
+  ].join("\n");
+  const q = (front: string, back: string) => ({ front, back });
+  const asked = /^(how|why|what|when|where|who|which|is|are|do|does|can|should)\b/i.test(raw);
+  return {
+    title: name.slice(0, 60),
+    subject: "General",
+    notes,
+    flashcards: [
+      q(asked ? `${raw}?` : `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`),
+      q(`Why does ${topic} matter?`, `Its purpose and where it is used.`),
+      q(`What are the key parts of ${topic}?`, `List the main pieces and what each one does.`),
+      q(`What causes ${topic}?`, `The conditions or events that make it happen.`),
+      q(`What does ${topic} lead to?`, `Its main effects or results.`),
+      q(`Give an example of ${topic}.`, `A real case you can explain in your own words.`),
+    ],
+  };
+}
+
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const fns: Record<Task, (i: never) => unknown> = {
     extract,
@@ -768,6 +809,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     explain,
     exam,
     mark,
+    generate,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },

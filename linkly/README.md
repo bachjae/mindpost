@@ -111,6 +111,21 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 | `CRON_SECRET` | Daily reminder emails | Any long random string. Also store it in the DB (below). |
 | `RESEND_API_KEY` | Daily reminder emails | resend.com, with a verified sender domain. |
 | `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Linkly <study@yourdomain>`, `https://linkly.vercel.app`. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Scroll guard push reminders | Make a pair once: `npx web-push generate-vapid-keys`. The public key is public; keep the private key secret. |
+| `VAPID_SUBJECT` | optional | Contact for push services, e.g. `mailto:you@yourdomain`. |
+
+## Scroll guard and study sets from a topic
+
+- **Study set from a topic** (*New notebook → Just a topic*): type a topic or question with no notes. The AI writes study
+  notes and flashcards; the notes become diagrams as usual, and the flashcards are swiped in the Feed (spaced repetition),
+  with a Flashcards section on the notebook's Study tab.
+- **Scroll guard** (*Settings*): pick distracting apps (TikTok, YouTube, Instagram…).
+  1. *Reminders at scroll time*: push notifications at the times you pick, only when reviews or new links are waiting.
+     On iPhone they need Linkly added to the Home Screen (iOS 16.4+). Needs the VAPID keys above, `CRON_SECRET`, and the
+     database schedule below.
+  2. *Catch me when I open them*: a website can't see other apps, so Settings shows a one-time setup in the phone's own
+     automation app (iOS Shortcuts "App is opened", Samsung Modes and Routines "App opened") that opens `/nudge`.
+  Timed reminders don't work inside the Android app (its WebView has no Web Push); Settings says so there.
 
 ## One-time setup checklist
 
@@ -121,3 +136,7 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 3. **Vercel**: import `bachjae/projects` with Root Directory `linkly/app`; add the env vars above.
 4. **Reminder emails (optional)**: in Supabase SQL editor run
    `insert into private.settings values ('cron_secret', '<same as CRON_SECRET>');`
+5. **Scroll guard push reminders (optional)**: add the VAPID env vars in Vercel, then in the Supabase SQL editor run
+   `insert into private.settings values ('app_url', 'https://<your-app>.vercel.app');` (plus `cron_secret` from step 4).
+   The migration schedules `pg_cron` to call `/api/cron/push` every 10 minutes (Vercel's free plan only allows daily crons).
+   Check it ran: `select * from cron.job_run_details order by start_time desc limit 5;`
