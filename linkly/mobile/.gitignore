@@ -6,3 +6,5 @@ android/local.properties
 android/keystore.properties
 *.jks
 *.keystore
+# Built by app/scripts/build-mobile.mjs
+www/

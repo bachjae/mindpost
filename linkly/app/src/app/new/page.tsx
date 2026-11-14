@@ -1,4 +1,5 @@
 "use client";
+import { apiUrl } from "@/lib/api";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, Sparkles, TriangleAlert, Upload, X } from "lucide-react";
@@ -198,7 +199,7 @@ function NewNotebook() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch("/api/extract-file", { method: "POST", body: fd });
+      const res = await fetch(apiUrl("/api/extract-file"), { method: "POST", body: fd });
       const data = (await res.json().catch(() => ({}))) as { text?: string; name?: string; kind?: string; error?: string };
       if (!res.ok || !data.text) throw new Error(data.error ?? "We couldn't read any text from that file.");
       setFileText(data.text.slice(0, MAX_SEND));

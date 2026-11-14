@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+export const dynamic = "force-static";
+
 // Lets students add Linkly to their Home Screen. On iPhone that is required for reminders (Web Push).
 export default function manifest(): MetadataRoute.Manifest {
   return {

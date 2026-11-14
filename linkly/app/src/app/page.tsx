@@ -4,6 +4,8 @@ import { DiagramView } from "@/components/learn/DiagramView";
 import { ArrowRight, CalendarDays, ClipboardCheck, Flame, Mic, PenLine, Repeat, Shapes } from "lucide-react";
 import { ButtonLink, IconTile } from "@/components/ui";
 import type { Diagram } from "@/lib/types";
+import { AppStart } from "@/components/AppStart";
+import { APP_BUILD } from "@/lib/api";
 
 const blank = { icon: "", parent: "", side: "both" as const, when: "", value: "", row: 0, col: 0 };
 const SAMPLE: Diagram = {
@@ -65,6 +67,7 @@ function CountersPreview() {
 }
 
 export default function Landing() {
+  if (APP_BUILD) return <AppStart />;
   return (
     <div className="min-h-dvh overflow-x-clip">
       <header>

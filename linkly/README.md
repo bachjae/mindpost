@@ -128,6 +128,11 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
   In the **Android app** this is automatic instead: the app itself notices the apps opening (usage access), so there is
   no phone automation to set up. See [`mobile/README.md`](mobile/README.md#scroll-guard-native).
 
+## Android app
+
+The Android app bundles the whole app (no website redirect) and is released on GitHub: push a tag like `v1.0.0` and
+the *Linkly Android release* workflow publishes `Linkly-v1.0.0.apk`. Details in [`mobile/README.md`](mobile/README.md).
+
 ## One-time setup checklist
 
 1. **Supabase (Jae org, project "Linkly")**: migrations in `supabase/migrations` apply automatically when merged to `main` (GitHub integration, directory `linkly`). Or paste the SQL into the SQL editor.

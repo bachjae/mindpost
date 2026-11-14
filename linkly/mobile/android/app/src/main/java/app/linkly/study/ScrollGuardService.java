@@ -92,7 +92,7 @@ public class ScrollGuardService extends Service {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("Scroll guard is on")
             .setContentText("Linkly checks in before your distracting apps.")
-            .setContentIntent(open(this, "/settings", 0))
+            .setContentIntent(open(this, "/settings/", 0))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build();
@@ -151,7 +151,7 @@ public class ScrollGuardService extends Service {
     }
 
     private void nudge(String app, int due, int fresh) {
-        String path = "/nudge?app=" + Uri.encode(app);
+        String path = "/nudge/?app=" + Uri.encode(app);
         if (Settings.canDrawOverlays(this)) {
             // Allowed to come to the front by itself: show the nudge page over the app.
             Intent i = new Intent(this, MainActivity.class)

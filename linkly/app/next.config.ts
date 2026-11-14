@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
+// LINKLY_EXPORT=1 (scripts/build-mobile.mjs): static pages bundled into the Android app.
+const appExport = process.env.LINKLY_EXPORT === "1";
+
+// The Android app's pages run on https://localhost and call this site's API.
+const APP_ORIGIN = "https://localhost";
+
 const nextConfig: NextConfig = {
+  ...(appExport ? { output: "export" as const, trailingSlash: true, images: { unoptimized: true } } : {}),
   // Lets a second build (e.g. against a local database) live beside the main one.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
@@ -14,7 +21,18 @@ const nextConfig: NextConfig = {
   // Server-only parsers stay as normal node modules (not bundled).
   serverExternalPackages: ["unpdf"],
   async headers() {
+    if (appExport) return []; // static files: the app sets its own headers
     return [
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: APP_ORIGIN },
+          { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
+          { key: "Access-Control-Allow-Headers", value: "content-type" },
+          { key: "Access-Control-Max-Age", value: "86400" },
+          { key: "Vary", value: "Origin" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

@@ -1,4 +1,5 @@
 "use client";
+import { apiUrl, APP_BUILD } from "@/lib/api";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ export default function SettingsPage() {
   const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
 
   useEffect(() => {
-    fetch("/api/ai/status")
+    fetch(apiUrl("/api/ai/status"))
       .then((r) => r.json())
       .then(setAi)
       .catch(() => setAi(null));
@@ -62,8 +63,10 @@ export default function SettingsPage() {
           <h2 className="text-[1.25rem]">Account</h2>
           {guest ? (
             <>
-              <p className="text-text-2">You&apos;re using Linkly as a guest. Data lives only on this device.</p>
-              <ButtonLink href="/login">Sign in to sync</ButtonLink>
+              <p className="text-text-2">
+                {APP_BUILD ? "Your notebooks are saved on this phone. Export them below to keep a copy." : "You're using Linkly as a guest. Data lives only on this device."}
+              </p>
+              {!APP_BUILD && <ButtonLink href="/login">Sign in to sync</ButtonLink>}
             </>
           ) : (
             <>
@@ -104,6 +107,7 @@ export default function SettingsPage() {
           </label>
         </Card>
 
+        {!APP_BUILD && (
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
@@ -122,6 +126,7 @@ export default function SettingsPage() {
           </div>
           {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
         </Card>
+        )}
 
         <ScrollGuard />
 

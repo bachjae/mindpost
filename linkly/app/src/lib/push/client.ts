@@ -1,4 +1,5 @@
 "use client";
+import { apiUrl } from "@/lib/api";
 // Browser side of scroll-time reminders: service worker, Web Push subscription, and keeping the
 // server's copy of this device's settings (and due dates, for guests) up to date.
 import { getSupabase } from "../supabase";
@@ -121,7 +122,7 @@ export async function disablePush(): Promise<void> {
 export async function testPush(): Promise<void> {
   const token = await pushToken();
   if (!token) throw new Error("Turn reminders on first.");
-  const res = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  const res = await fetch(apiUrl("/api/push/test"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(data.error ?? "Couldn't send a test.");
 }

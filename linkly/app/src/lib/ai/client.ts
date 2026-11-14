@@ -1,22 +1,36 @@
 "use client";
 import type { Task, TaskIn, TaskOut } from "./schemas";
+import { apiUrl, APP_BUILD } from "../api";
 
 export class AiError extends Error {}
 
 export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   let res: Response;
   try {
-    res = await fetch(`/api/ai/${task}`, {
+    res = await fetch(apiUrl(`/api/ai/${task}`), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     });
   } catch {
+    // The Android app works offline: fall back to the simple built-in AI (no model, word matching).
+    if (APP_BUILD) return offline(task, input);
     throw new AiError("You seem to be offline. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new AiError(data.error ?? "Something went wrong. Please try again.");
   return data as TaskOut<T>;
+}
+
+async function offline<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
+  const [{ TASKS }, { runMock }] = await Promise.all([import("./schemas"), import("./mock")]);
+  const parsed = TASKS[task].in.safeParse(input);
+  if (!parsed.success) throw new AiError("Something went wrong. Please try again.");
+  try {
+    return await runMock(task, parsed.data as never);
+  } catch (e) {
+    throw new AiError(e instanceof Error ? e.message : "This needs a connection. Try again when you're online.");
+  }
 }
 
 /** Keep the notes payload small: the most relevant ~12k chars. */
