@@ -26,7 +26,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Which release
         env:
@@ -45,7 +45,7 @@ jobs:
             echo "PUBLISH=yes" >> "$GITHUB_ENV"; echo "Releasing $TAG."
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -53,12 +53,14 @@ jobs:
             linkly/app/package-lock.json
             linkly/mobile/package-lock.json
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners come with the Android SDK; Gradle fetches the platform it needs.
+      - name: Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Build the app pages
         working-directory: linkly/app
