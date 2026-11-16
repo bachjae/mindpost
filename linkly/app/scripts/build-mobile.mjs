@@ -9,8 +9,10 @@ import { fileURLToPath } from "node:url";
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const apiBase = process.argv[2] || process.env.LINKLY_API_BASE || "https://linkly-weld-nine.vercel.app";
 // Server-only parts can't be in a static export; they stay on the website.
+// The export build also writes to .next, which would replace a website build: keep that aside too.
 const stash = [
   ["src/app/api", ".mobile-stash/api"],
+  [".next", ".mobile-stash/next-web"],
 ];
 
 for (const [from, to] of stash) {
@@ -37,7 +39,11 @@ try {
     },
   });
 } finally {
-  for (const [from, to] of stash) if (existsSync(join(app, to))) renameSync(join(app, to), join(app, from));
+  for (const [from, to] of stash) {
+    if (!existsSync(join(app, to))) continue;
+    rmSync(join(app, from), { recursive: true, force: true });
+    renameSync(join(app, to), join(app, from));
+  }
   rmSync(join(app, ".mobile-stash"), { recursive: true, force: true });
 }
 

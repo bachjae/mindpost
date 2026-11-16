@@ -5,7 +5,6 @@ import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type
 import { uid } from "./util";
 import { tidyMap } from "./layout";
 
-export const MAX_NOTES_CHARS = 200_000;
 
 export function emptyNotebook(title: string): Notebook {
   const now = new Date().toISOString();
@@ -82,7 +81,7 @@ export interface Flashcard {
 /** Flashcards become concepts (term) with descriptions (definition), in maps of up to 12. */
 export function notebookFromFlashcards(title: string, cards: Flashcard[], kind: SourceKind): Notebook {
   const nb = emptyNotebook(title);
-  const clean = cards.filter((c) => c.term.trim() && c.definition.trim()).slice(0, 240);
+  const clean = cards.filter((c) => c.term.trim() && c.definition.trim());
   nb.notes = clean.map((c) => `${c.term.trim()}: ${c.definition.trim()}`).join("\n");
   nb.sources = [sourceInfo(kind, title, nb.notes)];
   const perMap = 12;

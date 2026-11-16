@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Logo } from "@/components/AppShell";
 import { Button, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { demoNotebook } from "@/lib/demo";
 
 const BLOCK_KEY = "linkly:age-blocked";
 const MIN_AGE = 18;
@@ -117,23 +116,21 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 }
 
 function Onboarding() {
-  const { ready, profile, updateProfile, getNotebook, saveNotebook } = useLinkly();
+  const { ready, profile, updateProfile } = useLinkly();
   const router = useRouter();
   const next = useSearchParams().get("next");
 
-  // Past the age question: put the sample notebook on the shelf and open it.
+  // Past the age question: first-timers go straight to adding their own notes.
   const sent = useRef(false);
   useEffect(() => {
     if (!ready || !profile.ageConfirmed || sent.current) return;
     sent.current = true;
     if (next && next.startsWith("/")) return router.replace(next);
-    const demo = demoNotebook();
     if (!profile.onboarded) {
-      if (!getNotebook(demo.id)) saveNotebook(demo);
       updateProfile((p) => ({ ...p, onboarded: true }));
-      router.replace(`/nb/${demo.id}`);
+      router.replace("/new");
     } else router.replace("/home");
-  }, [ready, profile.ageConfirmed, profile.onboarded, next, router, getNotebook, saveNotebook, updateProfile]);
+  }, [ready, profile.ageConfirmed, profile.onboarded, next, router, updateProfile]);
 
   if (!ready || profile.ageConfirmed) {
     return (

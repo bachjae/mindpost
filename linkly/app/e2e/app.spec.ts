@@ -33,7 +33,18 @@ test("under-18s are turned away and the choice sticks", async ({ page }) => {
   await expect(page.getByText("for adults during the beta")).toBeVisible();
 });
 
-test("a new user lands on the sample notebook, drawn as a diagram", async ({ page }) => {
+test("a new user starts with their own notes: no example sets", async ({ page }) => {
+  await passAgeGate(page, undefined, { sample: false });
+  await expect(page.getByRole("heading", { name: /New\s*notebook/ })).toBeVisible();
+  await expect(page.getByText(/Try a sample/)).toHaveCount(0);
+  await page.getByRole("tab", { name: "Just a topic" }).click();
+  await expect(page.getByRole("button", { name: "Supply and demand" })).toHaveCount(0);
+  expect(await readNotebooks(page)).toEqual([]);
+  await page.goto("/home");
+  await expect(page.getByRole("link", { name: "Add notes" })).toBeVisible();
+});
+
+test("a notebook is drawn as a diagram", async ({ page }) => {
   await passAgeGate(page);
   const fig = page.getByRole("figure").first();
   await expect(fig).toBeVisible();

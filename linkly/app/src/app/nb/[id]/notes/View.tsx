@@ -12,8 +12,8 @@ import { AnswerField } from "@/components/study/AnswerField";
 import { useToast } from "@/components/Toast";
 import { Mic, Share2, Sparkles, Trash2 } from "lucide-react";
 import { Button, IconTile, Spinner } from "@/components/ui";
-import { callAi } from "@/lib/ai/client";
-import { mapsFromExtract, MAX_NOTES_CHARS, sourceInfo } from "@/lib/notebook";
+import { callAi, extractAll } from "@/lib/ai/client";
+import { mapsFromExtract, sourceInfo } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 const KIND: Record<string, string> = { text: "Typed", pdf: "PDF", slides: "Slides", speech: "Dictated", image: "Photo", quizlet: "Quizlet", anki: "Anki", share: "Shared" };
@@ -40,13 +40,13 @@ export default function NotesPage() {
     let maps: ReturnType<typeof mapsFromExtract> = [];
     try {
       // Enough to find ideas in? Draw them as new topics.
-      if (t.length >= 80) maps = mapsFromExtract(await callAi("extract", { notes: t.slice(0, 60_000), title: nb.title })).filter((m) => m.concepts.length >= 2);
+      if (t.length >= 80) maps = mapsFromExtract(await extractAll(t, nb.title)).filter((m) => m.concepts.length >= 2);
     } catch {
       /* the text is still saved; it just isn't drawn */
     }
     updateNotebook(nb.id, (cur) => ({
       ...cur,
-      notes: `${cur.notes.trim()}\n\n${t}`.slice(0, MAX_NOTES_CHARS),
+      notes: `${cur.notes.trim()}\n\n${t}`,
       sources: [...cur.sources, sourceInfo("speech", `Added ${new Date().toLocaleDateString()}`, t)],
       maps: [...cur.maps, ...maps],
     }));

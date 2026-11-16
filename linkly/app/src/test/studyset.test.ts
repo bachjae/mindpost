@@ -70,3 +70,18 @@ describe("scroll guard", () => {
     expect(reminderText({ apps: [], due: 0, fresh: 0 }, true)?.title).toBe("Reminders are on");
   });
 });
+
+describe("notes of any length", () => {
+  it("splits long notes for the AI at paragraph breaks, keeping every character", async () => {
+    const { splitForAi } = await import("@/lib/ai/client");
+    const para = "Evaporation: the sun heats water and turns it into vapour. ".repeat(40);
+    const notes = Array.from({ length: 120 }, (_, i) => `Section ${i}\n${para}`).join("\n\n");
+    const parts = splitForAi(notes, 50_000);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(50_000);
+    expect(parts.join("\n\n")).toBe(notes);
+    // One enormous line is still cut into pieces that fit.
+    const giant = splitForAi("x".repeat(120_000), 50_000);
+    expect(giant.map((p) => p.length)).toEqual([50_000, 50_000, 20_000]);
+  });
+});

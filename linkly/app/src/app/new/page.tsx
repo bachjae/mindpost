@@ -1,5 +1,4 @@
 "use client";
-import { apiUrl } from "@/lib/api";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, Sparkles, TriangleAlert, Upload, X } from "lucide-react";
@@ -7,14 +6,14 @@ import { AppShell } from "@/components/AppShell";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
-import { callAi } from "@/lib/ai/client";
+import { callAi, extractAll } from "@/lib/ai/client";
+import { readFileOnDevice } from "@/lib/import/read-file";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
-import { emptyNotebook, headingOf, mapsFromExtract, MAX_NOTES_CHARS, notebookFromFlashcards, sourceInfo, studyCards, withGhostLinks, type Flashcard } from "@/lib/notebook";
+import { emptyNotebook, headingOf, mapsFromExtract, notebookFromFlashcards, sourceInfo, studyCards, withGhostLinks, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { SourceKind } from "@/lib/types";
 import { cn } from "@/lib/util";
-import { SAMPLES } from "@/lib/samples";
 import { tidyMap } from "@/lib/layout";
 
 const TABS = [
@@ -28,9 +27,6 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const MIN_CHARS = 20;
-const MAX_SEND = 60_000;
-const MAX_FILE = 4 * 1024 * 1024;
-const MAX_IMAGES = 5;
 
 const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Almost there…"];
 const TOPIC_MESSAGES = ["Researching your topic…", "Writing your study notes…", "Making flashcards…", "Sketching your maps…", "Almost there…"];
@@ -41,7 +37,7 @@ const LEVELS = [
   { id: "deep", label: "Deep dive" },
 ] as const;
 type Level = (typeof LEVELS)[number]["id"];
-const TOPIC_IDEAS = ["How does photosynthesis work?", "Supply and demand", "Causes of World War I", "Big O notation"];
+
 
 interface PhotoItem {
   id: string;
@@ -83,10 +79,9 @@ async function downscaleToJpeg(file: File, maxSide = 1600): Promise<string> {
 }
 
 function CharCount({ n, min = MIN_CHARS }: { n: number; min?: number }) {
-  const over = n > MAX_SEND;
   return (
-    <p className={cn("mt-1.5 text-right text-xs font-semibold", over ? "text-coral" : n > 0 && n < min ? "text-amber" : "text-muted")} aria-live="polite">
-      {fmtCount(n)} / {fmtCount(MAX_SEND)} characters{n > 0 && n < min ? ` (at least ${min} needed)` : ""}
+    <p className={cn("mt-1.5 text-right text-xs font-semibold", n > 0 && n < min ? "text-amber" : "text-muted")} aria-live="polite">
+      {fmtCount(n)} characters{n > 0 && n < min ? ` (at least ${min} needed)` : ""}
     </p>
   );
 }
@@ -141,6 +136,7 @@ function NewNotebook() {
 
   const [building, setBuilding] = useState(false);
   const [msgIdx, setMsgIdx] = useState(0);
+  const [part, setPart] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection must run after mount
@@ -166,7 +162,7 @@ function NewNotebook() {
       ? cards.length >= 2
       : tab === "topic"
         ? topic.trim().length >= 3 && topic.trim().length <= 500
-        : text.length >= MIN_CHARS && text.length <= (tab === "paste" ? MAX_SEND : MAX_NOTES_CHARS) && !(tab === "file" && fileBusy) && !(tab === "photo" && photoBusy);
+        : text.length >= MIN_CHARS && !(tab === "file" && fileBusy) && !(tab === "photo" && photoBusy);
 
   // ---------- tabs ----------
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -191,20 +187,14 @@ function NewNotebook() {
       setFileError("That file type isn't supported yet. Try a PDF, PowerPoint (.pptx), Word (.docx), .txt or .md file.");
       return;
     }
-    if (file.size > MAX_FILE) {
-      setFileError("That file is bigger than 4 MB. Try a smaller file, or paste the important parts instead.");
-      return;
-    }
     setFileBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(apiUrl("/api/extract-file"), { method: "POST", body: fd });
-      const data = (await res.json().catch(() => ({}))) as { text?: string; name?: string; kind?: string; error?: string };
-      if (!res.ok || !data.text) throw new Error(data.error ?? "We couldn't read any text from that file.");
-      setFileText(data.text.slice(0, MAX_SEND));
-      setFileName(data.name ?? file.name);
-      setFileKind(data.kind === "pdf" ? "pdf" : data.kind === "slides" ? "slides" : "text");
+      // Read on this device: nothing is uploaded, so any size works (and it works offline).
+      const data = await readFileOnDevice(file);
+      if (!data.text.trim()) throw new Error("We couldn't read any text from that file.");
+      setFileText(data.text);
+      setFileName(file.name);
+      setFileKind(data.kind);
     } catch (e) {
       setFileError(e instanceof Error ? e.message : "We couldn't read that file. Please try again.");
     } finally {
@@ -216,13 +206,7 @@ function NewNotebook() {
   const addPhotos = async (list: FileList | null) => {
     if (!list || !list.length) return;
     setPhotoError(null);
-    const room = MAX_IMAGES - photos.length;
-    if (room <= 0) {
-      setPhotoError(`You can add up to ${MAX_IMAGES} photos at a time.`);
-      return;
-    }
-    const files = Array.from(list).filter((f) => f.type.startsWith("image/")).slice(0, room);
-    if (list.length > room) setPhotoError(`Only ${MAX_IMAGES} photos fit at once, so the extras were skipped.`);
+    const files = Array.from(list).filter((f) => f.type.startsWith("image/"));
     if (!files.length) return;
     const items: PhotoItem[] = files.map((f, i) => ({ id: `${Date.now()}-${i}`, name: f.name, url: URL.createObjectURL(f), status: "queued" }));
     setPhotos((p) => [...p, ...items]);
@@ -267,10 +251,6 @@ function NewNotebook() {
       setAnkiError("Please choose an Anki deck (.apkg) or a plain-text export (.txt).");
       return;
     }
-    if (file.size > 50 * 1024 * 1024) {
-      setAnkiError("That deck is very large. Try exporting a smaller deck.");
-      return;
-    }
     setAnkiBusy(true);
     try {
       let parsed: Flashcard[];
@@ -310,12 +290,12 @@ function NewNotebook() {
         const t = title.trim() || set.title || topic.trim().slice(0, 60);
         nb = emptyNotebook(t);
         nb.subject = set.subject;
-        nb.notes = notes.slice(0, MAX_NOTES_CHARS);
+        nb.notes = notes;
         nb.sources = [sourceInfo("topic", `AI study set: ${topic.trim().slice(0, 80)}`, notes)];
         nb.flashcards = studyCards(set.flashcards);
         if (notes.length >= MIN_CHARS) {
           try {
-            const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), title: t });
+            const out = await extractAll(notes, t);
             nb.maps = mapsFromExtract(out);
           } catch {
             nb.maps = []; // flashcards still work; maps can be retried by adding notes
@@ -343,10 +323,11 @@ function NewNotebook() {
         const notes = text;
         const t = title.trim();
         const heading = t || headingOf(notes);
-        const out = await callAi("extract", { notes: notes.slice(0, MAX_SEND), ...(heading ? { title: heading } : {}) });
+        // Long notes are read in parts, so every page of them becomes maps.
+        const out = await extractAll(notes, heading || undefined, (done, total) => setPart(total > 1 ? { done, total } : null));
         nb = emptyNotebook(heading || out.title);
         nb.subject = out.subject;
-        nb.notes = notes.slice(0, MAX_NOTES_CHARS);
+        nb.notes = notes;
         const kind: SourceKind = tab === "file" ? fileKind : tab === "speak" ? "speech" : tab === "photo" ? "image" : "text";
         const name = tab === "file" ? fileName : tab === "speak" ? "Spoken notes" : tab === "photo" ? `Photo notes (${photos.filter((p) => p.status === "done").length})` : "Typed notes";
         nb.sources = [sourceInfo(kind, name, notes)];
@@ -372,7 +353,13 @@ function NewNotebook() {
           <PenLine className="size-7 animate-pulse" strokeWidth={2} aria-hidden />
         </span>
         <h2 className="text-2xl">{(tab === "topic" ? TOPIC_MESSAGES : MESSAGES)[msgIdx]}</h2>
-        <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
+        {part ? (
+          <p className="max-w-sm text-text-2">
+            Long notes are read in parts: part {Math.min(part.done + 1, part.total)} of {part.total}. Your notes are safe; keep this screen open.
+          </p>
+        ) : (
+          <p className="max-w-sm text-text-2">This usually takes under a minute (a few minutes with a local AI on a laptop). Your notes are safe.</p>
+        )}
       </Card>
     );
   }
@@ -434,24 +421,6 @@ function NewNotebook() {
             </label>
             <Textarea id="paste-text" className="min-h-72" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Paste or type your notes here…" />
             <CharCount n={pasteText.trim().length} />
-            {!pasteText.trim() && (
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold text-text-2">No notes handy? Try a sample:</span>
-                {SAMPLES.map((sm) => (
-                  <button
-                    key={sm.id}
-                    type="button"
-                    onClick={() => {
-                      setPasteText(sm.notes);
-                      if (!title.trim()) setTitle(sm.title);
-                    }}
-                    className="h-9 rounded-full bg-surface px-4 font-medium hover:bg-surface-3 active:scale-[0.98]"
-                  >
-                    {sm.title} <span className="font-semibold text-text-2">({sm.subject})</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
@@ -468,21 +437,6 @@ function NewNotebook() {
               onChange={(e) => setTopic(e.target.value)}
               placeholder="A topic or a question, e.g. “How do vaccines work?”"
             />
-            {!topic.trim() && (
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold text-text-2">Ideas:</span>
-                {TOPIC_IDEAS.map((idea) => (
-                  <button
-                    key={idea}
-                    type="button"
-                    onClick={() => setTopic(idea)}
-                    className="h-9 rounded-full bg-surface px-4 font-medium hover:bg-surface-3 active:scale-[0.98]"
-                  >
-                    {idea}
-                  </button>
-                ))}
-              </div>
-            )}
             <fieldset className="mt-4">
               <legend className="mb-1.5 text-sm font-bold">How deep?</legend>
               <div className="flex flex-wrap gap-2">
@@ -529,7 +483,7 @@ function NewNotebook() {
             >
               {fileBusy ? <Spinner className="size-6 text-primary" /> : <Upload className="size-7 text-primary" aria-hidden />}
               <span className="font-bold">{fileBusy ? "Reading your file…" : "Drop a file here, or tap to choose"}</span>
-              <span className="text-sm text-text-2">PDF, PowerPoint, Word, .txt or .md. Up to 4 MB.</span>
+              <span className="text-sm text-text-2">PDF, PowerPoint, Word, .txt or .md, any size. Read on your device.</span>
               <input
                 id="file-input"
                 type="file"
@@ -589,7 +543,7 @@ function NewNotebook() {
             >
               <Camera className="size-7 text-primary" aria-hidden />
               <span className="font-bold">Take or choose photos of your notes</span>
-              <span className="text-sm text-text-2">Up to {MAX_IMAGES} photos. Handwriting works best with good light and dark ink.</span>
+              <span className="text-sm text-text-2">As many photos as you like. Handwriting works best with good light and dark ink.</span>
               <input
                 id="photo-input"
                 type="file"
@@ -694,7 +648,6 @@ function NewNotebook() {
               <div className="mt-4">
                 <p className="mb-2 text-sm font-bold">
                   Found {fmtCount(cards.length)} card{cards.length === 1 ? "" : "s"}
-                  {cards.length > 240 ? " (the first 240 will be used)" : ""}
                 </p>
                 <ul className="divide-y divide-border rounded-xl border border-border">
                   {cards.slice(0, 5).map((c, i) => (
@@ -722,7 +675,7 @@ function NewNotebook() {
         </Button>
       </div>
 
-      <p className="mt-6 text-center text-xs text-muted">Files are read to pull out text and aren&apos;t stored. Notes stay private.</p>
+      <p className="mt-6 text-center text-xs text-muted">Files are read on your device to pull out text; they aren&apos;t uploaded. Notes stay private.</p>
     </>
   );
 }

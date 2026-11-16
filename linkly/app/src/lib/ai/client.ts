@@ -2,7 +2,14 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { apiUrl, APP_BUILD } from "../api";
 
-export class AiError extends Error {}
+export class AiError extends Error {
+  constructor(
+    message: string,
+    public status = 0,
+  ) {
+    super(message);
+  }
+}
 
 export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   let res: Response;
@@ -18,7 +25,7 @@ export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise
     throw new AiError("You seem to be offline. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new AiError(data.error ?? "Something went wrong. Please try again.");
+  if (!res.ok) throw new AiError(data.error ?? "Something went wrong. Please try again.", res.status);
   return data as TaskOut<T>;
 }
 
@@ -48,4 +55,57 @@ export function notesContext(notes: string, focus: string[] = [], max = 12_000):
     out += x.p;
   }
   return chosen.sort((a, b) => a.i - b.i).map((x) => x.p).join("\n\n");
+}
+
+/** The notes in parts small enough for one AI request, split at paragraph (then line, then hard) breaks. */
+export function splitForAi(notes: string, max = 50_000): string[] {
+  const pieces: string[] = [];
+  for (const para of notes.split(/\n{2,}/)) {
+    if (para.length <= max) pieces.push(para);
+    else
+      for (const line of para.split("\n"))
+        for (let i = 0; i < line.length || i === 0; i += max) pieces.push(line.slice(i, i + max));
+  }
+  const parts: string[] = [];
+  let cur = "";
+  for (const piece of pieces) {
+    if (cur && cur.length + piece.length + 2 > max) {
+      parts.push(cur);
+      cur = "";
+    }
+    cur = cur ? `${cur}\n\n${piece}` : piece;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Concept maps for notes of any length: each part is read on its own (waiting out the AI's
+ * rate limit between parts when needed), and the maps are put together.
+ */
+export async function extractAll(notes: string, title: string | undefined, onPart?: (done: number, total: number) => void): Promise<TaskOut<"extract">> {
+  const parts = splitForAi(notes).filter((p) => p.trim().length >= 20);
+  const out: TaskOut<"extract"> = { title: "", subject: "", maps: [] };
+  for (let i = 0; i < parts.length; i++) {
+    onPart?.(i, parts.length);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const r = await callAi("extract", { notes: parts[i], ...(title ? { title } : {}) });
+        out.title ||= r.title;
+        out.subject ||= r.subject;
+        out.maps.push(...r.maps);
+        break;
+      } catch (e) {
+        // The server allows a few big reads a minute: wait and try the same part again.
+        if (e instanceof AiError && e.status === 429 && attempt < 8) await wait(15_000);
+        // One bad part shouldn't lose the parts already read.
+        else if (out.maps.length) break;
+        else throw e;
+      }
+    }
+  }
+  onPart?.(parts.length, parts.length);
+  return out;
 }

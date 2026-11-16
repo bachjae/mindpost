@@ -28,7 +28,6 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   Four voices in Settings, with samples. Phones default to the device's own voices (Kokoro is slow on phone CPUs);
   the device voice also reads while Kokoro downloads the first time. (fish-speech was considered: its models are
   11–41 GB and need a GPU server, so it doesn't fit an in-browser app.)
-- Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)

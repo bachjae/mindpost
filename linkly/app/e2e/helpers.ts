@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { demoNotebook } from "../src/lib/demo";
 
 export const WATER_NOTES = `Water Cycle
 Evaporation: the sun heats water in oceans and lakes and turns it into water vapor that rises into the air.
@@ -12,16 +13,23 @@ The sun provides the energy that drives the whole water cycle, lifting water fro
 Groundwater slowly moves through rock and eventually feeds springs, lakes and rivers.
 Clouds are carried by wind across the planet, so rain can fall far away from where the water evaporated.`;
 
-/** Answers the age question. First-time users land on the sample notebook. */
-export async function passAgeGate(page: Page, year = new Date().getFullYear() - 30) {
+/**
+ * Answers the age question. First-time users land on New notebook with an empty shelf; for tests that
+ * need something to study, the photosynthesis fixture notebook is then put on the shelf and opened.
+ */
+export async function passAgeGate(page: Page, year = new Date().getFullYear() - 30, opts: { sample?: boolean } = { sample: true }) {
   await page.goto("/onboarding");
   await page.getByLabel("Birth month").selectOption("6");
   await page.getByLabel("Birth year").selectOption(String(year));
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL(/\/nb\//);
-  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)", level: 1 })).toBeVisible();
+  await page.waitForURL(/\/new\/?$/);
   // The store debounces writes to IndexedDB; wait so a following full navigation keeps the profile.
   await expect.poll(() => readKv(page, "profile").then((p: any) => !!p?.onboarded)).toBe(true);
+  if (opts.sample === false) return;
+  const nb = demoNotebook();
+  await writeNotebooks(page, `(nbs) => [${JSON.stringify(nb)}, ...nbs]` as never);
+  await page.goto(`/nb/${nb.id}`);
+  await expect(page.getByRole("heading", { name: "Photosynthesis (sample)", level: 1 })).toBeVisible();
 }
 
 /** Passes the age gate and builds a notebook from pasted notes. Lands on /nb/<id>. Returns the id. */
