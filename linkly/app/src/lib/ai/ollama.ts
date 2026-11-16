@@ -4,7 +4,7 @@ import "server-only";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { PERSONA, TASK_PROMPTS } from "./prompts";
+import { PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
 import { parseTaskOutput, schemaFor } from "./json";
 
 export const OLLAMA_DEFAULT_MODEL = "gemma4:e4b";
@@ -108,7 +108,7 @@ export async function runOllama<T extends Task>(task: T, input: TaskIn<T>): Prom
       ? { role: "user", content: "Transcribe these notes.", images: [(input as TaskIn<"transcribe">).dataBase64] }
       : { role: "user", content: `INPUT (JSON):\n${JSON.stringify(input)}` };
   const messages: OllamaMessage[] = [{ role: "system", content: system }, user];
-  const temperature = task === "grade" ? 0.2 : 0.6;
+  const temperature = temperatureFor(task);
 
   let lastErr: unknown;
   let reloaded = false;

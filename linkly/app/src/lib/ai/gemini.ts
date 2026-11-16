@@ -1,7 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { type Task, type TaskIn, type TaskOut } from "./schemas";
-import { PERSONA, TASK_PROMPTS } from "./prompts";
+import { PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
 import { parseTaskOutput, schemaFor } from "./json";
 
 let client: GoogleGenAI | null = null;
@@ -42,7 +42,7 @@ export async function runGemini<T extends Task>(task: T, input: TaskIn<T>): Prom
         contents: contents as never,
         config: {
           ...(gemma ? {} : { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: schema }),
-          temperature: task === "grade" ? 0.2 : 0.6,
+          temperature: temperatureFor(task),
         },
       });
       return parseTaskOutput(task, res.text ?? "");

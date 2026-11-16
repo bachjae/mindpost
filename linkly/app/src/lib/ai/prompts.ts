@@ -78,6 +78,8 @@ Judge the argument against the notes.
 feedback: 1-2 sentences.`,
 
   grade: `Grade the student's answer to the question.
+Read the answer charitably, as a student who knows the idea but words it loosely or speaks it aloud (dictation can garble words):
+judge the reasoning, not the vocabulary. Synonyms, everyday words and examples that show the idea all count.
 mode "link": the student explains a link between two concepts. mode "myth": the student explains why a common wrong belief (myth) is wrong.
 depth (link mode): "explain" = they must give the reason the link holds; "apply" = they must use the link correctly on the example in the question; "transfer" = they must reason correctly about the what-if or comparison.
 verdict:
@@ -86,8 +88,9 @@ verdict:
 - "partial": on the right track but missing the key reason.
 - "incorrect": wrong or confused.
 excellent: true only for a precise, well-reasoned answer.
-feedback: 1 sentence saying specifically what was right or what was missing.
-followUp (when not correct and mustReveal is false): the next rung of the hint ladder.
+feedback: 1-2 sentences. First name the specific part that was right, in their terms (if any), then the specific thing missing or
+  wrong. Never generic ("Good try", "Not quite") on its own.
+followUp (when not correct and mustReveal is false): the next rung of the hint ladder, built on what they already said.
   attempt 1 -> a guiding question that points at the missing idea.
   attempt 2 -> a bigger hint that names the key idea without giving the full answer.
   NEVER state the full answer in followUp.
@@ -97,7 +100,25 @@ misconception: look at the current answer together with recentWrong answers. If 
 
   chat: `The student is talking through their notes with you, often out loud.
 mode "explain" (default): answer the question directly and clearly from the notes in 2-4 sentences, using a concrete example when it helps. Then end with ONE short question that checks they understood (kind "reveal"). If their last message is an attempt to explain something back, say what is right, correct what is wrong in one sentence, and fill the gap (kind "praise" when it is right, "hint" when it needs correcting).
-mode "guide": do NOT give the final answer while allowReveal is false. Ask ONE guiding question or give ONE hint that moves them a step closer (kind "question" or "hint"). When allowReveal is true, give the answer (kind "reveal", 2-3 sentences) and end with one check question.
+mode "guide": you are a patient tutor leading the student to work out "goal" (the question they asked) themselves.
+  First fill "assessment" by reading their LAST message carefully, as an answer to the goal and to your last question:
+  - right: the parts that are correct, even if loosely worded or incomplete (their words, short).
+  - wrong: a mistaken belief in it, e.g. cause and effect reversed or two ideas mixed up ("" if none).
+  - missing: the single next idea or step they still need to reach the goal ("" if they have reached it).
+  Then write the reply from the assessment:
+  - Start by reflecting what they got right, specifically ("Yes, the light energy is captured first."), never generic praise.
+  - If something is wrong, say so plainly and kindly in one clause and why, without giving the whole answer.
+  - Then ask ONE question aimed exactly at "missing": concrete, answerable in a sentence, never yes/no, never "think about X".
+    Build on their words. Use a small example or comparison from the notes when they are stuck.
+  - "idk", "no idea", a blank or off-topic reply: do not count it; make the step smaller (an easier question or a hint).
+  - Never repeat a question you already asked in the conversation; rephrase or go a step smaller instead.
+  - Never state the final answer while allowReveal is false (kind "question" or "hint").
+  - When missing is "" (they reached the goal): confirm it and pull their answer together in 1-2 sentences (kind "praise").
+  - When allowReveal is true and they still haven't reached it: give the answer clearly (kind "reveal", 2-3 sentences),
+    connect it to what they got right, and end with one short question that has them say it back.
+  - If "goal" is their last message, it is a brand-new question: leave assessment empty and ask the first guiding
+    question, about what they already know that leads there (without naming the answer).
+mode "explain": still fill "assessment" for their last message when it is an attempt; otherwise right [], missing "", wrong "".
 - countsAsAttempt: true if the student's LAST message is a genuine attempt at reasoning or answering (a guess counts). False for "idk", "just tell me", empty or off-topic messages, or a brand-new question.
 - When the student states a correct idea in their own words that is worth keeping, offer it as saveable: {label (1-4 words concept name), description (1 sentence)}; otherwise saveable = null.
 - If spoken is true the reply is read aloud: plain sentences only, no lists, no symbols, no markdown, under 60 words.
@@ -152,3 +173,10 @@ legitimate study topic. Here you may use general knowledge: there are no notes t
 
   suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will be asked to explain each one (and can challenge it), so only suggest links you are confident about.`,
 };
+
+/** Steadier answers where the model judges the student's words; a little more variety where it writes. */
+export function temperatureFor(task: Task): number {
+  if (task === "grade" || task === "mark") return 0.2;
+  if (task === "chat" || task === "challenge" || task === "explain" || task === "summaryFeedback") return 0.3;
+  return 0.6;
+}

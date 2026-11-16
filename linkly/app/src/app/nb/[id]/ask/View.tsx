@@ -31,13 +31,15 @@ function TalkInner() {
   const [error, setError] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  // Guide me: the question being worked towards, kept across turns until it's answered.
+  const [goal, setGoal] = useState("");
   const [talking, setTalking] = useState(false); // conversation mode
   const [speaking, setSpeaking] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  const live = useRef({ messages, talking, busy, attempts, guide });
+  const live = useRef({ messages, talking, busy, attempts, guide, goal });
   useEffect(() => {
-    live.current = { messages, talking, busy, attempts, guide };
+    live.current = { messages, talking, busy, attempts, guide, goal };
   });
   const speakReplies = profile.speakReplies ?? true;
 
@@ -67,6 +69,7 @@ function TalkInner() {
       stopSpeaking();
       const isGuide = live.current.guide;
       const tries = live.current.attempts;
+      const working = isGuide ? live.current.goal : "";
       try {
         const out = await callAi("chat", {
           notes: notesContext(cur.notes, [q, ...next.slice(-4).map((m) => m.text)]),
@@ -75,9 +78,12 @@ function TalkInner() {
           allowReveal: !isGuide || tries >= 2,
           mode: isGuide ? "guide" : "explain",
           spoken: spoken || live.current.talking,
+          goal: (isGuide ? working || q : "").slice(0, 2000),
         });
         const done = out.kind === "reveal" || out.kind === "praise";
         setAttempts(done ? 0 : tries + (out.countsAsAttempt && !isLowEffort(q) ? 1 : 0));
+        // A new question starts a new goal; reaching or being shown the answer ends it.
+        if (isGuide) setGoal(done ? "" : working || q);
         const all: ChatMessage[] = [...next, { role: "lin", text: out.message, kind: out.kind, sources: out.sources, outsideNotes: out.outsideNotes, saveable: out.saveable ?? undefined }];
         setMessages(all);
         updateNotebook(id, (n) => ({ ...n, talk: all.slice(-40) }));
@@ -318,7 +324,7 @@ function TalkInner() {
                 <Volume2 className="size-3.5" aria-hidden /> Read replies aloud
               </button>
             )}
-            <button type="button" role="switch" aria-checked={guide} onClick={() => setGuide((g) => !g)} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-semibold", guide ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
+            <button type="button" role="switch" aria-checked={guide} onClick={() => { setGuide((g) => !g); setGoal(""); setAttempts(0); }} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-semibold", guide ? "border-ink bg-ink text-on-primary" : "border-ink/30 text-text-2")}>
               Guide me, don&apos;t tell me
             </button>
           </div>

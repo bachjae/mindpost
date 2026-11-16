@@ -174,8 +174,16 @@ export const ChatIn = z.object({
   mode: z.enum(["explain", "guide"]).default("explain"),
   /** The reply will be read aloud: short sentences, no lists or symbols. */
   spoken: z.boolean().default(false),
+  /** Guide mode: the question the student is working towards (equal to their last message when it is a new question). */
+  goal: short.default(""),
 });
 export const ChatOut = z.object({
+  // Filled first, so the model judges the student's last message before it writes the reply.
+  assessment: z.object({
+    right: z.array(z.string()).max(4), // what the student got right, in their own words
+    missing: z.string(), // the next idea they still need ("" if none)
+    wrong: z.string(), // a mistaken idea in their answer ("" if none)
+  }),
   message: z.string(),
   kind: z.enum(["question", "hint", "reveal", "check", "praise", "nudge"]),
   countsAsAttempt: z.boolean(), // did the student's last message genuinely try?
