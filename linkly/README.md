@@ -62,6 +62,19 @@ cd linkly/app && npm install && npm run dev
 
 No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
 
+## Free AI on the device (Gemma 4 or Qwen 3), no key, no server
+
+*Settings → Free AI on this device*: pick **Gemma 4 Standard** (3.4 GB, laptops), **Gemma 4 Lite** (2.6 GB, newer
+phones) or **Qwen 3 Small** (1.4 GB, smallest/fastest). The model downloads once from Hugging Face, stays in the
+browser's storage, and runs on the device's graphics chip (WebGPU) through transformers.js (`public/ai-worker.js`).
+Every AI feature then runs on the device and notes never leave it; the website needs no AI key at all.
+Needs WebGPU: recent Chrome/Edge, Safari 26+, or the Android app on a newer phone.
+
+Talk on these small models uses its own short prompts (`src/lib/ai/local/chat.ts`): it judges the answer first
+(right / wrong / missing), then builds the reply from that, with the rules (never reveal early, what counts as an
+attempt) enforced in code. Tested on Qwen 3 1.7B: it credits the right part, explains a wrong one, gives a
+fill-the-gap hint for "idk", and recognises a full answer.
+
 ## Free local AI (Ollama + Gemma), no account needed
 
 1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`).

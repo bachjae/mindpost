@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUp, Mic, Square, Trash2, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AiModeNote } from "@/components/AiModeNote";
 import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
 import { SaveToMap } from "@/components/ask/SaveToMap";
 import { useToast } from "@/components/Toast";
@@ -328,6 +329,7 @@ function TalkInner() {
               Guide me, don&apos;t tell me
             </button>
           </div>
+          <AiModeNote className="mt-2.5" />
         </div>
       </div>
     </AppShell>

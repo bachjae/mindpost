@@ -11,7 +11,21 @@ export class AiError extends Error {
   }
 }
 
+/**
+ * Ask the AI. If the student turned on the free on-device model (Gemma or Qwen), the request never
+ * leaves the device; otherwise it goes to the site's server (a hosted model, or the simple demo).
+ */
 export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
+  const { localAiEnabled } = await import("./local/engine");
+  if (localAiEnabled() && task !== "transcribe") {
+    const { runLocal } = await import("./local/run");
+    try {
+      return await runLocal(task, input);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") throw e;
+      throw new AiError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    }
+  }
   let res: Response;
   try {
     res = await fetch(apiUrl(`/api/ai/${task}`), {
@@ -86,7 +100,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * rate limit between parts when needed), and the maps are put together.
  */
 export async function extractAll(notes: string, title: string | undefined, onPart?: (done: number, total: number) => void): Promise<TaskOut<"extract">> {
-  const parts = splitForAi(notes).filter((p) => p.trim().length >= 20);
+  // The on-device model reads smaller parts (its memory and speed are smaller than a server's).
+  const { localAiEnabled } = await import("./local/engine");
+  const parts = splitForAi(notes, localAiEnabled() ? 8_000 : 50_000).filter((p) => p.trim().length >= 20);
   const out: TaskOut<"extract"> = { title: "", subject: "", maps: [] };
   for (let i = 0; i < parts.length; i++) {
     onPart?.(i, parts.length);

@@ -10,10 +10,15 @@ import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ScrollGuard } from "@/components/ScrollGuard";
+import { LocalAiCard } from "@/components/LocalAiCard";
+import { useLocalAi } from "@/lib/ai/local/engine";
+import { localModel } from "@/lib/ai/local/models";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 export default function SettingsPage() {
   const router = useRouter();
+  const localAi = useLocalAi();
+  const local = localAi.status === "ready" || localAi.modelKey ? localModel(localAi.modelKey) : undefined;
   const toast = useToast();
   const { mode, email, notebooks, profile, updateProfile, signOut, deleteAllData } = useLinkly();
   const guest = mode === "guest";
@@ -75,6 +80,8 @@ export default function SettingsPage() {
             </>
           )}
         </Card>
+
+        <LocalAiCard />
 
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Appearance</h2>
@@ -174,7 +181,13 @@ export default function SettingsPage() {
             <p className="text-sm text-text-2" data-testid="ai-status">
               Tutor AI:{" "}
               <strong className="text-text">
-                {ai.mode === "ollama" ? `Local (Ollama · ${ai.model})` : ai.mode === "gemini" ? `Google (${ai.model})` : "Demo mode (no AI model connected)"}
+                {local
+                  ? `On this device (${local.name})`
+                  : ai.mode === "ollama"
+                    ? `Local (Ollama · ${ai.model})`
+                    : ai.mode === "gemini"
+                      ? `Google (${ai.model})`
+                      : "Demo mode (simple word matching). Turn on the free AI above for real answers."}
               </strong>
             </p>
           )}

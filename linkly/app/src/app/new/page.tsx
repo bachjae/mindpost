@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, FileUp, Keyboard, Layers, Mic, PenLine, Sparkles, TriangleAlert, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AiModeNote } from "@/components/AiModeNote";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
@@ -456,6 +457,7 @@ function NewNotebook() {
                 ))}
               </div>
             </fieldset>
+            <AiModeNote className="mt-4" />
             <p className="ui mt-4 rounded-[22px] bg-surface-2 p-3 text-[0.8125rem] text-text-2">
               Linkly writes study notes and flashcards, then draws diagrams from the notes. AI can make mistakes, so check key facts against your class materials.
             </p>
