@@ -9,7 +9,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
   const { task } = await ctx.params;
   if (!(task in TASKS)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
-  const heavy = task === "extract" || task === "transcribe" || task === "exam";
+  const heavy = task === "extract" || task === "transcribe" || task === "exam" || task === "generate";
   if (!rateLimit(`${ip}:${heavy ? "heavy" : "light"}`, heavy ? 6 : 30, heavy ? 8 : 40)) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }

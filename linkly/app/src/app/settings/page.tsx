@@ -1,4 +1,5 @@
 "use client";
+import { apiUrl, APP_BUILD } from "@/lib/api";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,10 +9,16 @@ import { useToast } from "@/components/Toast";
 import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
+import { ScrollGuard } from "@/components/ScrollGuard";
+import { LocalAiCard } from "@/components/LocalAiCard";
+import { useLocalAi } from "@/lib/ai/local/engine";
+import { localModel } from "@/lib/ai/local/models";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
 export default function SettingsPage() {
   const router = useRouter();
+  const localAi = useLocalAi();
+  const local = localAi.status === "ready" || localAi.modelKey ? localModel(localAi.modelKey) : undefined;
   const toast = useToast();
   const { mode, email, notebooks, profile, updateProfile, signOut, deleteAllData } = useLinkly();
   const guest = mode === "guest";
@@ -21,7 +28,7 @@ export default function SettingsPage() {
   const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
 
   useEffect(() => {
-    fetch("/api/ai/status")
+    fetch(apiUrl("/api/ai/status"))
       .then((r) => r.json())
       .then(setAi)
       .catch(() => setAi(null));
@@ -61,8 +68,10 @@ export default function SettingsPage() {
           <h2 className="text-[1.25rem]">Account</h2>
           {guest ? (
             <>
-              <p className="text-text-2">You&apos;re using Linkly as a guest. Data lives only on this device.</p>
-              <ButtonLink href="/login">Sign in to sync</ButtonLink>
+              <p className="text-text-2">
+                {APP_BUILD ? "Your notebooks are saved on this phone. Export them below to keep a copy." : "You're using Linkly as a guest. Data lives only on this device."}
+              </p>
+              {!APP_BUILD && <ButtonLink href="/login">Sign in to sync</ButtonLink>}
             </>
           ) : (
             <>
@@ -71,6 +80,8 @@ export default function SettingsPage() {
             </>
           )}
         </Card>
+
+        <LocalAiCard />
 
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Appearance</h2>
@@ -103,6 +114,7 @@ export default function SettingsPage() {
           </label>
         </Card>
 
+        {!APP_BUILD && (
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
@@ -119,8 +131,11 @@ export default function SettingsPage() {
               <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
-          {guest && <p className="text-sm text-muted">Sign in to get reminders.</p>}
+          {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
         </Card>
+        )}
+
+        <ScrollGuard />
 
         <Card className="space-y-3">
           <h2 className="text-[1.25rem]">Your data</h2>
@@ -166,7 +181,13 @@ export default function SettingsPage() {
             <p className="text-sm text-text-2" data-testid="ai-status">
               Tutor AI:{" "}
               <strong className="text-text">
-                {ai.mode === "ollama" ? `Local (Ollama · ${ai.model})` : ai.mode === "gemini" ? `Google (${ai.model})` : "Demo mode (no AI model connected)"}
+                {local
+                  ? `On this device (${local.name})`
+                  : ai.mode === "ollama"
+                    ? `Local (Ollama · ${ai.model})`
+                    : ai.mode === "gemini"
+                      ? `Google (${ai.model})`
+                      : "Demo mode (simple word matching). Turn on the free AI above for real answers."}
               </strong>
             </p>
           )}

@@ -56,11 +56,27 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
+      <h2 className="mt-10 text-xl">Scroll guard reminders</h2>
+      <p className="mt-3 leading-relaxed text-text-2">
+        The apps you pick (like TikTok) are saved with your settings and only
+        used to word the reminders. On the website, Linkly can&apos;t see which
+        apps you open: the &quot;catch me when I open them&quot; option runs in
+        your phone&apos;s own automation app. If you turn on reminders for a device,
+        we store that device&apos;s push address (from your browser&apos;s push
+        service), your time zone, the reminder times, the app names, and (for
+        guests) the dates your reviews are due, so the reminder can say how many
+        are waiting. Turning reminders off deletes this. In the Android app, if
+        you allow usage access, the app checks which app is open on your phone
+        so it can step in before the ones you picked. That check stays on your
+        phone and is never sent to us.
+      </p>
+
       <h2 className="mt-10 text-xl">AI processing (Google Gemini API)</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         To extract concepts, ask and grade questions, chat, summarize, and read
         handwriting, Linkly sends the relevant note text, your answers, and
-        uploaded images to Google&apos;s Gemini API, which runs Google&apos;s
+        uploaded images (or, for a study set from a topic, the topic you typed) to
+        Google&apos;s Gemini API, which runs Google&apos;s
         Gemma or Gemini models. We send only what is needed for that request.
       </p>
       <p className="mt-3 leading-relaxed text-text-2">

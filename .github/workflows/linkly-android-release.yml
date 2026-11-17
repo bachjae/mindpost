@@ -1,0 +1,125 @@
+# Builds the Linkly Android app (pages bundled in the APK) and publishes it as a GitHub release.
+# Runs when the app version (versionName in linkly/mobile/android/app/build.gradle) changes on a push: it
+# releases v<versionName> once, if there is no release with that tag yet. Also on a pushed tag like v1.0.0,
+# or by hand from the Actions tab.
+# Signing: add repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
+# ANDROID_KEY_PASSWORD to sign with your release key. Without them the APK is signed with a throwaway debug key.
+name: Linkly Android release
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - linkly/mobile/android/app/build.gradle
+      - .github/workflows/linkly-android-release.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Which release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"
+          else TAG="v$(sed -n 's/.*versionName "\(.*\)".*/\1/p' linkly/mobile/android/app/build.gradle)"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          # A version push releases each version once; later pushes only build and test.
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ "$GITHUB_EVENT_NAME" = "push" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "PUBLISH=no" >> "$GITHUB_ENV"; echo "$TAG is already released."
+          else
+            echo "PUBLISH=yes" >> "$GITHUB_ENV"; echo "Releasing $TAG."
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            linkly/app/package-lock.json
+            linkly/mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # GitHub's Ubuntu runners come with the Android SDK; Gradle fetches the platform it needs.
+      - name: Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build the app pages
+        working-directory: linkly/app
+        run: |
+          npm ci
+          node scripts/build-mobile.mjs
+
+      - name: Copy them into the Android project
+        working-directory: linkly/mobile
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Release key
+        working-directory: linkly/mobile/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+          else
+            echo "No release key in secrets: signing with a debug key."
+            echo "SIGNED=debug" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test and build the APK
+        working-directory: linkly/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --init-script maven-mirror.gradle :app:testDebugUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Linkly-$TAG.apk"
+
+      - name: Publish the release
+        if: env.PUBLISH == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Linkly for Android, $TAG."
+            echo
+            echo "The whole app is inside the APK (no website redirect). Notebooks are saved on the phone."
+            echo "AI features use the Linkly website when online; offline, a simple built-in mode is used."
+            echo
+            echo "**Install:** download \`Linkly-$TAG.apk\` on your Android phone (Android 7+), open it and allow installing from this source."
+            echo
+            echo "**Scroll guard:** Settings → Scroll guard. Pick TikTok, YouTube, Instagram… allow usage access, and Linkly checks in"
+            echo "with your due reviews whenever you open one of them."
+            if [ "$SIGNED" = "debug" ]; then
+              echo
+              echo "_Signed with a temporary key: before installing a later version, uninstall this one (export your notebooks first in Settings)._"
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/Linkly-$TAG.apk" --clobber
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/Linkly-$TAG.apk" --target "$GITHUB_SHA" --title "Linkly $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

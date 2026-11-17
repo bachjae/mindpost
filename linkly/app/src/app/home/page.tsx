@@ -1,4 +1,5 @@
 "use client";
+import { APP_BUILD } from "@/lib/api";
 import Link from "next/link";
 import { CalendarDays, Flame, Layers, Plus, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -156,9 +157,11 @@ export default function HomePage() {
         {mode === "guest" && (
           <p className="ui px-1 text-center text-[0.875rem] text-text-2">
             Saved on this device only.{" "}
-            <Link href="/login" className="font-medium text-text underline underline-offset-4">
-              Sign in to sync
-            </Link>
+            {!APP_BUILD && (
+              <Link href="/login" className="font-medium text-text underline underline-offset-4">
+                Sign in to sync
+              </Link>
+            )}
           </p>
         )}
       </div>

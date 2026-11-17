@@ -28,7 +28,6 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
   Four voices in Settings, with samples. Phones default to the device's own voices (Kokoro is slow on phone CPUs);
   the device voice also reads while Kokoro downloads the first time. (fish-speech was considered: its models are
   11–41 GB and need a GPU server, so it doesn't fit an in-browser app.)
-- Try the sample notes on *New notebook*: Periodic trends (chemistry) and Accounting basics.
 
 - Spec: [`docs/spec.md`](docs/spec.md)
 - Decisions (legal + tech): [`docs/decisions.md`](docs/decisions.md)
@@ -62,6 +61,19 @@ cd linkly/app && npm install && npm run dev
 ```
 
 No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
+
+## Free AI on the device (Gemma 4 or Qwen 3), no key, no server
+
+*Settings → Free AI on this device*: pick **Gemma 4 Standard** (3.4 GB, laptops), **Gemma 4 Lite** (2.6 GB, newer
+phones) or **Qwen 3 Small** (1.4 GB, smallest/fastest). The model downloads once from Hugging Face, stays in the
+browser's storage, and runs on the device's graphics chip (WebGPU) through transformers.js (`public/ai-worker.js`).
+Every AI feature then runs on the device and notes never leave it; the website needs no AI key at all.
+Needs WebGPU: recent Chrome/Edge, Safari 26+, or the Android app on a newer phone.
+
+Talk on these small models uses its own short prompts (`src/lib/ai/local/chat.ts`): it judges the answer first
+(right / wrong / missing), then builds the reply from that, with the rules (never reveal early, what counts as an
+attempt) enforced in code. Tested on Qwen 3 1.7B: it credits the right part, explains a wrong one, gives a
+fill-the-gap hint for "idk", and recognises a full answer.
 
 ## Free local AI (Ollama + Gemma), no account needed
 
@@ -111,6 +123,27 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 | `CRON_SECRET` | Daily reminder emails | Any long random string. Also store it in the DB (below). |
 | `RESEND_API_KEY` | Daily reminder emails | resend.com, with a verified sender domain. |
 | `NUDGE_FROM`, `APP_URL` | Reminder emails | e.g. `Linkly <study@yourdomain>`, `https://linkly.vercel.app`. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Scroll guard push reminders | Make a pair once: `npx web-push generate-vapid-keys`. The public key is public; keep the private key secret. |
+| `VAPID_SUBJECT` | optional | Contact for push services, e.g. `mailto:you@yourdomain`. |
+
+## Scroll guard and study sets from a topic
+
+- **Study set from a topic** (*New notebook → Just a topic*): type a topic or question with no notes. The AI writes study
+  notes and flashcards; the notes become diagrams as usual, and the flashcards are swiped in the Feed (spaced repetition),
+  with a Flashcards section on the notebook's Study tab.
+- **Scroll guard** (*Settings*): pick distracting apps (TikTok, YouTube, Instagram…).
+  1. *Reminders at scroll time*: push notifications at the times you pick, only when reviews or new links are waiting.
+     On iPhone they need Linkly added to the Home Screen (iOS 16.4+). Needs the VAPID keys above, `CRON_SECRET`, and the
+     database schedule below.
+  2. *Catch me when I open them*: a website can't see other apps, so Settings shows a one-time setup in the phone's own
+     automation app (iOS Shortcuts "App is opened", Samsung Modes and Routines "App opened") that opens `/nudge`.
+  In the **Android app** this is automatic instead: the app itself notices the apps opening (usage access), so there is
+  no phone automation to set up. See [`mobile/README.md`](mobile/README.md#scroll-guard-native).
+
+## Android app
+
+The Android app bundles the whole app (no website redirect) and is released on GitHub: push a tag like `v1.0.0` and
+the *Linkly Android release* workflow publishes `Linkly-v1.0.0.apk`. Details in [`mobile/README.md`](mobile/README.md).
 
 ## One-time setup checklist
 
@@ -121,3 +154,7 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
 3. **Vercel**: import `bachjae/projects` with Root Directory `linkly/app`; add the env vars above.
 4. **Reminder emails (optional)**: in Supabase SQL editor run
    `insert into private.settings values ('cron_secret', '<same as CRON_SECRET>');`
+5. **Scroll guard push reminders (optional)**: add the VAPID env vars in Vercel, then in the Supabase SQL editor run
+   `insert into private.settings values ('app_url', 'https://<your-app>.vercel.app');` (plus `cron_secret` from step 4).
+   The migration schedules `pg_cron` to call `/api/cron/push` every 10 minutes (Vercel's free plan only allows daily crons).
+   Check it ran: `select * from cron.job_run_details order by start_time desc limit 5;`

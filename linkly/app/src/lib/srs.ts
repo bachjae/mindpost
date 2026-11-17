@@ -1,6 +1,6 @@
 // Spaced repetition (FSRS) on links, plus mastery / star brightness helpers.
 import { createEmptyCard, fsrs, type Card, type Grade } from "ts-fsrs";
-import { DEFAULT_DAILY_NEW, isGhost, type ConceptMap, type LinkRecord, type Myth, type Notebook, type Profile, type QuestionDepth, type Rating, type StoredCard } from "./types";
+import { DEFAULT_DAILY_NEW, isGhost, type StudyCard, type ConceptMap, type LinkRecord, type Myth, type Notebook, type Profile, type QuestionDepth, type Rating, type StoredCard } from "./types";
 import { dayKey } from "./util";
 
 const scheduler = fsrs({ enable_fuzz: true, request_retention: 0.9 });
@@ -347,4 +347,27 @@ export function nextDue(notebooks: Notebook[], now = new Date()): Date | null {
         if (t > now.getTime() && (best === null || t < best)) best = t;
       }
   return best === null ? null : new Date(best);
+}
+
+// ---------- flashcards ----------
+
+/** New flashcards introduced per notebook per session. */
+export const NEW_CARDS_PER_SESSION = 10;
+
+export function dueCards(nb: Pick<Notebook, "flashcards">, now = new Date()): StudyCard[] {
+  return (nb.flashcards ?? []).filter((c) => c.card && isDue(c.card, now));
+}
+
+export function newCards(nb: Pick<Notebook, "flashcards">): StudyCard[] {
+  return (nb.flashcards ?? []).filter((c) => !c.card);
+}
+
+/** A flashcard session: due cards (most forgotten first), then a few new ones. */
+export function cardQueue(nb: Pick<Notebook, "flashcards">, now = new Date(), newMax = NEW_CARDS_PER_SESSION): StudyCard[] {
+  const due = dueCards(nb, now).sort((a, b) => retrievability(a.card, now) - retrievability(b.card, now));
+  return [...due, ...newCards(nb).slice(0, newMax)];
+}
+
+export function countDueCards(notebooks: Notebook[], now = new Date()): number {
+  return notebooks.reduce((n, nb) => n + dueCards(nb, now).length, 0);
 }

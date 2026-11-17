@@ -10,7 +10,7 @@ import { Swipeable, type SwipeDir } from "./Swipeable";
 export type Grade = "again" | "good" | "easy";
 export interface CardProps {
   active: boolean;
-  /** A link card was graded (flip) or answered (true/false). */
+  /** A link card was graded (flip) or answered (true/false), or a flashcard was graded. */
   onGrade: (card: FeedCard, grade: Grade) => void;
   /** Any other answer: right or wrong, for the counters. */
   onAnswer: (card: FeedCard, right: boolean) => void;
@@ -128,6 +128,59 @@ export function FlipCard({ card, active, onGrade, onNext }: CardProps & { card: 
             <span className="animate-rise mt-5 block border-t border-border pt-5">
               <span className="label">From your notes</span>
               <span className="read mt-1.5 block text-[1.0625rem]">{card.answer}</span>
+            </span>
+          ) : (
+            <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>
+          )}
+        </button>
+      </Swipeable>
+      <div className="mt-4 flex items-center justify-center gap-5">
+        <button type="button" aria-label="Didn't know it" disabled={!flipped || !!done} onClick={() => fling.current?.("left")} className={cn(roundBtn, "border border-dashed border-ink bg-surface")}>
+          <X className="size-6" strokeWidth={2} aria-hidden />
+        </button>
+        <button type="button" aria-label="Too easy" disabled={!flipped || !!done} onClick={() => grade("easy")} className={cn(roundBtn, "size-11 bg-surface")}>
+          <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
+        </button>
+        <button type="button" aria-label="Knew it" disabled={!flipped || !!done} onClick={() => fling.current?.("right")} className={cn(roundBtn, "bg-ink text-on-primary")}>
+          <Check className="size-6" strokeWidth={2.25} aria-hidden />
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** A flashcard from an AI study set: same feel as the flip card, a plain question on the front. */
+export function QACard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "card" }> }) {
+  const [flipped, setFlipped] = useState(false);
+  const [done, setDone] = useState<Grade | null>(null);
+  const fling = useRef<((d: SwipeDir) => void) | null>(null);
+  const grade = (g: Grade) => {
+    if (done) return;
+    setDone(g);
+    onGrade(card, g);
+    setTimeout(onNext, 450);
+  };
+  useKeys(active, {
+    space: () => setFlipped((f) => !f),
+    left: () => (flipped ? fling.current?.("left") : setFlipped(true)),
+    right: () => (flipped ? fling.current?.("right") : setFlipped(true)),
+    up: () => flipped && grade("easy"),
+  });
+  return (
+    <Frame card={card} label={card.fresh ? "New flashcard" : "Flashcard"}>
+      <Swipeable enabled={flipped && !done} onSwipe={(d) => grade(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="flex-1">
+        <button
+          type="button"
+          onClick={() => setFlipped(true)}
+          aria-label={flipped ? undefined : "Show the answer"}
+          className="sheet flex h-full min-h-[22rem] w-full flex-col p-6 text-left"
+          data-testid="flashcard"
+        >
+          <span className={cn("block font-display font-medium leading-snug transition-all", flipped ? "text-[1.5rem]" : "my-auto py-6 text-[2rem]")}>{card.front}</span>
+          {flipped ? (
+            <span className="animate-rise mt-5 block border-t border-border pt-5">
+              <span className="label">Answer</span>
+              <span className="read mt-1.5 block text-[1.0625rem]">{card.back}</span>
             </span>
           ) : (
             <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>

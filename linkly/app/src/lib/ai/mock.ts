@@ -292,17 +292,77 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
   };
 }
 
+const NO_ASSESSMENT = { right: [] as string[], missing: "", wrong: "" };
+
+// Words that carry no idea of their own in an answer ("uses", "makes"...).
+const GENERIC = new Set("uses turn turns makes happens called contain contains enter enters build builds release releases mostly tiny own way thing things part parts kind type types".split(" "));
+
+/**
+ * The answer's key ideas: short phrases from the best evidence ("Calvin cycle", "carbon dioxide"),
+ * leaving out words the question itself already uses, in note order.
+ */
+function keyIdeas(evidence: string[], goal: string): string[] {
+  const asked = new Set(words(goal).map(stem));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const e of evidence) {
+    const tokens = e.match(/[A-Za-z][A-Za-z0-9'-]+/g) ?? [];
+    let run: string[] = [];
+    const flush = () => {
+      for (let i = 0; i < run.length; i += 2) {
+        const phrase = run.slice(i, i + 2).join(" ");
+        const key = words(phrase).map(stem).join(" ");
+        if (!key || seen.has(key) || words(phrase).every((w) => asked.has(stem(w)))) continue;
+        seen.add(key);
+        out.push(phrase);
+      }
+      run = [];
+    };
+    for (const t of tokens) {
+      const w = t.toLowerCase();
+      if (STOP.has(w) || GENERIC.has(w) || w.length < 3 || asked.has(stem(w))) flush();
+      else run.push(t);
+    }
+    flush();
+  }
+  return out.slice(0, 5);
+}
+
+/** Did the answer mention this idea? All of a phrase's words, loosely matched. */
+function mentions(answer: string, idea: string): boolean {
+  const said = new Set(words(answer).map(stem));
+  return words(idea).every((w) => said.has(stem(w)));
+}
+
+/** "a", "a and b", "a, b and c". */
+function listOf(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** A line from the notes with an idea blanked out, as a hint. */
+function cloze(evidence: string[], idea: string): string {
+  const line = evidence.find((e) => mentions(e, idea)) ?? evidence[0];
+  const pattern = idea.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+  return quote(line).replace(new RegExp(`\\b${pattern}\\w*`, "i"), "___").replace(/[.!?]+$/, "");
+}
+
 function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   const students = input.messages.filter((m) => m.role === "student");
-  const first = students[0]?.text ?? "";
+  const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text.toLowerCase());
   const last = students[students.length - 1]?.text ?? "";
-  const evidence = bestSentences(input.notes, first, 3);
+  const guide = input.mode === "guide";
+  // Guide mode carries the question being worked on (the app sends it; older callers fall back to the first message).
+  // It's a new question when the goal is the message just sent.
+  const norm = (t: string) => t.trim().toLowerCase();
+  const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (students[0]?.text ?? "");
+  const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1;
+  const evidence = bestSentences(input.notes, goal, 3);
   const sources = evidence.map(quote);
-  const lowEffort = /^(i\s*don'?t\s*know|idk|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
-  const isNewQuestion = students.length === 1;
+  const lowEffort = /^(i\s*don'?t\s*know|idk|dunno|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
   if (!evidence.length) {
     return {
-      message: "That isn't covered in your notes, so I can't answer it from them. Try asking about one of the ideas in this notebook.",
+      assessment: NO_ASSESSMENT,
+      message: "That isn't covered in your notes, so I can't work through it from them. Try asking about one of the ideas in this notebook.",
       kind: "question",
       countsAsAttempt: false,
       sources: [],
@@ -310,66 +370,87 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
       saveable: null,
     };
   }
-  // Explaining something back: say what landed and what to add.
-  if (input.mode !== "guide" && !isNewQuestion && !lowEffort) {
+  const saveable = { label: titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea"), description: evidence[0].slice(0, 200) };
+
+  // Explain mode: answer, or say what landed in an explanation and what to add.
+  if (!guide) {
+    if (isNewQuestion || lowEffort) {
+      return { assessment: NO_ASSESSMENT, message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`, kind: "reveal", countsAsAttempt: false, sources, outsideNotes: false, saveable: null };
+    }
     const hit = overlap(last, evidence.join(" "));
     const gap = evidence.find((e) => overlap(last, e) < 0.34) ?? evidence[0];
     return {
+      assessment: { right: hit >= 0.34 ? [quote(last)] : [], missing: hit >= 0.34 ? "" : quote(gap), wrong: "" },
       message: hit >= 0.34 ? `That's right. To round it out: ${gap}` : `Not quite. Your notes put it this way: ${evidence[0]}`,
       kind: hit >= 0.34 ? "praise" : "hint",
       countsAsAttempt: true,
       sources,
       outsideNotes: false,
-      saveable: hit >= 0.34 ? { label: titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea"), description: evidence[0].slice(0, 200) } : null,
+      saveable: hit >= 0.34 ? saveable : null,
     };
   }
-  if (input.allowReveal) {
+
+  // Guide mode: read the answer against the key ideas, credit what's right, and ask about the next missing one.
+  const keys = keyIdeas(evidence, goal);
+  const answer = isNewQuestion ? "" : last;
+  const right = keys.filter((k) => mentions(answer, k));
+  const missingAll = keys.filter((k) => !mentions(answer, k));
+  // A true statement from elsewhere in the notes still counts as right, even if it isn't the step asked about.
+  const elsewhere = answer && !lowEffort ? bestSentences(input.notes, answer, 1).find((sn) => overlap(answer, sn) >= 0.5 && !evidence.includes(sn)) : undefined;
+  // Don't ask about the same idea twice in a row: move on to the next one, or to a hint.
+  const askedAbout = (k: string) => tutor.slice(-1).some((t) => t.includes(k.toLowerCase()));
+  const missing = missingAll.find((k) => !askedAbout(k)) ?? missingAll[0] ?? "";
+  const reached = !isNewQuestion && !lowEffort && keys.length > 0 && right.length / keys.length >= 0.6;
+  const assessment = { right, missing: reached ? "" : missing, wrong: "" };
+  const credit = right.length
+    ? `Yes, ${listOf(right.slice(0, 3))} ${right.length === 1 ? "is" : "are"} part of it. `
+    : elsewhere
+      ? `That's true: ${elsewhere.replace(/[.!]$/, "")}. But it isn't the step that answers this yet. `
+      : "";
+  if (elsewhere && !right.length) assessment.right.push(quote(answer));
+
+  if (reached) {
+    return { assessment, message: `${credit}You've got it. Put together: ${evidence[0]}`, kind: "praise", countsAsAttempt: true, sources, outsideNotes: false, saveable };
+  }
+  if (input.allowReveal && !isNewQuestion) {
     return {
-      message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`,
+      assessment,
+      message: `${credit}Here's the full picture: ${evidence.slice(0, 2).join(" ")} Can you say it back in your own words?`,
       kind: "reveal",
-      countsAsAttempt: !lowEffort && !isNewQuestion,
+      countsAsAttempt: !lowEffort,
       sources,
       outsideNotes: false,
       saveable: null,
     };
   }
-  if (!isNewQuestion && !lowEffort && overlap(last, evidence.join(" ")) >= 0.34) {
-    const label = titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea");
+  if (isNewQuestion) {
     return {
-      message: "Exactly. You worked that out yourself.",
-      kind: "praise",
-      countsAsAttempt: true,
-      sources,
-      outsideNotes: false,
-      saveable: { label, description: evidence[0].slice(0, 200) },
-    };
-  }
-  if (lowEffort) {
-    return {
-      message: "Let's get there together. What's one thing you already know that might be related? Any guess counts.",
-      kind: "nudge",
+      assessment: NO_ASSESSMENT,
+      message: "Let's work it out step by step. What do you already know about this? Any part of it, even a rough guess, is a good start.",
+      kind: "question",
       countsAsAttempt: false,
       sources: [],
       outsideNotes: false,
       saveable: null,
     };
   }
-  const step = Math.min(input.realAttempts, 2);
-  const keys = words(evidence[0]).filter((w) => !words(first).includes(w)).slice(0, 3);
-  const msg =
-    isNewQuestion
-      ? `Good question. Before I answer: what do you think happens first? Look at the part of your notes about ${keys[0] ?? "this topic"}.`
-      : step <= 1
-        ? `Closer! What role does ${keys.length ? `"${keys.join('", "')}"` : "the key term"} play here?`
-        : `Hint: your notes say "${quote(evidence[0])}". How does that answer your question?`;
-  return {
-    message: msg,
-    kind: isNewQuestion ? "question" : "hint",
-    countsAsAttempt: !isNewQuestion,
-    sources: isNewQuestion ? [] : sources,
-    outsideNotes: false,
-    saveable: null,
-  };
+  if (lowEffort) {
+    return {
+      assessment,
+      message: missing ? `Let's make it smaller. Here's a line from your notes: "${cloze(evidence, missing)}". What fills the gap?` : "Let's make it smaller. What is one thing your notes say about this?",
+      kind: "hint",
+      countsAsAttempt: false,
+      sources,
+      outsideNotes: false,
+      saveable: null,
+    };
+  }
+  // A real attempt: first a question aimed at the gap, then a fill-the-gap hint.
+  const message =
+    input.realAttempts < 1 || !missing
+      ? `${credit || "Not quite yet. "}What part does ${missing || keys[0] || "the key idea"} play here?`
+      : `${credit || "Not quite yet. "}Hint, from your notes: "${cloze(evidence, missing)}". What fills the gap, and how does it answer your question?`;
+  return { assessment, message, kind: input.realAttempts < 1 ? "question" : "hint", countsAsAttempt: true, sources, outsideNotes: false, saveable: null };
 }
 
 function summaryFeedback(input: TaskIn<"summaryFeedback">): TaskOut<"summaryFeedback"> {
@@ -752,6 +833,47 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
   };
 }
 
+/**
+ * Demo mode has no model, so it can't know facts about a topic. It writes a clearly labeled study
+ * scaffold (key questions to answer) so the rest of the flow still works offline.
+ */
+function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
+  const raw = input.topic.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "");
+  const topic = raw.length > 60 ? raw.slice(0, 60).replace(/\s+\S*$/, "") : raw;
+  const name = titleCase(topic);
+  const notes = [
+    `## About these notes`,
+    `Demo mode: no AI model is connected, so this is a study plan for ${name} instead of real facts. Fill it in from your textbook or class.`,
+    `## Big picture`,
+    `- Definition: what ${topic} means, in one sentence.`,
+    `- Purpose: why ${topic} matters and what it is used for.`,
+    `- History: where the idea of ${topic} came from.`,
+    `## How it works`,
+    `- Key parts: the main pieces that make up ${topic}.`,
+    `- Process: the steps, in order. Each step leads to the next.`,
+    `- Causes: what makes ${topic} happen. Causes lead to effects.`,
+    `- Effects: what ${topic} changes or produces.`,
+    `## Check yourself`,
+    `- Examples: two real examples of ${topic}.`,
+    `- Misconceptions: one thing people often get wrong about ${topic}.`,
+  ].join("\n");
+  const q = (front: string, back: string) => ({ front, back });
+  const asked = /^(how|why|what|when|where|who|which|is|are|do|does|can|should)\b/i.test(raw);
+  return {
+    title: name.slice(0, 60),
+    subject: "General",
+    notes,
+    flashcards: [
+      q(asked ? `${raw}?` : `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`),
+      q(`Why does ${topic} matter?`, `Its purpose and where it is used.`),
+      q(`What are the key parts of ${topic}?`, `List the main pieces and what each one does.`),
+      q(`What causes ${topic}?`, `The conditions or events that make it happen.`),
+      q(`What does ${topic} lead to?`, `Its main effects or results.`),
+      q(`Give an example of ${topic}.`, `A real case you can explain in your own words.`),
+    ],
+  };
+}
+
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const fns: Record<Task, (i: never) => unknown> = {
     extract,
@@ -768,6 +890,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     explain,
     exam,
     mark,
+    generate,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },

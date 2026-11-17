@@ -149,7 +149,16 @@ export interface Myth {
   createdAt: string;
 }
 
-export type SourceKind = "text" | "pdf" | "slides" | "speech" | "image" | "quizlet" | "anki" | "share";
+export type SourceKind = "text" | "pdf" | "slides" | "speech" | "image" | "quizlet" | "anki" | "share" | "topic";
+
+/** A plain question/answer flashcard (e.g. from an AI study set), scheduled with FSRS. */
+export interface StudyCard {
+  id: string;
+  front: string;
+  back: string;
+  card: StoredCard | null; // null = never reviewed
+  createdAt: string;
+}
 
 export interface SourceInfo {
   id: string;
@@ -200,6 +209,8 @@ export interface Notebook {
   exams?: ExamResult[];
   /** The conversation on the Talk tab (last 40 messages). */
   talk?: ChatMessage[];
+  /** Flashcards that sit beside the maps (AI study sets). */
+  flashcards?: StudyCard[];
 }
 
 export interface DayStats {
@@ -232,6 +243,10 @@ export interface Profile {
   readVoice?: "natural" | "device";
   /** Which natural voice. */
   readVoiceId?: "af_heart" | "af_bella" | "bf_emma" | "am_michael";
+  /** Scroll guard: apps the student wants to be nudged about (ids from lib/guard.ts or custom names). */
+  distractingApps?: string[];
+  /** Scroll guard: local times ("HH:MM") for reminders. Whether pushes are on is per device. */
+  scrollTimes?: string[];
 }
 
 export const DEFAULT_DAILY_NEW = 10;

@@ -78,6 +78,8 @@ Judge the argument against the notes.
 feedback: 1-2 sentences.`,
 
   grade: `Grade the student's answer to the question.
+Read the answer charitably, as a student who knows the idea but words it loosely or speaks it aloud (dictation can garble words):
+judge the reasoning, not the vocabulary. Synonyms, everyday words and examples that show the idea all count.
 mode "link": the student explains a link between two concepts. mode "myth": the student explains why a common wrong belief (myth) is wrong.
 depth (link mode): "explain" = they must give the reason the link holds; "apply" = they must use the link correctly on the example in the question; "transfer" = they must reason correctly about the what-if or comparison.
 verdict:
@@ -86,8 +88,9 @@ verdict:
 - "partial": on the right track but missing the key reason.
 - "incorrect": wrong or confused.
 excellent: true only for a precise, well-reasoned answer.
-feedback: 1 sentence saying specifically what was right or what was missing.
-followUp (when not correct and mustReveal is false): the next rung of the hint ladder.
+feedback: 1-2 sentences. First name the specific part that was right, in their terms (if any), then the specific thing missing or
+  wrong. Never generic ("Good try", "Not quite") on its own.
+followUp (when not correct and mustReveal is false): the next rung of the hint ladder, built on what they already said.
   attempt 1 -> a guiding question that points at the missing idea.
   attempt 2 -> a bigger hint that names the key idea without giving the full answer.
   NEVER state the full answer in followUp.
@@ -97,7 +100,25 @@ misconception: look at the current answer together with recentWrong answers. If 
 
   chat: `The student is talking through their notes with you, often out loud.
 mode "explain" (default): answer the question directly and clearly from the notes in 2-4 sentences, using a concrete example when it helps. Then end with ONE short question that checks they understood (kind "reveal"). If their last message is an attempt to explain something back, say what is right, correct what is wrong in one sentence, and fill the gap (kind "praise" when it is right, "hint" when it needs correcting).
-mode "guide": do NOT give the final answer while allowReveal is false. Ask ONE guiding question or give ONE hint that moves them a step closer (kind "question" or "hint"). When allowReveal is true, give the answer (kind "reveal", 2-3 sentences) and end with one check question.
+mode "guide": you are a patient tutor leading the student to work out "goal" (the question they asked) themselves.
+  First fill "assessment" by reading their LAST message carefully, as an answer to the goal and to your last question:
+  - right: the parts that are correct, even if loosely worded or incomplete (their words, short).
+  - wrong: a mistaken belief in it, e.g. cause and effect reversed or two ideas mixed up ("" if none).
+  - missing: the single next idea or step they still need to reach the goal ("" if they have reached it).
+  Then write the reply from the assessment:
+  - Start by reflecting what they got right, specifically ("Yes, the light energy is captured first."), never generic praise.
+  - If something is wrong, say so plainly and kindly in one clause and why, without giving the whole answer.
+  - Then ask ONE question aimed exactly at "missing": concrete, answerable in a sentence, never yes/no, never "think about X".
+    Build on their words. Use a small example or comparison from the notes when they are stuck.
+  - "idk", "no idea", a blank or off-topic reply: do not count it; make the step smaller (an easier question or a hint).
+  - Never repeat a question you already asked in the conversation; rephrase or go a step smaller instead.
+  - Never state the final answer while allowReveal is false (kind "question" or "hint").
+  - When missing is "" (they reached the goal): confirm it and pull their answer together in 1-2 sentences (kind "praise").
+  - When allowReveal is true and they still haven't reached it: give the answer clearly (kind "reveal", 2-3 sentences),
+    connect it to what they got right, and end with one short question that has them say it back.
+  - If "goal" is their last message, it is a brand-new question: leave assessment empty and ask the first guiding
+    question, about what they already know that leads there (without naming the answer).
+mode "explain": still fill "assessment" for their last message when it is an attempt; otherwise right [], missing "", wrong "".
 - countsAsAttempt: true if the student's LAST message is a genuine attempt at reasoning or answering (a guess counts). False for "idk", "just tell me", empty or off-topic messages, or a brand-new question.
 - When the student states a correct idea in their own words that is worth keeping, offer it as saveable: {label (1-4 words concept name), description (1 sentence)}; otherwise saveable = null.
 - If spoken is true the reply is read aloud: plain sentences only, no lists, no symbols, no markdown, under 60 words.
@@ -137,6 +158,25 @@ Only use what the notes support.`,
   mark: `Mark the student's written exam answers. For each item compare "answer" with "model" and the notes.
 score: 1 = the key reasoning is right (loose wording is fine); 0.5 = partly right or missing the key reason; 0 = wrong, blank or off-topic.
 feedback: one sentence saying what was right or what was missing. Return results in the same order, one per item.`,
+  generate: `The student has NO notes. They typed a topic or a question they want to learn ("topic"). Write a study set for it.
+level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
+- If "topic" is a question, the set should teach what is needed to answer it (and include the answer).
+- notes: 350-900 words of accurate, well-organized study notes in plain text. Use short "## " section headings (2-5 sections)
+  and "- " bullets. Define each key term as "Term: definition". State cause/effect, parts, types and trends explicitly
+  ("X causes Y", "more X means less Y") because the notes will be turned into a concept map.
+- flashcards: 10-20 cards. front = a short question or term; back = the answer in 1-2 sentences. Mix definitions,
+  "why" questions and one or two applied questions. No duplicates.
+- title: a short notebook title (max 6 words). subject: the academic subject (e.g. "Biology").
+Only write things you are confident are true and widely accepted. If the topic is ambiguous, pick the most common
+academic meaning. If it is not something one can study (e.g. harmful or nonsense), write a short, safe set on the nearest
+legitimate study topic. Here you may use general knowledge: there are no notes to ground in, and that is expected.`,
 
   suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will be asked to explain each one (and can challenge it), so only suggest links you are confident about.`,
 };
+
+/** Steadier answers where the model judges the student's words; a little more variety where it writes. */
+export function temperatureFor(task: Task): number {
+  if (task === "grade" || task === "mark") return 0.2;
+  if (task === "chat" || task === "challenge" || task === "explain" || task === "summaryFeedback") return 0.3;
+  return 0.6;
+}

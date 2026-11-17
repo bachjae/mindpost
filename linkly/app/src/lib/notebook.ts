@@ -1,11 +1,10 @@
 // Pure helpers that create and update notebooks.
 import type { TaskOut } from "./ai/schemas";
 import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
-import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type SuggestedLink } from "./types";
+import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type StudyCard, type SuggestedLink } from "./types";
 import { uid } from "./util";
 import { tidyMap } from "./layout";
 
-export const MAX_NOTES_CHARS = 200_000;
 
 export function emptyNotebook(title: string): Notebook {
   const now = new Date().toISOString();
@@ -82,7 +81,7 @@ export interface Flashcard {
 /** Flashcards become concepts (term) with descriptions (definition), in maps of up to 12. */
 export function notebookFromFlashcards(title: string, cards: Flashcard[], kind: SourceKind): Notebook {
   const nb = emptyNotebook(title);
-  const clean = cards.filter((c) => c.term.trim() && c.definition.trim()).slice(0, 240);
+  const clean = cards.filter((c) => c.term.trim() && c.definition.trim());
   nb.notes = clean.map((c) => `${c.term.trim()}: ${c.definition.trim()}`).join("\n");
   nb.sources = [sourceInfo(kind, title, nb.notes)];
   const perMap = 12;
@@ -99,6 +98,23 @@ export function notebookFromFlashcards(title: string, cards: Flashcard[], kind: 
     nb.maps.push({ id: uid(8), title: clean.length > perMap ? `Set ${i / perMap + 1}` : title, concepts, links: [] });
   }
   return nb;
+}
+
+/** Turn AI flashcards into scheduled study cards (blank and duplicate fronts dropped). */
+export function studyCards(cards: { front: string; back: string }[], max = 40): StudyCard[] {
+  const seen = new Set<string>();
+  const now = new Date().toISOString();
+  const out: StudyCard[] = [];
+  for (const c of cards) {
+    const front = c.front.trim().slice(0, 300);
+    const back = c.back.trim().slice(0, 1000);
+    const key = front.toLowerCase();
+    if (!front || !back || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: uid(8), front, back, card: null, createdAt: now });
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 export function newLink(source: string, target: string, type: LinkType, explanation?: string): LinkRecord {

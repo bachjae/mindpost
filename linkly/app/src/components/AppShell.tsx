@@ -7,6 +7,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { reviewCounts } from "@/lib/srs";
 import { cn, currentStreak, dayKey } from "@/lib/util";
 import { prepareNaturalVoice, setReadVoice } from "@/lib/voice/speak";
+import { PushSync } from "./PushSync";
 import { RoundLink, Spinner } from "./ui";
 
 /** The Linkly wordmark: set in type, nothing else. */
@@ -66,6 +67,7 @@ export function AppShell({ children, wide = false, requireOnboarded = true, focu
 
   return (
     <div className={cn("flex flex-col", immersive ? "h-dvh overflow-hidden" : "min-h-dvh")}>
+      <PushSync />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
         Skip to content
       </a>
