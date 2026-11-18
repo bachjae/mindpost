@@ -50,6 +50,8 @@ interface Ctx {
   narrow: boolean;
 }
 
+const key = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
+
 const DCtx = createContext<Ctx>({ entries: [], selected: null, select: () => {}, quiz: null, narrow: true });
 
 const TONES = 6;
@@ -1066,12 +1068,16 @@ export function DiagramView({
 
   const items = useMemo(() => {
     const seen = new Set<string>();
-    return diagram.items.filter((i) => i.label.trim() && !seen.has(i.label) && seen.add(i.label));
+    return diagram.items.filter((i) => i.label.trim() && !seen.has(key(i.label)) && seen.add(key(i.label)));
   }, [diagram.items]);
   const d = useMemo(() => ({ ...diagram, items, curves: diagram.curves ?? [] }), [diagram, items]);
-  const index = useMemo(() => new Map(items.map((it, i) => [it.label, i])), [items]);
+  // Labels are matched loosely: a model may write "sunlight" in an arrow and "Sunlight" on the item.
+  const index = useMemo(() => {
+    const m = new Map(items.map((it, i) => [key(it.label), i]));
+    return { get: (label: string) => m.get(key(label)) };
+  }, [items]);
   const edges = useMemo<Edge[]>(() => {
-    const raw = d.kind === "hierarchy" ? items.filter((i) => i.parent && i.parent !== i.label).map((i) => ({ from: i.parent, to: i.label, label: "", why: "" })) : d.edges;
+    const raw = d.kind === "hierarchy" ? items.filter((i) => i.parent.trim() && key(i.parent) !== key(i.label)).map((i) => ({ from: i.parent, to: i.label, label: "", why: "" })) : d.edges;
     const seen = new Set<string>();
     return raw
       .map((e) => ({ from: index.get(e.from) ?? -1, to: index.get(e.to) ?? -1, label: e.label, why: e.why ?? "" }))

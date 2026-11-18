@@ -49,6 +49,14 @@ Pick the ONE template that fits the content best:
   parent = the name of the curve the point sits on ("" = where the first two curves cross), col = how far along the x axis (0-20).
 - "formula": one equation and what each symbol means (F = m × a, PV = nRT). relation = the whole equation as text.
   items = one per symbol: value = the symbol exactly as written in the equation, label = what it stands for, detail = what it means and its unit.
+FILL WHAT YOUR TEMPLATE NEEDS. A template without its data is drawn as a plain list, which teaches nothing:
+- cause_effect: "edges" is REQUIRED, one edge for each connection in "links" (use the same item labels for from/to).
+- hierarchy: every item except the top one has a "parent" that is another item's label.
+- compare: sides.left and sides.right, and every item's side.
+- timeline: every item's "when". trend: "trends". graph: "curves". formula and balance: "relation".
+Item labels must be written exactly the same wherever they are used (edges, parent).
+draw: true when a picture of the real thing (a cell, a leaf, the heart, a circuit, a map: parts shown where they really are)
+would teach this better than any template; the app will then also draw that picture. Otherwise false. Still fill the template.
 Rules: 3-8 items. Labels 1-4 words.
 detail = one concrete sentence: what the item IS and what it DOES in this topic, with a number, example or condition from the notes when there is one. Never just restate the label.
 icon = ONE plain everyday word for a picture of the item (e.g. sun, cloud, heart, coin, factory, crown, magnet). Use "" if nothing fits.
@@ -63,6 +71,9 @@ You compose the picture from shapes:
 - "arrow": something moving or causing, from x,y to x2,y2. text = a 1-3 word label for it ("" if obvious).
 - "line": a plain connector from x,y to x2,y2.
 - "label": words only, centred on x,y. Use sparingly.
+- "path": draw any outline yourself when no ready-made drawing fits (a leaf shape, a river, a wave, a cell membrane, a graph line).
+  points = the outline as x,y pairs on the canvas: [x1, y1, x2, y2, ...], 3-24 points; the line is drawn smoothly through them.
+  closed = true for a filled shape (the last point joins the first), false for an open line. color = its colour; text = an optional name.
 about = one sentence from the notes explaining that part (for pictures, circles, boxes and arrows the student should understand); "" otherwise.
 background = "sky" for outdoors, "water", "night" for space, "lab" for experiments, else "paper".
 Use 6-20 shapes. Put causes on the left or top and effects on the right or bottom. Every important concept appears once. caption = the big idea in 1-2 sentences.`,
@@ -158,18 +169,24 @@ Only use what the notes support.`,
   mark: `Mark the student's written exam answers. For each item compare "answer" with "model" and the notes.
 score: 1 = the key reasoning is right (loose wording is fine); 0.5 = partly right or missing the key reason; 0 = wrong, blank or off-topic.
 feedback: one sentence saying what was right or what was missing. Return results in the same order, one per item.`,
-  generate: `The student has NO notes. They typed a topic or a question they want to learn ("topic"). Write a study set for it.
+  generate: `The student has NO notes. They typed a topic or a question they want to learn ("topic"). Write study notes for it.
 level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
 - If "topic" is a question, the set should teach what is needed to answer it (and include the answer).
 - notes: 350-900 words of accurate, well-organized study notes in plain text. Use short "## " section headings (2-5 sections)
   and "- " bullets. Define each key term as "Term: definition". State cause/effect, parts, types and trends explicitly
-  ("X causes Y", "more X means less Y") because the notes will be turned into a concept map.
-- flashcards: 10-20 cards. front = a short question or term; back = the answer in 1-2 sentences. Mix definitions,
-  "why" questions and one or two applied questions. No duplicates.
+  ("X causes Y", "more X means less Y") because the notes will be turned into a concept map and flashcards.
 - title: a short notebook title (max 6 words). subject: the academic subject (e.g. "Biology").
 Only write things you are confident are true and widely accepted. If the topic is ambiguous, pick the most common
 academic meaning. If it is not something one can study (e.g. harmful or nonsense), write a short, safe set on the nearest
 legitimate study topic. Here you may use general knowledge: there are no notes to ground in, and that is expected.`,
+
+  flashcards: `Write flashcards that test the ideas in the notes. Exactly "count" cards (fewer only if the notes are very short).
+- front: ONE clear question (or a term to define), max 20 words. back: the answer in 1-2 sentences, max 40 words, taken from the notes.
+- Every card must be answerable from the notes alone. Never ask about anything the notes don't say.
+- Cover the notes evenly, most important ideas first. Mix: definitions ("What is X?"), reasons ("Why does X happen?"),
+  links ("How does X affect Y?") and one or two that apply an idea to a short example.
+- One idea per card. No yes/no questions. Don't put the answer in the question. No two cards ask the same thing,
+  and none repeats a front listed in "avoid".`,
 
   suggest: `These concepts came from the student's flashcards. Suggest up to 12 meaningful links between them using the allowed link types. Use concept ids exactly as given. The student will be asked to explain each one (and can challenge it), so only suggest links you are confident about.`,
 };
@@ -178,5 +195,23 @@ legitimate study topic. Here you may use general knowledge: there are no notes t
 export function temperatureFor(task: Task): number {
   if (task === "grade" || task === "mark") return 0.2;
   if (task === "chat" || task === "challenge" || task === "explain" || task === "summaryFeedback") return 0.3;
+  if (task === "diagram" || task === "flashcards") return 0.4;
   return 0.6;
 }
+
+/** On-device models write the study notes as plain text (long text inside JSON makes small models stop early). */
+export const GENERATE_NOTES_PLAIN = `The student has NO notes. They typed a topic or a question they want to learn. Write study notes for it.
+level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
+If the topic is a question, the notes teach what is needed to answer it, and include the answer.
+Write in plain text, in exactly this shape:
+Title: <a short notebook title, max 6 words>
+Subject: <the academic subject, e.g. Biology>
+
+## <first section heading>
+- <bullet>
+...
+Rules: 400-800 words, 3-5 "## " sections, "- " bullets. Define each key term as "Term: definition".
+State causes, effects, parts, types and trends explicitly ("X causes Y", "more X means less Y").
+Only write things you are confident are true and widely accepted. If the topic is ambiguous, use the most common academic meaning.
+If it is not something one can study (harmful or nonsense), write short, safe notes on the nearest legitimate study topic.
+You may use general knowledge here: there are no notes to ground in.`;

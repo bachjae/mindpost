@@ -7,7 +7,7 @@ import { AiModeNote } from "@/components/AiModeNote";
 import { MicButton, speechSupported } from "@/components/MicButton";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, Card, Input, Spinner, Textarea } from "@/components/ui";
-import { callAi, extractAll } from "@/lib/ai/client";
+import { callAi, extractAll, flashcardsFor } from "@/lib/ai/client";
 import { readFileOnDevice } from "@/lib/import/read-file";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { parseQuizlet } from "@/lib/import/quizlet";
@@ -29,7 +29,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 const MIN_CHARS = 20;
 
-const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Almost there…"];
+const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Making flashcards…", "Almost there…"];
 const TOPIC_MESSAGES = ["Researching your topic…", "Writing your study notes…", "Making flashcards…", "Sketching your maps…", "Almost there…"];
 
 const LEVELS = [
@@ -293,7 +293,8 @@ function NewNotebook() {
         nb.subject = set.subject;
         nb.notes = notes;
         nb.sources = [sourceInfo("topic", `AI study set: ${topic.trim().slice(0, 80)}`, notes)];
-        nb.flashcards = studyCards(set.flashcards);
+        // Cards come from the notes just written, so every answer is in them.
+        nb.flashcards = studyCards(await flashcardsFor(notes, t).catch(() => []));
         if (notes.length >= MIN_CHARS) {
           try {
             const out = await extractAll(notes, t);
@@ -334,6 +335,8 @@ function NewNotebook() {
         nb.sources = [sourceInfo(kind, name, notes)];
         nb.maps = mapsFromExtract(out);
         if (!nb.maps.length) throw new Error("No clear ideas were found in these notes. Try adding a bit more detail.");
+        // Flashcards from the notes too; the notebook still works without them.
+        nb.flashcards = studyCards(await flashcardsFor(notes, nb.title).catch(() => []));
       }
       saveNotebook(nb);
       // The notebook opens on its diagrams.

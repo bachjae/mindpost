@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import { glyphFor, tintFor } from "@/lib/art/match";
 import type { Sketch } from "@/lib/types";
 import { GlyphAt } from "./glyphs";
-import { Flow } from "./kit";
+import { Flow, smooth, type Pt } from "./kit";
 import { C } from "./palette";
 import { PictureFrame } from "./SceneView";
 
@@ -41,18 +41,27 @@ function Words({ x, y, text, size = 15, perLine = 14, halo = false }: { x: numbe
   );
 }
 
+/** A path's points on the 800 x 500 canvas (pairs of 0-100 numbers; an odd one out is dropped). */
+function pathPoints(s: Shape): Pt[] {
+  const flat = (s.points ?? []).filter((n) => Number.isFinite(n));
+  const pts: Pt[] = [];
+  for (let k = 0; k + 1 < flat.length; k += 2) pts.push([X(flat[k]), Y(flat[k + 1])]);
+  return pts;
+}
+
 /** The parts of a sketch a student can tap, in order. */
 export function sketchEntries(sketch: Sketch): { label: string; detail: string; shape: number }[] {
   return sketch.shapes
     .map((s, shape) => ({ s, shape }))
     .filter(({ s }) => s.about.trim() && s.kind !== "label" && s.kind !== "line")
-    .map(({ s, shape }) => ({ label: s.text.trim() || (s.kind === "arrow" ? "Arrow" : "Part"), detail: s.about, shape }));
+    .map(({ s, shape }) => ({ label: s.text.trim() || (s.kind === "arrow" ? "Arrow" : s.kind === "path" ? "Shape" : "Part"), detail: s.about, shape }));
 }
 
 export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; selected: number | null; onSelect: (entry: number) => void }) {
   const entries = sketchEntries(sketch);
   const entryOf = (shape: number) => entries.findIndex((e) => e.shape === shape);
-  const order = (s: Shape) => (s.kind === "line" ? 0 : s.kind === "arrow" ? 1 : s.kind === "label" ? 3 : 2);
+  // Filled outlines sit at the back (they are usually the big thing the rest is drawn on).
+  const order = (s: Shape) => (s.kind === "path" && s.closed ? -1 : s.kind === "line" || s.kind === "path" ? 0 : s.kind === "arrow" ? 1 : s.kind === "label" ? 3 : 2);
   const shapes = sketch.shapes.map((s, i) => ({ s, i })).sort((a, b) => order(a.s) - order(b.s));
   return (
     <PictureFrame label={`Picture: ${sketch.title}`}>
@@ -109,6 +118,29 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
           );
         }
         if (s.kind === "label") return <Words key={i} x={x} y={y} text={s.text} halo perLine={18} />;
+        if (s.kind === "path") {
+          // The AI's own outline: x,y pairs on the 0-100 canvas, drawn smoothly through.
+          const pts = pathPoints(s);
+          if (pts.length < 2) return null;
+          const closed = !!s.closed && pts.length >= 3;
+          const d = closed ? `${smooth([...pts, pts[0], pts[1]])}Z` : smooth(pts);
+          const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length;
+          const cy = pts.reduce((n, p) => n + p[1], 0) / pts.length;
+          const text = s.text.trim();
+          return (
+            <g key={i} {...tap}>
+              {closed ? (
+                <path d={d} fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 5 : 2.5} strokeLinejoin="round" />
+              ) : (
+                <>
+                  <path d={d} fill="none" stroke="transparent" strokeWidth="22" />
+                  <path d={d} fill="none" stroke={on ? "var(--art-pick)" : s.color === "white" ? C.dgrey : FILL[s.color]} strokeWidth={on ? 7 : 5} strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              )}
+              {text && <Words x={closed ? cx : pts[pts.length - 1][0]} y={closed ? cy : pts[pts.length - 1][1] - 18} text={text} size={13} halo={!closed} />}
+            </g>
+          );
+        }
         if (s.kind === "picture") {
           const size = Math.min(210, Math.max(64, s.w * 8));
           const name = glyphFor(s.text);

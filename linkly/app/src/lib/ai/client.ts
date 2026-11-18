@@ -125,3 +125,37 @@ export async function extractAll(notes: string, title: string | undefined, onPar
   onPart?.(parts.length, parts.length);
   return out;
 }
+
+/**
+ * Flashcards written from the notes (a step of its own, so every card is grounded in them).
+ * Asks once more for the rest when the model writes fewer than wanted. `have` = fronts the student already has.
+ */
+export async function flashcardsFor(notes: string, title: string, have: string[] = []): Promise<{ front: string; back: string }[]> {
+  const { localAiEnabled } = await import("./local/engine");
+  const want = localAiEnabled() ? 12 : 16;
+  const text = notesContext(notes, [title], localAiEnabled() ? 8_000 : 12_000);
+  if (text.trim().length < 20) return [];
+  const cards: { front: string; back: string }[] = [];
+  const seen = new Set(have.map((f) => f.trim().toLowerCase()));
+  const take = (list: { front: string; back: string }[]) => {
+    for (const c of list) {
+      const key = c.front.trim().toLowerCase();
+      if (!key || !c.back.trim() || seen.has(key)) continue;
+      seen.add(key);
+      cards.push({ front: c.front.trim(), back: c.back.trim() });
+    }
+  };
+  for (let round = 0; round < 2 && cards.length < want; round++) {
+    const missing = want - cards.length;
+    try {
+      const r = await callAi("flashcards", { notes: text, title: title.slice(0, 200), count: Math.max(4, missing), avoid: [...seen].slice(-60).map((f) => f.slice(0, 300)) });
+      const before = cards.length;
+      take(r.flashcards);
+      if (cards.length === before) break; // nothing new: the notes are used up
+    } catch (e) {
+      if (!cards.length) throw e;
+      break;
+    }
+  }
+  return cards;
+}

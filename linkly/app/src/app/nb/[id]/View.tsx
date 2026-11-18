@@ -8,7 +8,8 @@ import { DiagramView } from "@/components/learn/DiagramView";
 import { useToast } from "@/components/Toast";
 import { ButtonLink } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
-import { KIND_LABEL, topicDiagram, type DiagramKind } from "@/lib/diagram";
+import { diagramCurrent, diagramStamp, finishDiagram, KIND_LABEL, topicDiagram, type DiagramKind } from "@/lib/diagram";
+import { fitScene } from "@/components/art/scenes";
 import { diagramInput, sketchInput } from "@/lib/lesson";
 import { updateMap } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -112,23 +113,35 @@ export default function NotebookPage() {
       if (!cur) return;
       setDrawing(map.id);
       try {
-        const d = await callAi("diagram", { ...diagramInput(cur, map), prefer });
-        updateNotebook(id, (n) => updateMap(n, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), diagram: d } })));
-      } catch {
-        /* the drawing built from the connections stays */
+        const raw = await callAi("diagram", { ...diagramInput(cur, map), prefer });
+        // Checked against the topic's own ideas and connections; a drawing that can't show its template isn't kept.
+        const d = finishDiagram(map, raw);
+        if (!d) {
+          if (prefer !== "auto") toast(`Couldn't draw this one as ${KIND_LABEL[prefer].toLowerCase()}. Try another form.`, "bad");
+          // Remember the attempt so the page doesn't keep asking; the drawing built from the connections stays.
+          updateNotebook(id, (n) => updateMap(n, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), diagram: undefined, diagramFor: diagramStamp(m) } })));
+          return;
+        }
+        updateNotebook(id, (n) => updateMap(n, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), diagram: d, diagramFor: diagramStamp(m) } })));
+        // The AI judged that a picture of the real thing teaches this best: draw one too, unless the app has one.
+        if (raw.draw && !map.lesson?.sketch && !fitScene(d.title, d.items)) void drawPicture(map);
+      } catch (e) {
+        // The drawing built from the connections stays; say so only when the student asked for a form.
+        if (prefer !== "auto") toast(e instanceof Error ? e.message : "Couldn't redraw that. Try again.", "bad");
       } finally {
         setDrawing((x) => (x === map.id ? null : x));
       }
     },
-    [getNotebook, id, updateNotebook],
+    [getNotebook, id, updateNotebook, toast, drawPicture],
   );
 
   // Each topic gets a considered drawing once; until it arrives the page shows one built from the connections.
   useEffect(() => {
     if (!nb || drawing) return;
-    const next = nb.maps.find((m) => !m.lesson?.diagram && m.concepts.length >= 2 && !asked.current.has(m.id));
+    // Drawn once per version of the ideas: a topic whose ideas changed is drawn again.
+    const next = nb.maps.find((m) => m.concepts.length >= 2 && !asked.current.has(`${m.id}:${diagramStamp(m)}`) && !diagramCurrent(m) && m.lesson?.diagramFor !== diagramStamp(m));
     if (!next) return;
-    asked.current.add(next.id);
+    asked.current.add(`${next.id}:${diagramStamp(next)}`);
     void draw(next, "auto");
   }, [nb, drawing, draw]);
 
