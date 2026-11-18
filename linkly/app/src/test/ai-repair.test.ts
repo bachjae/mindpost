@@ -45,6 +45,15 @@ describe("Qwen 3 Tiny notes reply (one idea per map)", () => {
   });
 });
 
+describe("Qwen 3 Small notes reply (no connections at all)", () => {
+  it("is asked again, since a map without connections can't be studied", () => {
+    const text = fixture("qwen3-small-extract-nolinks.txt");
+    const out = parseTaskOutput("extract", text);
+    expect(out.maps.every((m) => m.links.length === 0)).toBe(true);
+    expect(() => parseTaskOutput("extract", text, { strict: true })).toThrow(/needs "links"/);
+  });
+});
+
 describe("Qwen 3 Tiny flashcards reply (a stray quote after every question)", () => {
   it("is read instead of thrown away", () => {
     const out = parseTaskOutput("flashcards", fixture("qwen3-tiny-flashcards-water.txt"));
