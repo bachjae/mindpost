@@ -183,8 +183,8 @@ legitimate study topic. Here you may use general knowledge: there are no notes t
   flashcards: `Write flashcards that test the ideas in the notes. Exactly "count" cards (fewer only if the notes are very short).
 - front: ONE clear question (or a term to define), max 20 words. back: the answer in 1-2 sentences, max 40 words, taken from the notes.
 - Every card must be answerable from the notes alone. Never ask about anything the notes don't say.
-- Cover the notes evenly, most important ideas first. Mix: definitions ("What is X?"), reasons ("Why does X happen?"),
-  links ("How does X affect Y?") and one or two that apply an idea to a short example.
+- Cover the notes evenly, most important ideas first. Mix the kinds: what a key term means, why something happens,
+  how one idea affects another, and one or two that apply an idea to a short example. Name the real terms from the notes in every question.
 - One idea per card. No yes/no questions. Don't put the answer in the question. No two cards ask the same thing,
   and none repeats a front listed in "avoid".`,
 
@@ -200,18 +200,10 @@ export function temperatureFor(task: Task): number {
 }
 
 /** On-device models write the study notes as plain text (long text inside JSON makes small models stop early). */
-export const GENERATE_NOTES_PLAIN = `The student has NO notes. They typed a topic or a question they want to learn. Write study notes for it.
-level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
-If the topic is a question, the notes teach what is needed to answer it, and include the answer.
-Write in plain text, in exactly this shape:
-Title: <a short notebook title, max 6 words>
-Subject: <the academic subject, e.g. Biology>
-
-## <first section heading>
-- <bullet>
-...
-Rules: 400-800 words, 3-5 "## " sections, "- " bullets. Define each key term as "Term: definition".
-State causes, effects, parts, types and trends explicitly ("X causes Y", "more X means less Y").
-Only write things you are confident are true and widely accepted. If the topic is ambiguous, use the most common academic meaning.
-If it is not something one can study (harmful or nonsense), write short, safe notes on the nearest legitimate study topic.
-You may use general knowledge here: there are no notes to ground in.`;
+export const GENERATE_NOTES_PLAIN = `Write study notes that teach one topic to a student. Every line must be about that topic.
+The first line is "Title:" and a short title. The second line is "Subject:" and the school subject the topic belongs to.
+Then write the notes in 3 to 5 sections. Start each section with "## " and a heading about the topic, then "- " bullet points.
+Write 400 to 800 words. Explain the important terms of the topic, how its parts work, and what leads to what.
+level "intro" = simple words for a first look; "course" = a college course; "deep" = advanced detail.
+If the topic is a question, the notes answer it. Write only what is true and widely accepted.
+If the topic is harmful or nonsense, write short, safe notes on the nearest real study topic.`;

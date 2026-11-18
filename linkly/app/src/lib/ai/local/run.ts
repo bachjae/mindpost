@@ -61,22 +61,24 @@ export async function runLocal<T extends Task>(task: T, input: TaskIn<T>, signal
 /** "Title: …" / "Subject: …" header lines, then the notes. */
 export function readPlainNotes(text: string): TaskOut<"generate"> {
   const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/^```\w*\n?|```$/gm, "").trim();
-  const title = clean.match(/^\s*\**title\**\s*:\s*(.+)$/im)?.[1]?.replace(/\*+/g, "").trim() ?? "";
-  const subject = clean.match(/^\s*\**subject\**\s*:\s*(.+)$/im)?.[1]?.replace(/\*+/g, "").trim() ?? "";
+  const title = clean.match(/^[\s#]*\**title\**\s*:\s*(.+)$/im)?.[1]?.replace(/\*+/g, "").trim() ?? "";
+  const subject = clean.match(/^[\s#]*\**subject\**\s*:\s*(.+)$/im)?.[1]?.replace(/\*+/g, "").trim() ?? "";
   const notes = clean
     .split("\n")
-    .filter((l) => !/^\s*\**(title|subject)\**\s*:/i.test(l))
-    .map((l) => l.replace(/\*\*(.+?)\*\*/g, "$1").trimEnd())
+    .filter((l) => !/^[\s#]*\**(title|subject)\**\s*:/i.test(l))
+    .map((l) => l.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*(#+\s*)+/, "## ").trimEnd())
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { title: title.slice(0, 80), subject: subject.slice(0, 60), notes };
+  // A model that copies a placeholder ("<a short title>") has given no title at all.
+  const real = (x: string) => (/^<.*>$|^\[.*\]$/.test(x) ? "" : x);
+  return { title: real(title).slice(0, 80), subject: real(subject).slice(0, 60), notes };
 }
 
 /** Study notes for a topic, written as plain text (small models cut long text short inside JSON). */
 async function generateNotes(input: TaskIn<"generate">, signal?: AbortSignal): Promise<TaskOut<"generate">> {
   const system = `${PERSONA}\n\nTASK:\n${GENERATE_NOTES_PLAIN}`;
-  const user = `Topic: ${input.topic}\nLevel: ${input.level ?? "course"}`;
+  const user = `Topic: ${input.topic}\nlevel: ${input.level ?? "course"}`;
   let best: TaskOut<"generate"> | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const text = await generateLocal(system, attempt ? `${user}\n\nWrite the full 400-800 words this time, with 3-5 "## " sections.` : user, {

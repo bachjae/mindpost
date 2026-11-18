@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { askWithRetries, closeTruncated, conform, extractJson, parseTaskOutput, qualityIssues, schemaFor } from "@/lib/ai/json";
+import { askWithRetries, closeTruncated, conform, extractJson, parseTaskOutput, qualityIssues, schemaFor, usableCard } from "@/lib/ai/json";
 import { readPlainNotes } from "@/lib/ai/local/run";
 import { runMock } from "@/lib/ai/mock";
 import { demoNotebook } from "@/lib/demo";
@@ -27,6 +27,47 @@ describe("Qwen 3 diagram reply (cause and effect with no arrows)", () => {
     expect(d.kind).toBe("cause_effect");
     expect(d.edges.length).toBeGreaterThanOrEqual(3);
     expect(d.edges).toContainEqual(expect.objectContaining({ from: "Water", to: "Oxygen" }));
+  });
+});
+
+describe("Qwen 3 Tiny notes reply (one idea per map)", () => {
+  it("becomes one map that can be studied instead of being rejected", () => {
+    const out = parseTaskOutput("extract", fixture("qwen3-tiny-extract-water.txt"));
+    expect(out.maps).toHaveLength(1);
+    expect(out.maps[0].concepts.map((c) => c.label)).toEqual(["Evaporation", "Condensation", "Precipitation", "Runoff", "Infiltration", "Transpiration", "Sunlight"]);
+    expect(out.maps[0].links).toContainEqual({ from: "Condensation", to: "Precipitation", type: "causes" });
+  });
+  it("folds lone ideas into the map before them in longer notes", () => {
+    const c = (label: string) => ({ label, description: label, sourceQuote: label });
+    const map = (title: string, n: number) => ({ title, concepts: Array.from({ length: n }, (_, i) => c(`${title}${i}`)), links: [] });
+    const out = parseTaskOutput("extract", JSON.stringify({ title: "t", subject: "s", maps: [map("A", 1), map("B", 6), map("C", 1), map("D", 7)] }));
+    expect(out.maps.map((m) => m.concepts.length)).toEqual([8, 7]);
+  });
+});
+
+describe("Qwen 3 Tiny flashcards reply (a stray quote after every question)", () => {
+  it("is read instead of thrown away", () => {
+    const out = parseTaskOutput("flashcards", fixture("qwen3-tiny-flashcards-water.txt"));
+    expect(out.flashcards).toHaveLength(8);
+    expect(out.flashcards[0]).toEqual({ front: "What is evaporation?", back: expect.stringMatching(/^Evaporation is/) });
+  });
+  it("other slips: trailing commas and line breaks inside strings; empty strings stay empty", () => {
+    expect(extractJson('{"a": ["x", "y",], "b": "line one\nline two",}'.replace("\\n", "\n"))).toEqual({ a: ["x", "y"], b: "line one\nline two" });
+    expect(extractJson('{"icon": "", "list": ["", "z"], "q": "Why?""}')).toEqual({ icon: "", list: ["", "z"], q: "Why?" });
+  });
+});
+
+describe("copied templates", () => {
+  it("cards that repeat the instructions' pattern are dropped; real X and Y variables stay", () => {
+    expect(usableCard({ front: "What is X?", back: "Antigens are..." })).toBe(false);
+    expect(usableCard({ front: "How does X affect Y?", back: "..." })).toBe(false);
+    expect(usableCard({ front: "What does X stand for in a regression?", back: "The predictor." })).toBe(true);
+  });
+  it("headings written as '## Title:' and '## ## Part' are read", () => {
+    expect(readPlainNotes("## Title: How Vaccines Work\n## Subject: Biology\n\n## ## Antigens\n- Antigen: a marker.")).toEqual({ title: "How Vaccines Work", subject: "Biology", notes: "## Antigens\n- Antigen: a marker." });
+  });
+  it("a placeholder title counts as no title", () => {
+    expect(readPlainNotes("Title: <a vaccine note title, max 6 words>\nSubject: <vaccines>\n\n## A\n- b")).toMatchObject({ title: "", subject: "" });
   });
 });
 
@@ -82,6 +123,10 @@ describe("askWithRetries", () => {
     expect(asked[1]).toMatch(/needs "edges"/);
     expect(out.kind).toBe("cause_effect");
   });
+  it("a tree where every idea is its own parent is asked for again", () => {
+    const d = conform(schemaFor("diagram"), { kind: "hierarchy", title: "t", caption: "c", items: ["A", "B", "C"].map((l) => ({ label: l, detail: l, parent: l })) }) as Diagram;
+    expect(qualityIssues("diagram", d).join(" ")).toMatch(/needs "parent"/);
+  });
   it("asks for more flashcards when far fewer were written", async () => {
     const replies = [JSON.stringify({ flashcards: [{ front: "a", back: "b" }] }), JSON.stringify({ flashcards: Array.from({ length: 8 }, (_, i) => ({ front: `q${i}`, back: "a" })) })];
     const out = await askWithRetries("flashcards", { count: 12 }, async (_r, i) => replies[i]);
@@ -95,6 +140,10 @@ describe("finishDiagram", () => {
   it("matches labels loosely and drops arrows that point at nothing", () => {
     const d = finishDiagram(map, { ...base, kind: "cause_effect", edges: [{ from: "sunlight", to: "the glucose", label: "powers", why: "" }, { from: "Moon", to: "Water", label: "x", why: "" }] })!;
     expect(d.edges).toEqual([{ from: "Sunlight", to: "Glucose", label: "powers", why: "" }]);
+  });
+  it("an arrow labelled with the template's name gets a real verb", () => {
+    const d = finishDiagram(map, { ...base, kind: "cause_effect", edges: [{ from: "Water", to: "Oxygen", label: "cause_effect", why: "" }, { from: "Sunlight", to: "Water", label: "", why: "" }] })!;
+    expect(d.edges.map((e) => e.label)).toEqual(["produces", "leads to"]);
   });
   it("rejects a template that has nothing to show, so the instant drawing stays", () => {
     expect(finishDiagram(map, { ...base, kind: "graph", curves: [] })).toBeNull();

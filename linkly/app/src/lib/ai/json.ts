@@ -23,8 +23,61 @@ export function schemaFor(task: Task): Json {
   return clean(raw) as Json;
 }
 
-/** Find the first JSON object in model text (handles ```json fences and chatter around it). */
+/** Find the first JSON object in model text (handles ```json fences, chatter around it, and common small-model slips). */
 export function extractJson(text: string): unknown {
+  // Exact first; then with the slips fixed; and only then treat it as cut off (that drops whatever follows).
+  const loose = loosenJson(text);
+  for (const [t, cutOff] of [[text, false], [loose, false], [loose, true]] as const) {
+    try {
+      return findJson(t, cutOff);
+    } catch {
+      /* next way */
+    }
+  }
+  return findJson(text, false);
+}
+
+/**
+ * Fix the slips small models make in JSON: a stray extra quote after a string ("What is it?"",),
+ * trailing commas, and raw line breaks or tabs inside strings.
+ */
+export function loosenJson(text: string): string {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') {
+        inStr = false;
+        // A second quote right after a closing one, before , } or ], is a slip: no valid JSON has `""` straight after a string.
+        if (text[i + 1] === '"' && /^"\s*[,}\]]/.test(text.slice(i + 1))) {
+          out += ch;
+          i++;
+          continue;
+        }
+      } else if (ch === "\n") {
+        out += "\\n";
+        continue;
+      } else if (ch === "\r") continue;
+      else if (ch === "\t") {
+        out += "\\t";
+        continue;
+      }
+      out += ch;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    // Trailing comma before a closing bracket.
+    if (ch === "," && /^\s*[}\]]/.test(text.slice(i + 1))) continue;
+    out += ch;
+  }
+  return out;
+}
+
+function findJson(text: string, cutOff: boolean): unknown {
   const t = text.trim();
   try {
     return JSON.parse(t);
@@ -57,7 +110,7 @@ export function extractJson(text: string): unknown {
     else if (ch === "}" && --depth === 0) return JSON.parse(t.slice(start, i + 1));
   }
   // The model ran out of room mid-answer (common on small on-device models): keep what is complete.
-  const repaired = closeTruncated(t.slice(start));
+  const repaired = cutOff ? closeTruncated(t.slice(start)) : undefined;
   if (repaired !== undefined) return repaired;
   throw new Error("Unfinished JSON object in model output");
 }
@@ -266,6 +319,12 @@ export function conform(schema: Json, value: unknown): unknown {
   return value;
 }
 
+/** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
+export function usableCard(c: { front: string; back: string }): boolean {
+  const front = c.front.trim();
+  return !!front && !!c.back.trim() && !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) && !/^<.*>$/.test(front);
+}
+
 /**
  * Output that is valid JSON but doesn't do its job (a cause-and-effect diagram with no arrows,
  * three flashcards when twelve were asked for). Each issue is a short instruction the model can act on.
@@ -279,7 +338,7 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     const known = (l: string) => labels.has(l.trim().toLowerCase());
     if (d.kind === "cause_effect" && !d.edges.some((e) => known(e.from) && known(e.to)))
       issues.push('kind "cause_effect" needs "edges": one per connection, from/to written exactly as item labels');
-    if (d.kind === "hierarchy" && !d.items.some((i) => i.parent.trim() && known(i.parent)))
+    if (d.kind === "hierarchy" && !d.items.some((i) => i.parent.trim() && known(i.parent) && i.parent.trim().toLowerCase() !== i.label.trim().toLowerCase()))
       issues.push('kind "hierarchy" needs "parent" on every item except the top one, set to another item\'s label');
     if (d.kind === "compare" && (!d.sides.left.trim() || !d.sides.right.trim())) issues.push('kind "compare" needs sides.left and sides.right');
     if (d.kind === "trend" && !d.trends.length) issues.push('kind "trend" needs "trends"');
@@ -291,7 +350,7 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
   }
   if (task === "flashcards") {
     const want = Math.min(8, (input as { count?: number } | undefined)?.count ?? 8);
-    const fronts = new Set((out as TaskOut<"flashcards">).flashcards.filter((c) => c.front.trim() && c.back.trim()).map((c) => c.front.trim().toLowerCase()));
+    const fronts = new Set((out as TaskOut<"flashcards">).flashcards.filter(usableCard).map((c) => c.front.trim().toLowerCase()));
     if (fronts.size < Math.min(want, 4)) issues.push(`write ${want} or more cards, each with a different "front" question and a "back" answer`);
   }
   if (task === "generate") {
@@ -309,8 +368,38 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
  * Parse + repair + validate a model's raw text for a task. Throws a readable error if it can't.
  * strict: also reject output that is well-formed but doesn't do its job (see qualityIssues), so the caller can ask again.
  */
+/** Shape fixes for one task that a generic repair can't know about. */
+const PREPARE: Partial<Record<Task, (v: Json) => Json>> = {
+  // Small models often give each idea its own "map". Those can't be studied (a map needs two ideas to connect):
+  // short notes become one map, and longer ones fold each lone idea into the map before it.
+  extract: (v) => {
+    type M = { title: string; concepts: unknown[]; links: unknown[] };
+    const maps = (v.maps as M[]).filter((m) => m.concepts.length);
+    const total = maps.reduce((n, m) => n + m.concepts.length, 0);
+    if (maps.length > 1 && total <= 12 && maps.some((m) => m.concepts.length < 2)) {
+      const title = String(v.title || maps[0].title);
+      return { ...v, maps: [{ title, concepts: maps.flatMap((m) => m.concepts), links: maps.flatMap((m) => m.links).slice(0, 24) }] };
+    }
+    const out: M[] = [];
+    for (const m of maps) {
+      const prev = out[out.length - 1];
+      if (m.concepts.length < 2 && prev && prev.concepts.length < 15) {
+        prev.concepts = [...prev.concepts, ...m.concepts].slice(0, 15);
+        prev.links = [...prev.links, ...m.links].slice(0, 24);
+      } else out.push({ ...m });
+    }
+    // A lone idea at the very start joins the map after it.
+    if (out.length > 1 && out[0].concepts.length < 2) {
+      const [first, next] = out;
+      out.splice(0, 2, { ...next, concepts: [...first.concepts, ...next.concepts].slice(0, 15), links: [...first.links, ...next.links].slice(0, 24) });
+    }
+    return { ...v, maps: out.slice(0, 8) };
+  },
+};
+
 export function parseTaskOutput<T extends Task>(task: T, text: string, opts: { strict?: boolean; input?: unknown } = {}): TaskOut<T> {
-  const value = conform(schemaFor(task), extractJson(text));
+  const conformed = conform(schemaFor(task), extractJson(text)) as Json;
+  const value = PREPARE[task]?.(conformed) ?? conformed;
   const res = TASKS[task].out.safeParse(value);
   if (!res.success) {
     const issues = res.error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);

@@ -136,6 +136,8 @@ export function topicDiagram(map: ConceptMap): Diagram {
   return saved ?? diagramFromMap(map);
 }
 
+const KIND_NAMES = new Set<string>([...Object.keys(KIND_LABEL), ...Object.values(KIND_LABEL).map((v) => v.toLowerCase()), "cause and effect", "cause-effect"]);
+
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** What a saved drawing was made from: if the ideas change, the drawing is out of date. */
@@ -179,8 +181,15 @@ export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
 
   const d: Diagram = { ...raw, items, curves: raw.curves ?? [], title: raw.title.trim() || map.title };
   const pairs = new Set<string>();
+  // An arrow's word should be a verb; a model sometimes writes the template's name there ("cause_effect").
+  const verbFor = (from: string, to: string, label: string) => {
+    const l = label.trim();
+    if (l && !(KIND_NAMES.has(l.toLowerCase()) || /^(edge|arrow|link|relation|connection)s?$/i.test(l))) return l.replace(/_/g, " ");
+    return mapEdges.find((e) => e.from === from && e.to === to)?.label ?? "leads to";
+  };
   d.edges = raw.edges
-    .map((e) => ({ ...e, from: resolve(e.from) ?? "", to: resolve(e.to) ?? "", label: e.label.trim() || "leads to", why: e.why ?? "" }))
+    .map((e) => ({ ...e, from: resolve(e.from) ?? "", to: resolve(e.to) ?? "", why: e.why ?? "" }))
+    .map((e) => ({ ...e, label: verbFor(e.from, e.to, e.label) }))
     .filter((e) => e.from && e.to && e.from !== e.to && !pairs.has(`${e.from}>${e.to}`) && pairs.add(`${e.from}>${e.to}`));
 
   switch (d.kind) {

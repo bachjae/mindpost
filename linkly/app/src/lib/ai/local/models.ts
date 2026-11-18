@@ -59,7 +59,7 @@ export const LOCAL_MODELS: LocalModel[] = [
     repo: "onnx-community/Qwen3-0.6B-ONNX",
     family: "qwen3",
     name: "Qwen 3 · Tiny",
-    blurb: "The smallest model. Runs on devices the others can't; answers are simpler.",
+    blurb: "The smallest model, for devices the others can't run on. Answers are simpler and more often wrong: check key facts.",
     sizeGB: 0.6,
     sizeNoF16GB: 0.9,
     dtype: "q4f16",
