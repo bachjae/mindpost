@@ -27,6 +27,8 @@ export interface LocalAiState {
   error?: string;
   /** Something is being generated right now. */
   busy: boolean;
+  /** The browser didn't keep the download, so it will be downloaded again next time. */
+  notKept?: boolean;
 }
 
 let state: LocalAiState = { supported: null, f16: false, maxBuffer: 0, status: "off", modelKey: null, progress: 0, loadedBytes: 0, totalBytes: 0, busy: false };
@@ -71,8 +73,12 @@ const pending = new Map<number, { resolve: (v: string | boolean) => void; reject
 let loadWaiters: { resolve: () => void; reject: (e: Error) => void }[] = [];
 
 function friendly(message: string): string {
+  // The raw error, for anyone debugging a report (the student sees the plain version below).
+  console.warn("[on-device AI]", message);
   if (/quota|storage|space/i.test(message)) return "This device ran out of storage for the AI model. Free up some space and try again.";
-  if (/out of memory|oom|allocation|device lost|device is lost/i.test(message)) return "This device ran out of memory running the AI. Close other tabs, or pick a smaller model in Settings.";
+  // A single model file too big for the browser to hold (it can't be fixed on this device by trying again).
+  if (/exceeds the supported range|array buffer allocation|Invalid typed array length/i.test(message)) return "This model's files are too big for this browser. Pick a smaller model (Qwen 3 · Tiny).";
+  if (/out of memory|oom|allocation|bad_alloc|device lost|device is lost/i.test(message)) return "This device ran out of memory running the AI. Close other tabs, or pick a smaller model in Settings.";
   if (/ERROR_CODE|OrtRun|create a session|WebGPU|validation|buffer/i.test(message)) return "The AI model couldn't run on this device's graphics chip. Try a smaller model, a different browser, or turn on-device AI off in Settings.";
   if (/fetch|network|load failed/i.test(message)) return "The download was interrupted. Check your connection and try again: it picks up where it stopped.";
   return message;
@@ -206,7 +212,9 @@ export function startLocalAi(key?: string): Promise<void> {
   starting = (async () => {
     await checkDevice();
     if (!state.supported) throw new Error(state.unsupportedReason ?? "On-device AI isn't supported here.");
-    const model = localModel(key ?? state.modelKey ?? savedChoice()) ?? recommendedModel();
+    // A model saved earlier that this device can't run (e.g. a build no longer offered here) gives way to the suggested one.
+    const asked = localModel(key ?? state.modelKey ?? savedChoice());
+    const model = asked && (key || dtypeFor(asked)) ? asked : recommendedModel();
     const dtype = model && dtypeFor(model);
     if (!model || !dtype) throw new Error("This device's graphics chip can't run that model. Try another one.");
     const cached = await call<boolean>((rid) => ({ type: "cached", rid, repo: model.repo, family: model.family, dtype })).promise.catch(() => false);
@@ -222,7 +230,9 @@ export function startLocalAi(key?: string): Promise<void> {
     } catch {
       /* private mode: works for this visit */
     }
-    set({ status: "ready", progress: 1 });
+    // The browser may refuse to keep a big download (private window, little space): then it is fetched again next visit.
+    const kept = await call<boolean>((rid) => ({ type: "cached", rid, repo: model.repo, family: model.family, dtype })).promise.catch(() => true);
+    set({ status: "ready", progress: 1, notKept: !kept });
   })().catch((e: unknown) => {
     set({ status: "error", error: e instanceof Error ? e.message : "Couldn't start the AI." });
     throw e;
