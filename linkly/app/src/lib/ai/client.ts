@@ -1,6 +1,7 @@
 "use client";
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { apiUrl, APP_BUILD } from "../api";
+import { usableCard } from "./json";
 
 export class AiError extends Error {
   constructor(
@@ -140,7 +141,7 @@ export async function flashcardsFor(notes: string, title: string, have: string[]
   const take = (list: { front: string; back: string }[]) => {
     for (const c of list) {
       const key = c.front.trim().toLowerCase();
-      if (!key || !c.back.trim() || seen.has(key)) continue;
+      if (!usableCard(c) || seen.has(key)) continue;
       seen.add(key);
       cards.push({ front: c.front.trim(), back: c.back.trim() });
     }

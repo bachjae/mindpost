@@ -1,0 +1,38 @@
+```json
+{
+  "flashcards": [
+    {
+      "front": "What is evaporation?"",
+      "back": "Evaporation is the process where the sun heats water in oceans and lakes, turning it into water vapor that rises into the air."
+    },
+    {
+      "front": "What happens during condensation?"",
+      "back": "Condensation is when water vapor cools and changes into tiny droplets that form clouds."
+    },
+    {
+      "front": "What is precipitation?"",
+      "back": "Precipitation occurs when cloud droplets grow heavy and fall as rain, snow, sleet, or hail."
+    },
+    {
+      "front": "What is infiltration?"",
+      "back": "Infiltration is the process where water soaks into the soil and becomes groundwater stored in underground aquifers."
+    },
+    {
+      "front": "What is transpiration?"",
+      "back": "Transpiration is the process where plants absorb water through their roots and release vapor from their leaves."
+    },
+    {
+      "front": "What is runoff?"",
+      "back": "Runoff is water that flows over the land surface into streams and rivers and returns to the ocean."
+    },
+    {
+      "front": "What is groundwater?"",
+      "back": "Groundwater is water that slowly moves through rock and eventually feeds springs, lakes, and rivers."
+    },
+    {
+      "front": "What causes clouds?"",
+      "back": "Clouds are carried by wind across the planet, so rain can fall far away from where the water evaporated."
+    }
+  ]
+}
+```

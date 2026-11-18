@@ -1,0 +1,64 @@
+```json
+{
+  "title": "Water cycle",
+  "subject": "Biology",
+  "maps": [
+    {
+      "title": "Evaporation and Condensation",
+      "concepts": [
+        {"label": "Evaporation", "description": "The sun heats water in oceans and lakes, turning it into water vapor that rises into the air.", "sourceQuote": "The sun heats water in oceans and lakes, turning it into water vapor that rises into the air."},
+        {"label": "Condensation", "description": "As water vapor rises, it cools and forms tiny droplets that create clouds.", "sourceQuote": "As water vapor rises, it cools and forms tiny droplets that create clouds."}
+      ],
+      "links": [
+        {"from": "Evaporation", "type": "causes", "to": "Condensation"},
+        {"from": "Condensation", "type": "causes", "to": "Precipitation"}
+      ]
+    },
+    {
+      "title": "Precipitation",
+      "concepts": [
+        {"label": "Precipitation", "description": "When cloud droplets grow heavy, they fall as rain, snow, sleet, or hail.", "sourceQuote": "When cloud droplets grow heavy, they fall as rain, snow, sleet, or hail."}
+      ],
+      "links": [
+        {"from": "Precipitation", "type": "requires", "to": "Runoff"}
+      ]
+    },
+    {
+      "title": "Runoff",
+      "concepts": [
+        {"label": "Runoff", "description": "Water that flows over the land surface into streams and rivers and returns to the ocean.", "sourceQuote": "Water that flows over the land surface into streams and rivers and returns to the ocean."}
+      ],
+      "links": [
+        {"from": "Runoff", "type": "is_a", "to": "Groundwater"}
+      ]
+    },
+    {
+      "title": "Infiltration",
+      "concepts": [
+        {"label": "Infiltration", "description": "Water soaks into the soil and becomes groundwater stored in underground aquifers.", "sourceQuote": "Water soaks into the soil and becomes groundwater stored in underground aquifers."
+      }],
+      "links": [
+        {"from": "Infiltration", "type": "is_a", "to": "Transpiration"}
+      ]
+    },
+    {
+      "title": "Transpiration",
+      "concepts": [
+        {"label": "Transpiration", "description": "Plants absorb water through their roots and release vapor from their leaves.", "sourceQuote": "Plants absorb water through their roots and release vapor from their leaves."}
+      ],
+      "links": [
+        {"from": "Transpiration", "type": "produces", "to": "Evaporation"}
+      ]
+    },
+    {
+      "title": "Sunlight and Water Cycle",
+      "concepts": [
+        {"label": "Sunlight", "description": "The sun provides the energy that drives the entire water cycle, lifting water from the surface into the atmosphere.", "sourceQuote": "The sun provides the energy that drives the entire water cycle, lifting water from the surface into the atmosphere."}
+      ],
+      "links": [
+        {"from": "Sunlight", "type": "is_part_of", "to": "Evaporation"}
+      ]
+    }
+  ]
+}
+```
