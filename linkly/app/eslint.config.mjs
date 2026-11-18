@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Other build folders: the Android app's pages (scripts/build-mobile.mjs) and any NEXT_DIST_DIR build.
+    ".next-*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

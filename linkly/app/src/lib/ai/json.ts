@@ -348,6 +348,12 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     if (d.kind === "balance" && !(d.items.some((i) => i.side === "left") && d.items.some((i) => i.side === "right")))
       issues.push('kind "balance" needs items on side "left" and on side "right"');
   }
+  if (task === "extract") {
+    // Connections are what the student studies (quiz questions, arrows): maps without any can't be learned from.
+    const maps = (out as TaskOut<"extract">).maps;
+    const ideas = maps.reduce((n, m) => n + m.concepts.length, 0);
+    if (ideas >= 3 && !maps.some((m) => m.links.length)) issues.push('every map needs "links": the connections between its concepts (from, to, type), as the notes state them');
+  }
   if (task === "flashcards") {
     const want = Math.min(8, (input as { count?: number } | undefined)?.count ?? 8);
     const fronts = new Set((out as TaskOut<"flashcards">).flashcards.filter(usableCard).map((c) => c.front.trim().toLowerCase()));

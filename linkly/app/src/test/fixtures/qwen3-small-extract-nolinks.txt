@@ -1,0 +1,81 @@
+{
+  "title": "Water cycle",
+  "subject": "Earth Science",
+  "maps": [
+    {
+      "title": "Water cycle components",
+      "concepts": [
+        {
+          "label": "Evaporation",
+          "description": "The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.",
+          "sourceQuote": "Evaporation: the sun heats water in oceans and lakes and turns it into water vapor that rises into the air."
+        },
+        {
+          "label": "Condensation",
+          "description": "As water vapor rises it cools and changes into tiny droplets that form clouds.",
+          "sourceQuote": "Condensation: as water vapor rises it cools and changes into tiny droplets that form clouds."
+        },
+        {
+          "label": "Precipitation",
+          "description": "When cloud droplets grow heavy they fall as rain, snow, sleet or hail.",
+          "sourceQuote": "Precipitation: when cloud droplets grow heavy they fall as rain, snow, sleet or hail."
+        },
+        {
+          "label": "Runoff",
+          "description": "Water that flows over the land surface into streams and rivers and returns to the ocean.",
+          "sourceQuote": "Runoff: water that flows over the land surface into streams and rivers and returns to the ocean."
+        },
+        {
+          "label": "Infiltration",
+          "description": "Water soaks into the soil and becomes groundwater stored in underground aquifers.",
+          "sourceQuote": "Infiltration: water soaks into the soil and becomes groundwater stored in underground aquifers."
+        },
+        {
+          "label": "Transpiration",
+          "description": "Plants absorb water through their roots and release vapor from their leaves.",
+          "sourceQuote": "Transpiration: plants absorb water through their roots and release vapor from their leaves."
+        }
+      ]
+    },
+    {
+      "title": "Energy in the water cycle",
+      "concepts": [
+        {
+          "label": "The sun",
+          "description": "The sun provides the energy that drives the whole water cycle, lifting water from the surface into the atmosphere.",
+          "sourceQuote": "The sun provides the energy that drives the whole water cycle, lifting water from the surface into the atmosphere."
+        },
+        {
+          "label": "Evaporation",
+          "description": "Evaporation is the process of water turning into vapor due to heat from the sun.",
+          "sourceQuote": "Evaporation: the sun heats water in oceans and lakes and turns it into water vapor that rises into the air."
+        },
+        {
+          "label": "Condensation",
+          "description": "Condensation is when water vapor turns back into liquid droplets in the air.",
+          "sourceQuote": "Condensation: as water vapor rises it cools and changes into tiny droplets that form clouds."
+        }
+      ]
+    },
+    {
+      "title": "Movement of water",
+      "concepts": [
+        {
+          "label": "Runoff",
+          "description": "Water that flows over the land surface into streams and rivers and returns to the ocean.",
+          "sourceQuote": "Runoff: water that flows over the land surface into streams and rivers and returns to the ocean."
+        },
+        {
+          "label": "Infiltration",
+          "description": "Water soaks into the soil and becomes groundwater stored in underground aquifers.",
+          "sourceQuote": "Infiltration: water soaks into the soil and becomes groundwater stored in underground aquifers."
+        },
+        {
+          "label": "Transpiration",
+          "description": "Plants absorb water through their roots and release vapor from their leaves.",
+          "sourceQuote": "Transpiration: plants absorb water through their roots and release vapor from their leaves."
+        }
+      ]
+    }
+  ]
+}
