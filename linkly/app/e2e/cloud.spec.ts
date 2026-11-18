@@ -3,12 +3,14 @@
 //   E2E_CLOUD_URL=http://localhost:3300 npx playwright test e2e/cloud.spec.ts
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { passAgeGate } from "./helpers";
 
 const BASE = process.env.E2E_CLOUD_URL;
 const DB = process.env.E2E_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 test.skip(!BASE, "Set E2E_CLOUD_URL to run cloud tests against a local Supabase");
+test.use({ baseURL: BASE });
 test.describe.configure({ mode: "serial" });
 
 function sql(query: string): string {
@@ -46,13 +48,9 @@ async function signIn(page: Page, email: string) {
 const email = `student${Date.now()}@example.com`;
 
 test("guest data moves into the account and syncs", async ({ page }) => {
-  // Guest: pass the age gate and finish the demo quickly (skip).
-  await page.goto(`${BASE}/onboarding`);
-  await page.getByLabel("Birth month").selectOption("3");
-  await page.getByLabel("Birth year").selectOption("2000");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await page.waitForURL(/\/home/);
+  // Guest: pass the age gate (new users start with no notebooks) and put the sample notebook on the shelf.
+  await passAgeGate(page);
+  await page.goto(`${BASE}/home`);
   await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 
   await signIn(page, email);
@@ -64,7 +62,7 @@ test("guest data moves into the account and syncs", async ({ page }) => {
 
   // Edit: connect two concepts on the sample map -> saved to the database.
   await page.getByRole("link", { name: /Photosynthesis \(sample\)/ }).click();
-  await page.getByRole("link", { name: "Open map: Photosynthesis" }).click();
+  await page.getByRole("link", { name: "Edit ideas and connections" }).click();
   await page.getByRole("button", { name: /^Link$/ }).click();
   await page.getByLabel("From concept").selectOption({ label: "Water" });
   await page.getByLabel("To concept").selectOption({ label: "Oxygen" });
@@ -93,7 +91,9 @@ test("data survives sign-out and comes back on sign-in", async ({ page }) => {
 test("share link works for anyone, without progress", async ({ page, browser }) => {
   await signIn(page, email);
   await page.getByRole("link", { name: /Photosynthesis \(sample\)/ }).click();
-  await page.getByRole("button", { name: /share/i }).click();
+  // Sharing lives on the Notes tab.
+  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Notes" }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await page.getByRole("button", { name: /create link/i }).click();
   const url = await page.getByRole("textbox", { name: "Share link" }).inputValue();
   expect(url).toContain("/s/");
