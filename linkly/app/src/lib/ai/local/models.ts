@@ -47,9 +47,21 @@ export const LOCAL_MODELS: LocalModel[] = [
     repo: "onnx-community/Qwen3-1.7B-ONNX",
     family: "qwen3",
     name: "Qwen 3 · Small",
-    blurb: "Smallest download and quickest answers. Good for phones and slow internet.",
+    blurb: "Small download and quick answers. Good for phones and slow internet.",
     sizeGB: 1.4,
-    sizeNoF16GB: 2.1,
+    dtype: "q4f16",
+    // Its only other 4-bit build is one 2.15 GB file: browsers can't hold a single file that big
+    // (and ONNX can't read one), and the 8-bit build runs out of memory. Qwen 3 Tiny covers these devices.
+    dtypeNoF16: null,
+  },
+  {
+    key: "qwen3-0.6b",
+    repo: "onnx-community/Qwen3-0.6B-ONNX",
+    family: "qwen3",
+    name: "Qwen 3 · Tiny",
+    blurb: "The smallest model. Runs on devices the others can't; answers are simpler.",
+    sizeGB: 0.6,
+    sizeNoF16GB: 0.9,
     dtype: "q4f16",
     dtypeNoF16: "q4",
   },

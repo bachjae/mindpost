@@ -67,6 +67,11 @@ export function LocalAiCard() {
             <Check className="size-4" aria-hidden /> On: {active.name}
             {s.status === "loading" ? " (loading…)" : ""}
           </span>
+          {s.notKept && (
+            <p className="ui w-full text-[0.8125rem] text-text-2" role="note">
+              This browser didn&apos;t keep the download (a private window, or not enough space), so it will download again next time.
+            </p>
+          )}
           <Button size="sm" variant="ghost" onClick={remove}>
             Remove
           </Button>

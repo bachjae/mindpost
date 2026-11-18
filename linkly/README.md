@@ -70,7 +70,9 @@ No AI key is needed: the app runs in **demo AI mode** (simple word matching, no 
 ## Free AI on the device (Gemma 4 or Qwen 3), no key, no server
 
 *Settings → Free AI on this device*: pick **Gemma 4 Standard** (3.4 GB, laptops), **Gemma 4 Lite** (2.6 GB, newer
-phones) or **Qwen 3 Small** (1.4 GB, smallest/fastest). The model downloads once from Hugging Face, stays in the
+phones), **Qwen 3 Small** (1.4 GB) or **Qwen 3 Tiny** (0.6–0.9 GB). Graphics chips without 16-bit maths only get the
+models whose files fit in a browser: Qwen 3 Small's other build is a single 2.15 GB file, more than a browser can hold
+in one piece (the download finished, then failed), so those devices get Qwen 3 Tiny instead. The model downloads once from Hugging Face, stays in the
 browser's storage, and runs on the device's graphics chip (WebGPU) through transformers.js (`public/ai-worker.js`).
 Every AI feature then runs on the device and notes never leave it; the website needs no AI key at all.
 Needs WebGPU: recent Chrome/Edge, Safari 26+, or the Android app on a newer phone.
