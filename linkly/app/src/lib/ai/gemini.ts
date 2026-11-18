@@ -2,7 +2,7 @@ import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { type Task, type TaskIn, type TaskOut } from "./schemas";
 import { PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
-import { parseTaskOutput, schemaFor } from "./json";
+import { askWithRetries, schemaFor } from "./json";
 
 let client: GoogleGenAI | null = null;
 function ai() {
@@ -34,21 +34,21 @@ export async function runGemini<T extends Task>(task: T, input: TaskIn<T>): Prom
   // Gemma: put the instructions at the start of the user turn instead.
   const contents = [{ role: "user", parts: gemma ? [{ text: system }, ...userParts] : userParts }];
 
-  let lastErr: unknown;
-  for (let i = 0; i < 2; i++) {
-    try {
-      const res = await ai().models.generateContent({
+  return askWithRetries(task, input, async (retry) => {
+    const turns = retry
+      ? [...contents, { role: "model", parts: [{ text: retry.text }] }, { role: "user", parts: [{ text: retry.problem }] }]
+      : contents;
+    const send = () =>
+      ai().models.generateContent({
         model,
-        contents: contents as never,
+        contents: turns as never,
         config: {
           ...(gemma ? {} : { systemInstruction: system, responseMimeType: "application/json", responseJsonSchema: schema }),
           temperature: temperatureFor(task),
         },
       });
-      return parseTaskOutput(task, res.text ?? "");
-    } catch (e) {
-      lastErr = e;
-    }
-  }
-  throw lastErr;
+    // A busy or flaky API call is worth one more try.
+    const res = await send().catch(() => send());
+    return res.text ?? "";
+  });
 }

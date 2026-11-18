@@ -5,7 +5,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
-import { parseTaskOutput, schemaFor } from "./json";
+import { askWithRetries, schemaFor } from "./json";
 
 export const OLLAMA_DEFAULT_MODEL = "gemma4:e4b";
 
@@ -110,26 +110,15 @@ export async function runOllama<T extends Task>(task: T, input: TaskIn<T>): Prom
   const messages: OllamaMessage[] = [{ role: "system", content: system }, user];
   const temperature = temperatureFor(task);
 
-  let lastErr: unknown;
-  let reloaded = false;
-  for (let i = 0; i < 2; i++) {
-    let text = "";
+  return askWithRetries(task, input, async (retry) => {
+    // Tell the model what was wrong and let it try once more.
+    if (retry) messages.push({ role: "assistant", content: retry.text }, { role: "user", content: retry.problem });
     try {
-      text = await chat(messages, schema, temperature);
-      return parseTaskOutput(task, text);
+      return await chat(messages, schema, temperature);
     } catch (e) {
-      lastErr = e;
       // A cold model load can time out once; the second load is quick.
-      if (e instanceof OllamaLoadingError && !reloaded) {
-        reloaded = true;
-        i--;
-        continue;
-      }
-      // Connection problems won't fix themselves on retry.
-      if (e instanceof Error && e.message.startsWith("Ollama")) throw e;
-      // Tell the model what was wrong and let it try once more.
-      if (text) messages.push({ role: "assistant", content: text }, { role: "user", content: `That JSON was invalid (${(e as Error).message}). Reply again with corrected JSON only.` });
+      if (e instanceof OllamaLoadingError) return chat(messages, schema, temperature);
+      throw e;
     }
-  }
-  throw lastErr;
+  });
 }

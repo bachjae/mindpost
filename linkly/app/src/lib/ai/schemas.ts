@@ -110,6 +110,8 @@ export const DiagramZ = z.object({
     .max(6), // trend: how each quantity changes moving right (across) and moving down
   // graph: the lines on the chart, by shape (axes.x / axes.y name the axes)
   curves: z.array(z.object({ name: z.string(), shape: z.enum(CURVE_SHAPES), why: z.string() })).max(4).default([]),
+  // The model's call: a drawing of the real thing (its parts where they are) teaches this better than a template.
+  draw: z.boolean().optional(),
 });
 
 // ---- sketch: the AI composes a picture from simple shapes and the app's drawing library ----
@@ -127,7 +129,7 @@ export const SketchOut = z.object({
   shapes: z
     .array(
       z.object({
-        kind: z.enum(["picture", "circle", "box", "arrow", "line", "label"]),
+        kind: z.enum(["picture", "circle", "box", "arrow", "line", "label", "path"]),
         x: z.number().min(0).max(100), // centre (or start of an arrow / line), 0-100 across
         y: z.number().min(0).max(100), // 0-100 down
         w: z.number().min(0).max(100).default(12), // width (pictures are square: w is the size)
@@ -137,6 +139,9 @@ export const SketchOut = z.object({
         color: z.enum(SKETCH_COLORS).default("blue"),
         text: z.string().default(""), // picture: one word for what to draw; others: the words to print
         about: z.string().default(""), // one sentence shown when the student taps it ("" = not tappable)
+        // path: the model draws the outline itself, as x,y pairs on the 0-100 canvas ([x1, y1, x2, y2, ...])
+        points: z.array(z.number().min(0).max(100)).max(48).optional(),
+        closed: z.boolean().optional(), // path: join the last point to the first and fill it
       }),
     )
     .min(2)
@@ -284,8 +289,17 @@ export const GenerateOut = z.object({
   title: z.string(),
   subject: z.string(),
   notes: z.string(), // study notes written for the student; they feed "extract" like the student's own notes
-  flashcards: z.array(z.object({ front: z.string(), back: z.string() })).min(4).max(30),
 });
+
+// ---- flashcards: notes -> question/answer cards (a separate step, so every card comes from the notes) ----
+const Card = z.object({ front: z.string(), back: z.string() });
+export const FlashcardsIn = z.object({
+  notes: z.string().min(20).max(MAX_NOTES),
+  title: z.string().max(200).default(""),
+  count: z.number().int().min(3).max(30).default(12),
+  avoid: z.array(short).max(60).default([]), // fronts the student already has
+});
+export const FlashcardsOut = z.object({ flashcards: z.array(Card).min(1).max(30) });
 
 export const TASKS = {
   extract: { in: ExtractIn, out: ExtractOut },
@@ -304,6 +318,7 @@ export const TASKS = {
   exam: { in: ExamIn, out: ExamOut },
   mark: { in: MarkIn, out: MarkOut },
   generate: { in: GenerateIn, out: GenerateOut },
+  flashcards: { in: FlashcardsIn, out: FlashcardsOut },
 } as const;
 
 export type Task = keyof typeof TASKS;

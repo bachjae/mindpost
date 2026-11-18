@@ -1,0 +1,37 @@
+{
+  "kind": "cause_effect",
+  "title": "Photosynthesis",
+  "caption": "Photosynthesis involves the absorption of sunlight, the presence of chlorophyll, and the conversion of carbon dioxide into glucose.",
+  "items": [
+    {
+      "label": "Sunlight",
+      "detail": "Light energy that powers photosynthesis.",
+      "icon": "sun"
+    },
+    {
+      "label": "Chlorophyll",
+      "detail": "Green pigment in chloroplasts that absorbs light.",
+      "icon": "leaf"
+    },
+    {
+      "label": "Water",
+      "detail": "Split using light energy, releasing oxygen."
+    },
+    {
+      "label": "Oxygen",
+      "detail": "Released as a by-product when water is split."
+    },
+    {
+      "label": "Carbon dioxide",
+      "detail": "Enters the leaf through stomata; turned into glucose."
+    },
+    {
+      "label": "Glucose",
+      "detail": "Sugar the plant uses for energy and to build cellulose."
+    },
+    {
+      "label": "Stomata",
+      "detail": "Tiny leaf pores where carbon dioxide enters."
+    }
+  ]
+}

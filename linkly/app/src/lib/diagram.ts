@@ -124,7 +124,99 @@ export function diagramFromMap(map: ConceptMap): Diagram {
   };
 }
 
-/** The diagram to show for a topic: the saved drawing, or one built on the spot. */
+/** True when the saved AI drawing still matches the topic's ideas (older saves have no stamp and count as current). */
+export function diagramCurrent(map: ConceptMap): boolean {
+  const l = map.lesson;
+  return !!l?.diagram && (!l.diagramFor || l.diagramFor === diagramStamp(map));
+}
+
+/** The diagram to show for a topic: the saved drawing (checked again, it may be from an older version), or one built on the spot. */
 export function topicDiagram(map: ConceptMap): Diagram {
-  return map.lesson?.diagram ?? diagramFromMap(map);
+  const saved = diagramCurrent(map) && map.lesson?.diagram ? finishDiagram(map, map.lesson.diagram) : null;
+  return saved ?? diagramFromMap(map);
+}
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** What a saved drawing was made from: if the ideas change, the drawing is out of date. */
+export function diagramStamp(map: ConceptMap): string {
+  return map.concepts.map((c) => norm(c.label)).sort().join("|");
+}
+
+/**
+ * Make an AI diagram fit the topic, or reject it. Small models often name the right template but leave out
+ * what it needs (a cause-and-effect diagram with no arrows) or spell labels differently in different places.
+ * Labels are matched loosely, missing arrows and parents come from the topic's own connections, and a diagram
+ * that still can't show its template returns null, so the drawing built from the connections is kept.
+ */
+export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
+  const seen = new Set<string>();
+  const byConcept = new Map(map.concepts.map((c) => [norm(c.label), c]));
+  const items = raw.items
+    .map((it) => ({ ...it, label: it.label.trim().slice(0, 60) }))
+    .filter((it) => it.label && !seen.has(norm(it.label)) && seen.add(norm(it.label)))
+    .map((it) => {
+      const c = byConcept.get(norm(it.label));
+      // A detail that only repeats the name teaches nothing: use the topic's own description.
+      const weak = !it.detail.trim() || norm(it.detail) === norm(it.label);
+      return { ...it, detail: weak ? c?.description || it.label : it.detail.trim() };
+    });
+  if (items.length < 2) return null;
+  const labels = items.map((i) => i.label);
+  // "sunlight", "Sunlight ", "The sunlight" and "Sunlight energy" all mean the item "Sunlight".
+  const resolve = (name: string): string | null => {
+    const n = norm(name).replace(/^(the|a|an) /, "");
+    if (!n) return null;
+    const exact = labels.find((l) => norm(l) === n || norm(l).replace(/^(the|a|an) /, "") === n);
+    if (exact) return exact;
+    const near = labels.filter((l) => n.includes(norm(l)) || norm(l).includes(n));
+    return near.length === 1 ? near[0] : null;
+  };
+  const conceptLabel = (id: string) => map.concepts.find((c) => c.id === id)?.label ?? "";
+  const mapEdges = map.links
+    .map((l) => ({ from: resolve(conceptLabel(l.source)), to: resolve(conceptLabel(l.target)), label: linkVerb(l.type), why: l.explanation ?? "", type: l.type }))
+    .filter((e): e is { from: string; to: string; label: string; why: string; type: LinkType } => !!e.from && !!e.to && e.from !== e.to);
+
+  const d: Diagram = { ...raw, items, curves: raw.curves ?? [], title: raw.title.trim() || map.title };
+  const pairs = new Set<string>();
+  d.edges = raw.edges
+    .map((e) => ({ ...e, from: resolve(e.from) ?? "", to: resolve(e.to) ?? "", label: e.label.trim() || "leads to", why: e.why ?? "" }))
+    .filter((e) => e.from && e.to && e.from !== e.to && !pairs.has(`${e.from}>${e.to}`) && pairs.add(`${e.from}>${e.to}`));
+
+  switch (d.kind) {
+    case "cause_effect":
+      // The model named the template but drew no arrows: the topic's connections are the arrows.
+      if (!d.edges.length) d.edges = mapEdges.map(({ from, to, label, why }) => ({ from, to, label, why })).slice(0, 14);
+      if (!d.edges.length) return null;
+      break;
+    case "hierarchy": {
+      d.items = d.items.map((it) => ({ ...it, parent: it.parent.trim() ? (resolve(it.parent) ?? "") : "" })).map((it) => (it.parent === it.label ? { ...it, parent: "" } : it));
+      if (!d.items.some((it) => it.parent)) {
+        const parentOf = new Map<string, string>();
+        for (const e of mapEdges) if (STRUCTURE.has(e.type) && !parentOf.has(e.from)) parentOf.set(e.from, e.to);
+        d.items = d.items.map((it) => ({ ...it, parent: parentOf.get(it.label) ?? "" }));
+      }
+      if (!d.items.some((it) => it.parent)) return null;
+      break;
+    }
+    case "compare":
+      if (!d.sides.left.trim() || !d.sides.right.trim()) return null;
+      break;
+    case "balance":
+      if (!d.items.some((i) => i.side === "left") || !d.items.some((i) => i.side === "right")) return null;
+      break;
+    case "trend":
+      if (!d.trends.length) return null;
+      break;
+    case "graph":
+      if (!d.curves.length) return null;
+      break;
+    case "formula":
+      if (!d.relation.trim() || !d.items.some((i) => i.value.trim() && d.relation.includes(i.value.trim()))) return null;
+      break;
+    case "timeline":
+      if (!d.items.some((i) => i.when.trim())) d.kind = "process";
+      break;
+  }
+  return d;
 }

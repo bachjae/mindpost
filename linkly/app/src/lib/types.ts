@@ -130,6 +130,8 @@ export interface ExamResult {
 
 export interface Lesson {
   diagram?: Diagram;
+  /** The ideas the diagram was drawn from (see diagramStamp); when they change it is drawn again. */
+  diagramFor?: string;
   /** A picture the AI composed for this topic (used when no ready-made illustration fits). */
   sketch?: Sketch;
   walk?: Walkthrough;

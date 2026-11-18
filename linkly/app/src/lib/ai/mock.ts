@@ -844,6 +844,7 @@ function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
   const notes = [
     `## About these notes`,
     `Demo mode: no AI model is connected, so this is a study plan for ${name} instead of real facts. Fill it in from your textbook or class.`,
+    ...(/^(how|why|what|when|where|who|which|is|are|do|does|can|should)\b/i.test(raw) ? [`Question to answer: ${raw}?`] : []),
     `## Big picture`,
     `- Definition: what ${topic} means, in one sentence.`,
     `- Purpose: why ${topic} matters and what it is used for.`,
@@ -857,21 +858,41 @@ function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
     `- Examples: two real examples of ${topic}.`,
     `- Misconceptions: one thing people often get wrong about ${topic}.`,
   ].join("\n");
-  const q = (front: string, back: string) => ({ front, back });
-  const asked = /^(how|why|what|when|where|who|which|is|are|do|does|can|should)\b/i.test(raw);
-  return {
-    title: name.slice(0, 60),
-    subject: "General",
-    notes,
-    flashcards: [
-      q(asked ? `${raw}?` : `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`),
-      q(`Why does ${topic} matter?`, `Its purpose and where it is used.`),
-      q(`What are the key parts of ${topic}?`, `List the main pieces and what each one does.`),
-      q(`What causes ${topic}?`, `The conditions or events that make it happen.`),
-      q(`What does ${topic} lead to?`, `Its main effects or results.`),
-      q(`Give an example of ${topic}.`, `A real case you can explain in your own words.`),
-    ],
+  return { title: name.slice(0, 60), subject: "General", notes };
+}
+
+/** Demo flashcards: "Term: definition" lines become cards; the demo study plan gets its own question cards. */
+function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
+  const count = input.count ?? 12;
+  const avoid = new Set((input.avoid ?? []).map((a) => a.trim().toLowerCase()));
+  const cards: TaskOut<"flashcards">["flashcards"] = [];
+  const add = (front: string, back: string) => {
+    if (cards.length >= count || avoid.has(front.toLowerCase()) || cards.some((c) => c.front.toLowerCase() === front.toLowerCase())) return;
+    cards.push({ front, back });
   };
+  if (/Demo mode: no AI model is connected/.test(input.notes)) {
+    const topic = (input.notes.match(/study plan for (.+?) instead of real facts/)?.[1] ?? input.title ?? "this topic").trim();
+    const asked = input.notes.match(/^Question to answer: (.+\?)$/m)?.[1];
+    add(asked ?? `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
+    add(`Why does ${topic} matter?`, "Its purpose and where it is used.");
+    add(`What are the key parts of ${topic}?`, "List the main pieces and what each one does.");
+    add(`What causes ${topic}?`, "The conditions or events that make it happen.");
+    add(`What does ${topic} lead to?`, "Its main effects or results.");
+    add(`Give an example of ${topic}.`, "A real case you can explain in your own words.");
+    return { flashcards: cards };
+  }
+  for (const line of input.notes.split("\n")) {
+    const m = line.replace(/^\s*[-*•]\s*/, "").match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
+    if (m) add(`What is ${m[1].trim().replace(/^the\s+/i, "")}?`, m[2].trim());
+  }
+  for (const sn of sentences(input.notes)) {
+    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
+    if (m) add(`What does ${m[1].replace(/^the\s+/i, "").trim()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+  }
+  if (!cards.length) {
+    for (const sn of sentences(input.notes).filter((x) => x.split(/\s+/).length >= 6).slice(0, count)) add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
+  }
+  return { flashcards: cards.length ? cards : [{ front: input.title || "Key idea", back: input.notes.slice(0, 200) }] };
 }
 
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
@@ -891,6 +912,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     exam,
     mark,
     generate,
+    flashcards,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },

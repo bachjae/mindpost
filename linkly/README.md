@@ -5,7 +5,12 @@ and lets you talk them through out loud. E-ink interface (greys only), built pho
 
 - **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
   a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,
-  and you can ask for another form ("Draw as").
+  and you can ask for another form ("Draw as"). The AI's drawing is checked against the topic's own connections
+  (missing arrows are filled in, a template with nothing to show is never kept) and is redrawn when the ideas change.
+  When a picture of the real thing teaches a topic better than a template, the AI says so and draws one itself:
+  ready-made drawings plus its own freehand outlines.
+- **Flashcards**: written by the AI from your notes (topic sets and notes alike), as their own step so every answer is
+  in the notes; "More cards from notes" on the Study tab adds new ones without repeating.
 - **Study** has three modes, all under one tab:
   1. **Review**: one recall question at a time, marked, with the answer shown; spaced by FSRS. Misses come back once more in the same sitting.
   2. **Explain it back**: teach a topic from memory (typed or spoken) and get the list of what you left out or got wrong.

@@ -5,8 +5,10 @@ import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
 import { ChevronRight, ClipboardCheck, Layers, PenLine, Repeat, TriangleAlert } from "lucide-react";
-import { Badge, ButtonLink, Chip, IconTile, ProgressBar } from "@/components/ui";
-import { setExamDate } from "@/lib/notebook";
+import { Badge, Button, ButtonLink, Chip, IconTile, ProgressBar } from "@/components/ui";
+import { useToast } from "@/components/Toast";
+import { flashcardsFor } from "@/lib/ai/client";
+import { setExamDate, studyCards } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { daysUntilExam, dueCards, examPace, isDue, linkLevel, newCards, nextDue, reviewCounts, unseenLinks } from "@/lib/srs";
 import { isGhost, type ConceptMap, type Notebook } from "@/lib/types";
@@ -102,7 +104,7 @@ export default function StudyPage() {
         </section>
 
         {/* Flashcards from an AI study set: swiped in the feed */}
-        {!!nb.flashcards?.length && <Flashcards nb={nb} />}
+        {(!!nb.flashcards?.length || nb.notes.trim().length >= 80) && <Flashcards nb={nb} />}
 
         {/* 2. Explain it back */}
         <section id="explain" aria-labelledby="explain-h" className="sheet scroll-mt-20 p-5">
@@ -218,9 +220,28 @@ export default function StudyPage() {
 }
 
 function Flashcards({ nb }: { nb: Notebook }) {
+  const { updateNotebook } = useLinkly();
+  const toast = useToast();
+  const [making, setMaking] = useState(false);
   const due = dueCards(nb).length;
   const fresh = newCards(nb).length;
   const cards = nb.flashcards ?? [];
+  // The AI writes cards from the notes; asking again adds new ones and keeps progress on the old.
+  const make = async () => {
+    setMaking(true);
+    try {
+      const made = studyCards(await flashcardsFor(nb.notes, nb.title, cards.map((c) => c.front)));
+      if (!made.length) toast("No new cards: these notes are already covered.");
+      else {
+        updateNotebook(nb.id, (n) => ({ ...n, flashcards: [...(n.flashcards ?? []), ...made] }));
+        toast(`${made.length} new ${made.length === 1 ? "card" : "cards"} from your notes.`);
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Couldn't make cards. Try again.", "bad");
+    } finally {
+      setMaking(false);
+    }
+  };
   return (
     <section aria-labelledby="cards-h" className="sheet p-5">
       <div className="flex items-center gap-3">
@@ -231,17 +252,25 @@ function Flashcards({ nb }: { nb: Notebook }) {
           <h2 id="cards-h" className="text-[1.25rem] leading-tight">
             Flashcards
           </h2>
-          <p className="ui text-[0.8125rem] text-text-2">Swipe right if you knew it, left if not</p>
+          <p className="ui text-[0.8125rem] text-text-2">{cards.length ? "Swipe right if you knew it, left if not" : "Question and answer cards, written from your notes"}</p>
         </div>
         <span className="ui shrink-0 text-right text-[0.8125rem] tabular-nums text-text-2">
-          {cards.length} cards{due ? ` · ${due} due` : ""}
+          {cards.length ? `${cards.length} cards` : ""}{due ? ` · ${due} due` : ""}
           {fresh ? ` · ${fresh} new` : ""}
         </span>
       </div>
-      <ButtonLink href={`/feed?nb=${nb.id}`} className="mt-4 w-full sm:w-auto">
-        Swipe {due + fresh > 0 ? `${due + Math.min(fresh, 10)} cards` : "the cards"}
-      </ButtonLink>
-      <details className="ui mt-4 border-t border-border pt-3 text-[0.875rem]">
+      <div className="mt-4 flex flex-wrap gap-2">
+        {cards.length > 0 && (
+          <ButtonLink href={`/feed?nb=${nb.id}`} className="w-full sm:w-auto">
+            Swipe {due + fresh > 0 ? `${due + Math.min(fresh, 10)} cards` : "the cards"}
+          </ButtonLink>
+        )}
+        <Button variant={cards.length ? "secondary" : "primary"} onClick={() => void make()} disabled={making} className="w-full sm:w-auto">
+          {making ? "Writing cards…" : cards.length ? "More cards from notes" : "Make flashcards from notes"}
+        </Button>
+      </div>
+{cards.length > 0 && (
+            <details className="ui mt-4 border-t border-border pt-3 text-[0.875rem]">
         <summary className="cursor-pointer font-semibold">See all cards</summary>
         <ul className="mt-2 divide-y divide-border">
           {cards.map((c) => (
@@ -252,6 +281,7 @@ function Flashcards({ nb }: { nb: Notebook }) {
           ))}
         </ul>
       </details>
+      )}
     </section>
   );
 }
