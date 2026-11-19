@@ -75,7 +75,9 @@ async function chat(messages: OllamaMessage[], format: unknown, temperature: num
   try {
     res = await postJson(
       `${baseUrl()}/api/chat`,
-      { model: ollamaModel(), messages, format, stream: false, options: { temperature, num_ctx: contextSize(messages) } },
+      // think: false — thinking models (Qwen 3, DeepSeek R1…) otherwise write long hidden reasoning first:
+      // about 10x the tokens, minutes per answer on a CPU. Models without thinking accept it too.
+      { model: ollamaModel(), messages, format, stream: false, think: false, options: { temperature, num_ctx: contextSize(messages) } },
       timeout,
     );
   } catch (e) {

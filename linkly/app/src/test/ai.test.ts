@@ -63,7 +63,7 @@ describe("AI provider switch", () => {
 
 describe("Ollama provider (fake local server)", () => {
   let server: Server;
-  const calls: { model: string; format: unknown; messages: { role: string; content: string }[] }[] = [];
+  const calls: { model: string; format: unknown; think?: boolean; messages: { role: string; content: string }[] }[] = [];
   let replies: string[] = [];
   let status = 200;
   let failNext: { status: number; error: string }[] = [];
@@ -106,6 +106,8 @@ describe("Ollama provider (fake local server)", () => {
     expect(out.question).toBe("Why does the sun lead to rain?");
     expect(calls[0].model).toBe("gemma4:e4b");
     expect(calls[0].format).toMatchObject({ type: "object" });
+    // Thinking off: on a real Ollama, Qwen 3 spent ~10x the tokens on hidden reasoning and timed out.
+    expect(calls[0].think).toBe(false);
     expect(calls[0].messages[0].role).toBe("system");
   });
 
