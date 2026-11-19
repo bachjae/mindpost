@@ -189,6 +189,10 @@ describe("small-model reply clean-up", () => {
     expect(usableCard({ front: "What was a key term used in the note?", back: "Militarism." })).toBe(false);
     expect(usableCard({ front: "What was a key term in the note?", back: "Nationalism." })).toBe(false);
     expect(usableCard({ front: "Which key idea links supply and demand?", back: "Price." })).toBe(true);
+    // Ollama qwen3:0.6b on the World War I notes:
+    expect(usableCard({ front: "What was a key term in World War I?", back: "Imperialism: …" })).toBe(false);
+    expect(usableCard({ front: "What was a term that caused a conflict in World War I?", back: "Nationalism: …" })).toBe(false);
+    expect(usableCard({ front: "What is a cell wall made of?", back: "Cellulose." })).toBe(true);
     expect(usableCard({ front: "What caused World War I?", back: "Militarism, alliances…" })).toBe(true);
   });
 });

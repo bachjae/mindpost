@@ -328,7 +328,9 @@ export function usableCard(c: { front: string; back: string }): boolean {
     !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) &&
     !/^<.*>$/.test(front) &&
     // A question that names nothing can't be answered from memory ("What is a key term mentioned in the notes?").
-    !/\b(key|main|important) (term|idea|concept|point|word)s?\b[^?]*\b(notes?|text|passage|lesson)\b|\bmentioned in the notes?\b|^what (is|was) (a|the|one) (key|main|important) (term|idea|concept|point)\??$/i.test(front)
+    !/\b(key|main|important) (term|idea|concept|point|word)s?\b[^?]*\b(notes?|text|passage|lesson)\b|\bmentioned in the notes?\b|^what (is|was) (a|the|one) (key|main|important) (term|idea|concept|point)\??$/i.test(front) &&
+    // "What was a key term in World War I?", "What was a term that caused a conflict…?": many right answers.
+    !/^(what|which) (is|was|are|were) (a|an|one|another|some) (key |important |main |major )?(term|word|concept|idea)s?\b/i.test(front)
   );
 }
 
