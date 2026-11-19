@@ -217,3 +217,30 @@ describe("Qwen 3 Tiny's photosynthesis maps (four maps of two ideas)", () => {
     expect(links).toEqual(expect.arrayContaining(["Calvin Cycle produces Glucose", "Calvin Cycle requires ATP"]));
   });
 });
+
+describe("Qwen 3 Tiny's photosynthesis map (4 ideas, two links that contradict)", () => {
+  it("drops the reversed link and adds the core the notes connect", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    const model = {
+      title: "Photosynthesis & Plant Functioning",
+      subject: "Biology",
+      maps: [
+        {
+          title: "Photosynthesis & Plant Functioning",
+          concepts: ["Photosynthesis", "Chlorophyll", "Light-dependent reactions", "Water molecules"].map(c),
+          links: [
+            { from: "Photosynthesis", to: "Chlorophyll", type: "causes" as const },
+            { from: "Chlorophyll", to: "Photosynthesis", type: "produces" as const },
+          ],
+        },
+      ],
+    };
+    const out = enrichExtract(model, NOTES.photo);
+    const labels = out.maps[0].concepts.map((x) => x.label);
+    const links = out.maps[0].links.map((l) => `${l.from} ${l.type} ${l.to}`);
+    expect(links).not.toContain("Chlorophyll produces Photosynthesis");
+    expect(labels).toEqual(expect.arrayContaining(["Calvin cycle", "ATP", "Glucose"]));
+    expect(links).toEqual(expect.arrayContaining(["Light-dependent reactions produces ATP", "Calvin cycle produces Glucose"]));
+  });
+});

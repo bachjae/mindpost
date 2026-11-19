@@ -824,7 +824,17 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
     });
     const names = new Set(concepts.map((c) => key(c.label)));
     // Connections the model drew to ideas it never listed are guesses: drop them.
-    const links = m.links.map((l) => ({ ...l, from: unheading(l.from), to: unheading(l.to) })).filter((l) => names.has(key(l.from)) && names.has(key(l.to)) && key(l.from) !== key(l.to));
+    const pairs = new Set<string>();
+    const links = m.links
+      .map((l) => ({ ...l, from: unheading(l.from), to: unheading(l.to) }))
+      .filter((l) => names.has(key(l.from)) && names.has(key(l.to)) && key(l.from) !== key(l.to))
+      // "Photosynthesis causes Chlorophyll" and "Chlorophyll produces Photosynthesis": keep the first only.
+      .filter((l) => {
+        const k = [key(l.from), key(l.to)].sort().join("|");
+        if (pairs.has(k)) return false;
+        pairs.add(k);
+        return true;
+      });
     if (links.length !== m.links.length) changed = true;
     return { ...m, concepts, links };
   });
@@ -833,8 +843,12 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
   const defined = ruleConcepts.filter((c) => c.defined);
   const missingDefined = defined.filter((c) => !where.has(key(c.label)));
   const thin = (m: (typeof maps)[number]) => m.links.length < Math.max(1, Math.floor(m.concepts.length / 2));
-  // A model that connects its ideas and names most of what the notes define is left as it wrote it.
-  if (!maps.some(thin) && missingDefined.length <= defined.length * 0.4) return changed ? { ...out, maps } : out;
+  // The ideas the notes connect (by rule); a model that names fewer than half of them missed the topic's core.
+  const connected = [...new Set(ruleLinks.flatMap((l) => [l.from, l.to]))];
+  const missingConnected = connected.filter((l) => !where.has(key(l)));
+  const sparse = connected.length >= 4 && missingConnected.length > connected.length / 2;
+  // A model that connects its ideas and names most of what the notes define and connect is left as it wrote it.
+  if (!maps.some(thin) && !sparse && missingDefined.length <= defined.length * 0.4) return changed ? { ...out, maps } : out;
 
   // Defined terms the model skipped go into the map they connect to most (or the first thin one).
   for (const c of missingDefined) {
@@ -845,12 +859,13 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
     where.set(key(c.label), target);
   }
   // Ideas that stated connections need (the "World War I" every cause points to) come along too.
-  for (const l of ruleLinks) {
+  // Twice, so a chain (glucose -> Calvin cycle -> ATP) comes in whole.
+  for (const l of [...ruleLinks, ...ruleLinks]) {
     for (const [end, other] of [[l.from, l.to], [l.to, l.from]] as const) {
       const at = where.get(key(other));
       if (where.has(key(end)) || at === undefined || maps[at].concepts.length >= 15) continue;
       const c = ruleConcepts.find((x) => x.label === end);
-      if (!c || !(c.defined || ruleLinks.filter((x) => x.from === end || x.to === end).length >= 2)) continue;
+      if (!c || !(c.defined || sparse || ruleLinks.filter((x) => x.from === end || x.to === end).length >= 2)) continue;
       maps[at].concepts.push({ label: c.label, description: c.description, sourceQuote: c.sourceQuote });
       where.set(key(end), at);
     }
