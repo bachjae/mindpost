@@ -429,7 +429,10 @@ describe("baselines: chemistry trends and accounting", () => {
 
   it("trend links get prediction questions", async () => {
     const link = { source: { label: "Nuclear charge" }, target: { label: "Atomic radius" }, type: "decreases" as const };
-    expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does more Nuclear charge mean less Atomic radius?");
+    expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does a rise in Nuclear charge lead to a fall in Atomic radius?");
+    // The verb agrees with the idea: "How do ribosomes…", "How does the nucleus…".
+    expect(whyQuestion("Ribosomes", "produces", "proteins")).toBe("How do Ribosomes produce proteins?");
+    expect(whyQuestion("Photosynthesis", "produces", "glucose")).toBe("How does Photosynthesis produce glucose?");
     const q = await runMock("question", { link, notes: "", depth: "apply" });
     expect(q.question).toMatch(/^Predict/);
   });

@@ -170,6 +170,6 @@ describe("finishDiagram", () => {
 describe("demo flashcards", () => {
   it("turns 'Term: definition' lines into cards and skips ones the student has", async () => {
     const out = await runMock("flashcards", { notes: "Osmosis: water moving across a membrane.\nDiffusion: particles spreading from high to low concentration.", title: "Cells", count: 12, avoid: ["What is Osmosis?"] });
-    expect(out.flashcards).toEqual([{ front: "What is Diffusion?", back: "particles spreading from high to low concentration." }]);
+    expect(out.flashcards).toEqual([{ front: "What is diffusion?", back: "Particles spreading from high to low concentration." }]);
   });
 });

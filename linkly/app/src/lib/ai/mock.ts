@@ -1,8 +1,9 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { LINK_TYPES, isPlural, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
+import { inline, readNotes } from "./heuristics";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -43,6 +44,15 @@ function bestSentences(notes: string, query: string, k = 2): string[] {
     .map((x) => x.s);
 }
 
+function capFirst(s: string) {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+function asSentence(s: string) {
+  const t = capFirst(s.trim());
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
 function quote(s: string) {
   return s.split(/\s+/).slice(0, 20).join(" ");
 }
@@ -52,6 +62,21 @@ function titleCase(s: string) {
 }
 
 function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
+  // Headings, definitions and subject-verb-object sentences first; plain word counts only when those find nothing.
+  const read = readNotes(input.notes, input.title);
+  if (read.maps.length) {
+    if (read.maps.length === 1 && input.title) read.maps[0].title = input.title;
+    const maps = read.maps.map((m) => ({
+      title: m.title,
+      concepts: m.concepts.map(({ label, description, sourceQuote }) => ({ label, description, sourceQuote })),
+      links: m.links.map(({ from, to, type }) => ({ from, to, type })),
+    }));
+    return { title: input.title || read.title, subject: "General", maps };
+  }
+  return extractByWords(input);
+}
+
+function extractByWords(input: TaskIn<"extract">): TaskOut<"extract"> {
   const sents = sentences(input.notes);
   // Candidate concepts: "Term:" / "Term -" definitions, capitalized phrases, frequent words.
   const counts = new Map<string, number>();
@@ -156,8 +181,9 @@ const TREND = new Set<LinkType>(["increases", "decreases"]);
 
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
-  const a = source.label;
-  const b = target.label;
+  // Names as the notes write them mid-sentence: "the Calvin cycle", "ribosomes", "ATP".
+  const a = inline(source.label, input.notes);
+  const b = inline(target.label, input.notes);
   const v = verb(type);
   const depth: QuestionDepth = input.depth ?? "explain";
   const related = input.related?.[0];
@@ -526,7 +552,15 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     concepts = input.concepts.filter((c) => names.has(c.label));
     if (concepts.length < 2) concepts = input.concepts.slice(0, 2);
   }
-  concepts = concepts.slice(0, 8);
+  // At most 8 ideas: the most connected ones, in the notes' order.
+  if (concepts.length > 8) {
+    const degree = (l: string) => edges.filter((e) => e.from === l || e.to === l).length;
+    // Ideas joined to the busiest one (the thing the topic is about) come first.
+    const hub = [...concepts].sort((a, b) => degree(b.label) - degree(a.label))[0]?.label;
+    const score = (l: string) => degree(l) + (l === hub || edges.some((e) => (e.from === l && e.to === hub) || (e.to === l && e.from === hub)) ? 2 : 0);
+    const keep = new Set([...concepts].sort((a, b) => score(b.label) - score(a.label)).slice(0, 8));
+    concepts = concepts.filter((c) => keep.has(c));
+  }
   // Prefer the sentence that defines the term ("Equity: ..." / "Equity is ...").
   const definition = (label: string) => sentences(input.notes).find((x) => x.toLowerCase().startsWith(label.toLowerCase()) && /^[^:]{0,40}(:| is | are )/i.test(x));
   const detail = (c: { label: string; description?: string }) => c.description || definition(c.label) || bestSentences(input.notes, c.label, 1)[0] || c.label;
@@ -678,6 +712,44 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     items.forEach((it, i) => (it.side = i === 0 ? "left" : i === 1 ? "right" : i % 3 === 2 ? "both" : i % 2 ? "right" : "left"));
     return { ...blank, kind: "compare", title: input.title, caption: `${a.label} and ${b?.label ?? "the rest"}, side by side.`, items, edges: [], sides: { left: a.label, right: b?.label ?? "Others" } };
   }
+  // The connections' shape picks the picture: parts of one thing, a chain of steps, a loop, causes of one thing.
+  const shown = new Set(concepts.map((c) => c.label));
+  const inView = edges.filter((e) => shown.has(e.from) && shown.has(e.to));
+  const partEdges = inView.filter((e) => e.label === "is part of" || e.label === "is a type of");
+  const whole = partEdges.length ? [...new Set(partEdges.map((e) => e.to))].sort((a, b) => partEdges.filter((e) => e.to === b).length - partEdges.filter((e) => e.to === a).length)[0] : "";
+  if (!focus && !prefer && whole && partEdges.filter((e) => e.to === whole).length >= 3 && partEdges.length >= inView.length / 2) {
+    const items = concepts.map(item);
+    for (const it of items) {
+      if (it.label === whole) continue;
+      const up = partEdges.find((e) => e.from === it.label);
+      it.parent = up?.to ?? whole;
+    }
+    const top = items.find((i) => i.label === whole);
+    if (top) top.parent = "";
+    return { ...blank, kind: "hierarchy", title: input.title, caption: `The parts of ${inline(whole, input.notes)}, and what each one does.`, items: items.filter((i) => i.label === whole || i.parent), edges: [] };
+  }
+  const steps = inView.filter((e) => e.label === "leads to");
+  // The longest run of "leads to" arrows, from any starting idea.
+  let chain: string[] = [];
+  if (steps.length >= 3) {
+    for (const start of new Set(steps.map((e) => e.from))) {
+      const run = [start];
+      for (let next = steps.find((e) => e.from === run[run.length - 1]); next && !run.includes(next.to); next = steps.find((e) => e.from === run[run.length - 1])) run.push(next.to);
+      if (run.length > chain.length) chain = run;
+    }
+  }
+  const loop = /\bcycle\b|\brepeats?\b|\bloop\b/i.test(`${input.title} ${input.notes.slice(0, 200)}`);
+  if (!focus && !prefer && chain.length >= 4) {
+    const items = chain.map((l) => item(concepts.find((c) => c.label === l) ?? { label: l }));
+    return {
+      ...blank,
+      kind: loop ? "cycle" : "process",
+      title: input.title,
+      caption: loop ? `Follow the loop: ${chain.join(" → ")}, and round again.` : `Step by step: ${chain.join(" → ")}.`,
+      items,
+      edges: [],
+    };
+  }
   const kind: TaskOut<"diagram">["kind"] = prefer
     ? prefer
     : focus
@@ -695,7 +767,13 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
   }
   const names = new Set(items.map((i) => i.label));
-  const firstSentence = sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title;
+  // "What led to World War I": one idea that most arrows point at.
+  const sinks = inView.map((e) => e.to);
+  const sink = sinks.sort((a, b) => sinks.filter((x) => x === b).length - sinks.filter((x) => x === a).length)[0];
+  const firstSentence =
+    sink && sinks.filter((x) => x === sink).length >= 3
+      ? `What leads to ${sink}: follow the arrows in.`
+      : capFirst((sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title).replace(/^[^:]{1,60}:\s*/, (m) => (m.split(/\s+/).length <= 6 ? "" : m)));
   return {
     ...blank,
     kind,
@@ -885,16 +963,63 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     add(`Give an example of ${topic}.`, "A real case you can explain in your own words.");
     return { flashcards: cards };
   }
-  for (const line of input.notes.split("\n")) {
-    const m = line.replace(/^\s*[-*•]\s*/, "").match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m) add(`What is ${m[1].trim().replace(/^the\s+/i, "")}?`, m[2].trim());
+  // Cards from what the notes say: what each defined idea is, and what each connection states.
+  const read = readNotes(input.notes, input.title);
+  const say = (l: string) => inline(l, input.notes);
+  const proof = (ev: string | undefined) => (ev && ev.split(/\s+/).length >= 4 ? ` ${asSentence(ev.replace(/^[^:]{1,60}:\s*/, ""))}` : "");
+  const defs: [string, string][] = [];
+  const linkCards: [string, string][] = [];
+  for (const m of read.maps) {
+    for (const c of m.concepts)
+      if (c.defined && c.description && c.description !== c.label) defs.push([`What ${isPlural(c.label) ? "are" : "is"} ${say(c.label)}?`, c.description]);
+    // Several ideas that all cause (or are part of) the same thing make one list card.
+    const groups = new Map<string, string[]>();
+    for (const l of m.links) if (l.type === "causes" || l.type === "is_part_of") groups.set(`${l.type}|${l.to}`, [...(groups.get(`${l.type}|${l.to}`) ?? []), l.from]);
+    const grouped = new Set<string>();
+    for (const [k, from] of groups) {
+      if (from.length < 3) continue;
+      const [type, to] = k.split("|");
+      linkCards.push([type === "causes" ? `What are the causes of ${say(to)} in your notes?` : `Name the parts of ${say(to)} in your notes.`, `${listOf(from.map(say))}.`]);
+      grouped.add(k);
+    }
+    for (const l of m.links) {
+      const a = say(l.from), b = say(l.to);
+      const many = isPlural(l.from);
+      const does = many ? "do" : "does";
+      const is = many ? "are" : "is";
+      const ev = proof(l.evidence);
+      if (grouped.has(`${l.type}|${l.to}`)) continue;
+      const card: Record<LinkType, [string, string]> = {
+        produces: [`What ${does} ${a} produce?`, `${capFirst(b)}.${ev}`],
+        requires: [`What ${does} ${a} need?`, `${capFirst(b)}.${ev}`],
+        causes: [`What ${does} ${a} cause?`, `${capFirst(b)}.${ev}`],
+        leads_to: [`What ${does} ${a} lead to?`, `${capFirst(b)}.${ev}`],
+        increases: [`What happens to ${b} when ${a} rises?`, `It rises too.${ev}`],
+        decreases: [`What happens to ${b} when ${a} rises?`, `It falls.${ev}`],
+        is_part_of: [`What ${is} ${a} part of?`, `${capFirst(b)}.${ev}`],
+        is_a: [`What kind of thing ${is} ${a}?`, `${many ? "Kinds" : "A kind"} of ${b}.${ev}`],
+        example_of: [`What ${is} ${a} an example of?`, `${capFirst(b)}.${ev}`],
+        used_for: [`What ${is} ${a} used for?`, `${capFirst(b)}.${ev}`],
+        opposite_of: [`What is the opposite of ${a}?`, `${capFirst(b)}.${ev}`],
+        similar_to: [`How ${is} ${a} like ${b}, and how ${many ? "are they" : "is it"} different?`, ev.trim() || `Compare what your notes say about ${a} and ${b}.`],
+      };
+      linkCards.push(card[l.type]);
+    }
   }
-  for (const sn of sentences(input.notes)) {
-    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m) add(`What does ${m[1].replace(/^the\s+/i, "").trim()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+  // Alternate: a meaning, then a connection, so the deck mixes "what is" with "how it works".
+  for (let i = 0; i < Math.max(defs.length, linkCards.length); i++) {
+    if (defs[i]) add(...defs[i]);
+    if (linkCards[i]) add(...linkCards[i]);
   }
-  if (!cards.length) {
-    for (const sn of sentences(input.notes).filter((x) => x.split(/\s+/).length >= 6).slice(0, count)) add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
+  // Few connections to ask about: blank out an idea in the notes' own sentences (not the definitions, already asked).
+  if (cards.length + (input.avoid?.length ?? 0) < 3) {
+    for (const sn of sentences(input.notes).filter((x) => x.split(/\s+/).length >= 6 && !/^[^:]{1,60}:\s/.test(x)).slice(0, count)) {
+      const ideas = read.maps.flatMap((m) => m.concepts.map((c) => c.label)).filter((l) => mentions(sn, l));
+      const blank = ideas.sort((x, y) => y.length - x.length)[0];
+      if (!blank) continue;
+      const pattern = blank.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+      add(`Fill the gap: ${sn.replace(new RegExp(`\\b${pattern}\\w*`, "i"), "____")}`, sn);
+    }
   }
   return { flashcards: cards.length ? cards : [{ front: input.title || "Key idea", back: input.notes.slice(0, 200) }] };
 }

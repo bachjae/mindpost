@@ -1,0 +1,97 @@
+// The demo AI (no model connected) reads notes by rule. These pin down that its ideas, connections,
+// questions, cards and diagrams make sense on common note styles.
+import { describe, expect, it } from "vitest";
+import { runMock } from "@/lib/ai/mock";
+import { mapsFromExtract } from "@/lib/notebook";
+import { linkStatement } from "@/lib/lesson";
+import { NOTES } from "./fixtures/study-notes";
+
+async function read(key: keyof typeof NOTES) {
+  const out = await runMock("extract", { notes: NOTES[key] });
+  const labels = out.maps.flatMap((m) => m.concepts.map((c) => c.label));
+  const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from} ${l.type} ${l.to}`));
+  return { out, labels, links };
+}
+
+describe("demo AI: ideas and connections", () => {
+  it("water cycle: defined stages in order, no one-off verbs as ideas", async () => {
+    const { out, labels, links } = await read("water");
+    expect(out.title).toBe("Water Cycle");
+    for (const t of ["Evaporation", "Condensation", "Precipitation", "Runoff", "Infiltration"]) expect(labels).toContain(t);
+    for (const junk of ["Heats", "Turns", "Rises", "Cools"]) expect(labels).not.toContain(junk);
+    expect(links).toEqual(expect.arrayContaining(["Evaporation produces Water vapor", "Evaporation leads_to Condensation", "Condensation leads_to Precipitation"]));
+    expect(links).not.toContain("Evaporation causes Water");
+  });
+
+  it("photosynthesis prose: subjects and objects of real sentences", async () => {
+    const { labels, links } = await read("photo");
+    expect(labels).toEqual(expect.arrayContaining(["Chlorophyll", "Light-dependent reactions", "ATP", "NADPH", "Calvin cycle", "Glucose"]));
+    expect(links).toEqual(expect.arrayContaining(["Light-dependent reactions produces ATP", "Calvin cycle requires ATP", "Calvin cycle produces Glucose"]));
+    expect(labels).not.toContain("The Calvin");
+  });
+
+  it("cell organelles: a heading's parts belong to it; 'contains' points the right way", async () => {
+    const { links } = await read("cell");
+    expect(links).toEqual(expect.arrayContaining(["Nucleus is_part_of Cell", "Mitochondria is_part_of Cell", "DNA is_part_of Nucleus", "Mitochondria produces ATP", "Ribosomes produces Proteins", "Plant cells similar_to Animal cells"]));
+    // "Animal cells have no cell wall" is not a part.
+    expect(links).not.toContain("Cell wall is_part_of Animal cells");
+  });
+
+  it("economics: trends with the right sign, conditions that lead to results", async () => {
+    const { links } = await read("econ");
+    expect(links).toEqual(expect.arrayContaining(["Demand increases Price", "Price decreases Quantity demanded", "Price increases Quantity supplied", "Supply leads_to Surplus", "Price floors causes Surplus"]));
+  });
+
+  it("history: every listed cause causes the heading's event, 'the war' included", async () => {
+    const { links } = await read("history");
+    for (const c of ["Militarism", "Alliances", "Imperialism", "Nationalism", "Assassination of Archduke Franz Ferdinand"]) expect(links).toContain(`${c} causes World War I`);
+  });
+
+  it("shorthand lecture notes: '=' and '->' define, 'includes' lists parts", async () => {
+    const { out, links } = await read("lecture");
+    expect(out.title).toBe("Immune system");
+    expect(links).toEqual(expect.arrayContaining(["Skin is_part_of Innate immunity", "B cells produces Antibodies"]));
+  });
+
+  it("physics: what raises and lowers acceleration", async () => {
+    const { links } = await read("physics");
+    expect(links).toEqual(expect.arrayContaining(["Force increases Acceleration", "Mass decreases Acceleration", "Friction decreases Net force"]));
+  });
+});
+
+describe("demo AI: questions, cards and pictures", () => {
+  it("questions name ideas the way the notes do, with matching verbs", async () => {
+    const q = (from: string, to: string, type: "produces" | "requires") =>
+      runMock("question", { link: { source: { label: from }, target: { label: to }, type }, notes: NOTES.photo + "\n" + NOTES.cell, depth: "explain" }).then((r) => r.question);
+    expect(await q("Calvin cycle", "ATP", "requires")).toMatch(/^Why does the Calvin cycle need ATP\?/);
+    expect(await q("Ribosomes", "Proteins", "produces")).toMatch(/^How do ribosomes produce proteins\?/);
+  });
+
+  it("cards ask what ideas are and what they do, and group a heading's causes", async () => {
+    const cards = (await runMock("flashcards", { notes: NOTES.history, title: "WWI", count: 12, avoid: [] })).flashcards;
+    const fronts = cards.map((c) => c.front);
+    expect(fronts).toContain("What is militarism?");
+    const causes = cards.find((c) => /causes of World War I/.test(c.front));
+    expect(causes?.back).toMatch(/militarism/i);
+    expect(fronts.some((f) => /^Fill the gap/.test(f))).toBe(false);
+  });
+
+  it("pictures follow the shape of the connections", async () => {
+    const kind = async (key: keyof typeof NOTES) => {
+      const map = mapsFromExtract(await runMock("extract", { notes: NOTES[key] }))[0];
+      const d = await runMock("diagram", {
+        notes: NOTES[key],
+        title: map.title,
+        concepts: map.concepts.map((c) => ({ label: c.label, description: c.description })),
+        links: map.links.map((l) => linkStatement(map, l)),
+      });
+      return d;
+    };
+    expect((await kind("water")).kind).toBe("cycle");
+    expect((await kind("mitosis")).kind).toBe("process");
+    expect((await kind("cell")).kind).toBe("hierarchy");
+    const ww1 = await kind("history");
+    expect(ww1.kind).toBe("cause_effect");
+    expect(ww1.items.map((i) => i.label)).toEqual(expect.arrayContaining(["World War I", "Militarism", "Imperialism", "Nationalism"]));
+  });
+});

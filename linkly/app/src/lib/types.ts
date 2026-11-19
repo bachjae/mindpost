@@ -276,19 +276,31 @@ export interface ChatMessage {
 
 /** A grammatical "why" question for a link, used when the AI is unavailable. */
 export function whyQuestion(a: string, type: LinkType, b: string): string {
+  // "How do ribosomes make…", "How does the nucleus…": the verb agrees with the idea.
+  const many = isPlural(a);
+  const does = many ? "do" : "does";
+  const is = many ? "are" : "is";
   const q: Record<LinkType, string> = {
-    causes: `Why does ${a} cause ${b}?`,
-    leads_to: `How does ${a} lead to ${b}?`,
-    produces: `How does ${a} produce ${b}?`,
-    requires: `Why does ${a} need ${b}?`,
-    is_part_of: `Why is ${a} part of ${b}? What role does it play?`,
-    is_a: `What makes ${a} a type of ${b}?`,
-    example_of: `Why is ${a} an example of ${b}?`,
-    used_for: `How is ${a} used for ${b}?`,
-    opposite_of: `In what way is ${a} the opposite of ${b}?`,
-    similar_to: `How is ${a} similar to ${b}, and how is it different?`,
-    increases: `Why does more ${a} mean more ${b}?`,
-    decreases: `Why does more ${a} mean less ${b}?`,
+    causes: `Why ${does} ${a} cause ${b}?`,
+    leads_to: `How ${does} ${a} lead to ${b}?`,
+    produces: `How ${does} ${a} produce ${b}?`,
+    requires: `Why ${does} ${a} need ${b}?`,
+    is_part_of: `Why ${is} ${a} part of ${b}? What role ${does} ${many ? "they" : "it"} play?`,
+    is_a: `What makes ${a} ${many ? "a kind" : "a type"} of ${b}?`,
+    example_of: `Why ${is} ${a} ${many ? "examples" : "an example"} of ${b}?`,
+    used_for: `How ${is} ${a} used for ${b}?`,
+    opposite_of: `In what way ${is} ${a} the opposite of ${b}?`,
+    similar_to: `How ${is} ${a} similar to ${b}, and how ${many ? "are they" : "is it"} different?`,
+    increases: `Why does a rise in ${a} lead to a rise in ${b}?`,
+    decreases: `Why does a rise in ${a} lead to a fall in ${b}?`,
   };
   return q[type];
+}
+
+/** A rough plural check for a name: "Ribosomes", "Mitochondria", "Alliances" (not "Photosynthesis", "Gas"). */
+export function isPlural(label: string): boolean {
+  const last = label.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+  if (/^(mitochondria|bacteria|data|criteria|phenomena|media|people|children|alveoli|fungi|nuclei|cilia|villi|algae|larvae)$/.test(last)) return true;
+  if (/(ss|us|is|sis|ics|ous|as|ys)$/.test(last) || last.length <= 3) return false;
+  return /s$/.test(last);
 }
