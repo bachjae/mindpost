@@ -859,3 +859,17 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
   }
   return { ...out, maps };
 }
+
+/** Concept maps read from the notes by rule alone, in the shape the "extract" task returns. */
+export function extractFromNotes(notes: string, title?: string): ExtractShape {
+  const read = readNotes(notes, title);
+  return {
+    title: title || read.title,
+    subject: "General",
+    maps: read.maps.map((m) => ({
+      title: read.maps.length === 1 && title ? title : m.title,
+      concepts: m.concepts.map(({ label, description, sourceQuote }) => ({ label, description, sourceQuote })),
+      links: m.links.map(({ from, to, type }) => ({ from, to, type })),
+    })),
+  };
+}

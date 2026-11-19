@@ -163,6 +163,12 @@ export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
       const weak = !it.detail.trim() || norm(it.detail) === norm(it.label);
       return { ...it, detail: weak ? c?.description || it.label : it.detail.trim() };
     });
+  // Arrows to an idea of the topic the model forgot to draw ("World War I"): draw it (up to 8 items).
+  for (const e of raw.edges)
+    for (const name of [e.from, e.to]) {
+      const c = byConcept.get(norm(name)) ?? byConcept.get(norm(name).replace(/^(the|a|an) /, ""));
+      if (c && items.length < 8 && !items.some((it) => norm(it.label) === norm(c.label))) items.push({ ...item(c.label, c.description ?? ""), icon: "" });
+    }
   if (items.length < 2) return null;
   const labels = items.map((i) => i.label);
   // "sunlight", "Sunlight ", "The sunlight" and "Sunlight energy" all mean the item "Sunlight".
@@ -183,7 +189,9 @@ export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
   const pairs = new Set<string>();
   // An arrow's word should be a verb; a model sometimes writes the template's name there ("cause_effect").
   const verbFor = (from: string, to: string, label: string) => {
-    const l = label.trim();
+    // "Militarism causes World War I" as a label: keep just the verb.
+    let l = label.trim();
+    if (from && to && norm(l).startsWith(norm(from)) && norm(l).endsWith(norm(to))) l = l.slice(from.length, l.length - to.length).trim();
     if (l && !(KIND_NAMES.has(l.toLowerCase()) || /^(edge|arrow|link|relation|connection)s?$/i.test(l))) return l.replace(/_/g, " ");
     return mapEdges.find((e) => e.from === from && e.to === to)?.label ?? "leads to";
   };

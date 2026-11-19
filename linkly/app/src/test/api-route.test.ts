@@ -69,3 +69,21 @@ describe("rateLimit", () => {
     }
   });
 });
+
+describe("extractAll", () => {
+  it("reads the notes by rule when the model's answer can't be used", async () => {
+    vi.resetModules();
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: "The tutor could not answer that. Please try again." }), { status: 502 }));
+    const { extractAll } = await import("@/lib/ai/client");
+    const out = await extractAll("Water Cycle\nEvaporation: the sun turns water into water vapor.\nCondensation: water vapor cools into droplets that form clouds.\nPrecipitation: heavy droplets fall as rain.", undefined);
+    expect(out.maps[0].concepts.map((c) => c.label)).toEqual(expect.arrayContaining(["Evaporation", "Condensation", "Precipitation"]));
+    vi.unstubAllGlobals();
+  });
+  it("still shows setup problems", async () => {
+    vi.resetModules();
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: 'Ollama isn\'t reachable at http://localhost:11434. Is it running?' }), { status: 502 }));
+    const { extractAll } = await import("@/lib/ai/client");
+    await expect(extractAll("Evaporation: the sun turns water into water vapor that rises.", undefined)).rejects.toThrow(/Ollama/);
+    vi.unstubAllGlobals();
+  });
+});

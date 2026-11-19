@@ -2,7 +2,7 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { apiUrl, APP_BUILD } from "../api";
 import { usableCard } from "./json";
-import { enrichExtract } from "./heuristics";
+import { enrichExtract, extractFromNotes } from "./heuristics";
 
 export class AiError extends Error {
   constructor(
@@ -143,10 +143,26 @@ export async function extractAll(notes: string, title: string | undefined, onPar
         break;
       } catch (e) {
         // The server allows a few big reads a minute: wait and try the same part again.
-        if (e instanceof AiError && e.status === 429 && attempt < 8) await wait(15_000);
+        if (e instanceof AiError && e.status === 429 && attempt < 8) {
+          await wait(15_000);
+          continue;
+        }
+        if (e instanceof DOMException && e.name === "AbortError") throw e;
+        // Setup problems ("Ollama isn't running") and bad requests are the student's to see, not to paper over.
+        const setup = e instanceof AiError && (e.status === 400 || e.status === 413 || /^Ollama/.test(e.message));
+        if (setup) throw e;
+        // The model's answer couldn't be used (a small on-device model sometimes can't): read this part by rule
+        // instead, so the notes still become maps.
+        const byRule = extractFromNotes(parts[i], title);
+        if (byRule.maps.length) {
+          out.title ||= byRule.title;
+          out.subject ||= byRule.subject;
+          out.maps.push(...byRule.maps);
+          break;
+        }
         // One bad part shouldn't lose the parts already read.
-        else if (out.maps.length) break;
-        else throw e;
+        if (out.maps.length) break;
+        throw e;
       }
     }
   }

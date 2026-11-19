@@ -192,3 +192,26 @@ describe("small-model reply clean-up", () => {
     expect(usableCard({ front: "What caused World War I?", back: "Militarism, alliances…" })).toBe(true);
   });
 });
+
+describe("finishDiagram on Qwen 3 Tiny's World War I drawing", () => {
+  it("draws the idea every arrow points at, and keeps only the verb on each arrow", async () => {
+    const { finishDiagram } = await import("@/lib/diagram");
+    const concept = (id: string, label: string) => ({ id, label, description: `${label} described`, x: 0, y: 0 });
+    const link = (id: string, source: string, target: string) => ({ id, source, target, type: "causes" as const, card: null, history: [], createdAt: "" });
+    const map = { id: "m", title: "WWI", concepts: [concept("w", "World War I"), concept("m", "Militarism"), concept("a", "Alliances"), concept("i", "Imperialism"), concept("n", "Nationalism")], links: ["m", "a", "i", "n"].map((x) => link(x, x, "w")) };
+    const it = (label: string) => ({ label, detail: `${label} detail`, icon: "", parent: "", side: "both" as const, when: "", value: "", row: 0, col: 0 });
+    // What the model returned: four causes, arrows to "World War I" (not drawn), whole sentences as labels.
+    const raw = {
+      kind: "cause_effect" as const,
+      title: "World War I: Causes and Context",
+      caption: "c",
+      items: ["Militarism", "Alliances", "Imperialism", "Nationalism"].map(it),
+      edges: ["Militarism", "Alliances", "Imperialism", "Nationalism"].map((x) => ({ from: x, to: "World War I", label: `${x} causes World War I`, why: "" })),
+      sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [], curves: [],
+    };
+    const d = finishDiagram(map as never, raw)!;
+    expect(d.items.map((i) => i.label)).toContain("World War I");
+    expect(d.edges).toHaveLength(4);
+    expect(d.edges.every((e) => e.label === "causes")).toBe(true);
+  });
+});

@@ -3,7 +3,7 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { LINK_TYPES, isPlural, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
-import { inline, readNotes } from "./heuristics";
+import { extractFromNotes, inline, readNotes } from "./heuristics";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -69,16 +69,8 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
     return { title: input.title || topic, subject: "General", maps: [{ title: topic, concepts: [{ label: topic, description: `What you're learning. Fill in each part from your textbook or class.`, sourceQuote: topic }, ...items].slice(0, 12), links: [] }] };
   }
   // Headings, definitions and subject-verb-object sentences first; plain word counts only when those find nothing.
-  const read = readNotes(input.notes, input.title);
-  if (read.maps.length) {
-    if (read.maps.length === 1 && input.title) read.maps[0].title = input.title;
-    const maps = read.maps.map((m) => ({
-      title: m.title,
-      concepts: m.concepts.map(({ label, description, sourceQuote }) => ({ label, description, sourceQuote })),
-      links: m.links.map(({ from, to, type }) => ({ from, to, type })),
-    }));
-    return { title: input.title || read.title, subject: "General", maps };
-  }
+  const read = extractFromNotes(input.notes, input.title);
+  if (read.maps.length) return read;
   return extractByWords(input);
 }
 
