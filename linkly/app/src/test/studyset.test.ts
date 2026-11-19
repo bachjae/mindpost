@@ -13,7 +13,8 @@ describe("AI study set (generate)", () => {
     expect(input.level).toBe("course");
     const out = await runMock("generate", input);
     expect(TASKS.generate.out.safeParse(out).success).toBe(true);
-    expect(out.title).toBe("How Do Vaccines Work");
+    // A question names what it is about: "How do vaccines work?" -> "Vaccines".
+    expect(out.title).toBe("Vaccines");
     // The demo notes are rich enough for extract to make a map.
     const maps = await runMock("extract", { notes: out.notes });
     expect(maps.maps[0].concepts.length).toBeGreaterThanOrEqual(2);

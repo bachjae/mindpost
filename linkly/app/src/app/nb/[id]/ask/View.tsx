@@ -255,7 +255,8 @@ function TalkInner() {
               {error}
             </p>
           )}
-          <div ref={endRef} />
+          {/* Scrolled to after each message: the margin keeps the newest reply above the input bar. */}
+          <div ref={endRef} className="scroll-mb-80 sm:scroll-mb-56" />
         </div>
 
         <div className="sticky bottom-16 z-20 -mx-4 border-t border-border bg-bg px-4 pb-3 pt-3 sm:bottom-0 sm:-mx-6 sm:px-6">

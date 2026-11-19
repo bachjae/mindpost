@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Lightbulb, Minus, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, gradeAnswer, notesContext } from "@/lib/ai/client";
+import { linkEvidence } from "@/lib/feed";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
@@ -235,7 +236,7 @@ export function RecallCard({
     return { rating, starsLit, correct, topic: `${frozen.a} ${frozen.verb} ${frozen.b}` };
   };
 
-  const fallbackAnswer = () => link?.explanation || [src?.description, tgt?.description].filter(Boolean).join(" ") || `${frozen.a} ${frozen.verb} ${frozen.b}.`;
+  const fallbackAnswer = () => link?.explanation || (nb && src && tgt ? linkEvidence(nb.notes, src.label, tgt.label) : "") || [src?.description, tgt?.description].filter(Boolean).join(" ") || `${frozen.a} ${frozen.verb} ${frozen.b}.`;
 
   const check = async (answer: string, gaveUp = false) => {
     if (!nb) return;

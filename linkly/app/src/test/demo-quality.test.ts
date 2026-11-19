@@ -95,3 +95,17 @@ describe("demo AI: questions, cards and pictures", () => {
     expect(ww1.items.map((i) => i.label)).toEqual(expect.arrayContaining(["World War I", "Militarism", "Imperialism", "Nationalism"]));
   });
 });
+
+describe("demo AI: Talk answers from the map", () => {
+  const ask = (key: keyof typeof NOTES, text: string) =>
+    runMock("chat", { notes: NOTES[key], messages: [{ role: "student", text }], realAttempts: 0, allowReveal: true }).then((r) => r.message);
+  it("lists causes, parts and what an idea does", async () => {
+    expect(await ask("history", "What caused World War I?")).toMatch(/^Your notes give 5 causes of World War I: militarism, .*nationalism/);
+    expect(await ask("cell", "What are the parts of the cell?")).toMatch(/made up of nucleus, mitochondria/);
+    expect(await ask("cell", "What do ribosomes do?")).toMatch(/^Ribosomes produce proteins\./);
+    expect(await ask("photo", "What does the Calvin cycle do?")).toMatch(/^The Calvin cycle needs ATP\./);
+  });
+  it("never quotes a heading as if it were an answer", async () => {
+    expect(await ask("history", "Tell me about the assassination")).not.toMatch(/^Causes of World War I/);
+  });
+});

@@ -679,10 +679,23 @@ export function readNotes(notes: string, title?: string): { title: string; maps:
   const maps: HMap[] = [];
   for (const g of groups) {
     const inGroup = [...cands.values()].filter((c) => g.si.some((s) => c.sections.has(s)));
-    const chosen = inGroup.sort((a, b) => rank(b) - rank(a) || a.firstAt - b.firstAt).slice(0, 12).sort((a, b) => a.firstAt - b.firstAt);
+    // Connections between the ideas the notes are about (defined, or named by a heading) come first; side details
+    // ("European powers built armies") are dropped when there are enough of those to study.
+    const anchor = (label: string) => {
+      const c = [...cands.values()].find((x) => x.label === label);
+      return c ? (c.defined ? 2 : 0) + (c.pinned ? 2 : 0) : 0;
+    };
+    const groupLinks = links.filter((l) => g.si.includes(l.si));
+    const strong = groupLinks.filter((l) => anchor(l.from) + anchor(l.to) > 0);
+    const kept = (strong.length >= 4 ? strong : groupLinks).sort((a, b) => anchor(b.from) + anchor(b.to) - (anchor(a.from) + anchor(a.to)));
+    const inKept = (c: Candidate) => kept.some((l) => l.from === c.label || l.to === c.label);
+    // Ideas with no connection and no definition are noise in a map.
+    const useful = inGroup.filter((c) => c.defined || c.pinned || inKept(c));
+    const pool = useful.length >= 3 ? useful : inGroup;
+    const chosen = pool.sort((a, b) => rank(b) - rank(a) || a.firstAt - b.firstAt).slice(0, 12).sort((a, b) => a.firstAt - b.firstAt);
     if (chosen.length < 2) continue;
     const names = new Set(chosen.map((c) => c.label));
-    const ls = links.filter((l) => g.si.includes(l.si) && names.has(l.from) && names.has(l.to)).map(({ from, to, type, evidence }) => ({ from, to, type, evidence }));
+    const ls = kept.filter((l) => names.has(l.from) && names.has(l.to)).map(({ from, to, type, evidence }) => ({ from, to, type, evidence }));
     // Notes that tell a story state few connections: ask how each idea fits the topic instead.
     // Only for prose: a list of definitions already says what each idea is.
     const prose = !g.si.some((si) => tagged[si].some((x) => x.term));

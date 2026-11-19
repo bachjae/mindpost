@@ -36,7 +36,7 @@ function overlap(a: string, b: string): number {
 
 function bestSentences(notes: string, query: string, k = 2): string[] {
   return sentences(notes)
-    .filter((s) => s.split(/\s+/).length >= 4) // headings aren't evidence
+    .filter((s) => s.split(/\s+/).length >= 4 && !(s.split(/\s+/).length <= 8 && !/[.!?;:]$/.test(s))) // headings aren't evidence
     .map((s) => ({ s, score: overlap(s, query) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
@@ -62,6 +62,12 @@ function titleCase(s: string) {
 }
 
 function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
+  // The demo study plan (no model, no facts): one map of the questions to fill in, with no made-up connections.
+  if (/Demo mode: no AI model is connected/.test(input.notes)) {
+    const topic = input.notes.match(/study plan for (.+?) instead of real facts/)?.[1] ?? input.title ?? "This topic";
+    const items = [...input.notes.matchAll(/^- ([A-Z][\w ]{2,30}): (.+)$/gm)].map((m) => ({ label: m[1].trim(), description: m[2].trim(), sourceQuote: m[0].slice(2, 80) }));
+    return { title: input.title || topic, subject: "General", maps: [{ title: topic, concepts: [{ label: topic, description: `What you're learning. Fill in each part from your textbook or class.`, sourceQuote: topic }, ...items].slice(0, 12), links: [] }] };
+  }
   // Headings, definitions and subject-verb-object sentences first; plain word counts only when those find nothing.
   const read = readNotes(input.notes, input.title);
   if (read.maps.length) {
@@ -376,6 +382,54 @@ function cloze(evidence: string[], idea: string): string {
   return quote(line).replace(new RegExp(`\\b${pattern}\\w*`, "i"), "___").replace(/[.!?]+$/, "");
 }
 
+/**
+ * A direct answer from the notes' ideas and connections, for "what caused X", "what are the parts of X",
+ * "what is X" and "what does X do". Null when the question isn't one of those.
+ */
+function answerFromMap(notes: string, q: string): { text: string; check: string } | null {
+  const read = readNotes(notes);
+  const links = read.maps.flatMap((m) => m.links);
+  const concepts = read.maps.flatMap((m) => m.concepts);
+  const asked = concepts.filter((c) => mentions(q, c.label)).sort((a, b) => b.label.length - a.label.length)[0];
+  if (!asked) return null;
+  const say = (l: string) => inline(l, notes);
+  const into = (type: LinkType) => links.filter((l) => l.to === asked.label && l.type === type).map((l) => say(l.from));
+  const out = (types: LinkType[]) => links.filter((l) => l.from === asked.label && types.includes(l.type));
+  const name = capFirst(say(asked.label));
+  if (/\b(caus|why|led to|lead to|reasons?|trigger)/i.test(q)) {
+    const causes = [...into("causes"), ...into("leads_to")];
+    if (causes.length)
+      return { text: `Your notes give ${causes.length === 1 ? "one cause" : `${causes.length} causes`} of ${say(asked.label)}: ${listOf(causes)}.`, check: `Pick one: how did it lead to ${say(asked.label)}?` };
+  }
+  if (/\b(parts?|made of|made up|consist|components?|organelles|contain|include)/i.test(q)) {
+    const parts = into("is_part_of");
+    if (parts.length) return { text: `In your notes, ${say(asked.label)} ${isPlural(asked.label) ? "are" : "is"} made up of ${listOf(parts)}.`, check: "Pick one part: what does it do?" };
+  }
+  const meaning = () => {
+    const d = asked.description.trim();
+    return { text: /^[A-Z][a-z]/.test(d) && !d.toLowerCase().startsWith(asked.label.toLowerCase()) ? `${name}: ${d[0].toLowerCase()}${d.slice(1)}` : d, check: "Can you put that in your own words?" };
+  };
+  if (/\bwhat (is|are)\b|\bdefine|\bmean/i.test(q) && asked.defined) return meaning();
+  if (/\bwhat (does|do|did)\b.*\b(do|produce|make|need|lead to|cause|affect)\b|\bwhat happens\b|\beffects? of\b/i.test(q)) {
+    const effects = out(["produces", "causes", "leads_to", "requires", "increases", "decreases"]);
+    // "The Calvin cycle needs ATP", "Ribosomes produce proteins": the verb agrees with the idea.
+    const VERBS: Partial<Record<LinkType, [string, string]>> = {
+      produces: ["produces", "produce"],
+      causes: ["causes", "cause"],
+      leads_to: ["leads to", "lead to"],
+      requires: ["needs", "need"],
+      increases: ["raises", "raise"],
+      decreases: ["lowers", "lower"],
+    };
+    if (effects.length)
+      return {
+        text: effects.slice(0, 3).map((l) => `${capFirst(say(l.from))} ${VERBS[l.type]![isPlural(l.from) ? 1 : 0]} ${say(l.to)}.`).join(" "),
+        check: "Can you say how, in your own words?",
+      };
+  }
+  return null;
+}
+
 function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   const students = input.messages.filter((m) => m.role === "student");
   const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text.toLowerCase());
@@ -404,6 +458,8 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
 
   // Explain mode: answer, or say what landed in an explanation and what to add.
   if (!guide) {
+    const direct = isNewQuestion ? answerFromMap(input.notes, last) : null;
+    if (direct) return { assessment: NO_ASSESSMENT, message: `${direct.text} ${direct.check}`, kind: "reveal", countsAsAttempt: false, sources, outsideNotes: false, saveable: null };
     if (isNewQuestion || lowEffort) {
       return { assessment: NO_ASSESSMENT, message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`, kind: "reveal", countsAsAttempt: false, sources, outsideNotes: false, saveable: null };
     }
@@ -836,6 +892,15 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
   };
 }
 
+/** "Militarism causes World War I" -> ["Militarism", "World War I"]. */
+function splitStatement(st: string): [string, string] | null {
+  for (const t of LINK_TYPES) {
+    const at = st.indexOf(` ${t.verb} `);
+    if (at > 0) return [st.slice(0, at).trim(), st.slice(at + t.verb.length + 2).trim()];
+  }
+  return null;
+}
+
 /** Demo "explain it back": which ideas did the explanation touch, and what do the notes say about the rest. */
 function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
   const covered: string[] = [];
@@ -845,6 +910,9 @@ function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
     else missing.push({ idea: c.label, fix: c.description || bestSentences(input.notes, c.label, 1)[0] || c.label });
   }
   for (const st of input.links) {
+    // Covered when both ideas are named ("militarism … led to the war"), or most of the statement's words are there.
+    const ends = splitStatement(st);
+    if (ends && overlap(input.explanation, ends[0]) > 0 && overlap(input.explanation, ends[1]) > 0) continue;
     if (overlap(input.explanation, st) >= 0.6) continue;
     if (missing.length >= 6) break;
     if (!missing.some((m) => st.includes(m.idea))) missing.push({ idea: st, fix: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
@@ -866,7 +934,14 @@ function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
 /** Demo exam: multiple choice from concept definitions, written questions from the links. */
 function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const all = input.topics.flatMap((t) => t.concepts.map((c) => ({ ...c, topic: t.title })));
-  const described = all.filter((c) => (c.description ?? "").length > 12);
+  // One question per description, and never one whose description names another option (that gives it away).
+  const seenDesc = new Set<string>();
+  const described = all.filter((c) => {
+    const d = (c.description ?? "").trim().toLowerCase();
+    if (d.length <= 12 || seenDesc.has(d)) return false;
+    seenDesc.add(d);
+    return !all.some((o) => o.label !== c.label && o.label.length > 3 && d.includes(o.label.toLowerCase()));
+  });
   const mask = (text: string, label: string) => text.replace(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____");
   const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
     const wrong = all.filter((o) => o.label !== c.label).sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11)).slice(0, 3).map((o) => o.label);
@@ -915,17 +990,24 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
   };
 }
 
+/** The thing a question is about: "How do vaccines work?" -> "vaccines", "What is inflation" -> "inflation". */
+function topicName(raw: string): string {
+  const m = raw.match(/^(?:how|why|what|when|where|who|which)\s+(?:do|does|did|is|are|was|were|can|could|should|would)\s+(.+?)(?:\s+(?:work|works|happen|happens|mean|means|matter|matters|form|forms|start|started|begin|began|end|ended|do|cause|affect|fall|rise|change|grow|evolve|collapse|win|lose|die))?$/i);
+  const t = (m?.[1] ?? raw).replace(/^(the|a|an)\s+/i, "");
+  return t.length > 60 ? t.slice(0, 60).replace(/\s+\S*$/, "") : t;
+}
+
 /**
  * Demo mode has no model, so it can't know facts about a topic. It writes a clearly labeled study
  * scaffold (key questions to answer) so the rest of the flow still works offline.
  */
 function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
   const raw = input.topic.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "");
-  const topic = raw.length > 60 ? raw.slice(0, 60).replace(/\s+\S*$/, "") : raw;
+  const topic = topicName(raw);
   const name = titleCase(topic);
   const notes = [
     `## About these notes`,
-    `Demo mode: no AI model is connected, so this is a study plan for ${name} instead of real facts. Fill it in from your textbook or class.`,
+    `Demo mode: no AI model is connected, so this is a study plan for ${topic} instead of real facts. Fill it in from your textbook or class.`,
     ...(/^(how|why|what|when|where|who|which|is|are|do|does|can|should)\b/i.test(raw) ? [`Question to answer: ${raw}?`] : []),
     `## Big picture`,
     `- Definition: what ${topic} means, in one sentence.`,
@@ -955,11 +1037,12 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
   if (/Demo mode: no AI model is connected/.test(input.notes)) {
     const topic = (input.notes.match(/study plan for (.+?) instead of real facts/)?.[1] ?? input.title ?? "this topic").trim();
     const asked = input.notes.match(/^Question to answer: (.+\?)$/m)?.[1];
-    add(asked ?? `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
-    add(`Why does ${topic} matter?`, "Its purpose and where it is used.");
+    const many = isPlural(topic);
+    add(asked ?? `What ${many ? "are" : "is"} ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
+    add(`Why ${many ? "do" : "does"} ${topic} matter?`, "Its purpose and where it is used.");
     add(`What are the key parts of ${topic}?`, "List the main pieces and what each one does.");
     add(`What causes ${topic}?`, "The conditions or events that make it happen.");
-    add(`What does ${topic} lead to?`, "Its main effects or results.");
+    add(`What ${many ? "do" : "does"} ${topic} lead to?`, "Its main effects or results.");
     add(`Give an example of ${topic}.`, "A real case you can explain in your own words.");
     return { flashcards: cards };
   }
