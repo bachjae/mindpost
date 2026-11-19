@@ -10,9 +10,12 @@ const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const apiBase = process.argv[2] || process.env.LINKLY_API_BASE || "https://linkly-weld-nine.vercel.app";
 // Server-only parts can't be in a static export; they stay on the website.
 // The export build also writes to .next, which would replace a website build: keep that aside too.
+// So is the cloud-test build (.next-cloud, see README): its route types point at the API routes moved aside
+// above, and tsconfig includes them, so the type check would fail.
 const stash = [
   ["src/app/api", ".mobile-stash/api"],
   [".next", ".mobile-stash/next-web"],
+  [".next-cloud", ".mobile-stash/next-cloud"],
 ];
 
 for (const [from, to] of stash) {
