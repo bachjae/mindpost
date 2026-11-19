@@ -7,7 +7,8 @@ export const maxDuration = 60;
 
 export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
   const { task } = await ctx.params;
-  if (!(task in TASKS)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+  // Own keys only: "toString" or "constructor" are "in" every object and would crash below.
+  if (!Object.hasOwn(TASKS, task)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
   const heavy = task === "extract" || task === "transcribe" || task === "exam" || task === "generate";
   if (!rateLimit(`${ip}:${heavy ? "heavy" : "light"}`, heavy ? 6 : 30, heavy ? 8 : 40)) {
@@ -28,7 +29,12 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
     return NextResponse.json(out, { headers: { "x-ai-mode": aiMode() } });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "AI error";
-    console.error(`[ai:${task}]`, msg);
+    const status = (e as { status?: unknown }).status;
+    console.error(`[ai:${task}]`, status ?? "", msg);
+    // The hosted model's own rate limit or quota: pass it on as 429, so the app waits and tries again.
+    if (status === 429) {
+      return NextResponse.json({ error: "The AI is busy right now. Try again in a minute." }, { status: 429, headers: { "retry-after": "30" } });
+    }
     // Local Ollama setup problems ("not running", "model not pulled") are worth showing as-is.
     const showRaw = task === "transcribe" || (aiMode() === "ollama" && msg.startsWith("Ollama"));
     return NextResponse.json({ error: showRaw ? msg : "The tutor could not answer that. Please try again." }, { status: 502 });

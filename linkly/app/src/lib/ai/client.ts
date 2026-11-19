@@ -19,9 +19,12 @@ export class AiError extends Error {
 export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const { localAiEnabled } = await import("./local/engine");
   if (localAiEnabled() && task !== "transcribe") {
-    const { runLocal } = await import("./local/run");
+    const [{ runLocal }, { TASKS }] = await Promise.all([import("./local/run"), import("./schemas")]);
+    // Same checks and defaults the server applies, so the on-device prompts see the same input.
+    const parsed = TASKS[task].in.safeParse(input);
+    if (!parsed.success) throw new AiError("Something went wrong. Please try again.", 400);
     try {
-      return await runLocal(task, input);
+      return await runLocal(task, parsed.data as TaskIn<T>);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") throw e;
       throw new AiError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -40,8 +43,30 @@ export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise
     throw new AiError("You seem to be offline. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new AiError(data.error ?? "Something went wrong. Please try again.", res.status);
+  if (!res.ok) throw new AiError(data.error ?? httpMessage(res.status), res.status);
   return data as TaskOut<T>;
+}
+
+/**
+ * Mark an answer. If the tutor can't be reached (offline, busy, an error), the answer is marked by the simple
+ * built-in word matcher instead, so an outage never counts a right answer as wrong in the student's reviews.
+ */
+export async function gradeAnswer(input: TaskIn<"grade">): Promise<TaskOut<"grade"> & { basic?: boolean }> {
+  try {
+    return await callAi("grade", input);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    const out = await offline("grade", input);
+    return { ...out, feedback: `${out.feedback} (The tutor couldn't be reached, so this was marked by simple word matching.)`.trim(), basic: true };
+  }
+}
+
+/** A message for a failed request that came back without one (a timeout or an error page from the host). */
+function httpMessage(status: number): string {
+  if (status === 504 || status === 408) return "The AI took too long to answer. Please try again (shorter notes are quicker).";
+  if (status === 429) return "Too many requests. Try again in a minute.";
+  if (status === 413) return "That's too much to send in one go. Try shorter notes.";
+  return "Something went wrong. Please try again.";
 }
 
 async function offline<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {

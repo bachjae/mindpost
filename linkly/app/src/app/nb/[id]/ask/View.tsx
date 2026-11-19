@@ -96,6 +96,9 @@ function TalkInner() {
         }
         if (live.current.talking) listen();
       } catch (e) {
+        // Nothing was answered: take the question back off the screen and put it in the box, ready to send again.
+        setMessages(next.slice(0, -1));
+        setText((t) => t || q);
         setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
         setBusy(false);
         setTalking(false);
@@ -165,6 +168,8 @@ function TalkInner() {
     stopTalking();
     setMessages([]);
     setAttempts(0);
+    setGoal("");
+    setError(null);
     updateNotebook(nb.id, (n) => ({ ...n, talk: [] }));
   };
 

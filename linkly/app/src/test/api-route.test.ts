@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+describe("/api/ai/[task]", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers 404 for names every object has, like toString", async () => {
+    const { POST } = await import("@/app/api/ai/[task]/route");
+    for (const task of ["toString", "constructor", "__proto__", "nope"]) {
+      const req = new Request(`http://x/api/ai/${task}`, { method: "POST", body: "{}", headers: { "x-forwarded-for": `1.2.3.${task.length}` } });
+      const res = await POST(req, { params: Promise.resolve({ task }) } as never);
+      expect(res.status, task).toBe(404);
+    }
+  });
+
+  it("passes a provider's rate limit on as 429", async () => {
+    vi.doMock("@/lib/ai/run", () => ({
+      aiMode: () => "gemini",
+      aiModel: async () => "m",
+      runTask: async () => {
+        throw Object.assign(new Error("quota"), { status: 429 });
+      },
+    }));
+    vi.resetModules();
+    const { POST } = await import("@/app/api/ai/[task]/route");
+    const req = new Request("http://x/api/ai/summary", { method: "POST", body: JSON.stringify({ notes: "n", title: "t" }), headers: { "x-forwarded-for": "9.9.9.9" } });
+    const res = await POST(req, { params: Promise.resolve({ task: "summary" }) } as never);
+    expect(res.status).toBe(429);
+    vi.doUnmock("@/lib/ai/run");
+  });
+});
+
+describe("gradeAnswer", () => {
+  it("marks with the built-in matcher when the tutor can't be reached", async () => {
+    vi.resetModules();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("offline");
+    });
+    const { gradeAnswer } = await import("@/lib/ai/client");
+    const out = await gradeAnswer({
+      mode: "link",
+      link: { source: { label: "Sun" }, target: { label: "Evaporation" }, type: "causes" },
+      question: "Why does the sun cause evaporation?",
+      answer: "The sun heats water so it turns into vapor and rises.",
+      attempt: 3,
+      mustReveal: true,
+      notes: "Evaporation: the sun heats water in oceans and turns it into water vapor that rises into the air.",
+      recentWrong: [],
+    });
+    expect(out.basic).toBe(true);
+    expect(["correct", "partial", "incorrect", "low_effort"]).toContain(out.verdict);
+    vi.unstubAllGlobals();
+  });
+});

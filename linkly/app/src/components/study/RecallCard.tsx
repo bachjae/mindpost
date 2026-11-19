@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Lightbulb, Minus, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { callAi, notesContext } from "@/lib/ai/client";
+import { callAi, gradeAnswer, notesContext } from "@/lib/ai/client";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
@@ -242,7 +242,7 @@ export function RecallCard({
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", {
+      const out = await gradeAnswer({
         mode: "link",
         link: linkCtx(),
         question,
@@ -336,7 +336,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(nb.notes, [frozen.title]), recentWrong: [] });
+      const out = await gradeAnswer({ mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(nb.notes, [frozen.title]), recentWrong: [] });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       setMarked({ verdict, feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback, answer: frozen.correction, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict === "correct") });
     } catch {

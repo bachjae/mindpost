@@ -74,7 +74,11 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
     for (const m of s.matchAll(/\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2})\b/g)) add(m[1], s, 1.5);
     for (const w of words(s)) if (w.length > 4) add(w, s, 0.5);
   }
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  // Defined terms ("Term: ...") lead; a lone word only counts when the notes use it more than once
+  // (a word said once, like "heats" or "turns", is rarely an idea worth a card).
+  const ranked = [...counts.entries()]
+    .filter(([term, n]) => defined.has(term) || n >= 1)
+    .sort((a, b) => Number(defined.has(b[0])) - Number(defined.has(a[0])) || b[1] - a[1]);
   const chosen: string[] = [];
   for (const [term] of ranked) {
     if (chosen.some((c) => c.includes(term) || term.includes(c))) continue;

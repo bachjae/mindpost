@@ -47,8 +47,12 @@ export async function runGemini<T extends Task>(task: T, input: TaskIn<T>): Prom
           temperature: temperatureFor(task),
         },
       });
-    // A busy or flaky API call is worth one more try.
-    const res = await send().catch(() => send());
+    // A busy or flaky API call is worth one more try; a bad key, a bad request or a spent quota is not.
+    const res = await send().catch((e: unknown) => {
+      const status = (e as { status?: number }).status ?? 0;
+      if (status >= 400 && status < 500 && status !== 408) throw e;
+      return send();
+    });
     return res.text ?? "";
   });
 }
