@@ -226,6 +226,11 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
       `What's a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
     ],
   };
+  // Steps the notes write with arrows: ask about the order, not a cause.
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (type === "leads_to" && new RegExp(`${esc(source.label)}[^\\n]*?(?:→|->|=>)\\s*${esc(target.label)}`, "i").test(input.notes)) {
+    templates.explain = [`In your notes, ${b} comes right after ${a}. Why does it go in that order?`, `What happens between ${a} and ${b}? Explain the step in your own words.`];
+  }
   const seen = new Set((input.previous ?? []).map((q) => q.trim().toLowerCase()));
   const options = templates[depth];
   const fresh = options.find((q) => !seen.has(q.toLowerCase())) ?? options[(input.previous?.length ?? 0) % options.length];
@@ -1072,6 +1077,11 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
       const is = many ? "are" : "is";
       const ev = proof(l.evidence);
       if (grouped.has(`${l.type}|${l.to}`)) continue;
+      // Steps written with arrows ("blood → arteries → capillaries") are an order, not a cause.
+      if (l.type === "leads_to" && /→|->|=>/.test(l.evidence ?? "")) {
+        linkCards.push([`In your notes, what comes after ${a}?`, `${capFirst(b)}. ${(l.evidence ?? "").trim()}`]);
+        continue;
+      }
       const card: Record<LinkType, [string, string]> = {
         produces: [`What ${does} ${a} produce?`, `${capFirst(b)}.${ev}`],
         requires: [`What ${does} ${a} need?`, `${capFirst(b)}.${ev}`],
