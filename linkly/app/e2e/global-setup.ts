@@ -1,10 +1,10 @@
 // When testing a protected Vercel deployment, visit its share link once and
 // reuse the auth cookie in every test (E2E_SHARE_URL=https://…?_vercel_share=…).
-import { chromium, type FullConfig } from "@playwright/test";
+import { chromium } from "@playwright/test";
 
 export const AUTH_FILE = "e2e/.auth/share.json";
 
-export default async function globalSetup(_config: FullConfig) {
+export default async function globalSetup() {
   const share = process.env.E2E_SHARE_URL;
   if (!share) return;
   const browser = await chromium.launch();

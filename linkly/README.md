@@ -48,7 +48,6 @@ Needs **Node 20+**, **Git** and **Docker Desktop** (running). On Windows, use Gi
 ```bash
 git clone https://github.com/bachjae/projects.git
 cd projects
-git checkout claude/adoring-johnson-2nxx5g
 ./linkly/scripts/dev-local.sh
 ```
 
@@ -66,6 +65,7 @@ cd linkly/app && npm install && npm run dev
 ```
 
 No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
+All settings are listed in [`app/.env.example`](app/.env.example).
 
 ## Free AI on the device (Gemma 4 or Qwen 3), no key, no server
 
@@ -107,6 +107,7 @@ Google AI Studio key (`GEMINI_API_KEY=...`, `GEMINI_MODEL=gemma-3-27b-it` or the
 
 ```bash
 cd linkly/app
+npm run check     # lint + typecheck + unit tests (also runs in CI)
 npm test          # unit tests (vitest)
 npm run build && npx next start -p 3100 &
 npm run e2e       # end-to-end tests (Playwright) against localhost:3100
