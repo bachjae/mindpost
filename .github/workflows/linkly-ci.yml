@@ -2,7 +2,9 @@
 name: Linkly CI
 
 on:
+  # Pull requests run on every push to their branch; plain pushes only on the main branches (no double runs).
   push:
+    branches: [main, claude/adoring-johnson-2nxx5g]
     paths: ["linkly/app/**", ".github/workflows/linkly-ci.yml"]
   pull_request:
     paths: ["linkly/app/**", ".github/workflows/linkly-ci.yml"]

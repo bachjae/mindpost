@@ -31,7 +31,7 @@ Decisions made while building v1, especially legal and compliance calls. Revisit
 | T8 | **Demo AI mode**: with no `GEMINI_API_KEY`, a heuristic, notes-grounded fallback runs (great for tests and local dev). Handwriting OCR needs the real key. | App works and is testable without secrets. |
 | T9 | **Gemini model = `gemini-flash-latest`** by default (override with `GEMINI_MODEL`). JSON-schema structured output, validated with zod, 1 retry. | Free tier, fast; aliases avoid deprecations. |
 | T10 | **Rate limit**: in-memory per-IP limits on AI routes (heavy: 6/min, light: 30/min). Inputs size-capped by zod. | Protects the free AI quota. Upgrade to Vercel Firewall / Upstash for real traffic. |
-| T11 | **Files ≤ 4 MB**, parsed server-side (PDF via unpdf, PPTX/DOCX via JSZip). Photos downscaled to 1600 px in the browser before upload. | Vercel request body limit. |
+| T11 | **Files are read on the device**, any size (PDF via unpdf, PPTX/DOCX via JSZip, `src/lib/import/files.ts`); nothing is uploaded. Photos downscaled to 1600 px in the browser before the AI reads them. | Was ≤ 4 MB server-side (Vercel body limit); the unused upload route was removed. |
 | T12 | **Speech-to-text = browser Web Speech API** (free). Hidden when unsupported (e.g. Firefox), typing always works. | Spec. |
 | T13 | **Separate Supabase project in the Jae org** (not the Broduction project, which holds business/financial data). | Isolation and security. |
 | T14 | **Next.js 16 defaults trimmed**: `cacheComponents` off (the app is client-heavy and local-first). Security headers added (nosniff, frame deny, referrer policy, permissions policy). | Simpler and safer. |
