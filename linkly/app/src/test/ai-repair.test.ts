@@ -186,6 +186,9 @@ describe("small-model reply clean-up", () => {
     const { usableCard } = await import("@/lib/ai/json");
     expect(usableCard({ front: "What was a key term mentioned in the notes?", back: "Militarism." })).toBe(false);
     expect(usableCard({ front: "What is a key term mentioned in the notes?", back: "Imperialism." })).toBe(false);
+    expect(usableCard({ front: "What was a key term used in the note?", back: "Militarism." })).toBe(false);
+    expect(usableCard({ front: "What was a key term in the note?", back: "Nationalism." })).toBe(false);
+    expect(usableCard({ front: "Which key idea links supply and demand?", back: "Price." })).toBe(true);
     expect(usableCard({ front: "What caused World War I?", back: "Militarism, alliances…" })).toBe(true);
   });
 });
