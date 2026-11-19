@@ -108,6 +108,8 @@ interface Section {
   heading: string;
   /** Sentences, each with the defined term it belongs to (a "Term: …" line), if any. */
   sentences: { text: string; term?: string }[];
+  /** "blood → arteries → capillaries": steps written with arrows. */
+  chains: string[][];
 }
 
 const DEF_RE = /^([A-Za-z][\w'’()/-]*(?:\s+[\w'’()/-]+){0,4})\s*(?::|\s[-–—]\s|\s*=\s|\s*-+>\s|\s*→\s)\s*(.{6,})$/;
@@ -128,7 +130,7 @@ function isHeading(line: string, next: string | undefined): boolean {
 export function sections(notes: string): Section[] {
   const lines = notes.replace(/\r/g, "").split("\n").map((l) => l.trim());
   const out: Section[] = [];
-  let cur: Section = { heading: "", sentences: [] };
+  let cur: Section = { heading: "", sentences: [], chains: [] };
   const push = () => {
     if (cur.sentences.length || cur.heading) out.push(cur);
   };
@@ -138,10 +140,30 @@ export function sections(notes: string): Section[] {
     const next = lines.slice(i + 1).find((l) => l);
     if (isHeading(raw, next)) {
       push();
-      cur = { heading: tidyHeading(raw), sentences: [] };
+      cur = { heading: tidyHeading(raw), sentences: [], chains: [] };
       continue;
     }
-    const line = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "");
+    let line = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "");
+    // ALL-CAPS notes read as normal text ("PLANTS MAKE GLUCOSE" -> "Plants make glucose").
+    const letters = line.replace(/[^A-Za-z]/g, "");
+    if (letters.length >= 12 && line.split(/\s+/).length >= 3 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.8)
+      line = line.toLowerCase().replace(/(^|[.!?:]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+    // "Q: What is osmosis?" then "A: …": a definition of osmosis.
+    const qa = line.match(/^(?:q|question)\s*[:.)-]\s*(.+\?)\s*$/i);
+    const ans = qa ? lines.slice(i + 1).find((l) => l)?.match(/^(?:a|answer|ans)\s*[:.)-]\s*(.+)$/i) : null;
+    if (qa && ans) {
+      const what = qa[1].match(/^what (?:is|are|was|were|does .+ mean by)\s+(?:an?\s+|the\s+)?(.{2,40}?)\??$/i);
+      for (const sn of splitSentences(ans[1])) cur.sentences.push({ text: sn, term: what?.[1].trim() });
+      i = lines.indexOf(lines.slice(i + 1).find((l) => l)!, i + 1);
+      continue;
+    }
+    // Two or more arrows are steps in order, not a definition.
+    if ((line.match(/->|→|=>/g) ?? []).length >= 2) {
+      const steps = line.split(/\s*(?:->|→|=>)\s*/).filter(Boolean);
+      cur.chains.push(steps);
+      cur.sentences.push({ text: steps.join(", then ") + "." });
+      continue;
+    }
     const def = line.match(DEF_RE);
     const term =
       def && !/\b(is|are|was|were)\b/i.test(def[1]) && def[1].split(/\s+/).length <= 5 && !LABEL_WORDS.test(def[1].trim())
@@ -282,6 +304,12 @@ const MATH = new Set("times plus minus divided multiplied over squared cubed equ
 const LY_NOUNS = new Set("supply family assembly anomaly monopoly oligopoly butterfly ally rally reply jelly belly lily fly july italy sicily mongoly polly folly bully dolly gully tally".split(" "));
 function isAdverb(t: Tok): boolean {
   return /ly$/.test(t.lw) && t.lw.length > 4 && !LY_NOUNS.has(t.lw) && !/^[A-Z]/.test(t.w);
+}
+
+/** The idea a step names: its last noun phrase ("Heart pumps blood" -> "blood"). */
+function stepName(step: string): string {
+  const ps = phrases(tokenize(step));
+  return ps[ps.length - 1]?.text ?? "";
 }
 
 /** Is this phrase the subject of a new clause (a verb follows it)? "…proteins, smooth ER makes lipids". */
@@ -473,6 +501,11 @@ export function readNotes(notes: string, title?: string): { title: string; maps:
     const sh = shapes[si];
     if (sh.target) add(sh.target, si, 4, sec.heading, { pinned: true });
     if (sh.other) add(sh.other, si, 4, sec.heading, { pinned: true });
+    // Arrow steps: the thing named at the end of each step ("Heart pumps blood" -> "blood").
+    for (const chain of sec.chains) for (const step of chain) {
+      const last = stepName(step);
+      if (last) add(last, si, 3, chain.join(" → "), { pinned: true });
+    }
     tagged[si].forEach((s, idx) => {
       const where = s.term ? `${s.term}: ${s.text}` : s.text;
       if (s.term) add(s.term, si, 6, where, { defined: true, description: asSentence(s.text) });
@@ -633,6 +666,12 @@ export function readNotes(notes: string, title?: string): { title: string; maps:
       lastSubject = first ?? term ?? lastSubject;
     }
 
+    for (const chain of sec.chains) {
+      said = chain.join(" → ");
+      const names = chain.map(stepName).map((n) => byLabel(n));
+      for (let i = 1; i < names.length; i++) addLink(names[i - 1], names[i], "leads_to", si);
+    }
+
     // The heading says how the items relate.
     const sh = shapes[si];
     said = sec.heading;
@@ -700,7 +739,7 @@ export function readNotes(notes: string, title?: string): { title: string; maps:
     // Only for prose: a list of definitions already says what each idea is.
     const prose = !g.si.some((si) => tagged[si].some((x) => x.term));
     const topic = cands.get(keyOf(cleanLabel(g.title || docTitle))) ?? (prose && !g.title ? leadSubjOf(g.si[0]) : undefined);
-    if (ls.length < 3 && topic && names.has(topic.label)) {
+    if (prose && ls.length < 3 && topic && names.has(topic.label)) {
       for (const c of chosen) {
         if (c === topic || ls.length >= 8 || ls.some((l) => l.from === c.label || l.to === c.label)) continue;
         ls.push({ from: c.label, to: topic.label, type: "is_part_of", evidence: c.quote });

@@ -109,3 +109,22 @@ describe("demo AI: Talk answers from the map", () => {
     expect(await ask("history", "Tell me about the assassination")).not.toMatch(/^Causes of World War I/);
   });
 });
+
+describe("demo AI: note shorthand", () => {
+  it("Q:/A: pairs define the idea asked about", async () => {
+    const out = await runMock("extract", { notes: "Q: What is osmosis?\nA: Water moving across a membrane.\nQ: What is diffusion?\nA: Particles spreading out from where there are many." });
+    const c = out.maps[0].concepts;
+    expect(c.find((x) => x.label === "Osmosis")?.description).toBe("Water moving across a membrane.");
+    expect(c.map((x) => x.label)).toContain("Diffusion");
+  });
+  it("arrows are steps in order", async () => {
+    const out = await runMock("extract", { notes: "Circulation\n• Heart pumps blood → arteries → capillaries → veins → heart\n• Lungs: gas exchange (O2 in, CO2 out)" });
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from} ${l.type} ${l.to}`));
+    expect(links).toEqual(expect.arrayContaining(["Arteries leads_to Capillaries", "Capillaries leads_to Veins"]));
+    expect(out.maps.flatMap((m) => m.concepts.map((c) => c.label))).not.toContain("Heart pumps blood");
+  });
+  it("ALL-CAPS notes read as ordinary text", async () => {
+    const out = await runMock("extract", { notes: "PHOTOSYNTHESIS: PLANTS MAKE GLUCOSE FROM LIGHT. CHLOROPHYLL ABSORBS LIGHT." });
+    expect(out.maps[0].concepts.map((c) => c.label)).toEqual(expect.arrayContaining(["Photosynthesis", "Glucose"]));
+  });
+});
