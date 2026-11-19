@@ -229,3 +229,13 @@ describe("question quality", () => {
     await expect(askWithRetries("question", { link }, async () => '{"question":"What happens to the source when the target changes?"}')).rejects.toThrow();
   });
 });
+
+describe("flashcard answers", () => {
+  it("don't repeat the term the question names (Qwen 3 via Ollama)", async () => {
+    const { tidyBack } = await import("@/lib/ai/json");
+    expect(tidyBack("What is evaporation?", "Evaporation: the sun heats water in oceans and lakes.")).toBe("The sun heats water in oceans and lakes.");
+    expect(tidyBack("What causes condensation?", "Condensation: as water vapor rises it cools.")).toBe("As water vapor rises it cools.");
+    // A label that the question doesn't name stays: it's part of the answer.
+    expect(tidyBack("Which process forms clouds?", "Condensation: water vapor cools into droplets.")).toBe("Condensation: water vapor cools into droplets.");
+  });
+});

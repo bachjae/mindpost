@@ -431,11 +431,19 @@ export function parseTaskOutput<T extends Task>(task: T, text: string, opts: { s
   }
   const out = res.data as TaskOut<T>;
   if (task === "chat") (out as TaskOut<"chat">).message = dropFiller((out as TaskOut<"chat">).message);
+  if (task === "flashcards") for (const c of (out as TaskOut<"flashcards">).flashcards) c.back = tidyBack(c.front, c.back);
   if (opts.strict) {
     const weak = qualityIssues(task, out, opts.input);
     if (weak.length) throw new QualityError(weak, out);
   }
   return out;
+}
+
+/** "What is evaporation?" / "Evaporation: the sun heats…" -> "The sun heats…": the answer needn't repeat the term. */
+export function tidyBack(front: string, back: string): string {
+  const m = back.match(/^\s*([^:.?!]{1,60}):\s+(\S[\s\S]*)$/);
+  if (!m || !front.toLowerCase().includes(m[1].trim().toLowerCase())) return back;
+  return m[2][0].toUpperCase() + m[2].slice(1);
 }
 
 /**
