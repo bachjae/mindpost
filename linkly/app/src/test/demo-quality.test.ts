@@ -195,3 +195,25 @@ describe("real model replies are filled in from the notes", () => {
     expect(links).not.toContain("Imperialism causes Nationalism");
   });
 });
+
+describe("Qwen 3 Tiny's photosynthesis maps (four maps of two ideas)", () => {
+  it("become one map with the connections the notes state", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    const model = {
+      title: "Photosynthesis",
+      subject: "Biology",
+      maps: [
+        { title: "Photosynthesis", concepts: [c("Photosynthesis"), c("Chlorophyll")], links: [{ from: "Photosynthesis", to: "Chlorophyll", type: "causes" as const }] },
+        { title: "Light-dependent Reactions", concepts: [c("Light-dependent reactions"), c("ATP and NADPH")], links: [{ from: "Light-dependent reactions", to: "ATP and NADPH", type: "produces" as const }] },
+        { title: "Calvin Cycle", concepts: [c("Calvin Cycle"), c("Stroma")], links: [] },
+        { title: "Glucose Utilization", concepts: [c("Glucose"), c("Cellulose")], links: [] },
+      ],
+    };
+    const out = enrichExtract(model, NOTES.photo);
+    expect(out.maps).toHaveLength(1);
+    const links = out.maps[0].links.map((l) => `${l.from} ${l.type} ${l.to}`);
+    // Model labels are kept ("Calvin Cycle"); ATP comes in because two stated connections need it.
+    expect(links).toEqual(expect.arrayContaining(["Calvin Cycle produces Glucose", "Calvin Cycle requires ATP"]));
+  });
+});

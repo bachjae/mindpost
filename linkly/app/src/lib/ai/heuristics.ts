@@ -808,7 +808,15 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
   // "Causes of World War I" as an idea is the heading, not an idea: it means "World War I".
   const unheading = (l: string) => l.replace(/^(causes|effects|types|kinds|parts|stages|steps|examples|functions)\s+of\s+/i, "").trim() || l;
   let changed = false;
-  const maps = out.maps.map((m) => {
+  // Short notes split into several two- or three-idea maps (the prompt asks for one): one map, so the ideas
+  // that connect across them can be joined.
+  let source = out.maps;
+  const total = source.reduce((n, m) => n + m.concepts.length, 0);
+  if (source.length > 1 && source.every((m) => m.concepts.length <= 3) && total <= 15) {
+    source = [{ title: out.title || source[0].title, concepts: source.flatMap((m) => m.concepts), links: source.flatMap((m) => m.links) }];
+    changed = true;
+  }
+  const maps = source.map((m) => {
     const concepts = m.concepts.map((c) => {
       const label = unheading(c.label);
       if (label !== c.label) changed = true;
