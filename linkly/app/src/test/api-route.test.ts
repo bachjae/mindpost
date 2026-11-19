@@ -51,3 +51,17 @@ describe("gradeAnswer", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("rateLimit", () => {
+  it("keeps limiting a busy client when many others arrive", async () => {
+    const { rateLimit } = await import("@/lib/ai/rateLimit");
+    let allowed = 0;
+    for (let i = 0; i < 10; i++) if (rateLimit("busy-client", 1, 3)) allowed++;
+    expect(allowed).toBe(3);
+    // Thousands of other clients arrive while the busy one keeps asking: it stays limited (it used to be reset).
+    for (let i = 0; i < 6000; i++) {
+      rateLimit(`other-${i}`, 1, 3);
+      if (i % 100 === 0) expect(rateLimit("busy-client", 1, 3)).toBe(false);
+    }
+  });
+});

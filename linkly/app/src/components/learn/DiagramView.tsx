@@ -171,7 +171,7 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
       onClick={() => select(i)}
       className={cn(
         "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border-2 bg-surface px-2 py-1.5 text-left text-[0.8125rem] font-bold leading-tight transition-shadow",
-        hidden ? "border-dashed border-border-strong text-muted" : "border-border",
+        hidden ? "border-dashed border-border-strong text-text-2" : "border-border",
         selected === i && !quiz && "is-picked",
         quiz?.found.has(i) && "is-found",
         wrong && "art-shake !border-dashed",
@@ -585,7 +585,7 @@ function Venn({ d }: { d: Diagram }) {
         ))}
       </div>
     ) : (
-      <p className="ui py-2 text-center text-[0.75rem] text-muted">Nothing here</p>
+      <p className="ui py-2 text-center text-[0.75rem] text-text-2">Nothing here</p>
     );
   if (narrow) {
     return (
@@ -976,7 +976,7 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
                 <span className="ui flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-bold leading-snug">
                   {e.symbol && <span className="font-display italic text-primary-text">{e.symbol}</span>}
                   {e.label}
-                  {e.extra && <span className="ui rounded-full bg-surface-2 px-1.5 text-[0.625rem] font-semibold text-muted">not in your notes</span>}
+                  {e.extra && <span className="ui rounded-full bg-surface-2 px-1.5 text-[0.625rem] font-semibold text-text-2">not in your notes</span>}
                 </span>
                 {detail && <span className="mt-0.5 block text-[0.875rem] leading-snug text-text-2">{detail}</span>}
               </span>
@@ -1342,7 +1342,7 @@ export function DiagramView({
                   <div className="ui text-[0.9375rem] font-bold leading-snug">
                     {sel.symbol && <span className="mr-1.5 font-display italic text-primary-text">{sel.symbol}</span>}
                     {sel.label}
-                    {canPlay && playAt >= 0 && <span className="ml-2 text-[0.75rem] font-semibold tabular-nums text-muted">{playAt + 1}/{order.length}</span>}
+                    {canPlay && playAt >= 0 && <span className="ml-2 text-[0.75rem] font-semibold tabular-nums text-text-2">{playAt + 1}/{order.length}</span>}
                   </div>
                   <div className="text-[0.875rem] leading-snug text-text-2">{stripLabel(sel.label, sel.detail) || "One of the ideas in this topic."}</div>
                 </div>

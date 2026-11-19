@@ -62,7 +62,8 @@ function WeekChart({ profile }: { profile: Profile }) {
               <span
                 className={cn("animate-grow w-full max-w-11 rounded-full", isToday ? (counts[i] ? "bg-ink" : "border border-dashed border-ink/50") : counts[i] ? "hatch bg-surface/60" : "bg-surface/70")}
                 style={{ height: `${h}%`, animationDelay: `${i * 40}ms` }}
-                aria-label={`${new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "long" })}: ${counts[i]} reviews`}
+                role="img"
+                aria-label={`${new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "long" })}: ${counts[i]} ${counts[i] === 1 ? "review" : "reviews"}`}
               />
               <span className={cn("text-[0.8125rem]", isToday ? "font-medium text-text" : "text-text-2")}>{new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3)}</span>
             </li>

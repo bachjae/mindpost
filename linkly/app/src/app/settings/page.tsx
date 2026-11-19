@@ -132,7 +132,7 @@ export default function SettingsPage() {
               <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
-          {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
+          {guest && <p className="text-sm text-text-2">Sign in to get email reminders.</p>}
         </Card>
         )}
 

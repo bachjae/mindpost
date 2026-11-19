@@ -138,7 +138,7 @@ export default function WalkthroughPage() {
                   <span className={at === steps.length + 1 ? "marker" : undefined}>{outro}</span>
                 </p>
               )}
-              {writing && <p className="ui text-center text-[0.75rem] text-muted" role="status">Writing a fuller walkthrough…</p>}
+              {writing && <p className="ui text-center text-[0.75rem] text-text-2" role="status">Writing a fuller walkthrough…</p>}
             </>
           )}
         </section>

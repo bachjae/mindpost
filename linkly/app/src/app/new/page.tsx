@@ -83,7 +83,7 @@ async function downscaleToJpeg(file: File, maxSide = 1600): Promise<string> {
 
 function CharCount({ n, min = MIN_CHARS }: { n: number; min?: number }) {
   return (
-    <p className={cn("mt-1.5 text-right text-xs font-semibold", n > 0 && n < min ? "text-amber" : "text-muted")} aria-live="polite">
+    <p className={cn("mt-1.5 text-right text-xs font-semibold", n > 0 && n < min ? "text-amber" : "text-text-2")} aria-live="polite">
       {fmtCount(n)} characters{n > 0 && n < min ? ` (at least ${min} needed)` : ""}
     </p>
   );
@@ -419,7 +419,7 @@ function NewNotebook() {
 
       <div className="mb-4">
         <label htmlFor="nb-title" className="mb-1.5 block px-1 text-[0.9375rem] font-medium">
-          Title <span className="font-medium text-muted">(optional)</span>
+          Title <span className="font-medium text-text-2">(optional)</span>
         </label>
         <Input id="nb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Photosynthesis, Chapter 4" />
       </div>
@@ -561,7 +561,7 @@ function NewNotebook() {
                 <p className="text-sm font-semibold text-text-2" aria-live="polite">
                   {interim ? "Listening…" : "Tap the mic and start talking. Tap again to stop."}
                 </p>
-                {interim && <p className="max-w-md text-center text-sm italic text-muted">{interim}</p>}
+                {interim && <p className="max-w-md text-center text-sm italic text-text-2">{interim}</p>}
               </div>
             ) : (
               <p className="rounded-xl bg-amber-soft p-3 text-sm font-semibold text-amber">Speech-to-text works in Chrome, Edge and Safari. You can type instead.</p>
@@ -702,7 +702,7 @@ function NewNotebook() {
                     </li>
                   ))}
                 </ul>
-                {cards.length > 5 && <p className="mt-1.5 text-xs text-muted">and {fmtCount(cards.length - 5)} more</p>}
+                {cards.length > 5 && <p className="mt-1.5 text-xs text-text-2">and {fmtCount(cards.length - 5)} more</p>}
               </div>
             ) : (
               importMode === "quizlet" &&
@@ -720,7 +720,7 @@ function NewNotebook() {
         </Button>
       </div>
 
-      <p className="mt-6 text-center text-xs text-muted">Files are read on your device to pull out text; they aren&apos;t uploaded. Notes stay private.</p>
+      <p className="mt-6 text-center text-xs text-text-2">Files are read on your device to pull out text; they aren&apos;t uploaded. Notes stay private.</p>
     </>
   );
 }

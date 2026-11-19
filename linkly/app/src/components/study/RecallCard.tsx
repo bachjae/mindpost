@@ -152,7 +152,7 @@ function Shell({
                   ))}
                 </ul>
               )}
-              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-muted">Partly beyond your notes: double-check.</p>}
+              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-text-2">Partly beyond your notes: double-check.</p>}
             </div>
           )}
           {onContinue && (
