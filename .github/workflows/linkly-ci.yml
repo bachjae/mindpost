@@ -34,3 +34,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The Android app's pages (a static export without the API routes): catches code that only builds with them.
+      - run: node scripts/build-mobile.mjs

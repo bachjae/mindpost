@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Loaded by file path, not "@/app/api/…": the Android build removes src/app/api while it type-checks.
+type RouteModule = { POST: (req: Request, ctx: never) => Promise<Response> };
+const loadRoute = () => import(/* @vite-ignore */ new URL("../app/api/ai/[task]/route.ts", import.meta.url).pathname) as Promise<RouteModule>;
+
 describe("/api/ai/[task]", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("answers 404 for names every object has, like toString", async () => {
-    const { POST } = await import("@/app/api/ai/[task]/route");
+    const { POST } = await loadRoute();
     for (const task of ["toString", "constructor", "__proto__", "nope"]) {
       const req = new Request(`http://x/api/ai/${task}`, { method: "POST", body: "{}", headers: { "x-forwarded-for": `1.2.3.${task.length}` } });
       const res = await POST(req, { params: Promise.resolve({ task }) } as never);
@@ -21,7 +25,7 @@ describe("/api/ai/[task]", () => {
       },
     }));
     vi.resetModules();
-    const { POST } = await import("@/app/api/ai/[task]/route");
+    const { POST } = await loadRoute();
     const req = new Request("http://x/api/ai/summary", { method: "POST", body: JSON.stringify({ notes: "n", title: "t" }), headers: { "x-forwarded-for": "9.9.9.9" } });
     const res = await POST(req, { params: Promise.resolve({ task: "summary" }) } as never);
     expect(res.status).toBe(429);
