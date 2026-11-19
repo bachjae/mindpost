@@ -52,6 +52,7 @@ export default function SettingsPage() {
       await deleteAllData();
       toast("All your data was deleted.", "good");
       // Full navigation: resetting the profile makes AppShell redirect to /onboarding, which would otherwise win over router.push.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload is the point (see above)
       window.location.assign("/");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");

@@ -43,7 +43,7 @@ const STEPS = [
 /** A small, static preview of Home's counters, so the habit is visible before signing up. */
 function CountersPreview() {
   const items = [
-    { icon: CalendarDays, label: "Due today", value: "08", unit: "cards" },
+    { icon: CalendarDays, label: "Due today", value: "8", unit: "cards" },
     { icon: Flame, label: "Streak", value: "12", unit: "days" },
   ];
   return (

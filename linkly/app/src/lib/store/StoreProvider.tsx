@@ -279,6 +279,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     await idb.del(NB_KEY);
     await idb.del(PROFILE_KEY);
+    try {
+      localStorage.removeItem("linkly-draft-notes"); // an unbuilt draft from New notebook
+    } catch {
+      /* private mode */
+    }
     setNbs([]);
     profileRef.current = DEFAULT_PROFILE;
     setProfile(DEFAULT_PROFILE);

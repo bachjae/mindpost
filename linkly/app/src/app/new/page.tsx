@@ -28,6 +28,8 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const MIN_CHARS = 20;
+/** localStorage key for the typed or pasted notes not yet built into a notebook. */
+const DRAFT = "linkly-draft-notes";
 
 const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Making flashcards…", "Almost there…"];
 const TOPIC_MESSAGES = ["Researching your topic…", "Writing your study notes…", "Making flashcards…", "Sketching your maps…", "Almost there…"];
@@ -143,6 +145,36 @@ function NewNotebook() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection must run after mount
     setCanSpeak(speechSupported());
   }, []);
+
+  // Typed or pasted notes survive a reload or a tap on the wrong tab (kept on this device only).
+  useEffect(() => {
+    try {
+      const d = localStorage.getItem(DRAFT);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the draft after mount
+      if (d) setPasteText((cur) => cur || d);
+    } catch {
+      /* private mode: no draft */
+    }
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (pasteText.trim()) localStorage.setItem(DRAFT, pasteText);
+        else localStorage.removeItem(DRAFT);
+      } catch {
+        /* full or private: fine */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [pasteText]);
+
+  // Leaving while the notebook is being built would lose the work: ask first.
+  useEffect(() => {
+    if (!building) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [building]);
 
   useEffect(() => {
     if (!building) return;
@@ -339,6 +371,14 @@ function NewNotebook() {
         nb.flashcards = studyCards(await flashcardsFor(notes, nb.title).catch(() => []));
       }
       saveNotebook(nb);
+      if (tab === "paste") {
+        setPasteText("");
+        try {
+          localStorage.removeItem(DRAFT);
+        } catch {
+          /* fine */
+        }
+      }
       // The notebook opens on its diagrams.
       router.push(`/nb/${nb.id}`);
     } catch (e) {

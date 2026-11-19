@@ -62,6 +62,12 @@ function Feed() {
       /* fine */
     }
   }, [coach, score.answered]);
+  // It sits over the card's buttons: fade it after a few seconds (it comes back next visit until the first answer).
+  useEffect(() => {
+    if (!coach) return;
+    const t = setTimeout(() => setCoach(false), 6000);
+    return () => clearTimeout(t);
+  }, [coach]);
   const seenRef = useRef(new Set<string>());
   const madeRef = useRef(0);
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
