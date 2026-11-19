@@ -173,3 +173,19 @@ describe("demo flashcards", () => {
     expect(out.flashcards).toEqual([{ front: "What is diffusion?", back: "Particles spreading from high to low concentration." }]);
   });
 });
+
+describe("small-model reply clean-up", () => {
+  it("drops chat-bot sign-offs but never the whole reply", async () => {
+    const { dropFiller } = await import("@/lib/ai/json");
+    // Qwen 3 Tiny's Talk reply, run through the app on a CPU.
+    expect(dropFiller("Evaporation and condensation lead to precipitation. If you have any questions about these concepts, feel free to ask!")).toBe("Evaporation and condensation lead to precipitation.");
+    expect(dropFiller("I hope this helps!")).toBe("I hope this helps.");
+    expect(dropFiller("Plants need light. Feel free to ask more.")).toBe("Plants need light.");
+  });
+  it("throws away cards whose question names nothing", async () => {
+    const { usableCard } = await import("@/lib/ai/json");
+    expect(usableCard({ front: "What was a key term mentioned in the notes?", back: "Militarism." })).toBe(false);
+    expect(usableCard({ front: "What is a key term mentioned in the notes?", back: "Imperialism." })).toBe(false);
+    expect(usableCard({ front: "What caused World War I?", back: "Militarism, alliances…" })).toBe(true);
+  });
+});

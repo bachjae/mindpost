@@ -2,6 +2,7 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { apiUrl, APP_BUILD } from "../api";
 import { usableCard } from "./json";
+import { enrichExtract } from "./heuristics";
 
 export class AiError extends Error {
   constructor(
@@ -134,7 +135,8 @@ export async function extractAll(notes: string, title: string | undefined, onPar
     onPart?.(i, parts.length);
     for (let attempt = 0; ; attempt++) {
       try {
-        const r = await callAi("extract", { notes: parts[i], ...(title ? { title } : {}) });
+        // What the model missed (ideas the notes define, connections they state) is filled in from the notes.
+        const r = enrichExtract(await callAi("extract", { notes: parts[i], ...(title ? { title } : {}) }), parts[i]);
         out.title ||= r.title;
         out.subject ||= r.subject;
         out.maps.push(...r.maps);

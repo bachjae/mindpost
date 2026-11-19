@@ -193,11 +193,26 @@ export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
     .filter((e) => e.from && e.to && e.from !== e.to && !pairs.has(`${e.from}>${e.to}`) && pairs.add(`${e.from}>${e.to}`));
 
   switch (d.kind) {
-    case "cause_effect":
-      // The model named the template but drew no arrows: the topic's connections are the arrows.
-      if (!d.edges.length) d.edges = mapEdges.map(({ from, to, label, why }) => ({ from, to, label, why })).slice(0, 14);
+    case "cause_effect": {
+      // A sparse drawing (a small model often draws 3 of 6 causes) gets the ideas the topic connects that it
+      // left out (up to 8 items), with their arrows. A fuller drawing is the model's choice and stays as drawn.
+      const sparse = d.items.length < Math.min(4, map.concepts.length);
+      for (const l of sparse ? map.links : []) {
+        for (const id of [l.source, l.target]) {
+          const name = conceptLabel(id);
+          if (!name || resolve(name) || d.items.length >= 8) continue;
+          const c = map.concepts.find((x) => x.id === id);
+          d.items.push(item(name, c?.description ?? ""));
+          labels.push(name);
+        }
+      }
+      const all = map.links
+        .map((l) => ({ from: resolve(conceptLabel(l.source)), to: resolve(conceptLabel(l.target)), label: linkVerb(l.type), why: l.explanation ?? "" }))
+        .filter((e): e is { from: string; to: string; label: string; why: string } => !!e.from && !!e.to && e.from !== e.to);
+      for (const e of sparse || !d.edges.length ? all : []) if (!pairs.has(`${e.from}>${e.to}`) && !pairs.has(`${e.to}>${e.from}`) && d.edges.length < 14) (pairs.add(`${e.from}>${e.to}`), d.edges.push(e));
       if (!d.edges.length) return null;
       break;
+    }
     case "hierarchy": {
       d.items = d.items.map((it) => ({ ...it, parent: it.parent.trim() ? (resolve(it.parent) ?? "") : "" })).map((it) => (it.parent === it.label ? { ...it, parent: "" } : it));
       if (!d.items.some((it) => it.parent)) {

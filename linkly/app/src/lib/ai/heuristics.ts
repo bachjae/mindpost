@@ -790,3 +790,72 @@ export function inline(label: string, notes: string): string {
   if (withThe > 0 && withThe * 2 >= all) out = `the ${out}`;
   return out;
 }
+
+type ExtractShape = { title: string; subject: string; maps: { title: string; concepts: { label: string; description: string; sourceQuote: string }[]; links: { from: string; to: string; type: LinkType }[] }[] };
+
+/**
+ * Fill in what a model left out of its concept maps, from what the notes plainly say.
+ * Small on-device models often name a few ideas and no connections at all; the reader above finds the
+ * defined terms and the stated connections, so those are added (never removing anything the model wrote).
+ * A model that already connects its ideas is left as it is.
+ */
+export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T {
+  const read = readNotes(notes);
+  const ruleConcepts = read.maps.flatMap((m) => m.concepts);
+  const ruleLinks = read.maps.flatMap((m) => m.links);
+  if (!ruleConcepts.length) return out;
+  const key = (l: string) => keyOf(l.replace(/^(the|a|an)\s+/i, ""));
+  // "Causes of World War I" as an idea is the heading, not an idea: it means "World War I".
+  const unheading = (l: string) => l.replace(/^(causes|effects|types|kinds|parts|stages|steps|examples|functions)\s+of\s+/i, "").trim() || l;
+  let changed = false;
+  const maps = out.maps.map((m) => {
+    const concepts = m.concepts.map((c) => {
+      const label = unheading(c.label);
+      if (label !== c.label) changed = true;
+      return { ...c, label };
+    });
+    const names = new Set(concepts.map((c) => key(c.label)));
+    // Connections the model drew to ideas it never listed are guesses: drop them.
+    const links = m.links.map((l) => ({ ...l, from: unheading(l.from), to: unheading(l.to) })).filter((l) => names.has(key(l.from)) && names.has(key(l.to)) && key(l.from) !== key(l.to));
+    if (links.length !== m.links.length) changed = true;
+    return { ...m, concepts, links };
+  });
+  const where = new Map<string, number>(); // concept key -> map index
+  maps.forEach((m, i) => m.concepts.forEach((c) => where.has(key(c.label)) || where.set(key(c.label), i)));
+  const defined = ruleConcepts.filter((c) => c.defined);
+  const missingDefined = defined.filter((c) => !where.has(key(c.label)));
+  const thin = (m: (typeof maps)[number]) => m.links.length < Math.max(1, Math.floor(m.concepts.length / 2));
+  // A model that connects its ideas and names most of what the notes define is left as it wrote it.
+  if (!maps.some(thin) && missingDefined.length <= defined.length * 0.4) return changed ? { ...out, maps } : out;
+
+  // Defined terms the model skipped go into the map they connect to most (or the first thin one).
+  for (const c of missingDefined) {
+    const near = ruleLinks.filter((l) => l.from === c.label || l.to === c.label).map((l) => where.get(key(l.from === c.label ? l.to : l.from))).filter((x): x is number => x !== undefined);
+    const target = near[0] ?? Math.max(0, maps.findIndex(thin));
+    if (maps[target].concepts.length >= 15) continue;
+    maps[target].concepts.push({ label: c.label, description: c.description, sourceQuote: c.sourceQuote });
+    where.set(key(c.label), target);
+  }
+  // Ideas that stated connections need (the "World War I" every cause points to) come along too.
+  for (const l of ruleLinks) {
+    for (const [end, other] of [[l.from, l.to], [l.to, l.from]] as const) {
+      const at = where.get(key(other));
+      if (where.has(key(end)) || at === undefined || maps[at].concepts.length >= 15) continue;
+      const c = ruleConcepts.find((x) => x.label === end);
+      if (!c || !(c.defined || ruleLinks.filter((x) => x.from === end || x.to === end).length >= 2)) continue;
+      maps[at].concepts.push({ label: c.label, description: c.description, sourceQuote: c.sourceQuote });
+      where.set(key(end), at);
+    }
+  }
+  // Stated connections between ideas in the same map.
+  for (const l of ruleLinks) {
+    const a = where.get(key(l.from)), b = where.get(key(l.to));
+    if (a === undefined || a !== b || maps[a].links.length >= 24) continue;
+    const m = maps[a];
+    const from = m.concepts.find((c) => key(c.label) === key(l.from))!.label;
+    const to = m.concepts.find((c) => key(c.label) === key(l.to))!.label;
+    if (m.links.some((x) => (key(x.from) === key(from) && key(x.to) === key(to)) || (key(x.from) === key(to) && key(x.to) === key(from)))) continue;
+    m.links.push({ from, to, type: l.type });
+  }
+  return { ...out, maps };
+}

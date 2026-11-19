@@ -322,7 +322,14 @@ export function conform(schema: Json, value: unknown): unknown {
 /** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
 export function usableCard(c: { front: string; back: string }): boolean {
   const front = c.front.trim();
-  return !!front && !!c.back.trim() && !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) && !/^<.*>$/.test(front);
+  return (
+    !!front &&
+    !!c.back.trim() &&
+    !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) &&
+    !/^<.*>$/.test(front) &&
+    // A question that names nothing can't be answered from memory ("What is a key term mentioned in the notes?").
+    !/\b(key|main|important) (term|idea|concept|point|word)s? (mentioned|in the notes|from the notes)\b|\bmentioned in the notes\b|^what (is|was) (a|the|one) (key|main|important) (term|idea|concept|point)\??$/i.test(front)
+  );
 }
 
 /**
@@ -412,11 +419,23 @@ export function parseTaskOutput<T extends Task>(task: T, text: string, opts: { s
     throw new Error(`Output didn't match the schema: ${issues.join("; ")}`);
   }
   const out = res.data as TaskOut<T>;
+  if (task === "chat") (out as TaskOut<"chat">).message = dropFiller((out as TaskOut<"chat">).message);
   if (opts.strict) {
     const weak = qualityIssues(task, out, opts.input);
     if (weak.length) throw new QualityError(weak, out);
   }
   return out;
+}
+
+/**
+ * Chat-bot sign-offs the tutor's voice rules out ("If you have any questions, feel free to ask!",
+ * "I hope this helps."), removed from the end of a reply. Never empties a reply.
+ */
+export function dropFiller(text: string): string {
+  const FILLER = /^(if you have (any )?(more |other |further )?questions|feel free to|let me know if|i hope (this|that) helps|happy to help|good luck|keep up the (good|great) work|great question)\b[^.!?]*[.!?]*$/i;
+  const parts = text.trim().split(/(?<=[.!?])\s+/);
+  while (parts.length > 1 && FILLER.test(parts[parts.length - 1].trim())) parts.pop();
+  return parts.join(" ").replace(/!+$/, ".").trim();
 }
 
 /** Well-formed output that falls short; keeps the output so the last attempt can still use it. */

@@ -128,3 +128,70 @@ describe("demo AI: note shorthand", () => {
     expect(out.maps[0].concepts.map((c) => c.label)).toEqual(expect.arrayContaining(["Photosynthesis", "Glucose"]));
   });
 });
+
+describe("real model replies are filled in from the notes", () => {
+  it("Qwen 3 Small's water-cycle maps with no connections get the stated ones", async () => {
+    const fs = await import("node:fs");
+    const { parseTaskOutput } = await import("@/lib/ai/json");
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const text = fs.readFileSync(new URL("./fixtures/qwen3-small-extract-nolinks.txt", import.meta.url), "utf8");
+    const model = parseTaskOutput("extract", text);
+    expect(model.maps.every((m) => m.links.length === 0)).toBe(true);
+    const out = enrichExtract(model, NOTES.water);
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from} ${l.type} ${l.to}`));
+    expect(links).toEqual(expect.arrayContaining(["Evaporation leads_to Condensation", "Condensation leads_to Precipitation"]));
+    // Nothing the model wrote is lost.
+    for (const m of model.maps) for (const c of m.concepts) expect(out.maps.flatMap((x) => x.concepts.map((y) => y.label))).toContain(c.label);
+  });
+
+  it("a model that already connects its ideas is left alone", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    const model = {
+      title: "W",
+      subject: "S",
+      maps: [
+        {
+          title: "W",
+          concepts: ["Evaporation", "Condensation", "Precipitation", "Runoff", "Infiltration"].map(c),
+          links: [
+            { from: "Evaporation", to: "Condensation", type: "causes" as const },
+            { from: "Condensation", to: "Precipitation", type: "causes" as const },
+            { from: "Precipitation", to: "Runoff", type: "leads_to" as const },
+          ],
+        },
+      ],
+    };
+    expect(enrichExtract(model, NOTES.water)).toBe(model);
+  });
+
+  it("a model's heading-as-idea and guessed connections are cleaned up (Qwen 3 Tiny, World War I)", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    // What Qwen 3 0.6B returned for these notes, run through the app on a CPU.
+    const model = {
+      title: "World War I: Causes and Impact",
+      subject: "History",
+      maps: [
+        {
+          title: "World War I: Causes and Impact",
+          concepts: [c("Causes of World War I"), c("Alliances")],
+          links: [
+            { from: "Militarism", to: "Alliances", type: "causes" as const },
+            { from: "Alliances", to: "Imperialism", type: "causes" as const },
+            { from: "Imperialism", to: "Nationalism", type: "causes" as const },
+          ],
+        },
+      ],
+    };
+    const out = enrichExtract(model, NOTES.history);
+    const labels = out.maps.flatMap((m) => m.concepts.map((x) => x.label));
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from} ${l.type} ${l.to}`));
+    expect(labels).toEqual(expect.arrayContaining(["World War I", "Militarism", "Alliances", "Imperialism", "Nationalism"]));
+    expect(labels).not.toContain("Causes of World War I");
+    expect(links).toEqual(expect.arrayContaining(["Militarism causes World War I", "Nationalism causes World War I"]));
+    // The model's invented chain is gone.
+    expect(links).not.toContain("Militarism causes Alliances");
+    expect(links).not.toContain("Imperialism causes Nationalism");
+  });
+});
