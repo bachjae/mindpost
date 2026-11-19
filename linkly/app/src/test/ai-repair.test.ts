@@ -215,3 +215,17 @@ describe("finishDiagram on Qwen 3 Tiny's World War I drawing", () => {
     expect(d.edges.every((e) => e.label === "causes")).toBe(true);
   });
 });
+
+describe("question quality", () => {
+  const link = { source: { label: "Condensation" }, target: { label: "Precipitation" }, type: "leads_to" as const };
+  it("rejects the prompt's own words (Qwen 3 Tiny: 'the source … the target')", async () => {
+    const { qualityIssues } = await import("@/lib/ai/json");
+    expect(qualityIssues("question", { question: "What happens to the source when the target is precipitated?" }, { link })).not.toEqual([]);
+    expect(qualityIssues("question", { question: "Why does the weather matter?" }, { link })).not.toEqual([]);
+    expect(qualityIssues("question", { question: "How does condensation lead to precipitation?" }, { link })).toEqual([]);
+  });
+  it("gives up rather than keep a weak question, so the app's own question is used", async () => {
+    const { askWithRetries } = await import("@/lib/ai/json");
+    await expect(askWithRetries("question", { link }, async () => '{"question":"What happens to the source when the target changes?"}')).rejects.toThrow();
+  });
+});

@@ -115,9 +115,9 @@ describe("Ollama provider (fake local server)", () => {
   });
 
   it("retries once with the error when the JSON is broken", async () => {
-    replies = ["not json at all", '{"question":"How?"}'];
+    replies = ["not json at all", '{"question":"How does the sun bring rain?"}'];
     const out = await runOllama("question", question);
-    expect(out.question).toBe("How?");
+    expect(out.question).toBe("How does the sun bring rain?");
     expect(calls).toHaveLength(2);
     expect(calls[1].messages.at(-1)?.content).toMatch(/invalid/);
   });
@@ -125,8 +125,8 @@ describe("Ollama provider (fake local server)", () => {
   it("retries once when the model is still loading after a restart", async () => {
     const loading = { status: 500, error: "timed out waiting for llama-server to start" };
     failNext = [loading];
-    replies = ['{"question":"Why?"}'];
-    expect((await runOllama("question", question)).question).toBe("Why?");
+    replies = ['{"question":"Why does the sun lead to rain?"}'];
+    expect((await runOllama("question", question)).question).toBe("Why does the sun lead to rain?");
     expect(calls).toHaveLength(2);
     // Twice in a row: say so plainly instead of dumping the server log.
     failNext = [loading, loading];

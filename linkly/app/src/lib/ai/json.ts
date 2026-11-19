@@ -355,6 +355,17 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     if (d.kind === "balance" && !(d.items.some((i) => i.side === "left") && d.items.some((i) => i.side === "right")))
       issues.push('kind "balance" needs items on side "left" and on side "right"');
   }
+  if (task === "question") {
+    // "What happens to the source when the target is precipitated?": the prompt's own words, not the ideas.
+    const q = (out as TaskOut<"question">).question;
+    const link = (input as { link?: { source: { label: string }; target: { label: string } } } | undefined)?.link;
+    const names = link ? [link.source.label, link.target.label] : [];
+    const word = (w: string) => names.some((n) => new RegExp(`\\b${w}\\b`, "i").test(n));
+    if (/<[^>]+>/.test(q) || (/\b(the )?(source|target)\b/i.test(q) && !word("source") && !word("target")))
+      issues.push('name the two ideas themselves in the question, never "source" or "target"');
+    else if (names.length && !names.some((n) => n.toLowerCase().split(/\s+/).some((w) => w.length >= 3 && q.toLowerCase().includes(w.length > 3 ? w.replace(/s$/, "") : w))))
+      issues.push(`the question must be about "${names[0]}" and "${names[1]}"`);
+  }
   if (task === "extract") {
     // Connections are what the student studies (quiz questions, arrows): maps without any can't be learned from.
     const maps = (out as TaskOut<"extract">).maps;
@@ -476,6 +487,7 @@ export async function askWithRetries<T extends Task>(
       }
     }
   }
-  if (partial) return partial;
+  // A weak question isn't kept: the caller asks its own template question instead.
+  if (partial && task !== "question") return partial;
   throw lastErr;
 }
