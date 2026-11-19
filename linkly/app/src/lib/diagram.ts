@@ -209,7 +209,11 @@ export function finishDiagram(map: ConceptMap, raw: Diagram): Diagram | null {
       const all = map.links
         .map((l) => ({ from: resolve(conceptLabel(l.source)), to: resolve(conceptLabel(l.target)), label: linkVerb(l.type), why: l.explanation ?? "" }))
         .filter((e): e is { from: string; to: string; label: string; why: string } => !!e.from && !!e.to && e.from !== e.to);
-      for (const e of sparse || !d.edges.length ? all : []) if (!pairs.has(`${e.from}>${e.to}`) && !pairs.has(`${e.to}>${e.from}`) && d.edges.length < 14) (pairs.add(`${e.from}>${e.to}`), d.edges.push(e));
+      for (const e of sparse || !d.edges.length ? all : []) {
+        if (pairs.has(`${e.from}>${e.to}`) || pairs.has(`${e.to}>${e.from}`) || d.edges.length >= 14) continue;
+        pairs.add(`${e.from}>${e.to}`);
+        d.edges.push(e);
+      }
       if (!d.edges.length) return null;
       break;
     }
