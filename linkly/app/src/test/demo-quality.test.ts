@@ -244,3 +244,55 @@ describe("Qwen 3 Tiny's photosynthesis map (4 ideas, two links that contradict)"
     expect(links).toEqual(expect.arrayContaining(["Light-dependent reactions produces ATP", "Calvin cycle produces Glucose"]));
   });
 });
+
+describe("qwen3:0.6b via Ollama, World War I (links the notes never make)", () => {
+  it("drops the made-up links and adds the stated ones", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    const model = {
+      title: "WWI",
+      subject: "History",
+      maps: [
+        {
+          title: "WWI",
+          concepts: ["Militarism", "Alliances", "Imperialism", "Nationalism"].map(c),
+          links: [
+            { from: "Militarism", to: "Alliances", type: "causes" as const },
+            { from: "Alliances", to: "Imperialism", type: "is_part_of" as const },
+            { from: "Imperialism", to: "Nationalism", type: "is_a" as const },
+            { from: "Nationalism", to: "Alliances", type: "is_a" as const },
+            { from: "Imperialism", to: "Militarism", type: "causes" as const },
+          ],
+        },
+      ],
+    };
+    const out = enrichExtract(model, NOTES.history);
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from} ${l.type} ${l.to}`));
+    expect(links).not.toContain("Alliances is_part_of Imperialism");
+    expect(links).not.toContain("Imperialism is_a Nationalism");
+    expect(links).toEqual(expect.arrayContaining(["Militarism causes World War I", "Imperialism causes World War I"]));
+  });
+
+  it("keeps links the notes support across neighbouring sentences, and ones it can't judge", async () => {
+    const { enrichExtract } = await import("@/lib/ai/heuristics");
+    const c = (label: string) => ({ label, description: "d", sourceQuote: "q" });
+    // "These reactions produce ATP" follows the sentence naming the light-dependent reactions.
+    const model = {
+      title: "P",
+      subject: "B",
+      maps: [
+        {
+          title: "P",
+          concepts: ["Light-dependent reactions", "ATP", "Calvin cycle", "Glucose", "Sunshine power"].map(c),
+          links: [
+            { from: "Light-dependent reactions", to: "ATP", type: "produces" as const },
+            { from: "Calvin cycle", to: "Glucose", type: "produces" as const },
+            { from: "Sunshine power", to: "ATP", type: "causes" as const },
+          ],
+        },
+      ],
+    };
+    const links = enrichExtract(model, NOTES.photo).maps[0].links.map((l) => `${l.from} ${l.type} ${l.to}`);
+    expect(links).toEqual(expect.arrayContaining(["Light-dependent reactions produces ATP", "Calvin cycle produces Glucose", "Sunshine power causes ATP"]));
+  });
+});

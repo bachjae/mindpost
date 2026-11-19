@@ -808,6 +808,33 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
   // "Causes of World War I" as an idea is the heading, not an idea: it means "World War I".
   const unheading = (l: string) => l.replace(/^(causes|effects|types|kinds|parts|stages|steps|examples|functions)\s+of\s+/i, "").trim() || l;
   let changed = false;
+  // Sentence windows for grounding: a sentence with the term it defines and its section's heading, plus the sentence
+  // before when it points back ("These reactions produce ATP").
+  const secs = sections(notes);
+  const windows: string[] = [];
+  for (const sec of secs) {
+    const texts = sec.sentences.map((x) => `${x.term ?? ""} ${x.text}`);
+    sec.sentences.forEach((x, i) => {
+      const back = i > 0 && /^(these|this|it|they|those|such)\b/i.test(x.text) ? texts[i - 1] : "";
+      windows.push(`${back} ${texts[i]} ${sec.heading}`);
+    });
+  }
+  const words = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g)?.map(singular) ?? []);
+  const windowWords = windows.map(words);
+  const allWords = words(notes);
+  const named = (label: string) => {
+    const ws = [...words(label.replace(/^(the|a|an)\s+/i, ""))].filter((w) => w.length > 2 && !STOP.has(w));
+    return ws.length ? ws : null;
+  };
+  const rulePairs = new Set(ruleLinks.map((l) => [key(l.from), key(l.to)].sort().join("|")));
+  const grounded = (a: string, b: string) => {
+    // A connection the notes' own structure gives (steps under "Water cycle", causes under "Causes of…") is supported.
+    if (rulePairs.has([key(a), key(b)].sort().join("|"))) return true;
+    const wa = named(a), wb = named(b);
+    // Labels the notes don't use word for word can't be judged this way: keep the link.
+    if (!wa || !wb || !wa.every((w) => allWords.has(w)) || !wb.every((w) => allWords.has(w))) return true;
+    return windowWords.some((ws) => wa.every((w) => ws.has(w)) && wb.every((w) => ws.has(w)));
+  };
   // Short notes split into several two- or three-idea maps (the prompt asks for one): one map, so the ideas
   // that connect across them can be joined.
   let source = out.maps;
@@ -826,6 +853,12 @@ export function enrichExtract<T extends ExtractShape>(out: T, notes: string): T 
     // Connections the model drew to ideas it never listed are guesses: drop them.
     const pairs = new Set<string>();
     const links = m.links
+      // A connection between two ideas the notes name but never within a sentence of each other isn't in the notes.
+      .filter((l) => {
+        const ok = grounded(l.from, l.to);
+        if (!ok) changed = true;
+        return ok;
+      })
       .map((l) => ({ ...l, from: unheading(l.from), to: unheading(l.to) }))
       .filter((l) => names.has(key(l.from)) && names.has(key(l.to)) && key(l.from) !== key(l.to))
       // "Photosynthesis causes Chlorophyll" and "Chlorophyll produces Photosynthesis": keep the first only.
