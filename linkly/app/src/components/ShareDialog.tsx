@@ -80,7 +80,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
               <Button onClick={create} disabled={busy || !nb}>{busy ? "Creating…" : "Create link"}</Button>
             )}
             {error && <p role="alert" className="text-sm text-coral">{error}</p>}
-            {url && <p className="text-xs text-muted">Anyone with this link can view it. Link doesn&apos;t update when you edit.</p>}
+            {url && <p className="text-xs text-text-2">Anyone with this link can view it. Link doesn&apos;t update when you edit.</p>}
             <div className="flex justify-end">
               <Button variant="ghost" onClick={onClose}>Done</Button>
             </div>

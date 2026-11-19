@@ -11,8 +11,6 @@ import { daysUntilExam, notebookMastery, reviewCounts } from "@/lib/srs";
 import type { Notebook, Profile } from "@/lib/types";
 import { cn, currentStreak } from "@/lib/util";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** Four soft counters, two by two: what's due, what's new, the streak, how much is known. */
 function Counters({ notebooks, profile }: { notebooks: Notebook[]; profile: Profile }) {
   const { waiting } = useDailyGoal(notebooks);
@@ -20,9 +18,9 @@ function Counters({ notebooks, profile }: { notebooks: Notebook[]; profile: Prof
   const known = notebooks.length ? Math.round((notebooks.reduce((n, nb) => n + notebookMastery(nb), 0) / notebooks.length) * 100) : 0;
   const streak = currentStreak(profile);
   const items = [
-    { icon: CalendarDays, label: "Due today", value: pad(waiting), unit: waiting === 1 ? "card" : "cards", href: "/session" },
-    { icon: Sparkles, label: "New", value: pad(c.fresh), unit: c.fresh === 1 ? "idea" : "ideas", href: "/study" },
-    { icon: Flame, label: "Streak", value: pad(streak), unit: streak === 1 ? "day" : "days", href: "/study" },
+    { icon: CalendarDays, label: "Due today", value: String(waiting), unit: waiting === 1 ? "card" : "cards", href: "/session" },
+    { icon: Sparkles, label: "New", value: String(c.fresh), unit: "to learn", href: "/study" },
+    { icon: Flame, label: "Streak", value: String(streak), unit: streak === 1 ? "day" : "days", href: "/study" },
     { icon: Layers, label: "Known", value: String(known), unit: "%", href: "/study" },
   ];
   return (
@@ -54,6 +52,8 @@ function NotebookCard({ nb, profile, i = 0 }: { nb: Notebook; profile: Profile; 
   const days = daysUntilExam(nb);
   const pct = Math.round(notebookMastery(nb) * 100);
   const ideas = nb.maps.reduce((n, m) => n + m.concepts.length, 0);
+  // The subject, else the topic names (not a lone topic named like the notebook itself).
+  const sub = nb.subject && nb.subject !== "General" ? nb.subject : nb.maps.map((m) => m.title).filter((t) => t.trim().toLowerCase() !== nb.title.trim().toLowerCase()).join(", ");
   return (
     <Link href={`/nb/${nb.id}`} className={cn("sheet press animate-rise block p-5", `delay-${Math.min(5, i + 1)}`)}>
       <div className="flex items-start gap-3">
@@ -62,7 +62,7 @@ function NotebookCard({ nb, profile, i = 0 }: { nb: Notebook; profile: Profile; 
             {nb.maps.length} {nb.maps.length === 1 ? "topic" : "topics"} · {ideas} ideas{nb.isDemo ? " · sample" : ""}
           </p>
           <h3 className="mt-1 text-[1.5rem] leading-tight">{nb.title}</h3>
-          <p className="ui mt-1 truncate text-[0.9375rem] text-text-2">{nb.subject && nb.subject !== "General" ? nb.subject : nb.maps.map((m) => m.title).join(", ")}</p>
+          {sub && <p className="ui mt-1 truncate text-[0.9375rem] text-text-2">{sub}</p>}
         </div>
         <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-surface-2 [&_svg]:size-8">
           <IdeaIcon item={{ label: `${nb.subject ?? ""} ${nb.title}`, detail: nb.maps.map((m) => m.title).join(" ") }} />

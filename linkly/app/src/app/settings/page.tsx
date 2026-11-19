@@ -52,6 +52,7 @@ export default function SettingsPage() {
       await deleteAllData();
       toast("All your data was deleted.", "good");
       // Full navigation: resetting the profile makes AppShell redirect to /onboarding, which would otherwise win over router.push.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload is the point (see above)
       window.location.assign("/");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");
@@ -131,7 +132,7 @@ export default function SettingsPage() {
               <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
-          {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
+          {guest && <p className="text-sm text-text-2">Sign in to get email reminders.</p>}
         </Card>
         )}
 

@@ -2,6 +2,7 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { apiUrl, APP_BUILD } from "../api";
 import { usableCard } from "./json";
+import { enrichExtract, extractFromNotes } from "./heuristics";
 
 export class AiError extends Error {
   constructor(
@@ -19,9 +20,12 @@ export class AiError extends Error {
 export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const { localAiEnabled } = await import("./local/engine");
   if (localAiEnabled() && task !== "transcribe") {
-    const { runLocal } = await import("./local/run");
+    const [{ runLocal }, { TASKS }] = await Promise.all([import("./local/run"), import("./schemas")]);
+    // Same checks and defaults the server applies, so the on-device prompts see the same input.
+    const parsed = TASKS[task].in.safeParse(input);
+    if (!parsed.success) throw new AiError("Something went wrong. Please try again.", 400);
     try {
-      return await runLocal(task, input);
+      return await runLocal(task, parsed.data as TaskIn<T>);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") throw e;
       throw new AiError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -40,8 +44,30 @@ export async function callAi<T extends Task>(task: T, input: TaskIn<T>): Promise
     throw new AiError("You seem to be offline. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new AiError(data.error ?? "Something went wrong. Please try again.", res.status);
+  if (!res.ok) throw new AiError(data.error ?? httpMessage(res.status), res.status);
   return data as TaskOut<T>;
+}
+
+/**
+ * Mark an answer. If the tutor can't be reached (offline, busy, an error), the answer is marked by the simple
+ * built-in word matcher instead, so an outage never counts a right answer as wrong in the student's reviews.
+ */
+export async function gradeAnswer(input: TaskIn<"grade">): Promise<TaskOut<"grade"> & { basic?: boolean }> {
+  try {
+    return await callAi("grade", input);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    const out = await offline("grade", input);
+    return { ...out, feedback: `${out.feedback} (The tutor couldn't be reached, so this was marked by simple word matching.)`.trim(), basic: true };
+  }
+}
+
+/** A message for a failed request that came back without one (a timeout or an error page from the host). */
+function httpMessage(status: number): string {
+  if (status === 504 || status === 408) return "The AI took too long to answer. Please try again (shorter notes are quicker).";
+  if (status === 429) return "Too many requests. Try again in a minute.";
+  if (status === 413) return "That's too much to send in one go. Try shorter notes.";
+  return "Something went wrong. Please try again.";
 }
 
 async function offline<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
@@ -109,17 +135,34 @@ export async function extractAll(notes: string, title: string | undefined, onPar
     onPart?.(i, parts.length);
     for (let attempt = 0; ; attempt++) {
       try {
-        const r = await callAi("extract", { notes: parts[i], ...(title ? { title } : {}) });
+        // What the model missed (ideas the notes define, connections they state) is filled in from the notes.
+        const r = enrichExtract(await callAi("extract", { notes: parts[i], ...(title ? { title } : {}) }), parts[i]);
         out.title ||= r.title;
         out.subject ||= r.subject;
         out.maps.push(...r.maps);
         break;
       } catch (e) {
         // The server allows a few big reads a minute: wait and try the same part again.
-        if (e instanceof AiError && e.status === 429 && attempt < 8) await wait(15_000);
+        if (e instanceof AiError && e.status === 429 && attempt < 8) {
+          await wait(15_000);
+          continue;
+        }
+        if (e instanceof DOMException && e.name === "AbortError") throw e;
+        // Setup problems ("Ollama isn't running") and bad requests are the student's to see, not to paper over.
+        const setup = e instanceof AiError && (e.status === 400 || e.status === 413 || /^Ollama/.test(e.message));
+        if (setup) throw e;
+        // The model's answer couldn't be used (a small on-device model sometimes can't): read this part by rule
+        // instead, so the notes still become maps.
+        const byRule = extractFromNotes(parts[i], title);
+        if (byRule.maps.length) {
+          out.title ||= byRule.title;
+          out.subject ||= byRule.subject;
+          out.maps.push(...byRule.maps);
+          break;
+        }
         // One bad part shouldn't lose the parts already read.
-        else if (out.maps.length) break;
-        else throw e;
+        if (out.maps.length) break;
+        throw e;
       }
     }
   }

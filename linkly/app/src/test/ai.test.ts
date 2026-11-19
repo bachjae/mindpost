@@ -63,7 +63,7 @@ describe("AI provider switch", () => {
 
 describe("Ollama provider (fake local server)", () => {
   let server: Server;
-  const calls: { model: string; format: unknown; messages: { role: string; content: string }[] }[] = [];
+  const calls: { model: string; format: unknown; think?: boolean; messages: { role: string; content: string }[] }[] = [];
   let replies: string[] = [];
   let status = 200;
   let failNext: { status: number; error: string }[] = [];
@@ -106,6 +106,8 @@ describe("Ollama provider (fake local server)", () => {
     expect(out.question).toBe("Why does the sun lead to rain?");
     expect(calls[0].model).toBe("gemma4:e4b");
     expect(calls[0].format).toMatchObject({ type: "object" });
+    // Thinking off: on a real Ollama, Qwen 3 spent ~10x the tokens on hidden reasoning and timed out.
+    expect(calls[0].think).toBe(false);
     expect(calls[0].messages[0].role).toBe("system");
   });
 
@@ -115,9 +117,9 @@ describe("Ollama provider (fake local server)", () => {
   });
 
   it("retries once with the error when the JSON is broken", async () => {
-    replies = ["not json at all", '{"question":"How?"}'];
+    replies = ["not json at all", '{"question":"How does the sun bring rain?"}'];
     const out = await runOllama("question", question);
-    expect(out.question).toBe("How?");
+    expect(out.question).toBe("How does the sun bring rain?");
     expect(calls).toHaveLength(2);
     expect(calls[1].messages.at(-1)?.content).toMatch(/invalid/);
   });
@@ -125,8 +127,8 @@ describe("Ollama provider (fake local server)", () => {
   it("retries once when the model is still loading after a restart", async () => {
     const loading = { status: 500, error: "timed out waiting for llama-server to start" };
     failNext = [loading];
-    replies = ['{"question":"Why?"}'];
-    expect((await runOllama("question", question)).question).toBe("Why?");
+    replies = ['{"question":"Why does the sun lead to rain?"}'];
+    expect((await runOllama("question", question)).question).toBe("Why does the sun lead to rain?");
     expect(calls).toHaveLength(2);
     // Twice in a row: say so plainly instead of dumping the server log.
     failNext = [loading, loading];

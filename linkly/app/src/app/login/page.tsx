@@ -76,7 +76,7 @@ export default function LoginPage() {
                 <Button variant="secondary" size="lg" className="w-full" onClick={google} disabled={busy !== null}>
                   {busy === "google" ? <Spinner /> : null} Continue with Google
                 </Button>
-                <div className="flex items-center gap-3 text-sm text-muted" aria-hidden>
+                <div className="flex items-center gap-3 text-sm text-text-2" aria-hidden>
                   <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
                 </div>
               </>
@@ -91,7 +91,7 @@ export default function LoginPage() {
             {error && (
               <p role="alert" className="rounded-2xl border-2 border-coral/30 bg-coral-soft font-bold px-3 py-2 text-sm text-coral">{error}</p>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-xs text-text-2">
               By continuing you confirm you&apos;re 18+ and agree to the{" "}
               <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
             </p>

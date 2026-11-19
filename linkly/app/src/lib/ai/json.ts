@@ -322,7 +322,16 @@ export function conform(schema: Json, value: unknown): unknown {
 /** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
 export function usableCard(c: { front: string; back: string }): boolean {
   const front = c.front.trim();
-  return !!front && !!c.back.trim() && !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) && !/^<.*>$/.test(front);
+  return (
+    !!front &&
+    !!c.back.trim() &&
+    !/^(what is x|why does x happen|how does x affect y)\??$/i.test(front) &&
+    !/^<.*>$/.test(front) &&
+    // A question that names nothing can't be answered from memory ("What is a key term mentioned in the notes?").
+    !/\b(key|main|important) (term|idea|concept|point|word)s?\b[^?]*\b(notes?|text|passage|lesson)\b|\bmentioned in the notes?\b|^what (is|was) (a|the|one) (key|main|important) (term|idea|concept|point)\??$/i.test(front) &&
+    // "What was a key term in World War I?", "What was a term that caused a conflict…?": many right answers.
+    !/^(what|which) (is|was|are|were) (a|an|one|another|some) (key |important |main |major )?(term|word|concept|idea)s?\b/i.test(front)
+  );
 }
 
 /**
@@ -347,6 +356,17 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     if (d.kind === "timeline" && !d.items.some((i) => i.when.trim())) issues.push('kind "timeline" needs "when" on each item');
     if (d.kind === "balance" && !(d.items.some((i) => i.side === "left") && d.items.some((i) => i.side === "right")))
       issues.push('kind "balance" needs items on side "left" and on side "right"');
+  }
+  if (task === "question") {
+    // "What happens to the source when the target is precipitated?": the prompt's own words, not the ideas.
+    const q = (out as TaskOut<"question">).question;
+    const link = (input as { link?: { source: { label: string }; target: { label: string } } } | undefined)?.link;
+    const names = link ? [link.source.label, link.target.label] : [];
+    const word = (w: string) => names.some((n) => new RegExp(`\\b${w}\\b`, "i").test(n));
+    if (/<[^>]+>/.test(q) || (/\b(the )?(source|target)\b/i.test(q) && !word("source") && !word("target")))
+      issues.push('name the two ideas themselves in the question, never "source" or "target"');
+    else if (names.length && !names.some((n) => n.toLowerCase().split(/\s+/).some((w) => w.length >= 3 && q.toLowerCase().includes(w.length > 3 ? w.replace(/s$/, "") : w))))
+      issues.push(`the question must be about "${names[0]}" and "${names[1]}"`);
   }
   if (task === "extract") {
     // Connections are what the student studies (quiz questions, arrows): maps without any can't be learned from.
@@ -412,11 +432,31 @@ export function parseTaskOutput<T extends Task>(task: T, text: string, opts: { s
     throw new Error(`Output didn't match the schema: ${issues.join("; ")}`);
   }
   const out = res.data as TaskOut<T>;
+  if (task === "chat") (out as TaskOut<"chat">).message = dropFiller((out as TaskOut<"chat">).message);
+  if (task === "flashcards") for (const c of (out as TaskOut<"flashcards">).flashcards) c.back = tidyBack(c.front, c.back);
   if (opts.strict) {
     const weak = qualityIssues(task, out, opts.input);
     if (weak.length) throw new QualityError(weak, out);
   }
   return out;
+}
+
+/** "What is evaporation?" / "Evaporation: the sun heats…" -> "The sun heats…": the answer needn't repeat the term. */
+export function tidyBack(front: string, back: string): string {
+  const m = back.match(/^\s*([^:.?!]{1,60}):\s+(\S[\s\S]*)$/);
+  if (!m || !front.toLowerCase().includes(m[1].trim().toLowerCase())) return back;
+  return m[2][0].toUpperCase() + m[2].slice(1);
+}
+
+/**
+ * Chat-bot sign-offs the tutor's voice rules out ("If you have any questions, feel free to ask!",
+ * "I hope this helps."), removed from the end of a reply. Never empties a reply.
+ */
+export function dropFiller(text: string): string {
+  const FILLER = /^(if you have (any )?(more |other |further )?questions|feel free to|let me know if|i hope (this|that) helps|happy to help|good luck|keep up the (good|great) work|great question)\b[^.!?]*[.!?]*$/i;
+  const parts = text.trim().split(/(?<=[.!?])\s+/);
+  while (parts.length > 1 && FILLER.test(parts[parts.length - 1].trim())) parts.pop();
+  return parts.join(" ").replace(/!+$/, ".").trim();
 }
 
 /** Well-formed output that falls short; keeps the output so the last attempt can still use it. */
@@ -457,6 +497,7 @@ export async function askWithRetries<T extends Task>(
       }
     }
   }
-  if (partial) return partial;
+  // A weak question isn't kept: the caller asks its own template question instead.
+  if (partial && task !== "question") return partial;
   throw lastErr;
 }

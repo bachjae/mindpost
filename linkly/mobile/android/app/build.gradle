@@ -34,7 +34,7 @@ android {
     buildTypes {
         release {
             // No release key (e.g. a CI build without secrets): sign with the debug key so the APK still installs.
-            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+            signingConfig = keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

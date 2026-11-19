@@ -1,3 +1,4 @@
+import { dropFiller } from "../json";
 // Talk on a small on-device model (Gemma 4 E2B, Qwen 3 1.7B). Small models do far better with short,
 // concrete steps than with the long server prompt and its nested JSON, so Guide me works in two steps:
 // 1. judge the answer (a flat JSON: right / wrong / missing / reached), 2. write the reply as plain text.
@@ -34,7 +35,7 @@ export function cleanReply(text: string): string {
   t = t.replace(/^(tutor|reply|answer|assistant)\s*:\s*/i, "").trim();
   t = t.split(/\n\s*\n/)[0].trim();
   if (/^"[\s\S]*"$/.test(t)) t = t.slice(1, -1).trim();
-  return t;
+  return dropFiller(t);
 }
 
 interface Judgement {

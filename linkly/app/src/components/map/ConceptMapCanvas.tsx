@@ -68,7 +68,7 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
       </svg>
       <div className="min-w-0">
         <div className="text-[0.875rem] font-medium leading-tight">{data.label}</div>
-        <div className="text-[0.6875rem] text-muted">{status}</div>
+        <div className="text-[0.6875rem] text-text-2">{status}</div>
       </div>
     </div>
   );

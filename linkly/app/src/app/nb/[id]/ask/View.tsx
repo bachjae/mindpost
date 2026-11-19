@@ -96,6 +96,9 @@ function TalkInner() {
         }
         if (live.current.talking) listen();
       } catch (e) {
+        // Nothing was answered: take the question back off the screen and put it in the box, ready to send again.
+        setMessages(next.slice(0, -1));
+        setText((t) => t || q);
         setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
         setBusy(false);
         setTalking(false);
@@ -165,6 +168,8 @@ function TalkInner() {
     stopTalking();
     setMessages([]);
     setAttempts(0);
+    setGoal("");
+    setError(null);
     updateNotebook(nb.id, (n) => ({ ...n, talk: [] }));
   };
 
@@ -250,7 +255,8 @@ function TalkInner() {
               {error}
             </p>
           )}
-          <div ref={endRef} />
+          {/* Scrolled to after each message: the margin keeps the newest reply above the input bar. */}
+          <div ref={endRef} className="scroll-mb-80 sm:scroll-mb-56" />
         </div>
 
         <div className="sticky bottom-16 z-20 -mx-4 border-t border-border bg-bg px-4 pb-3 pt-3 sm:bottom-0 sm:-mx-6 sm:px-6">

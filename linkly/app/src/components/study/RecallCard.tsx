@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Lightbulb, Minus, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { callAi, notesContext } from "@/lib/ai/client";
+import { callAi, gradeAnswer, notesContext } from "@/lib/ai/client";
+import { linkEvidence } from "@/lib/feed";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
@@ -151,7 +152,7 @@ function Shell({
                   ))}
                 </ul>
               )}
-              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-muted">Partly beyond your notes: double-check.</p>}
+              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-text-2">Partly beyond your notes: double-check.</p>}
             </div>
           )}
           {onContinue && (
@@ -235,14 +236,14 @@ export function RecallCard({
     return { rating, starsLit, correct, topic: `${frozen.a} ${frozen.verb} ${frozen.b}` };
   };
 
-  const fallbackAnswer = () => link?.explanation || [src?.description, tgt?.description].filter(Boolean).join(" ") || `${frozen.a} ${frozen.verb} ${frozen.b}.`;
+  const fallbackAnswer = () => link?.explanation || (nb && src && tgt ? linkEvidence(nb.notes, src.label, tgt.label) : "") || [src?.description, tgt?.description].filter(Boolean).join(" ") || `${frozen.a} ${frozen.verb} ${frozen.b}.`;
 
   const check = async (answer: string, gaveUp = false) => {
     if (!nb) return;
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", {
+      const out = await gradeAnswer({
         mode: "link",
         link: linkCtx(),
         question,
@@ -336,7 +337,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(nb.notes, [frozen.title]), recentWrong: [] });
+      const out = await gradeAnswer({ mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(nb.notes, [frozen.title]), recentWrong: [] });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       setMarked({ verdict, feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback, answer: frozen.correction, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict === "correct") });
     } catch {

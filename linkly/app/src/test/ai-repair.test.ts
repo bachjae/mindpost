@@ -170,6 +170,76 @@ describe("finishDiagram", () => {
 describe("demo flashcards", () => {
   it("turns 'Term: definition' lines into cards and skips ones the student has", async () => {
     const out = await runMock("flashcards", { notes: "Osmosis: water moving across a membrane.\nDiffusion: particles spreading from high to low concentration.", title: "Cells", count: 12, avoid: ["What is Osmosis?"] });
-    expect(out.flashcards).toEqual([{ front: "What is Diffusion?", back: "particles spreading from high to low concentration." }]);
+    expect(out.flashcards).toEqual([{ front: "What is diffusion?", back: "Particles spreading from high to low concentration." }]);
+  });
+});
+
+describe("small-model reply clean-up", () => {
+  it("drops chat-bot sign-offs but never the whole reply", async () => {
+    const { dropFiller } = await import("@/lib/ai/json");
+    // Qwen 3 Tiny's Talk reply, run through the app on a CPU.
+    expect(dropFiller("Evaporation and condensation lead to precipitation. If you have any questions about these concepts, feel free to ask!")).toBe("Evaporation and condensation lead to precipitation.");
+    expect(dropFiller("I hope this helps!")).toBe("I hope this helps.");
+    expect(dropFiller("Plants need light. Feel free to ask more.")).toBe("Plants need light.");
+  });
+  it("throws away cards whose question names nothing", async () => {
+    const { usableCard } = await import("@/lib/ai/json");
+    expect(usableCard({ front: "What was a key term mentioned in the notes?", back: "Militarism." })).toBe(false);
+    expect(usableCard({ front: "What is a key term mentioned in the notes?", back: "Imperialism." })).toBe(false);
+    expect(usableCard({ front: "What was a key term used in the note?", back: "Militarism." })).toBe(false);
+    expect(usableCard({ front: "What was a key term in the note?", back: "Nationalism." })).toBe(false);
+    expect(usableCard({ front: "Which key idea links supply and demand?", back: "Price." })).toBe(true);
+    // Ollama qwen3:0.6b on the World War I notes:
+    expect(usableCard({ front: "What was a key term in World War I?", back: "Imperialism: …" })).toBe(false);
+    expect(usableCard({ front: "What was a term that caused a conflict in World War I?", back: "Nationalism: …" })).toBe(false);
+    expect(usableCard({ front: "What is a cell wall made of?", back: "Cellulose." })).toBe(true);
+    expect(usableCard({ front: "What caused World War I?", back: "Militarism, alliances…" })).toBe(true);
+  });
+});
+
+describe("finishDiagram on Qwen 3 Tiny's World War I drawing", () => {
+  it("draws the idea every arrow points at, and keeps only the verb on each arrow", async () => {
+    const { finishDiagram } = await import("@/lib/diagram");
+    const concept = (id: string, label: string) => ({ id, label, description: `${label} described`, x: 0, y: 0 });
+    const link = (id: string, source: string, target: string) => ({ id, source, target, type: "causes" as const, card: null, history: [], createdAt: "" });
+    const map = { id: "m", title: "WWI", concepts: [concept("w", "World War I"), concept("m", "Militarism"), concept("a", "Alliances"), concept("i", "Imperialism"), concept("n", "Nationalism")], links: ["m", "a", "i", "n"].map((x) => link(x, x, "w")) };
+    const it = (label: string) => ({ label, detail: `${label} detail`, icon: "", parent: "", side: "both" as const, when: "", value: "", row: 0, col: 0 });
+    // What the model returned: four causes, arrows to "World War I" (not drawn), whole sentences as labels.
+    const raw = {
+      kind: "cause_effect" as const,
+      title: "World War I: Causes and Context",
+      caption: "c",
+      items: ["Militarism", "Alliances", "Imperialism", "Nationalism"].map(it),
+      edges: ["Militarism", "Alliances", "Imperialism", "Nationalism"].map((x) => ({ from: x, to: "World War I", label: `${x} causes World War I`, why: "" })),
+      sides: { left: "", right: "" }, relation: "", axes: { x: "", y: "" }, trends: [], curves: [],
+    };
+    const d = finishDiagram(map as never, raw)!;
+    expect(d.items.map((i) => i.label)).toContain("World War I");
+    expect(d.edges).toHaveLength(4);
+    expect(d.edges.every((e) => e.label === "causes")).toBe(true);
+  });
+});
+
+describe("question quality", () => {
+  const link = { source: { label: "Condensation" }, target: { label: "Precipitation" }, type: "leads_to" as const };
+  it("rejects the prompt's own words (Qwen 3 Tiny: 'the source … the target')", async () => {
+    const { qualityIssues } = await import("@/lib/ai/json");
+    expect(qualityIssues("question", { question: "What happens to the source when the target is precipitated?" }, { link })).not.toEqual([]);
+    expect(qualityIssues("question", { question: "Why does the weather matter?" }, { link })).not.toEqual([]);
+    expect(qualityIssues("question", { question: "How does condensation lead to precipitation?" }, { link })).toEqual([]);
+  });
+  it("gives up rather than keep a weak question, so the app's own question is used", async () => {
+    const { askWithRetries } = await import("@/lib/ai/json");
+    await expect(askWithRetries("question", { link }, async () => '{"question":"What happens to the source when the target changes?"}')).rejects.toThrow();
+  });
+});
+
+describe("flashcard answers", () => {
+  it("don't repeat the term the question names (Qwen 3 via Ollama)", async () => {
+    const { tidyBack } = await import("@/lib/ai/json");
+    expect(tidyBack("What is evaporation?", "Evaporation: the sun heats water in oceans and lakes.")).toBe("The sun heats water in oceans and lakes.");
+    expect(tidyBack("What causes condensation?", "Condensation: as water vapor rises it cools.")).toBe("As water vapor rises it cools.");
+    // A label that the question doesn't name stays: it's part of the answer.
+    expect(tidyBack("Which process forms clouds?", "Condensation: water vapor cools into droplets.")).toBe("Condensation: water vapor cools into droplets.");
   });
 });

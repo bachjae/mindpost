@@ -16,7 +16,7 @@ import { callAi, extractAll } from "@/lib/ai/client";
 import { mapsFromExtract, sourceInfo } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
-const KIND: Record<string, string> = { text: "Typed", pdf: "PDF", slides: "Slides", speech: "Dictated", image: "Photo", quizlet: "Quizlet", anki: "Anki", share: "Shared" };
+const KIND: Record<string, string> = { text: "Typed", pdf: "PDF", slides: "Slides", speech: "Dictated", image: "Photo", quizlet: "Quizlet", anki: "Anki", share: "Shared", topic: "AI" };
 
 export default function NotesPage() {
   const { id } = useRouteParams();
@@ -154,7 +154,8 @@ export default function NotesPage() {
           <ul className="ui mt-2 flex flex-wrap gap-1.5">
             {nb.sources.map((s) => (
               <li key={s.id} className="rounded-full border border-border-strong px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">
-                {KIND[s.kind] ?? "Source"}: {s.name}
+                {/* "Typed notes", not "Typed: Typed notes": skip the kind when the name already says it. */}
+                {s.name.toLowerCase().startsWith((KIND[s.kind] ?? "").toLowerCase()) ? s.name : `${KIND[s.kind] ?? "Source"}: ${s.name}`}
               </li>
             ))}
           </ul>

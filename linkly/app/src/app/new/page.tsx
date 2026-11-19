@@ -28,6 +28,8 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const MIN_CHARS = 20;
+/** localStorage key for the typed or pasted notes not yet built into a notebook. */
+const DRAFT = "linkly-draft-notes";
 
 const MESSAGES = ["Reading your notes…", "Finding the key ideas…", "Sketching your maps…", "Making flashcards…", "Almost there…"];
 const TOPIC_MESSAGES = ["Researching your topic…", "Writing your study notes…", "Making flashcards…", "Sketching your maps…", "Almost there…"];
@@ -81,7 +83,7 @@ async function downscaleToJpeg(file: File, maxSide = 1600): Promise<string> {
 
 function CharCount({ n, min = MIN_CHARS }: { n: number; min?: number }) {
   return (
-    <p className={cn("mt-1.5 text-right text-xs font-semibold", n > 0 && n < min ? "text-amber" : "text-muted")} aria-live="polite">
+    <p className={cn("mt-1.5 text-right text-xs font-semibold", n > 0 && n < min ? "text-amber" : "text-text-2")} aria-live="polite">
       {fmtCount(n)} characters{n > 0 && n < min ? ` (at least ${min} needed)` : ""}
     </p>
   );
@@ -143,6 +145,36 @@ function NewNotebook() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection must run after mount
     setCanSpeak(speechSupported());
   }, []);
+
+  // Typed or pasted notes survive a reload or a tap on the wrong tab (kept on this device only).
+  useEffect(() => {
+    try {
+      const d = localStorage.getItem(DRAFT);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the draft after mount
+      if (d) setPasteText((cur) => cur || d);
+    } catch {
+      /* private mode: no draft */
+    }
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (pasteText.trim()) localStorage.setItem(DRAFT, pasteText);
+        else localStorage.removeItem(DRAFT);
+      } catch {
+        /* full or private: fine */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [pasteText]);
+
+  // Leaving while the notebook is being built would lose the work: ask first.
+  useEffect(() => {
+    if (!building) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [building]);
 
   useEffect(() => {
     if (!building) return;
@@ -339,6 +371,14 @@ function NewNotebook() {
         nb.flashcards = studyCards(await flashcardsFor(notes, nb.title).catch(() => []));
       }
       saveNotebook(nb);
+      if (tab === "paste") {
+        setPasteText("");
+        try {
+          localStorage.removeItem(DRAFT);
+        } catch {
+          /* fine */
+        }
+      }
       // The notebook opens on its diagrams.
       router.push(`/nb/${nb.id}`);
     } catch (e) {
@@ -379,7 +419,7 @@ function NewNotebook() {
 
       <div className="mb-4">
         <label htmlFor="nb-title" className="mb-1.5 block px-1 text-[0.9375rem] font-medium">
-          Title <span className="font-medium text-muted">(optional)</span>
+          Title <span className="font-medium text-text-2">(optional)</span>
         </label>
         <Input id="nb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Photosynthesis, Chapter 4" />
       </div>
@@ -521,7 +561,7 @@ function NewNotebook() {
                 <p className="text-sm font-semibold text-text-2" aria-live="polite">
                   {interim ? "Listening…" : "Tap the mic and start talking. Tap again to stop."}
                 </p>
-                {interim && <p className="max-w-md text-center text-sm italic text-muted">{interim}</p>}
+                {interim && <p className="max-w-md text-center text-sm italic text-text-2">{interim}</p>}
               </div>
             ) : (
               <p className="rounded-xl bg-amber-soft p-3 text-sm font-semibold text-amber">Speech-to-text works in Chrome, Edge and Safari. You can type instead.</p>
@@ -662,7 +702,7 @@ function NewNotebook() {
                     </li>
                   ))}
                 </ul>
-                {cards.length > 5 && <p className="mt-1.5 text-xs text-muted">and {fmtCount(cards.length - 5)} more</p>}
+                {cards.length > 5 && <p className="mt-1.5 text-xs text-text-2">and {fmtCount(cards.length - 5)} more</p>}
               </div>
             ) : (
               importMode === "quizlet" &&
@@ -680,7 +720,7 @@ function NewNotebook() {
         </Button>
       </div>
 
-      <p className="mt-6 text-center text-xs text-muted">Files are read on your device to pull out text; they aren&apos;t uploaded. Notes stay private.</p>
+      <p className="mt-6 text-center text-xs text-text-2">Files are read on your device to pull out text; they aren&apos;t uploaded. Notes stay private.</p>
     </>
   );
 }

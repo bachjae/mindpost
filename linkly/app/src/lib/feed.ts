@@ -45,7 +45,7 @@ function linkCard(nb: Notebook, map: ConceptMap, link: LinkRecord, rand: () => n
   if (!src || !tgt) return null;
   const base = { nbId: nb.id, topic: map.title, mapId: map.id, linkId: link.id };
   const verb = linkVerb(link.type);
-  const answer = link.explanation?.trim() || [src.description, tgt.description].filter(Boolean).join(" ") || `${src.label} ${verb} ${tgt.label}.`;
+  const answer = link.explanation?.trim() || linkEvidence(nb.notes, src.label, tgt.label) || [src.description, tgt.description].filter(Boolean).join(" ") || `${src.label} ${verb} ${tgt.label}.`;
   // New material is always shown first as a flip card; known material gets variety.
   const r = fresh ? 0 : rand();
   if (r >= 0.55 && r < 0.85) {
@@ -64,6 +64,22 @@ function linkCard(nb: Notebook, map: ConceptMap, link: LinkRecord, rand: () => n
     }
   }
   return { ...base, kind: "flip", key: `fl-${link.id}-${n}`, a: src.label, b: tgt.label, question: whyQuestion(src.label, link.type, tgt.label), answer, fresh };
+}
+
+/** The sentence in the notes that names both ideas: the best short answer for how they connect. */
+export function linkEvidence(notes: string, a: string, b: string): string {
+  const words = (x: string) => x.toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => w.length > 2).map((w) => w.replace(/(es|s)$/, "")) ?? [];
+  const has = (line: string, label: string) => {
+    const ws = new Set(words(line));
+    const need = words(label);
+    return need.length > 0 && need.every((w) => ws.has(w));
+  };
+  const lines = notes
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((x) => x.trim())
+    .filter((x) => x.length > 12 && x.length < 400);
+  const hit = lines.find((x) => has(x, a) && has(x, b));
+  return hit ? hit.replace(/^[-*•]\s*/, "") : "";
 }
 
 /** A line from the notes worth reading on its own: the "watch" item between questions. */

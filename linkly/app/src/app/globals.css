@@ -22,7 +22,7 @@
   --ink-soft: rgba(28, 28, 26, 0.8);
   --text: #1c1c1a;
   --text-2: #57564f;
-  --muted: #8a8982;
+  --muted: #6e6d66; /* 4.2:1 on the page, 4.8:1 on cards (was #8a8982, 2.8:1) */
   --tile: rgba(248, 248, 245, 0.62);
   --hatch: rgba(28, 28, 26, 0.55);
   --navy: var(--ink);
