@@ -5,7 +5,7 @@ import { ArrowRight, Check, Lightbulb, Minus, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
-import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink } from "@/lib/notebook";
+import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink, studyText } from "@/lib/notebook";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
@@ -90,7 +90,7 @@ function Shell({
       <header className="sheet animate-rise space-y-4 p-6">
         <Label>{kicker}</Label>
         {cue}
-        <h2 className="text-[1.625rem] leading-snug sm:text-[2rem]" aria-live="polite">
+        <h2 className="text-[1.625rem] leading-snug sm:text-[1.625rem]" aria-live="polite">
           {question || <span className="animate-blink text-muted">Writing a question…</span>}
         </h2>
       </header>
@@ -104,7 +104,7 @@ function Shell({
               {hint}
             </p>
           )}
-          <Button size="lg" onClick={submit} disabled={busy || !text.trim() || !question} className="w-full">
+          <Button variant="duo" size="lg" onClick={submit} disabled={busy || !text.trim() || !question} className="w-full">
             {busy ? <Spinner /> : null} Check
           </Button>
           <div className="ui flex flex-wrap justify-center gap-2 text-[0.8125rem]">
@@ -130,10 +130,10 @@ function Shell({
         </>
       ) : (
         <div className="animate-pop space-y-4" data-verdict={marked.verdict}>
-          {myAnswer && <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-surface-3 px-4 py-3 text-[0.9375rem]">{myAnswer}</p>}
-          <div className={cn("rounded-[28px] p-5", marked.verdict === "correct" ? "sheet-ink" : marked.verdict === "partial" ? "sheet" : "border border-dashed border-ink/60")}>
+          {myAnswer && <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-3 px-4 py-3 text-[0.9375rem]">{myAnswer}</p>}
+          <div className={cn("rounded-card p-5", marked.verdict === "correct" ? "sheet-ink" : marked.verdict === "partial" ? "sheet" : "border border-dashed border-ink/60")}>
             <div className="ui flex items-center gap-3 text-[1.25rem] font-medium">
-              <span className={cn("animate-check flex size-10 items-center justify-center rounded-full", marked.verdict === "correct" ? "bg-on-primary text-ink" : marked.verdict === "partial" ? "bg-surface-2" : "border border-ink")}>
+              <span className={cn("animate-check flex size-9 items-center justify-center rounded-pill", marked.verdict === "correct" ? "bg-on-primary text-ink" : marked.verdict === "partial" ? "bg-surface-2" : "border border-ink")}>
                 {marked.verdict === "correct" ? <Check className="size-5" strokeWidth={2.5} aria-hidden /> : marked.verdict === "partial" ? <Minus className="size-5" strokeWidth={2.25} aria-hidden /> : <X className="size-5" strokeWidth={2.25} aria-hidden />}
               </span>
               {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
@@ -155,7 +155,7 @@ function Shell({
             </div>
           )}
           {onContinue && (
-            <Button ref={contRef} size="lg" onClick={onContinue} className="w-full">
+            <Button ref={contRef} variant="duo" size="lg" onClick={onContinue} className="w-full">
               Continue <ArrowRight className="size-5" strokeWidth={2} aria-hidden />
             </Button>
           )}
@@ -166,7 +166,7 @@ function Shell({
   );
 }
 
-const pill = "h-11 rounded-full bg-surface px-5 font-medium text-text-2 hover:text-text active:scale-[0.97] disabled:opacity-40";
+const pill = "h-10 rounded-pill border border-border bg-surface px-5 font-medium text-text-2 hover:text-text active:scale-[0.97] disabled:opacity-40";
 
 /** Recall one connection between two ideas. */
 export function RecallCard({
@@ -203,7 +203,7 @@ export function RecallCard({
   const [mine, setMine] = useState("");
   const started = useRef(false);
 
-  const notes = nb && src && tgt ? notesContext(nb.notes, [src.label, tgt.label]) : "";
+  const notes = nb && src && tgt ? notesContext(studyText(nb), [src.label, tgt.label]) : "";
   const linkCtx = (): TaskIn<"grade">["link"] =>
     src && tgt && link ? { source: { label: src.label, description: src.description }, target: { label: tgt.label, description: tgt.description }, type: link.type, explanation: link.explanation } : undefined;
 
@@ -280,12 +280,12 @@ export function RecallCard({
       kicker={`${frozen.topic} · ${fresh ? "New" : DEPTH[depth]}`}
       cue={
         <div className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-medium">
-          <span className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3.5">
+          <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
             <IdeaIcon item={{ label: frozen.a }} className="size-4" />
             {frozen.a}
           </span>
           <ArrowRight className="size-4 text-muted" strokeWidth={2} aria-hidden />
-          <span className="flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3.5">
+          <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
             <IdeaIcon item={{ label: frozen.b }} className="size-4" />
             {frozen.b}
           </span>
@@ -336,7 +336,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(nb.notes, [frozen.title]), recentWrong: [] });
+      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(studyText(nb), [frozen.title]), recentWrong: [] });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       setMarked({ verdict, feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback, answer: frozen.correction, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict === "correct") });
     } catch {

@@ -130,13 +130,13 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
         hidden ? "border-dashed border-border-strong bg-surface-2 text-muted" : tone(i),
         !quiz && "hover:-translate-y-0.5 hover:shadow-md",
         selected === i && !quiz && "is-picked z-10",
-        found && "is-found",
-        wrong && "art-shake !border-dashed",
+        found && "is-found !bg-hl-green",
+        wrong && "art-shake !border-dashed !bg-hl-pink",
       )}
     >
-      {badge !== undefined && <span className="ui absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.6875rem] font-bold text-on-ink shadow-sm">{badge}</span>}
+      {badge !== undefined && <span className="ui absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-pill bg-ink text-[0.6875rem] font-bold text-on-ink shadow-sm">{badge}</span>}
       {found && (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-on-ink">
+        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-pill bg-ink text-on-ink">
           <Check className="size-3" strokeWidth={3.5} aria-hidden />
         </span>
       )}
@@ -173,8 +173,8 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
         "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border-2 bg-surface px-2 py-1.5 text-left text-[0.8125rem] font-bold leading-tight transition-shadow",
         hidden ? "border-dashed border-border-strong text-muted" : "border-border",
         selected === i && !quiz && "is-picked",
-        quiz?.found.has(i) && "is-found",
-        wrong && "art-shake !border-dashed",
+        quiz?.found.has(i) && "is-found !bg-hl-green",
+        wrong && "art-shake !border-dashed !bg-hl-pink",
         className,
       )}
     >
@@ -251,7 +251,7 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-surface px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
+        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
         return wire.edge !== undefined && onEdge ? (
           <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
@@ -576,7 +576,7 @@ function Venn({ d }: { d: Diagram }) {
   const col = (side: Item["side"]) => entries.map((_, i) => i).filter((i) => (d.items[i]?.side ?? "both") === side);
   const left = d.sides.left || "A";
   const right = d.sides.right || "B";
-  const head = (text: string, cls: string) => <div className={cn("ui mb-2 rounded-full px-3 py-1 text-center text-[0.8125rem] font-extrabold", cls)}>{text}</div>;
+  const head = (text: string, cls: string) => <div className={cn("ui mb-2 rounded-pill px-3 py-1 text-center text-[0.8125rem] font-extrabold", cls)}>{text}</div>;
   const list = (side: Item["side"]) =>
     col(side).length ? (
       <div className="space-y-1.5">
@@ -637,10 +637,10 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     const boxes = entries.map((_, i) => ({ x: i * (tw + gx), y: 54, w: tw, h: th }));
     return (
       <Stage w={W} h={54 + th} className="my-3">
-        <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-full bg-border" />
+        <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-pill bg-border" />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-full border-2 bg-surface px-2.5 py-1 text-[0.75rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
+            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.75rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
               {d.items[i]?.when || i + 1}
             </span>
             <span aria-hidden className="h-4 w-0.5" style={{ background: line(i) }} />
@@ -656,7 +656,7 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     <ol className="relative my-2 ml-3 space-y-2.5 border-l-[3px] border-border pl-5">
       {entries.map((_, i) => (
         <li key={i} className="relative">
-          <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-full border-[3px] border-surface" style={{ background: line(i) }} />
+          <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-pill border-[3px] border-surface" style={{ background: line(i) }} />
           {d.items[i]?.when && <div className="ui mb-1 text-[0.75rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
           <ChipNode i={i} />
         </li>
@@ -705,7 +705,7 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
               role="radio"
               aria-checked={i === pickedTrend}
               onClick={() => setPicked(i)}
-              className={cn("ui h-9 rounded-full border-2 px-3.5 text-[0.8125rem] font-bold transition-colors", i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary")}
+              className={cn("ui h-9 rounded-pill border-2 px-3.5 text-[0.8125rem] font-bold transition-colors", i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary")}
             >
               {t.quantity}
             </button>
@@ -718,13 +718,13 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
           <span className="flex items-center gap-1">
             {axis(d.axes.x, "Across")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.across !== "none" && <span className={cn("rounded-full px-2 py-0.5", chip(trend.across))}>{trend.quantity} {trend.across}</span>}
+          {trend && trend.across !== "none" && <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>{trend.quantity} {trend.across}</span>}
         </div>
         <div className="ui flex flex-col items-center gap-1 text-[0.75rem] font-bold text-text-2 [writing-mode:vertical-rl]">
           <span className="flex items-center gap-1">
             {axis(d.axes.y, "Down")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.down !== "none" && <span className={cn("rounded-full px-0.5 py-2", chip(trend.down))}>{trend.quantity} {trend.down}</span>}
+          {trend && trend.down !== "none" && <span className={cn("rounded-pill px-0.5 py-2", chip(trend.down))}>{trend.quantity} {trend.down}</span>}
         </div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-hidden={!placed.length}>
           {Array.from({ length: rows * cols }, (_, k) => {
@@ -781,7 +781,7 @@ function Balance({ d }: { d: Diagram }) {
               <div className="relative" style={{ width: tw, height: th }}>
                 <Tile i={i} box={{ x: 0, y: 0, w: tw, h: th }} art={art} />
               </div>
-              {d.items[i]?.value && <span className={cn("ui rounded-full px-2 py-0.5 text-[0.75rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
+              {d.items[i]?.value && <span className={cn("ui rounded-pill px-2 py-0.5 text-[0.75rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
             </div>
           </div>
         ))}
@@ -793,7 +793,7 @@ function Balance({ d }: { d: Diagram }) {
     <div className="my-3">
       <div className={cn("flex gap-2", equal ? "items-end" : "items-center")}>
         {pan(side("left"))}
-        <span className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-full bg-ink text-xl text-on-ink" : "text-3xl text-text-2")} aria-label={equal ? "equals" : "becomes"}>
+        <span className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-pill bg-ink text-xl text-on-ink" : "text-3xl text-text-2")} aria-label={equal ? "equals" : "becomes"}>
           {equal ? "=" : <ArrowRight className="size-8" strokeWidth={3} aria-hidden />}
         </span>
         {pan(side("right"))}
@@ -900,8 +900,8 @@ function Graph({ d }: { d: Diagram }) {
       {curves.length > 0 && (
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {curves.map((c, k) => (
-            <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(picked === k ? null : k)} className={cn("ui flex h-9 items-center gap-2 rounded-full border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}>
-              <span aria-hidden className="h-1.5 w-5 rounded-full" style={{ background: line(k) }} />
+            <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(picked === k ? null : k)} className={cn("ui flex h-9 items-center gap-2 rounded-pill border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}>
+              <span aria-hidden className="h-1.5 w-5 rounded-pill" style={{ background: line(k) }} />
               {c.name}
             </button>
           ))}
@@ -923,7 +923,7 @@ function Formula({ d }: { d: Diagram }) {
   const tokens = (d.relation.match(/[A-Za-zΑ-ω]+(?:_[A-Za-z0-9]+)?|[0-9]+(?:\.[0-9]+)?|\S/g) ?? []).slice(0, 40);
   const used = new Set<number>();
   return (
-    <div className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-5xl" role="group" aria-label={`Formula: ${d.relation}`}>
+    <div className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-[2.5rem]" role="group" aria-label={`Formula: ${d.relation}`}>
       {tokens.map((t, k) => {
         const i = entries.findIndex((e, idx) => e.symbol === t && !used.has(idx));
         const j = i >= 0 ? i : entries.findIndex((e) => e.symbol === t);
@@ -938,7 +938,7 @@ function Formula({ d }: { d: Diagram }) {
             aria-label={hidden ? `Symbol ${t}` : `${t}: ${entries[j].label}`}
             aria-pressed={selected === j}
             onClick={() => select(j)}
-            className={cn("diagram-node min-w-14 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5", tone(j), selected === j && !quiz && "is-picked", quiz?.found.has(j) && "is-found", quiz?.wrong === j && "art-shake !border-coral")}
+            className={cn("diagram-node min-w-12 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5", tone(j), selected === j && !quiz && "is-picked", quiz?.found.has(j) && "is-found", quiz?.wrong === j && "art-shake !border-coral")}
           >
             {t}
           </button>
@@ -957,10 +957,10 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
   if (!list.length) return null;
   return (
     <details className="group mt-3 border-t border-border pt-1" open={list.length <= 4}>
-      <summary className="ui flex h-11 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+      <summary className="ui flex h-10 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" strokeWidth={2.5} aria-hidden />
         {title}
-        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{list.length}</span>
+        <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{list.length}</span>
       </summary>
       <div className="grid gap-1.5 pb-1 sm:grid-cols-2">
         {list.map((i) => {
@@ -970,13 +970,13 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
             <button key={i} type="button" data-row={e.label} aria-pressed={selected === i} onClick={() => select(i)} className={cn("flex w-full items-start gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-surface-2", selected === i && "bg-primary-soft")}>
               <span className="relative shrink-0">
                 <EntryArt entry={e} size={42} />
-                {numbered && <span className="ui absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-[0.625rem] font-bold text-on-ink">{i + 1}</span>}
+                {numbered && <span className="ui absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-pill bg-ink text-[0.625rem] font-bold text-on-ink">{i + 1}</span>}
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 <span className="ui flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-bold leading-snug">
                   {e.symbol && <span className="font-display italic text-primary-text">{e.symbol}</span>}
                   {e.label}
-                  {e.extra && <span className="ui rounded-full bg-surface-2 px-1.5 text-[0.625rem] font-semibold text-muted">not in your notes</span>}
+                  {e.extra && <span className="ui rounded-pill bg-surface-2 px-1.5 text-[0.625rem] font-semibold text-muted">not in your notes</span>}
                 </span>
                 {detail && <span className="mt-0.5 block text-[0.875rem] leading-snug text-text-2">{detail}</span>}
               </span>
@@ -994,10 +994,10 @@ function Connections({ edges, picked, onPick }: { edges: Edge[]; picked: number 
   if (!edges.length) return null;
   return (
     <details className="group mt-3 border-t border-border pt-1" open={edges.length <= 3}>
-      <summary className="ui flex h-11 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+      <summary className="ui flex h-10 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 transition-transform group-open:rotate-90" strokeWidth={2.5} aria-hidden />
         How they connect
-        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{edges.length}</span>
+        <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{edges.length}</span>
       </summary>
       <ol className="grid gap-2 pb-1 sm:grid-cols-2">
         {edges.map((e, k) => (
@@ -1033,7 +1033,7 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "ui flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition-colors";
+const toolBtn = "ui flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 text-[0.8125rem] font-medium transition-colors";
 
 /**
  * A whole figure: the picture (illustration or template diagram), what the tapped part means,
@@ -1203,8 +1203,8 @@ export function DiagramView({
       {titled && (
         <div className="mb-3 flex items-baseline gap-3">
           <div className="min-w-0 flex-1">
-            <div className="label">{label}</div>
-            {!compact && <div className="font-display text-xl font-bold leading-tight">{d.title}</div>}
+            {(compact || key(label) !== key(d.title)) && <div className="label">{label}</div>}
+            {!compact && <div className="font-display text-xl font-medium leading-tight">{d.title}</div>}
           </div>
           {onRedraw && (
             <button type="button" onClick={onRedraw} className="ui flex items-center gap-1 text-[0.8125rem] font-semibold text-text-2 hover:text-text">
@@ -1218,14 +1218,14 @@ export function DiagramView({
       {!compact && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="ui flex rounded-full bg-surface-2 p-0.5">
+            <div role="tablist" aria-label="View" className="ui flex rounded-pill bg-surface-2 p-0.5">
               {(
                 [
                   ["picture", "Picture", ImageIcon],
                   ["diagram", "Diagram", Shapes],
                 ] as const
               ).map(([v, text, Icon]) => (
-                <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => switchTo(v)} className={cn("flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium transition-colors", shown === v ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}>
+                <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => switchTo(v)} className={cn("flex h-9 items-center gap-1.5 rounded-pill px-3 text-[0.8125rem] font-medium transition-colors", shown === v ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}>
                   <Icon className="size-4" strokeWidth={2.25} aria-hidden />
                   {text}
                 </button>
@@ -1251,29 +1251,29 @@ export function DiagramView({
 
       {/* Quiz prompt sits above the picture so the target is read first. */}
       {quiz && (
-        <div className="mb-3 flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-on-ink" role="status" aria-live="polite">
+        <div className={cn("mb-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-ink", quizDone && firstTry === quiz.order.length ? "bg-hl-green" : "bg-hl-yellow")} role="status" aria-live="polite">
           {quizDone ? (
             <>
               <Glyph name={firstTry === quiz.order.length ? "star" : "check"} size={36} />
               <div className="min-w-0 flex-1">
-                <div className="ui text-[0.9375rem] font-bold">
+                <div className="ui text-[0.9375rem] font-semibold">
                   {firstTry} of {quiz.order.length} first try
                 </div>
                 <div className="ui text-[0.8125rem] opacity-80">{firstTry === quiz.order.length ? "You know this one." : "Try again until every one is first try."}</div>
               </div>
-              <button type="button" onClick={startQuiz} className="ui h-9 shrink-0 rounded-full bg-on-ink px-3.5 text-[0.8125rem] font-bold text-ink">
+              <button type="button" onClick={startQuiz} className="ui h-10 shrink-0 rounded-pill bg-ink px-4 text-[0.8125rem] font-medium text-on-ink">
                 Again
               </button>
             </>
           ) : (
             <>
               <div className="min-w-0 flex-1">
-                <div className="ui text-[0.6875rem] font-bold uppercase tracking-wider opacity-70">{shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}</div>
-                <div className="font-display text-lg font-bold leading-tight" data-quiz-target={quizTarget?.label}>
+                <div className="ui text-[0.8125rem] font-medium opacity-75">{shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}</div>
+                <div className="font-display text-xl font-medium leading-tight" data-quiz-target={quizTarget?.label}>
                   {quizTarget?.label}
                 </div>
               </div>
-              <div className="ui shrink-0 text-[0.8125rem] font-bold tabular-nums opacity-80">
+              <div className="ui shrink-0 text-[0.8125rem] font-semibold tabular-nums opacity-75">
                 {quiz.at + 1} / {quiz.order.length}
               </div>
             </>
@@ -1297,7 +1297,7 @@ export function DiagramView({
                 <p className="ui max-w-xs text-[0.9375rem] font-semibold">No ready-made picture for this topic yet.</p>
                 <p className="max-w-xs text-[0.875rem] text-text-2">The tutor can draw one from your notes. It may take a minute on a local AI.</p>
                 {onSketch && (
-                  <button type="button" onClick={onSketch} disabled={sketching} className="ui flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[0.9375rem] font-bold text-on-primary disabled:opacity-60">
+                  <button type="button" onClick={onSketch} disabled={sketching} className="ui flex h-10 items-center gap-2 rounded-pill bg-primary px-5 text-[0.9375rem] font-medium text-on-primary disabled:opacity-60">
                     <Sparkles className="size-4" aria-hidden />
                     {sketching ? "Drawing…" : "Draw it for me"}
                   </button>
@@ -1333,7 +1333,7 @@ export function DiagramView({
             ) : sel ? (
               <>
                 {(playing || playAt >= 0) && canPlay && (
-                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt - 1))} aria-label="Previous" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-text-2 hover:text-text">
+                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt - 1))} aria-label="Previous" className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface text-text-2 hover:text-text">
                     <ChevronLeft className="size-5" strokeWidth={2.5} aria-hidden />
                   </button>
                 )}
@@ -1341,13 +1341,13 @@ export function DiagramView({
                 <div className="min-w-0 flex-1">
                   <div className="ui text-[0.9375rem] font-bold leading-snug">
                     {sel.symbol && <span className="mr-1.5 font-display italic text-primary-text">{sel.symbol}</span>}
-                    {sel.label}
+                    <span className="hl">{sel.label}</span>
                     {canPlay && playAt >= 0 && <span className="ml-2 text-[0.75rem] font-semibold tabular-nums text-muted">{playAt + 1}/{order.length}</span>}
                   </div>
                   <div className="text-[0.875rem] leading-snug text-text-2">{stripLabel(sel.label, sel.detail) || "One of the ideas in this topic."}</div>
                 </div>
                 {(playing || playAt >= 0) && canPlay && (
-                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt + 1))} aria-label="Next" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-text-2 hover:text-text">
+                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt + 1))} aria-label="Next" className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface text-text-2 hover:text-text">
                     <ChevronRight className="size-5" strokeWidth={2.5} aria-hidden />
                   </button>
                 )}
@@ -1370,7 +1370,7 @@ export function DiagramView({
 
       {d.caption && !quiz && (
         <figcaption className="mt-3 flex gap-2.5 text-[0.9375rem] leading-snug">
-          <span aria-hidden className="mt-0.5 h-auto w-1 shrink-0 rounded-full bg-primary" />
+          <span aria-hidden className="h-auto w-1.5 shrink-0 rounded-pill bg-hl-yellow" />
           <span>{shown === "picture" && sketch && !fit ? sketch.caption || d.caption : d.caption}</span>
         </figcaption>
       )}

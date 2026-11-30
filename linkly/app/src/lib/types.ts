@@ -151,7 +151,7 @@ export interface Myth {
   createdAt: string;
 }
 
-export type SourceKind = "text" | "pdf" | "slides" | "speech" | "image" | "quizlet" | "anki" | "share" | "topic";
+export type SourceKind = "text" | "pdf" | "slides" | "speech" | "audio" | "image" | "quizlet" | "anki" | "share" | "topic";
 
 /** A plain question/answer flashcard (e.g. from an AI study set), scheduled with FSRS. */
 export interface StudyCard {
@@ -161,6 +161,22 @@ export interface StudyCard {
   card: StoredCard | null; // null = never reviewed
   createdAt: string;
 }
+
+/** A multiple-choice question written from the notes, scheduled like a flashcard. */
+export interface QuizCard {
+  id: string;
+  question: string;
+  options: string[];
+  /** Position of the right option. */
+  answer: number;
+  /** One sentence: why that option is right. */
+  why: string;
+  card: StoredCard | null; // null = never answered
+  createdAt: string;
+}
+
+/** Study material still to be made for a notebook (made in the background after the notes are written). */
+export type Pending = "maps" | "cards" | "quiz";
 
 export interface SourceInfo {
   id: string;
@@ -213,6 +229,15 @@ export interface Notebook {
   talk?: ChatMessage[];
   /** Flashcards that sit beside the maps (AI study sets). */
   flashcards?: StudyCard[];
+  /**
+   * The study guide Linkly wrote from the source (Markdown, see lib/studyGuide.ts): what the student reads and
+   * studies from. "notes" keeps the source as it came in (the transcript, the pasted text).
+   */
+  guide?: string;
+  /** Multiple-choice questions written from the notes. */
+  quiz?: QuizCard[];
+  /** What is still being made for this notebook. */
+  pending?: Pending[];
 }
 
 export interface DayStats {
@@ -220,6 +245,8 @@ export interface DayStats {
   correct: number;
   starsLit: number;
   mythsBusted: number;
+  /** Points earned that day. */
+  xp?: number;
 }
 
 export interface Profile {
@@ -249,6 +276,12 @@ export interface Profile {
   distractingApps?: string[];
   /** Scroll guard: local times ("HH:MM") for reminders. Whether pushes are on is per device. */
   scrollTimes?: string[];
+  /** Points earned by studying (see lib/xp.ts). */
+  xp?: number;
+  /** Sounds and vibration on answers. Default on. */
+  effects?: boolean;
+  /** Pop quiz: a question from the notes that appears while using the app. Default "some" (every few minutes). */
+  popQuiz?: "off" | "some" | "often";
 }
 
 export const DEFAULT_DAILY_NEW = 10;

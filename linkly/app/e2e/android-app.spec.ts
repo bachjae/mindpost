@@ -23,19 +23,21 @@ test("the app opens into Linkly, and every notebook page works by its own addres
   await page.reload();
   await expect(page.getByRole("heading", { name: "Photosynthesis (sample)", level: 1 })).toBeVisible();
   await page.goto(`/nb/${id}/study/`);
-  await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Flashcards" })).toBeVisible();
 
   // Moving around inside the app.
   await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Diagrams" }).click();
   await expect(page.getByRole("figure").first()).toBeVisible();
 
   // A study set from a topic, offline.
-  await page.goto("/new/?tab=topic");
-  await page.getByLabel("What do you want to learn?").fill("Supply and demand");
-  await page.getByRole("button", { name: "Make my study set" }).click();
+  await page.goto("/new/");
+  await page.getByLabel("Your notes").fill("Supply and demand");
+  await expect(page.getByTestId("detected")).toContainText("a topic to learn");
+  await page.getByRole("button", { name: "Write my notes" }).click();
   await page.waitForURL(/\/nb\/(?!_)[^/]+\/?$/);
   const setId = page.url().split("/nb/")[1].replace(/\/$/, "");
-  await expect.poll(async () => ((await readNotebooks(page)) as { id: string; flashcards?: unknown[] }[]).find((n) => n.id === setId)?.flashcards?.length).toBe(6);
+  // The cards are written in the background once the notes are there.
+  await expect.poll(async () => ((await readNotebooks(page)) as { id: string; flashcards?: unknown[] }[]).find((n) => n.id === setId)?.flashcards?.length, { timeout: 20_000 }).toBe(6);
 
   // What the scroll guard opens.
   await page.goto("/nudge/?app=tiktok");

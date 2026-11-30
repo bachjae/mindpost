@@ -11,9 +11,24 @@ import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ScrollGuard } from "@/components/ScrollGuard";
 import { LocalAiCard } from "@/components/LocalAiCard";
+import { GeminiKeyCard } from "@/components/GeminiKeyCard";
+import { popNow } from "@/components/PopQuiz";
+import { geminiKey } from "@/lib/ai/key";
 import { useLocalAi } from "@/lib/ai/local/engine";
 import { localModel } from "@/lib/ai/local/models";
 import { useLinkly } from "@/lib/store/StoreProvider";
+
+const SECTIONS = [
+  { id: "account", label: "Account" },
+  { id: "gemini", label: "AI" },
+  { id: "practice", label: "Practice" },
+  { id: "appearance", label: "Appearance" },
+  { id: "voice", label: "Voice" },
+  { id: "reminders", label: "Reminders", web: true },
+  { id: "scroll-guard", label: "Scroll guard" },
+  { id: "data", label: "Your data" },
+  { id: "about", label: "About" },
+];
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -26,8 +41,11 @@ export default function SettingsPage() {
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
+  const [ownKey, setOwnKey] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a per-device setting after mount
+    setOwnKey(!!geminiKey());
     fetch(apiUrl("/api/ai/status"))
       .then((r) => r.json())
       .then(setAi)
@@ -61,10 +79,19 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="prose-page space-y-4">
-        <h1 className="mb-6 px-1 text-[2.25rem] sm:text-5xl">Settings</h1>
+      <h1 className="mb-6 text-[2rem] sm:mb-8 sm:text-[2.75rem]">Settings</h1>
+      <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {/* Wide screens: jump to a section. */}
+      <nav aria-label="Settings sections" className="ui sticky top-8 hidden flex-col gap-0.5 lg:flex">
+        {SECTIONS.filter((x) => !(APP_BUILD && x.web)).map((x) => (
+          <a key={x.id} href={`#${x.id}`} className="rounded-pill px-3 py-2 text-[0.875rem] font-semibold text-text-2 transition-colors hover:bg-surface hover:text-text">
+            {x.label}
+          </a>
+        ))}
+      </nav>
+      <div className="max-w-2xl space-y-4 [&>section]:scroll-mt-6 [&>div]:scroll-mt-6">
 
-        <Card className="space-y-3">
+        <Card className="space-y-3" id="account">
           <h2 className="text-[1.25rem]">Account</h2>
           {guest ? (
             <>
@@ -81,13 +108,51 @@ export default function SettingsPage() {
           )}
         </Card>
 
+        <GeminiKeyCard onChange={setOwnKey} />
         <LocalAiCard />
 
-        <Card className="space-y-3">
+        <Card className="space-y-4" id="practice">
+          <h2 className="text-[1.25rem]">Practice</h2>
+          <div>
+            <h3 id="pop-label" className="text-[1.0625rem]">
+              Pop quiz
+            </h3>
+            <p className="mt-1 text-text-2">A question from your notes pops up while you use Linkly. Choose or type the answer; it counts as a review.</p>
+            <div role="radiogroup" aria-labelledby="pop-label" className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  ["off", "Off"],
+                  ["some", "Every few minutes"],
+                  ["often", "Often"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={(profile.popQuiz ?? "some") === id}
+                  onClick={() => updateProfile((p) => ({ ...p, popQuiz: id }))}
+                  className={`ui h-10 rounded-pill px-4 text-[0.875rem] font-medium transition-colors ${(profile.popQuiz ?? "some") === id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text"}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button type="button" onClick={popNow} className="ui h-10 rounded-pill px-4 text-[0.875rem] font-medium text-text-2 underline underline-offset-4 hover:text-text">
+                Try one now
+              </button>
+            </div>
+          </div>
+          <label className="ui flex cursor-pointer items-center gap-2 text-[0.9375rem]">
+            <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={profile.effects ?? true} onChange={(e) => updateProfile((p) => ({ ...p, effects: e.target.checked }))} />
+            Sounds and vibration when you answer
+          </label>
+        </Card>
+
+        <Card className="space-y-3" id="appearance">
           <h2 className="text-[1.25rem]">Appearance</h2>
           <ThemePicker />
         </Card>
-        <Card className="space-y-3">
+        <Card className="space-y-3" id="voice">
           <h2 className="text-[1.25rem]">Voice</h2>
           <h3 className="text-[1.0625rem]">Dictation</h3>
           <p className="text-text-2">Dictation turns your speech into text. By default it runs on this device: nothing you say is uploaded. The speech model downloads once (or now, below), then works offline.</p>
@@ -99,7 +164,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={(profile.dictation ?? "whisper") === id}
                 onClick={() => updateProfile((p) => ({ ...p, dictation: id }))}
-                className={`ui h-11 rounded-full px-4 text-[0.875rem] font-medium transition-colors ${(profile.dictation ?? "whisper") === id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text"}`}
+                className={`ui h-10 rounded-pill px-4 text-[0.875rem] font-medium transition-colors ${(profile.dictation ?? "whisper") === id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text"}`}
               >
                 {label}
               </button>
@@ -115,7 +180,7 @@ export default function SettingsPage() {
         </Card>
 
         {!APP_BUILD && (
-        <Card className="space-y-3">
+        <Card className="space-y-3" id="reminders">
           <h2 className="text-[1.25rem]">Study reminders</h2>
           <div className="flex items-center justify-between gap-4">
             <span id="nudge-label" className="text-text">Email me when reviews are due (at most once a day)</span>
@@ -126,9 +191,9 @@ export default function SettingsPage() {
               aria-labelledby="nudge-label"
               disabled={guest}
               onClick={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))}
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-ink" : "bg-surface-3"}`}
+              className={`relative h-7 w-12 shrink-0 rounded-pill transition-colors disabled:opacity-50 ${profile.emailNudges ? "bg-ink" : "bg-surface-3"}`}
             >
-              <span className={`absolute left-1 top-1 size-5 rounded-full bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
+              <span className={`absolute left-1 top-1 size-5 rounded-pill bg-surface transition-transform ${profile.emailNudges ? "translate-x-5" : ""}`} />
             </button>
           </div>
           {guest && <p className="text-sm text-muted">Sign in to get email reminders.</p>}
@@ -137,7 +202,7 @@ export default function SettingsPage() {
 
         <ScrollGuard />
 
-        <Card className="space-y-3">
+        <Card className="space-y-3" id="data">
           <h2 className="text-[1.25rem]">Your data</h2>
           <p className="text-text-2">
             {guest ? "Everything is stored on this device." : "Deleting removes your account and everything in it permanently."}
@@ -147,7 +212,7 @@ export default function SettingsPage() {
             <Button variant="danger" onClick={() => setConfirming(true)}>Delete all my data</Button>
           </div>
           {confirming && (
-            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-[22px] border border-dashed border-ink p-4">
+            <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-2xl border border-dashed border-ink p-4">
               <h3 id="del-title" className="font-bold">Delete everything?</h3>
               <p className="text-sm text-text">
                 This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type DELETE to confirm.
@@ -161,7 +226,7 @@ export default function SettingsPage() {
           )}
         </Card>
 
-        <Card className="space-y-3">
+        <Card className="space-y-3" id="privacy">
           <h2 className="text-[1.25rem]">Privacy promises</h2>
           <ul className="list-disc space-y-1 pl-5 text-text-2">
             <li>Your notes are private by default.</li>
@@ -174,14 +239,16 @@ export default function SettingsPage() {
           </p>
         </Card>
 
-        <Card className="space-y-1">
+        <Card className="space-y-1" id="about">
           <h2 className="text-[1.25rem]">About</h2>
           <p className="text-text-2">Linkly beta · 18+ only</p>
           {ai && (
             <p className="text-sm text-text-2" data-testid="ai-status">
               Tutor AI:{" "}
               <strong className="text-text">
-                {local
+                {ownKey
+                  ? "Google Gemini (your key)"
+                  : local
                   ? `On this device (${local.name})`
                   : ai.mode === "ollama"
                     ? `Local (Ollama · ${ai.model})`
@@ -192,6 +259,7 @@ export default function SettingsPage() {
             </p>
           )}
         </Card>
+      </div>
       </div>
     </AppShell>
   );

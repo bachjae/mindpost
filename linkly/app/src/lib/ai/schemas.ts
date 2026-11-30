@@ -301,7 +301,51 @@ export const FlashcardsIn = z.object({
 });
 export const FlashcardsOut = z.object({ flashcards: z.array(Card).min(1).max(30) });
 
+// ---- notes: any source (lecture transcript, rough notes, slides) -> a study guide the student learns from ----
+export const SOURCE_KINDS = ["notes", "transcript", "slides"] as const;
+export const NotesIn = z.object({
+  source: z.string().min(20).max(MAX_NOTES),
+  /** What the source is: the student's own notes, spoken words written down, or slide text. */
+  kind: z.enum(SOURCE_KINDS).default("notes"),
+  title: z.string().max(200).default(""),
+  /**
+   * Long sources are written up a part at a time: which part this is, and the headings written so far.
+   * n = 0 names the finished set: "source" is then its outline, and "guide" comes back as the one-paragraph overview.
+   */
+  part: z.object({ n: z.number().int().min(0), of: z.number().int().min(1), before: z.array(z.string().max(200)).max(40).default([]) }).optional(),
+  /** "terms": the source is a finished guide that lacks its key terms; only the "## Key terms" section comes back. */
+  want: z.enum(["notes", "terms"]).default("notes"),
+});
+export const NotesOut = z.object({
+  title: z.string(),
+  subject: z.string(),
+  guide: z.string(), // Markdown in the shape lib/studyGuide.ts reads
+});
+
+// ---- quiz: multiple-choice questions from the notes, kept on the notebook and played in the feed ----
+export const QuizIn = z.object({
+  notes: z.string().min(20).max(MAX_NOTES),
+  title: z.string().max(200).default(""),
+  count: z.number().int().min(3).max(12).default(8),
+  avoid: z.array(short).max(60).default([]), // questions the student already has
+});
+export const QuizOut = z.object({
+  questions: z
+    .array(
+      z.object({
+        question: z.string(),
+        options: z.array(z.string()).min(2).max(4),
+        answer: z.number().int().min(0).max(3), // index of the right option
+        why: z.string(), // one sentence: why that option is right
+      }),
+    )
+    .min(1)
+    .max(12),
+});
+
 export const TASKS = {
+  notes: { in: NotesIn, out: NotesOut },
+  quiz: { in: QuizIn, out: QuizOut },
   extract: { in: ExtractIn, out: ExtractOut },
   question: { in: QuestionIn, out: QuestionOut },
   challenge: { in: ChallengeIn, out: ChallengeOut },

@@ -67,7 +67,7 @@ export function Spots({ spots, narrow, selected, onSelect, quiz }: { spots: Spot
               {far && <path d={`M${lx} ${ly}L${s.x} ${s.y}`} stroke="var(--art-ink)" strokeWidth="2.5" strokeLinecap="round" />}
               {far && <circle cx={s.x} cy={s.y} r="4.5" fill="#fff" stroke="var(--art-ink)" strokeWidth="2.5" />}
               <rect x={lx - w / 2} y={ly - 16} width={w} height="32" rx="16" fill={found || on ? "var(--art-ink)" : "#fff"} stroke="var(--art-ink)" strokeWidth="2.5" />
-              <text x={lx} y={ly + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="800" fill={found || on ? "#fff" : "var(--art-ink)"}>
+              <text x={lx} y={ly + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="600" fill={found || on ? "#fff" : "var(--art-ink)"}>
                 {text}
               </text>
             </g>
@@ -79,7 +79,7 @@ export function Spots({ spots, narrow, selected, onSelect, quiz }: { spots: Spot
           <g key={i} {...press(() => onSelect(i))} data-node={quiz && !found ? undefined : s.label} data-pin={i} aria-label={quiz && !found ? `Unnamed part ${i + 1}` : s.label} aria-pressed={on} className={`art-spot cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
             <circle cx={s.x} cy={s.y} r={pinR + 10} fill="transparent" />
             <circle cx={s.x} cy={s.y} r={pinR} fill={fill} stroke="var(--art-ink)" strokeWidth={narrow ? 3.5 : 2.5} strokeDasharray={wrong ? "5 5" : undefined} />
-            <text x={s.x} y={s.y + 1} textAnchor="middle" dominantBaseline="central" fontSize={narrow ? 25 : 17} fontWeight="900" fill={dark ? "#fff" : "var(--art-ink)"}>
+            <text x={s.x} y={s.y + 1} textAnchor="middle" dominantBaseline="central" fontSize={narrow ? 25 : 17} fontWeight="600" fill={dark ? "#fff" : "var(--art-ink)"}>
               {quiz ? (found ? "✓" : "?") : i + 1}
             </text>
           </g>

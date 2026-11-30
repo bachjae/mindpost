@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/AppShell";
+import { ArtImage } from "@/components/NotebookArt";
 import { Button, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
@@ -27,7 +28,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
   if (blocked) {
     return (
       <div className="mx-auto max-w-md text-center">
-        <h1 className="text-2xl">Linkly is for adults during the beta</h1>
+        <h1 className="text-[1.5rem]">Linkly is for adults during the beta</h1>
         <p className="mt-2 text-text-2">You need to be 18 or older to use Linkly right now.</p>
         <Link href="/" className="link ui mt-6 inline-block text-[0.875rem]">
           Back to the home page
@@ -59,11 +60,16 @@ function AgeGate({ onPass }: { onPass: () => void }) {
       }}
     >
       <Logo />
-      <h1 className="mt-8 text-[2.5rem] leading-[1.08]">
-        <span className="text-muted">Study from</span> your own notes.
+      <div aria-hidden className="relative mt-8 h-32">
+        <span className="absolute left-0 top-4 flex size-24 items-center justify-center rounded-[1.75rem] bg-nb-5"><ArtImage art="books" className="size-20" /></span>
+        <span className="absolute left-20 top-0 flex size-20 rotate-6 items-center justify-center rounded-[1.5rem] bg-nb-1"><ArtImage art="flask" className="size-16" /></span>
+        <span className="absolute left-36 top-8 flex size-20 -rotate-6 items-center justify-center rounded-[1.5rem] bg-nb-3"><ArtImage art="brain" className="size-16" /></span>
+      </div>
+      <h1 className="mt-6 text-[2.25rem] sm:text-[2.75rem]">
+        Study from your own notes.
       </h1>
-      <p className="mt-3 text-lg text-text-2">Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.</p>
-      <div className="sheet mt-8 p-5">
+      <p className="mt-3 text-lg text-text-2">Linkly rewrites your notes so they are clear, quizzes you until they stick, and draws the parts that are easier to see than to read.</p>
+      <div className="sheet mt-8 p-6">
       <label htmlFor="birth-year" className="label block !text-text">
         One question first: when were you born?
       </label>
@@ -72,7 +78,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         aria-label="Birth month"
         value={month}
         onChange={(e) => setMonth(e.target.value)}
-        className="ui h-12 min-w-0 flex-1 rounded-full border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none"
+        className="ui h-10 min-w-0 flex-1 rounded-pill border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none!"
       >
         <option value="">Month</option>
         {Array.from({ length: 12 }, (_, i) => (
@@ -86,7 +92,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         value={year}
         onChange={(e) => setYear(e.target.value)}
         aria-label="Birth year"
-        className="ui h-12 min-w-0 flex-1 rounded-full border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none"
+        className="ui h-10 min-w-0 flex-1 rounded-pill border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none!"
       >
         <option value="">Year</option>
         {years.map((y) => (

@@ -7,12 +7,12 @@ import { appList, appName } from "@/lib/guard";
 import { nativeGuard, type NativeGuardState } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
-const box = "space-y-3 rounded-[22px] bg-surface-2 p-4";
+const box = "space-y-3 rounded-2xl bg-surface-2 p-4";
 
 function Step({ n, done, title, body, action }: { n: number; done: boolean; title: string; body: string; action?: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className={done ? "ui flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-on-primary" : "ui flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-ink text-[0.8125rem] font-semibold"}>
+      <span className={done ? "ui flex size-8 shrink-0 items-center justify-center rounded-pill bg-ink text-on-primary" : "ui flex size-8 shrink-0 items-center justify-center rounded-pill border border-dashed border-ink text-[0.8125rem] font-semibold"}>
         {done ? <Check className="size-4" strokeWidth={2.5} aria-label="Done" /> : n}
       </span>
       <div className="min-w-0 flex-1">

@@ -66,7 +66,7 @@ export function Tree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 /** Text drawn inside a picture (not a tappable label). */
 export function Note({ x, y, children, size = 15, fill = C.ink, anchor = "middle" }: { x: number; y: number; children: ReactNode; size?: number; fill?: string; anchor?: "start" | "middle" | "end" }) {
   return (
-    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fontWeight="900" fill={fill} stroke="none" style={{ fontFamily: "inherit" }}>
+    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={size} fontWeight="600" fill={fill} stroke="none" style={{ fontFamily: "inherit" }}>
       {children}
     </text>
   );

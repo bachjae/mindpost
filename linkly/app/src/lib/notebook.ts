@@ -1,9 +1,10 @@
 // Pure helpers that create and update notebooks.
 import type { TaskOut } from "./ai/schemas";
 import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
-import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type Rating, type SourceInfo, type SourceKind, type StudyCard, type SuggestedLink } from "./types";
+import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type QuizCard, type Rating, type SourceInfo, type SourceKind, type StudyCard, type SuggestedLink } from "./types";
 import { uid } from "./util";
 import { tidyMap } from "./layout";
+import { guideSource } from "./studyGuide";
 
 
 export function emptyNotebook(title: string): Notebook {
@@ -100,6 +101,16 @@ export function notebookFromFlashcards(title: string, cards: Flashcard[], kind: 
   return nb;
 }
 
+/** What a card asks, for spotting doubles: "What is evaporation?", "Define Evaporation" and "Evaporation" are one card. */
+export function cardKey(front: string): string {
+  return front
+    .trim()
+    .toLowerCase()
+    .replace(/^(what (is|are)|define|explain|describe)\s+/, "")
+    .replace(/^(the|an?)\s+/, "")
+    .replace(/[?.!\s]+$/, "");
+}
+
 /** Turn AI flashcards into scheduled study cards (blank and duplicate fronts dropped). */
 export function studyCards(cards: { front: string; back: string }[], max = 40): StudyCard[] {
   const seen = new Set<string>();
@@ -108,7 +119,7 @@ export function studyCards(cards: { front: string; back: string }[], max = 40): 
   for (const c of cards) {
     const front = c.front.trim().slice(0, 300);
     const back = c.back.trim().slice(0, 1000);
-    const key = front.toLowerCase();
+    const key = cardKey(front);
     if (!front || !back || seen.has(key)) continue;
     seen.add(key);
     out.push({ id: uid(8), front, back, card: null, createdAt: now });
@@ -275,4 +286,45 @@ export function headingOf(notes: string): string {
   if (!line) return "";
   const words = line.split(/\s+/).length;
   return line.length >= 3 && line.length <= 70 && words <= 10 && !/[.!?,;:]$/.test(line) ? line : "";
+}
+
+/** The text the AI works from: the study guide when there is one (it is cleaner than a raw transcript), else the source. */
+export function studyText(nb: Pick<Notebook, "notes" | "guide">): string {
+  return nb.guide?.trim() ? guideSource(nb.guide) : nb.notes;
+}
+
+/** Turn AI multiple-choice questions into scheduled quiz cards (duplicates dropped, options shuffled). */
+export function quizCards(list: { question: string; options: string[]; answer: number; why: string }[], have: QuizCard[] = [], max = 60): QuizCard[] {
+  const seen = new Set(have.map((q) => q.question.trim().toLowerCase()));
+  const now = new Date().toISOString();
+  const out: QuizCard[] = [];
+  for (const q of list) {
+    const key = q.question.trim().toLowerCase();
+    if (!key || seen.has(key) || q.options.length < 2 || q.answer >= q.options.length) continue;
+    seen.add(key);
+    // Models put the right answer first far too often: the options are dealt out again, the same way each time for a
+    // given question (so tests and re-imports agree), and the answer follows its option.
+    const options = q.options.map((o) => o.trim().slice(0, 200));
+    const right = options[q.answer];
+    let h = 2166136261;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+    for (let i = options.length - 1; i > 0; i--) {
+      h ^= h << 13;
+      h ^= h >>> 17;
+      h ^= h << 5;
+      const j = (h >>> 0) % (i + 1);
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    out.push({ id: uid(8), question: q.question.trim().slice(0, 400), options, answer: options.indexOf(right), why: q.why.trim().slice(0, 500), card: null, createdAt: now });
+    if (have.length + out.length >= max) break;
+  }
+  return out;
+}
+
+/** Add flashcards to a notebook, skipping fronts it already has. */
+export function addStudyCards(nb: Notebook, cards: { front: string; back: string }[], max = 80): Notebook {
+  const have = nb.flashcards ?? [];
+  const seen = new Set(have.map((c) => cardKey(c.front)));
+  const fresh = studyCards(cards.filter((c) => !seen.has(cardKey(c.front))), Math.max(0, max - have.length));
+  return fresh.length ? { ...nb, flashcards: [...have, ...fresh] } : nb;
 }

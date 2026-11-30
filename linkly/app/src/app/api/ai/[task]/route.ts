@@ -29,6 +29,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ai/[task]">) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "AI error";
     console.error(`[ai:${task}]`, msg);
+    // The model's own "too many requests" (free tiers allow a few a minute): the app waits and asks again.
+    if (/RESOURCE_EXHAUSTED|quota|rate limit|\b429\b/i.test(msg)) return NextResponse.json({ error: "The AI is busy. Trying again in a moment." }, { status: 429 });
     // Local Ollama setup problems ("not running", "model not pulled") are worth showing as-is.
     const showRaw = task === "transcribe" || (aiMode() === "ollama" && msg.startsWith("Ollama"));
     return NextResponse.json({ error: showRaw ? msg : "The tutor could not answer that. Please try again." }, { status: 502 });

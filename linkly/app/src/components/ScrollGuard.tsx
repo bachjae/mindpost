@@ -21,7 +21,7 @@ const SUPPORT_TEXT: Record<Exclude<PushSupport, "ok">, string> = {
 };
 
 const chip = "flex h-10 items-center gap-1.5 px-4 text-[0.875rem]";
-const box = "space-y-3 rounded-[22px] bg-surface-2 p-4";
+const box = "space-y-3 rounded-2xl bg-surface-2 p-4";
 
 /** Settings card: pick distracting apps, get reminders at scroll time, and set up an "app opened" automation. */
 export function ScrollGuard() {
@@ -176,7 +176,7 @@ export function ScrollGuard() {
             </div>
             <ul className="flex flex-wrap gap-2">
               {times.map((t, i) => (
-                <li key={i} className="ui flex h-10 items-center gap-1 rounded-full bg-surface pl-4 pr-1">
+                <li key={i} className="ui flex h-10 items-center gap-1 rounded-pill bg-surface pl-4 pr-1">
                   <input
                     type="time"
                     aria-label={`Reminder time ${i + 1}`}
@@ -184,7 +184,7 @@ export function ScrollGuard() {
                     onChange={(e) => isTime(e.target.value) && setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
                     className="bg-transparent text-[0.875rem] font-medium tabular-nums outline-none"
                   />
-                  <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-7 items-center justify-center rounded-full text-text-2 hover:bg-surface-2" aria-label={`Remove ${t}`}>
+                  <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-7 items-center justify-center rounded-pill text-text-2 hover:bg-surface-2" aria-label={`Remove ${t}`}>
                     <X className="size-4" aria-hidden />
                   </button>
                 </li>
@@ -204,7 +204,7 @@ export function ScrollGuard() {
               )}
             </ul>
             {support && support !== "ok" ? (
-              <p className="ui rounded-[22px] border border-dashed border-ink p-3 text-[0.875rem]" role="note">
+              <p className="ui rounded-2xl border border-dashed border-ink p-3 text-[0.875rem]" role="note">
                 {SUPPORT_TEXT[support]}
               </p>
             ) : (
@@ -306,7 +306,7 @@ export function ScrollGuard() {
 
 function CopyLink({ url, copied, onCopy }: { url: string; copied: boolean; onCopy: () => void }) {
   return (
-    <span className="mt-1.5 flex max-w-md items-center gap-2 rounded-full bg-surface py-1 pl-4 pr-1">
+    <span className="mt-1.5 flex max-w-md items-center gap-2 rounded-pill bg-surface py-1 pl-4 pr-1">
       <code className="min-w-0 flex-1 truncate text-sm" data-testid="nudge-url">
         {url}
       </code>

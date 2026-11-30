@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 import type { DayStats, Profile } from "./types";
+import { XP } from "./xp";
 
 export const uid = (size = 12) => nanoid(size);
 
@@ -23,10 +24,15 @@ export function currentStreak(p: Profile, today = dayKey()): number {
   return 0;
 }
 
-/** Record study activity for today and update the streak. */
+/**
+ * Record study activity for today and update the streak. Points come with it: a little for every answer,
+ * more for a right one, plus any bonus passed in `xp` (a run of right answers, finishing the day's goal).
+ */
 export function recordStudy(p: Profile, delta: Partial<DayStats>, today = dayKey()): Profile {
   const prev = p.days[today] ?? { reviews: 0, correct: 0, starsLit: 0, mythsBusted: 0 };
+  const earned = (delta.reviews ?? 0) * XP.answer + (delta.correct ?? 0) * XP.right + (delta.xp ?? 0);
   const day: DayStats = {
+    xp: (prev.xp ?? 0) + earned,
     reviews: prev.reviews + (delta.reviews ?? 0),
     correct: prev.correct + (delta.correct ?? 0),
     starsLit: prev.starsLit + (delta.starsLit ?? 0),
@@ -41,7 +47,7 @@ export function recordStudy(p: Profile, delta: Partial<DayStats>, today = dayKey
   const days: Record<string, DayStats> = {};
   for (const [k, v] of Object.entries(p.days)) if (k >= cutoff) days[k] = v;
   days[today] = day;
-  return { ...p, days, streak, longestStreak: Math.max(p.longestStreak, streak), lastStudyDay: today };
+  return { ...p, days, streak, longestStreak: Math.max(p.longestStreak, streak), lastStudyDay: today, xp: (p.xp ?? 0) + earned };
 }
 
 export function weekStats(p: Profile, today = dayKey()) {
@@ -80,4 +86,11 @@ export const LOW_EFFORT = /^(i\s*(don'?t|do not)\s*know|idk|dunno|no idea|not su
 export function isLowEffort(answer: string): boolean {
   const a = answer.trim();
   return a.length < 3 || LOW_EFFORT.test(a);
+}
+
+/** Which of the six highlighters a notebook is marked with (steady for a given id). */
+export function hueOf(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h % 6;
 }

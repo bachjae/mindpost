@@ -97,10 +97,10 @@ export function Swipeable({
     >
       {children}
       {/* What letting go will do */}
-      <span aria-hidden className="ui pointer-events-none absolute left-5 top-5 rounded-full border-2 border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, shown / threshold)), transform: "rotate(-8deg)" }}>
+      <span aria-hidden className="ui pointer-events-none absolute left-5 top-5 rounded-pill border-2 border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, shown / threshold)), transform: "rotate(-8deg)" }}>
         {right}
       </span>
-      <span aria-hidden className="ui pointer-events-none absolute right-5 top-5 rounded-full border-2 border-dashed border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, -shown / threshold)), transform: "rotate(8deg)" }}>
+      <span aria-hidden className="ui pointer-events-none absolute right-5 top-5 rounded-pill border-2 border-dashed border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, -shown / threshold)), transform: "rotate(8deg)" }}>
         {left}
       </span>
     </div>

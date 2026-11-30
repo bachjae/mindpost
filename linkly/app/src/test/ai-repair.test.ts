@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { askWithRetries, closeTruncated, conform, extractJson, parseTaskOutput, qualityIssues, schemaFor, usableCard } from "@/lib/ai/json";
-import { readPlainNotes } from "@/lib/ai/local/run";
+import { readGuideText } from "@/lib/studyGuide";
 import { runMock } from "@/lib/ai/mock";
 import { demoNotebook } from "@/lib/demo";
 import { diagramFromMap, diagramStamp, finishDiagram, topicDiagram } from "@/lib/diagram";
@@ -73,10 +73,10 @@ describe("copied templates", () => {
     expect(usableCard({ front: "What does X stand for in a regression?", back: "The predictor." })).toBe(true);
   });
   it("headings written as '## Title:' and '## ## Part' are read", () => {
-    expect(readPlainNotes("## Title: How Vaccines Work\n## Subject: Biology\n\n## ## Antigens\n- Antigen: a marker.")).toEqual({ title: "How Vaccines Work", subject: "Biology", notes: "## Antigens\n- Antigen: a marker." });
+    expect(readGuideText("## Title: How Vaccines Work\n## Subject: Biology\n\n## ## Antigens\n- Antigen: a marker.")).toEqual({ title: "How Vaccines Work", subject: "Biology", guide: "## Antigens\n- Antigen: a marker." });
   });
   it("a placeholder title counts as no title", () => {
-    expect(readPlainNotes("Title: <a vaccine note title, max 6 words>\nSubject: <vaccines>\n\n## A\n- b")).toMatchObject({ title: "", subject: "" });
+    expect(readGuideText("Title: <a vaccine note title, max 6 words>\nSubject: <vaccines>\n\n## A\n- b")).toMatchObject({ title: "", subject: "" });
   });
 });
 
@@ -86,8 +86,8 @@ describe("Qwen 3 study set reply", () => {
     expect(qualityIssues("generate", out).join(" ")).toMatch(/too short/);
   });
   it("on-device notes come back as plain text with a title and subject", () => {
-    const out = readPlainNotes("Title: How Vaccines Work\nSubject: **Biology**\n\n## Antigens\n- Antigen: a molecule the immune system recognises.");
-    expect(out).toEqual({ title: "How Vaccines Work", subject: "Biology", notes: "## Antigens\n- Antigen: a molecule the immune system recognises." });
+    const out = readGuideText("Title: How Vaccines Work\nSubject: **Biology**\n\n## Antigens\n- Antigen: a molecule the immune system recognises.");
+    expect(out).toEqual({ title: "How Vaccines Work", subject: "Biology", guide: "## Antigens\n- Antigen: a molecule the immune system recognises." });
   });
 });
 

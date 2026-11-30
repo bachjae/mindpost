@@ -36,7 +36,7 @@ function Nudge() {
   if (skipped) {
     return (
       <div className="sheet flex flex-col items-center gap-3 px-6 py-14 text-center">
-        <h1 className="text-[2rem] leading-tight">Enjoy the break.</h1>
+        <h1 className="text-[1.75rem] leading-tight">Enjoy the break.</h1>
         <p className="max-w-sm text-text-2">Switch back to {app ?? "your app"} whenever you like. Your reviews will keep.</p>
       </div>
     );
@@ -47,11 +47,11 @@ function Nudge() {
       <div>
         {app && <p className="ui text-[0.9375rem] opacity-75">Before {app}…</p>}
         {something ? (
-          <h1 className="mt-1 text-[2.25rem] leading-tight">
+          <h1 className="mt-1 text-[1.75rem] leading-tight">
             <span className="font-display tabular-nums">{total || review}</span> {total ? (total === 1 ? "review is" : "reviews are") : review === 1 ? "connection is" : "connections are"} waiting
           </h1>
         ) : (
-          <h1 className="mt-1 text-[2.25rem] leading-tight">You&apos;re all caught up.</h1>
+          <h1 className="mt-1 text-[1.75rem] leading-tight">You&apos;re all caught up.</h1>
         )}
         <p className="read mt-3 max-w-md opacity-80">
           {something
@@ -59,7 +59,7 @@ function Nudge() {
             : `Nothing is due right now. ${app ? `Go enjoy ${app}.` : "Enjoy the break."}`}
         </p>
       </div>
-      <div className="flex w-full max-w-sm flex-col gap-2">
+      <div className="flex w-full flex-col gap-2">
         {review > 0 && (
           <ButtonLink href="/session" size="lg" variant="paper">
             <Repeat className="size-5" strokeWidth={1.75} aria-hidden /> Review {review}
@@ -77,7 +77,7 @@ function Nudge() {
             // In the Android app, go straight back to the app they opened.
             if (hasNativeGuard()) nativeGuard.back().catch(() => {});
           }}
-          className="ui h-12 rounded-full text-[0.9375rem] font-medium underline-offset-4 opacity-75 hover:underline hover:opacity-100">
+          className="ui h-10 rounded-pill text-[0.9375rem] font-medium underline-offset-4 opacity-75 hover:underline hover:opacity-100">
           {something ? "Not now" : "Close"}
         </button>
       </div>

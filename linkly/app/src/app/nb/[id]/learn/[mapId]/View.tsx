@@ -76,33 +76,32 @@ export default function WalkthroughPage() {
   const next = nb.maps[i + 1];
 
   return (
-    <AppShell>
+    <AppShell narrow>
       <article className="space-y-4">
         <header className="flex items-start gap-1">
-          <Link href={`/nb/${nb.id}`} aria-label="Back to notebook" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2">
+          <Link href={`/nb/${nb.id}`} aria-label="Back to notebook" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-surface-2">
             <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
           </Link>
           <div className="min-w-0 flex-1 pt-1">
             <div className="label">
               Topic {i + 1} of {nb.maps.length}
             </div>
-            <h1 className="text-2xl leading-tight sm:text-3xl">{map.title}</h1>
+            <h1 className="text-[1.5rem] leading-tight sm:text-[2rem]">{map.title}</h1>
           </div>
+          {canSpeak && steps.length > 0 && (
+            <Button variant={at === null ? "secondary" : "primary"} onClick={() => (at === null ? void play(0) : stop())} aria-pressed={at !== null} className={cn("mt-1 shrink-0 px-5", at === null && "bg-surface")}>
+              {at === null ? <Play className="size-4 fill-current" aria-hidden /> : <Square className="size-3.5 fill-current" aria-hidden />}
+              {at === null ? "Read aloud" : "Stop"}
+            </Button>
+          )}
         </header>
-
-        {canSpeak && steps.length > 0 && (
-          <Button size="lg" onClick={() => (at === null ? void play(0) : stop())} aria-pressed={at !== null} className="w-full">
-            {at === null ? <Play className="size-5 fill-current" aria-hidden /> : <Square className="size-4 fill-current" aria-hidden />}
-            {at === null ? "Read aloud" : "Stop"}
-          </Button>
-        )}
 
         <div className="sheet p-3 sm:p-5">
           <DiagramView diagram={topicDiagram(map)} titled={false} sketch={map.lesson?.sketch} />
         </div>
 
         <section aria-labelledby="walk-h" className="space-y-3">
-          <h2 id="walk-h" className="px-1 text-2xl">
+          <h2 id="walk-h" className="px-1 text-[1.25rem]">
             Walkthrough
           </h2>
           {steps.length === 0 ? (
@@ -123,8 +122,8 @@ export default function WalkthroughPage() {
                 {steps.map((s, k) => {
                   const link = map.links.find((l) => l.id === s.linkId);
                   return (
-                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet relative p-4 transition-colors", at === k + 1 && "ring-1 ring-ink")}>
-                      <span className={cn("absolute -left-10 top-4 flex size-7 items-center justify-center rounded-full border border-ink font-display text-[0.875rem] font-bold", at === k + 1 ? "bg-spot text-on-spot" : "bg-surface")}>{k + 1}</span>
+                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet relative p-4 transition-colors", at === k + 1 && "ring-2 ring-ink")}>
+                      <span className={cn("absolute -left-10 top-4 flex size-7 items-center justify-center rounded-pill border border-ink font-display text-[0.875rem] font-bold", at === k + 1 ? "bg-hl-yellow" : "bg-surface")}>{k + 1}</span>
                       <div className="ui text-[0.875rem] font-medium text-text-2">
                         {link && linkStatement(map, link)}
                       </div>

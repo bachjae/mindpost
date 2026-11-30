@@ -2,26 +2,21 @@
 import { test, expect } from "./fixtures";
 import { passAgeGate, readKv, readNotebooks } from "./helpers";
 
-test("a topic with no notes becomes diagrams plus flashcards you swipe in the feed", async ({ page }) => {
+test("a topic with no notes becomes notes plus flashcards you swipe in practice", async ({ page }) => {
   await passAgeGate(page);
-  await page.goto("/new?tab=topic");
-  await expect(page.getByRole("tab", { name: "Just a topic" })).toHaveAttribute("aria-selected", "true");
-  const make = page.getByRole("button", { name: "Make my study set" });
-  await expect(make).toBeDisabled();
-  await page.getByLabel("What do you want to learn?").fill("How do vaccines work?");
+  await page.goto("/new");
+  await page.getByLabel("Your notes").fill("How do vaccines work?");
+  await expect(page.getByTestId("detected")).toContainText("a topic to learn");
   await page.getByRole("button", { name: "Deep dive" }).click();
-  await make.click();
+  await page.getByRole("button", { name: "Write my notes" }).click();
   await page.waitForURL(/\/nb\/[^/]+$/);
   const id = page.url().split("/nb/")[1];
-  await expect(page.getByRole("figure").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "How Do Vaccines Work" })).toBeVisible();
+  // The cards are written in the background once the notes are there.
+  await expect.poll(async () => ((await readNotebooks(page)) as { id: string; flashcards?: unknown[]; pending?: string[] }[]).find((n) => n.id === id)?.flashcards?.length, { timeout: 30_000 }).toBe(6);
 
-  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Study" }).click();
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Flashcards" }) });
-  await expect(section).toContainText("6 cards");
-  await section.getByRole("link", { name: /Swipe/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/feed\\?nb=${id}$`));
-
-  // New connections and new flashcards take turns; find the first flashcard and swipe it.
+  await page.goto(`/feed?nb=${id}`);
+  // Quiz questions and flashcards take turns; find the first flashcard and grade it.
   const article = page.getByRole("article").filter({ has: page.getByTestId("flashcard") }).first();
   await article.scrollIntoViewIfNeeded();
   const card = article.getByTestId("flashcard");

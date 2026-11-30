@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Literata, Outfit } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
-const literata = Literata({ variable: "--font-literata", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
+// One friendly, bold-capable sans for everything: titles, notes and controls.
+const sans = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Linkly: study from your own notes", template: "%s · Linkly" },
-  description: "Linkly draws your notes as diagrams, quizzes you until they stick, and lets you talk them through out loud.",
+  description: "Linkly turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
   applicationName: "Linkly",
 };
 
@@ -21,14 +20,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e8e7e2" },
-    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f0f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#131218" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${literata.variable} ${outfit.variable} h-full`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${sans.variable} h-full`}>
       <head>
         {/* Apply the saved theme before paint so there's no flash. Light unless the user picked otherwise. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

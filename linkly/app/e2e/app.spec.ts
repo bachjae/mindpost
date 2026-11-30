@@ -1,25 +1,13 @@
-// The whole product in guest mode with the demo AI: diagrams, the three ways to study, talk, notes.
+// The product in guest mode with no AI connected: diagrams, the deeper ways to study, talk, adding notes.
+// (Notes, practice, the pop quiz and Match are in notes.spec.ts.)
 import { test, expect } from "./fixtures";
-import { createNotebookFromText, passAgeGate, readNotebooks, flushStore, GOOD_ANSWER } from "./helpers";
+import { createNotebookFromText, passAgeGate, readKv, readNotebooks, flushStore, GOOD_ANSWER } from "./helpers";
 
-test("landing page is a quiet greyscale page with one way in", async ({ page }) => {
+test("landing page has one way in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Study from your own notes." })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();
-  // An e-ink page: no saturated colour anywhere.
-  const saturated = await page.evaluate(() => {
-    const sat = (c: string) => {
-      const m = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
-      if (m.length < 3 || (m.length > 3 && m[3] === 0)) return 0;
-      return Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]);
-    };
-    return [...document.querySelectorAll("*")].filter((el) => {
-      const s = getComputedStyle(el);
-      return sat(s.color) > 24 || sat(s.backgroundColor) > 24 || sat(s.borderTopColor) > 24;
-    }).length;
-  });
-  expect(saturated).toBe(0);
-  await page.getByRole("link", { name: "Start with your notes" }).click();
+  await page.getByRole("link", { name: "Start with your notes" }).first().click();
   await page.waitForURL(/onboarding/);
 });
 
@@ -35,28 +23,30 @@ test("under-18s are turned away and the choice sticks", async ({ page }) => {
 
 test("a new user starts with their own notes: no example sets", async ({ page }) => {
   await passAgeGate(page, undefined, { sample: false });
-  await expect(page.getByRole("heading", { name: /New\s*notebook/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "What are you studying?" })).toBeVisible();
   await expect(page.getByText(/Try a sample/)).toHaveCount(0);
-  await page.getByRole("tab", { name: "Just a topic" }).click();
-  await expect(page.getByRole("button", { name: "Supply and demand" })).toHaveCount(0);
+  // Nothing to make until something is brought in.
+  await expect(page.getByRole("button", { name: "Make my notes" })).toBeDisabled();
   expect(await readNotebooks(page)).toEqual([]);
   await page.goto("/home");
-  await expect(page.getByRole("link", { name: "Add notes" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Add notes" })).toBeVisible();
 });
 
 test("a notebook is drawn as a diagram", async ({ page }) => {
   await passAgeGate(page);
+  for (const tab of ["Notes", "Practice", "Diagrams", "Talk"]) await expect(page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: tab })).toBeVisible();
+  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Diagrams" }).click();
   const fig = page.getByRole("figure").first();
   await expect(fig).toBeVisible();
   await expect(fig.locator("[data-node]").first()).toBeVisible();
-  for (const tab of ["Diagrams", "Study", "Talk", "Notes"]) await expect(page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: tab })).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByText(/\d+ cards? to review/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
+  await expect(page.getByTestId("today")).toContainText(/\d+ to practise/);
+  await expect(page.getByRole("main").getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
 test("pasted notes become pictures: tap a part, switch to the diagram, redraw it", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water cycle");
+  await page.goto(`/nb/${id}/diagrams`);
   const fig = page.getByRole("figure").first();
   // Water-cycle notes get the water-cycle illustration, labelled with the student's own words.
   await expect(fig).toHaveAttribute("data-view", "picture");
@@ -79,6 +69,7 @@ test("pasted notes become pictures: tap a part, switch to the diagram, redraw it
 
 test("a picture can be played step by step and used to test yourself", async ({ page }) => {
   await passAgeGate(page);
+  await page.goto("/nb/demo-photosynthesis/diagrams");
   const fig = page.getByRole("figure").first();
   await expect(fig).toHaveAttribute("data-view", "picture");
   // Play walks through the parts one at a time.
@@ -122,8 +113,11 @@ Demand: when people have more money they want to buy more goods.
 Prices: when demand grows faster than production, prices rise.
 Interest rates: the central bank raises interest rates to slow borrowing.
 Savings: higher interest rates make saving more attractive than spending.`);
-  await page.getByRole("button", { name: "Build my notebook" }).click();
+  await page.getByRole("button", { name: "Make my notes" }).click();
   await page.waitForURL(/\/nb\/[^/]+$/);
+  // The diagrams are drawn in the background once the notes are written.
+  await expect.poll(async () => ((await readKv(page, "notebooks")) ?? []).find((n: any) => n.title === "Inflation")?.pending?.length ?? 0, { timeout: 30_000 }).toBe(0);
+  await page.getByRole("navigation", { name: "Notebook" }).getByRole("link", { name: "Diagrams" }).click();
   const fig = page.getByRole("figure").first();
   await expect(fig).toHaveAttribute("data-view", "diagram");
   await fig.getByRole("tab", { name: "Picture" }).click();
@@ -135,7 +129,7 @@ Savings: higher interest rates make saving more attractive than spending.`);
   expect(nb.maps[0].lesson.sketch.shapes.length).toBeGreaterThan(1);
 });
 
-test("review: answer from memory, get marked, see the answer, miss comes back", async ({ page }) => {
+test("written answers: answer from memory, get marked, see the answer, miss comes back", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water cycle");
   await page.goto(`/session?nb=${id}`);
   const q = page.getByRole("article").getByRole("heading", { level: 2 });
@@ -157,8 +151,9 @@ test("review: answer from memory, get marked, see the answer, miss comes back", 
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByLabel("Progress", { exact: true })).toContainText(`/ ${total + 1}`);
   }
-  await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page.getByText(/\d+ of \d+ right/)).toBeVisible();
+  // With one connection the sitting ends by itself; with more, stop here.
+  if (total > 1) await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText(/\d+ of \d+ right/).first()).toBeVisible();
   await flushStore(page);
   const nb = (await readNotebooks(page)).find((n) => n.id === id);
   expect(nb.maps.flatMap((m: any) => m.links).filter((l: any) => l.card).length).toBeGreaterThanOrEqual(1);
@@ -166,22 +161,21 @@ test("review: answer from memory, get marked, see the answer, miss comes back", 
 
 test("explain it back lists exactly what was left out", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water cycle");
-  await page.goto(`/nb/${id}/study`);
-  await page.getByRole("link", { name: /not tried/ }).first().click();
+  const mapId = (await readNotebooks(page)).find((n) => n.id === id).maps[0].id;
+  await page.goto(`/session?mode=explain&nb=${id}&map=${mapId}`);
   await page.getByLabel("Your explanation").fill("Evaporation is when the sun heats water and it turns into vapor. Then condensation forms clouds.");
   await page.getByRole("button", { name: "Find my gaps" }).click();
   await expect(page.getByText("You left out")).toBeVisible();
   await expect(page.getByText("You explained")).toBeVisible();
   await expect(page.getByText(/Coverage/)).toBeVisible();
-  await page.getByRole("link", { name: "Done" }).click();
-  await expect(page.getByText(/% · \d+ gaps/)).toBeVisible();
+  await flushStore(page);
+  const nb = (await readNotebooks(page)).find((n) => n.id === id);
+  expect(nb.maps[0].explain.missing.length).toBeGreaterThan(0);
 });
 
 test("practice exam: a paper is written, taken, marked and remembered", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water cycle");
-  await page.goto(`/nb/${id}/study`);
-  await page.getByRole("button", { name: "5", exact: true }).click();
-  await page.getByRole("link", { name: /^Start/ }).click();
+  await page.goto(`/session?mode=exam&nb=${id}&n=5`);
   await expect(page.getByRole("timer")).toBeVisible();
   const questions = page.locator("[data-question]");
   await expect(questions).toHaveCount(5);
@@ -190,8 +184,10 @@ test("practice exam: a paper is written, taken, marked and remembered", async ({
   await page.getByRole("button", { name: "Hand in" }).first().click();
   await expect(page.getByText(/Finished in/)).toBeVisible();
   await expect(page.getByText("Answer", { exact: true }).first()).toBeVisible();
-  await page.getByRole("link", { name: "Done" }).first().click();
-  await expect(page.getByText(/\/5 · \d+%/)).toBeVisible();
+  await flushStore(page);
+  const nb = (await readNotebooks(page)).find((n) => n.id === id);
+  expect(nb.exams).toHaveLength(1);
+  expect(nb.exams[0].total).toBe(5);
 });
 
 test("talk: questions are answered from the notes and the conversation is kept", async ({ page }) => {
@@ -210,19 +206,17 @@ test("talk: questions are answered from the notes and the conversation is kept",
   await expect(page.getByRole("heading", { name: "Ask anything" })).toBeVisible();
 });
 
-test("notes: adding text draws new topics; key points can be written", async ({ page }) => {
+test("notes: more can be added; it is written into the guide and drawn", async ({ page }) => {
   const id = await createNotebookFromText(page, "Water cycle");
-  await page.goto(`/nb/${id}/notes`);
-  await expect(page.getByText("Evaporation: the sun heats water")).toBeVisible();
+  await page.getByRole("button", { name: "Add more notes" }).click();
   await page.getByLabel("More notes").fill("Glaciers: large bodies of ice that store fresh water for thousands of years. Sublimation: ice turns directly into water vapor without melting first. Glaciers lose mass through sublimation and melting.");
   await page.getByRole("button", { name: "Add to notebook" }).click();
-  await expect(page.getByText(/Sublimation: ice turns directly/)).toBeVisible();
-  await page.getByRole("button", { name: "Write key points" }).click();
-  await expect(page.getByText(/^Big idea:/)).toBeVisible();
-  await flushStore(page);
+  await expect(page.locator("#key-terms").getByText("Sublimation", { exact: true })).toBeVisible();
+  await expect.poll(async () => (await readNotebooks(page)).find((n) => n.id === id).maps.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
   const nb = (await readNotebooks(page)).find((n) => n.id === id);
   expect(nb.sources.length).toBe(2);
-  expect(nb.maps.length).toBeGreaterThanOrEqual(2);
+  expect(nb.notes).toContain("Sublimation: ice turns directly");
+  expect(nb.flashcards.map((c: any) => c.front)).toContain("Sublimation");
 });
 
 test("settings: appearance and voice choices are saved", async ({ page }) => {
@@ -237,10 +231,9 @@ test("settings: appearance and voice choices are saved", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("feed: tap to flip, swipe right to grade, and the review is saved", async ({ page }) => {
+test("practice: tap to flip, swipe right to grade, and the review is saved", async ({ page }) => {
   await passAgeGate(page);
   await page.goto("/feed");
-  await expect(page.getByText("0 today")).toBeVisible();
   await page.getByRole("button", { name: "Show the answer" }).first().click();
   const card = page.getByRole("button", { name: "Answer shown" }).first();
   const box = (await card.boundingBox())!;
@@ -250,7 +243,8 @@ test("feed: tap to flip, swipe right to grade, and the review is saved", async (
   await page.mouse.move(box.x + box.width / 2 + 60, y, { steps: 4 });
   await page.mouse.move(box.x + box.width / 2 + 200, y, { steps: 6 });
   await page.mouse.up();
-  await expect(page.getByText("1 today")).toBeVisible();
+  // A right answer is worth ten points, and counts for today.
+  await expect.poll(async () => (await readKv(page, "profile")).xp).toBe(10);
   // The next card is a keyboard away too: ← / → answer, ↓ moves on.
   await page.keyboard.press("ArrowDown");
   await flushStore(page);

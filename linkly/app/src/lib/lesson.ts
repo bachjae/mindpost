@@ -1,6 +1,7 @@
 // Builds the AI requests for Lin's visual lessons and lines up the narration with the map.
 import { notesContext } from "./ai/client";
 import type { TaskIn } from "./ai/schemas";
+import { studyText } from "./notebook";
 import { linkVerb, type ConceptMap, type LinkRecord, type Notebook, type Walkthrough } from "./types";
 
 export function linkStatement(map: ConceptMap, l: Pick<LinkRecord, "source" | "target" | "type">): string {
@@ -18,7 +19,7 @@ export function diagramInput(nb: Notebook, map: ConceptMap, focusLinkId?: string
     .slice(0, 15)
     .map((c) => ({ label: c.label.slice(0, 200), description: c.description?.slice(0, 400) }));
   return {
-    notes: notesContext(nb.notes, concepts.map((c) => c.label), focus ? 6_000 : 12_000),
+    notes: notesContext(studyText(nb), concepts.map((c) => c.label), focus ? 6_000 : 12_000),
     title: map.title.slice(0, 200),
     concepts: concepts.length ? concepts : [{ label: map.title.slice(0, 200) }],
     links: near.slice(0, 24).map((l) => linkStatement(map, l)),
@@ -28,7 +29,7 @@ export function diagramInput(nb: Notebook, map: ConceptMap, focusLinkId?: string
 
 export function walkInput(nb: Notebook, map: ConceptMap): TaskIn<"walkthrough"> {
   return {
-    notes: notesContext(nb.notes, map.concepts.map((c) => c.label)),
+    notes: notesContext(studyText(nb), map.concepts.map((c) => c.label)),
     title: map.title.slice(0, 200),
     concepts: map.concepts.slice(0, 15).map((c) => ({ label: c.label.slice(0, 200), description: c.description?.slice(0, 400) })),
     links: map.links.slice(0, 24).map((l) => ({ id: l.id, statement: linkStatement(map, l) })),
@@ -65,7 +66,7 @@ export function walkSteps(map: ConceptMap, walk: Walkthrough | undefined): WalkS
 export function sketchInput(nb: Notebook, map: ConceptMap): TaskIn<"sketch"> {
   const concepts = map.concepts.slice(0, 15).map((c) => ({ label: c.label.slice(0, 200), description: c.description?.slice(0, 400) }));
   return {
-    notes: notesContext(nb.notes, concepts.map((c) => c.label), 8_000),
+    notes: notesContext(studyText(nb), concepts.map((c) => c.label), 8_000),
     title: map.title.slice(0, 200),
     concepts: concepts.length ? concepts : [{ label: map.title.slice(0, 200) }],
     links: map.links.slice(0, 24).map((l) => linkStatement(map, l)),

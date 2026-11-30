@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { ExamSession } from "@/components/study/ExamSession";
 import { ExplainSession } from "@/components/study/ExplainSession";
+import { LessonSession } from "@/components/study/LessonSession";
 import { ReviewSession } from "@/components/study/ReviewSession";
 
 /**
@@ -12,6 +13,7 @@ import { ReviewSession } from "@/components/study/ReviewSession";
  *   /session?nb=ID                review one notebook (&map=ID: one topic, &more=1: lift today's cap)
  *   /session?mode=explain&nb=ID&map=ID   explain a topic back
  *   /session?mode=exam&nb=ID&n=10        practice exam
+ *   /session?mode=lesson&nb=ID           learn the notes a section at a time
  */
 function SessionInner() {
   const params = useSearchParams();
@@ -23,6 +25,7 @@ function SessionInner() {
     return <ExamSession nbId={nb} count={Math.max(3, Math.min(20, n))} />;
   }
   if (mode === "explain" && nb && map) return <ExplainSession nbId={nb} mapId={map} />;
+  if (mode === "lesson" && nb) return <LessonSession nbId={nb} />;
   return <ReviewSession nbId={nb} mapId={map} more={params.get("more") === "1"} />;
 }
 

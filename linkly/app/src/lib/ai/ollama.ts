@@ -4,8 +4,7 @@ import "server-only";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
-import { askWithRetries, schemaFor } from "./json";
+import { runWithModel } from "./pipeline";
 
 export const OLLAMA_DEFAULT_MODEL = "gemma4:e4b";
 
@@ -69,13 +68,14 @@ function postJson(url: string, body: unknown, timeoutMs: number): Promise<{ stat
 /** Ollama gave up loading the model into memory. Common on the first call after a restart; a retry is usually fast. */
 class OllamaLoadingError extends Error {}
 
-async function chat(messages: OllamaMessage[], format: unknown, temperature: number): Promise<string> {
+async function chat(messages: OllamaMessage[], format: unknown, temperature: number, maxTokens: number): Promise<string> {
   const timeout = ollamaTimeoutMs();
   let res: { status: number; text: string };
   try {
     res = await postJson(
       `${baseUrl()}/api/chat`,
-      { model: ollamaModel(), messages, format, stream: false, options: { temperature, num_ctx: contextSize(messages) } },
+      // think: false keeps "thinking" models (Qwen 3) from spending the whole reply on reasoning out loud.
+      { model: ollamaModel(), messages, ...(format ? { format } : {}), stream: false, think: false, options: { temperature, num_ctx: contextSize(messages), num_predict: maxTokens * 2 } },
       timeout,
     );
   } catch (e) {
@@ -101,24 +101,24 @@ async function chat(messages: OllamaMessage[], format: unknown, temperature: num
 }
 
 export async function runOllama<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
-  const schema = schemaFor(task);
-  const system = `${PERSONA}\n\nTASK:\n${TASK_PROMPTS[task]}\n\nRespond with one JSON object only, matching this JSON schema:\n${JSON.stringify(schema)}`;
-  const user: OllamaMessage =
-    task === "transcribe"
-      ? { role: "user", content: "Transcribe these notes.", images: [(input as TaskIn<"transcribe">).dataBase64] }
-      : { role: "user", content: `INPUT (JSON):\n${JSON.stringify(input)}` };
-  const messages: OllamaMessage[] = [{ role: "system", content: system }, user];
-  const temperature = temperatureFor(task);
-
-  return askWithRetries(task, input, async (retry) => {
-    // Tell the model what was wrong and let it try once more.
-    if (retry) messages.push({ role: "assistant", content: retry.text }, { role: "user", content: retry.problem });
-    try {
-      return await chat(messages, schema, temperature);
-    } catch (e) {
-      // A cold model load can time out once; the second load is quick.
-      if (e instanceof OllamaLoadingError) return chat(messages, schema, temperature);
-      throw e;
-    }
-  });
+  return runWithModel(
+    async (ask) => {
+      const messages: OllamaMessage[] = [
+        { role: "system", content: ask.system },
+        { role: "user", content: ask.user, ...(ask.image ? { images: [ask.image.data] } : {}) },
+        // Tell the model what was wrong and let it try once more.
+        ...(ask.retry ? ([{ role: "assistant", content: ask.retry.text }, { role: "user", content: ask.retry.problem }] as OllamaMessage[]) : []),
+      ];
+      try {
+        return await chat(messages, ask.schema, ask.temperature, ask.maxTokens);
+      } catch (e) {
+        // A cold model load can time out once; the second load is quick.
+        if (e instanceof OllamaLoadingError) return chat(messages, ask.schema, ask.temperature, ask.maxTokens);
+        throw e;
+      }
+    },
+    task,
+    input,
+    { embedSchema: true },
+  );
 }

@@ -14,13 +14,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 sm:bottom-6 flex flex-col items-center gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 sm:bottom-6 flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`ui animate-rise pointer-events-auto max-w-md rounded-full bg-ink px-5 py-3 text-[0.9375rem] font-medium text-on-primary ${t.tone === "bad" ? "outline outline-1 outline-offset-2 outline-dashed outline-ink" : ""}`}
-          >
-            {t.text}
+          // Paper underneath, so the highlighter tint reads the same over any page (and in the dark theme).
+          <div key={t.id} role={t.tone === "bad" ? "alert" : "status"} className="animate-rise pointer-events-auto max-w-md overflow-hidden rounded-pill bg-surface shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)]">
+            <div className={`ui px-5 py-3 text-[0.9375rem] font-medium ${t.tone === "good" ? "bg-hl-green text-ink" : t.tone === "bad" ? "bg-hl-pink text-ink" : "bg-ink text-on-primary"}`}>{t.text}</div>
           </div>
         ))}
       </div>

@@ -8,7 +8,7 @@ export default function TermsPage() {
       <Link href="/" className="text-sm text-text-2 hover:underline">
         ← Linkly
       </Link>
-      <h1 className="mt-6 text-4xl">Terms</h1>
+      <h1 className="mt-6 text-[1.75rem]">Terms</h1>
       <p className="mt-3 text-sm text-text-2">Last updated: October 30, 2026</p>
 
       <div className="mt-6 rounded-2xl border border-border bg-surface-2 p-4">
@@ -19,14 +19,14 @@ export default function TermsPage() {
         </p>
       </div>
 
-      <h2 className="mt-10 text-xl">The beta</h2>
+      <h2 className="mt-10 text-[1.0625rem]">The beta</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         Linkly is a free, independent beta project. It is provided &ldquo;as
         is&rdquo; and &ldquo;as available&rdquo;, with no warranty of any kind.
         Things may break, change, or disappear.
       </p>
 
-      <h2 className="mt-10 text-xl">Who can use it</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Who can use it</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         You must be 18 or older during the beta. See our{" "}
         <Link href="/privacy" className="underline">
@@ -35,7 +35,7 @@ export default function TermsPage() {
         for how your data is handled.
       </p>
 
-      <h2 className="mt-10 text-xl">Acceptable use</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Acceptable use</h2>
       <p className="mt-3 leading-relaxed text-text-2">Please do not:</p>
       <ul className="mt-3 list-disc pl-6 space-y-1 text-text-2">
         <li>Upload illegal content.</li>
@@ -47,48 +47,48 @@ export default function TermsPage() {
         <li>Use the tutor to cheat on live graded exams.</li>
       </ul>
 
-      <h2 className="mt-10 text-xl">Your content</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Your content</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         You own your notes. You give Linkly only the permission needed to store
         and process them to run the service for you.
       </p>
 
-      <h2 className="mt-10 text-xl">AI can be wrong</h2>
+      <h2 className="mt-10 text-[1.0625rem]">AI can be wrong</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         The tutor is powered by AI and can make mistakes. Verify important things
         with your course materials. It labels answers that aren&apos;t from
         your notes.
       </p>
 
-      <h2 className="mt-10 text-xl">Suspension</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Suspension</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         We may suspend accounts that abuse the service.
       </p>
 
-      <h2 className="mt-10 text-xl">Limitation of liability</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Limitation of liability</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         To the extent permitted by law, Linkly and its maker are not liable for
         any losses or damages arising from your use of the beta, including lost
         data or incorrect AI output.
       </p>
 
-      <h2 className="mt-10 text-xl">Stopping</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Stopping</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         You can stop using Linkly at any time and delete your data, including
         your whole account, from Settings.
       </p>
 
-      <h2 className="mt-10 text-xl">Governing law</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Governing law</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         [to be set before launch]
       </p>
 
-      <h2 className="mt-10 text-xl">Changes</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Changes</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         We may update these terms. We will announce changes in the app.
       </p>
 
-      <h2 className="mt-10 text-xl">Contact</h2>
+      <h2 className="mt-10 text-[1.0625rem]">Contact</h2>
       <p className="mt-3 leading-relaxed text-text-2">
         privacy@linkly.app (placeholder: set a real inbox before public launch)
       </p>

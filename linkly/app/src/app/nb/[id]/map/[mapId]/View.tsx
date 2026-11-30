@@ -31,7 +31,7 @@ function MapPageInner() {
   return (
     <div className="flex h-dvh flex-col">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <Link href={`/nb/${nb.id}`} className="flex h-10 min-w-0 max-w-full items-center gap-1 rounded-full bg-surface pl-2 pr-4 text-[0.875rem] font-medium hover:bg-surface-2">
+        <Link href={`/nb/${nb.id}`} className="flex h-10 min-w-0 max-w-full items-center gap-1 rounded-pill border border-border bg-surface pl-2 pr-4 text-[0.875rem] font-medium hover:bg-surface-2">
           <ChevronLeft className="size-4 shrink-0" aria-hidden /> <span className="min-w-0 truncate">{nb.title}</span>
         </Link>
         <h1 className="sr-only">{map.title}</h1>
@@ -42,7 +42,7 @@ function MapPageInner() {
               href={`/nb/${nb.id}/map/${m.id}`}
               aria-current={m.id === map.id ? "page" : undefined}
               className={cn(
-                "flex h-10 min-w-0 max-w-full items-center rounded-full px-4 text-[0.875rem] font-medium",
+                "flex h-10 min-w-0 max-w-full items-center rounded-pill px-4 text-[0.875rem] font-medium",
                 m.id === map.id ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text",
               )}
             >

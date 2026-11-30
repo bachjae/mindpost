@@ -34,17 +34,17 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(0,0,0,0.45)] p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`animate-rise max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-6 sm:rounded-[28px] ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`animate-rise max-h-[92dvh] w-full overflow-y-auto rounded-t-card bg-surface p-6 sm:rounded-card ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold">{title}</h2>
-          <button type="button" data-close onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text">
+          <h2 className="text-[1.25rem]">{title}</h2>
+          <button type="button" data-close onClick={onClose} aria-label="Close" className="flex size-9 items-center justify-center rounded-pill text-text-2 hover:bg-surface-2 hover:text-text">
             <X className="size-5" />
           </button>
         </div>

@@ -72,14 +72,14 @@ export function SpeechModelPicker() {
               setError(null);
               updateProfile((p) => ({ ...p, speechModel: o.id }));
             }}
-            className={cn("ui flex flex-col items-start rounded-[20px] px-4 py-2.5 text-left transition-colors disabled:opacity-40", choice === o.id ? "bg-ink text-on-primary" : "bg-surface-2 text-text hover:bg-surface-3")}
+            className={cn("ui flex flex-col items-start rounded-2xl px-4 py-2.5 text-left transition-colors disabled:opacity-40", choice === o.id ? "bg-ink text-on-primary" : "bg-surface-2 text-text hover:bg-surface-3")}
           >
             <span className="text-[0.9375rem] font-medium">{o.label}</span>
             <span className={cn("text-[0.75rem]", choice === o.id ? "opacity-70" : "text-text-2")}>{o.sub}</span>
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-[20px] bg-surface-2 p-3.5">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 p-3.5">
         <div className="min-w-0 flex-1">
           <p className="ui text-[0.9375rem] font-medium">
             {model.label} · {model.sizeMB} MB
@@ -87,11 +87,11 @@ export function SpeechModelPicker() {
           <p className="ui text-[0.8125rem] text-text-2">{model.blurb}</p>
         </div>
         {cached ? (
-          <span className="ui flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-[0.875rem] font-medium">
+          <span className="ui flex h-10 items-center gap-1.5 rounded-pill bg-surface px-4 text-[0.875rem] font-medium">
             <Check className="size-4" strokeWidth={2.25} aria-hidden /> Downloaded
           </span>
         ) : busy ? (
-          <span className="ui flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-[0.875rem] font-medium tabular-nums" role="status">
+          <span className="ui flex h-10 items-center gap-2 rounded-pill bg-surface px-4 text-[0.875rem] font-medium tabular-nums" role="status">
             <Spinner className="size-3.5" /> {Math.round((progress ?? 0) * 100)}%
           </span>
         ) : (

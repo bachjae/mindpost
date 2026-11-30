@@ -68,7 +68,7 @@ export default function SharedNotebookPage() {
           <>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-3xl">{state.title}</h1>
+                <h1 className="text-[1.75rem]">{state.title}</h1>
                 {state.data.subject && <Badge tone="info" className="mt-1">{state.data.subject}</Badge>}
               </div>
               <Button size="lg" disabled={!ready} onClick={() => copy(state.data)}>Copy to my notebooks</Button>
@@ -84,7 +84,7 @@ export default function SharedNotebookPage() {
                   </div>
                   <ul className="flex flex-wrap gap-2">
                     {m.concepts.map((c) => (
-                      <li key={c.id} className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">{c.label}</li>
+                      <li key={c.id} className="rounded-pill bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">{c.label}</li>
                     ))}
                   </ul>
                   {m.links.length > 0 && (

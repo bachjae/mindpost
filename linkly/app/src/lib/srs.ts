@@ -1,6 +1,6 @@
 // Spaced repetition (FSRS) on links, plus mastery / star brightness helpers.
 import { createEmptyCard, fsrs, type Card, type Grade } from "ts-fsrs";
-import { DEFAULT_DAILY_NEW, isGhost, type StudyCard, type ConceptMap, type LinkRecord, type Myth, type Notebook, type Profile, type QuestionDepth, type Rating, type StoredCard } from "./types";
+import { DEFAULT_DAILY_NEW, isGhost, type StudyCard, type ConceptMap, type LinkRecord, type Myth, type Notebook, type Profile, type QuestionDepth, type QuizCard, type Rating, type StoredCard } from "./types";
 import { dayKey } from "./util";
 
 const scheduler = fsrs({ enable_fuzz: true, request_retention: 0.9 });
@@ -370,4 +370,39 @@ export function cardQueue(nb: Pick<Notebook, "flashcards">, now = new Date(), ne
 
 export function countDueCards(notebooks: Notebook[], now = new Date()): number {
   return notebooks.reduce((n, nb) => n + dueCards(nb, now).length, 0);
+}
+
+// ---------- quiz questions ----------
+
+export function dueQuiz(nb: Pick<Notebook, "quiz">, now = new Date()): QuizCard[] {
+  return (nb.quiz ?? []).filter((q) => q.card && isDue(q.card, now));
+}
+
+export function newQuiz(nb: Pick<Notebook, "quiz">): QuizCard[] {
+  return (nb.quiz ?? []).filter((q) => !q.card);
+}
+
+/**
+ * Everything waiting to be practised: connections, misconceptions, flashcards and quiz questions together.
+ * `fresh` counts new items within today's allowance (so a big import doesn't read as 500 things to do today).
+ */
+export function practiceCounts(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, now = new Date()): { due: number; fresh: number; waiting: number } {
+  const links = reviewCounts(notebooks, profile, now);
+  let due = links.due;
+  let fresh = links.freshToday;
+  for (const nb of notebooks) {
+    due += dueCards(nb, now).length + dueQuiz(nb, now).length;
+    fresh += Math.min(NEW_CARDS_PER_SESSION, newCards(nb).length) + Math.min(NEW_CARDS_PER_SESSION, newQuiz(nb).length);
+  }
+  return { due, fresh, waiting: due + fresh };
+}
+
+/** How well a notebook is known, over everything in it that can be practised (0..1). */
+export function knownShare(nb: Notebook, now = new Date()): number {
+  const all = [
+    ...nb.maps.flatMap((m) => m.concepts.filter((c) => m.links.some((l) => l.source === c.id || l.target === c.id)).map((c) => conceptMastery(m, c.id, now))),
+    ...(nb.flashcards ?? []).map((c) => linkMastery(c, now)),
+    ...(nb.quiz ?? []).map((q) => linkMastery(q, now)),
+  ];
+  return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
 }

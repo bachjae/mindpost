@@ -1,11 +1,12 @@
-// The Feed: an endless-feeling stream of bite-size cards built from the student's own notebooks, no AI call needed.
+// Practice: an endless-feeling stream of bite-size cards built from the student's own notebooks, no AI call needed.
 // What comes first is decided by spaced repetition (due, then new, then the weakest), so scrolling is studying.
-import { conceptById } from "./notebook";
-import { dueCards, dueLinks, dueMyths, newCards, NEW_CARDS_PER_SESSION, newLinks, retrievability } from "./srs";
-import { isGhost, linkVerb, whyQuestion, type ConceptMap, type LinkRecord, type Notebook, type Profile } from "./types";
+import { conceptById, studyText } from "./notebook";
+import { maskTerm, typable, type PopQuestion } from "./pop";
+import { dueCards, dueLinks, dueMyths, dueQuiz, newCards, NEW_CARDS_PER_SESSION, newLinks, newQuiz, retrievability } from "./srs";
+import { isGhost, linkVerb, whyQuestion, type ConceptMap, type LinkRecord, type Notebook, type Profile, type StoredCard } from "./types";
 
 interface Base {
-  /** Unique within a feed (a link can come back later as a different card). */
+  /** Unique within a feed (an item can come back later as a different card). */
   key: string;
   nbId: string;
   topic: string;
@@ -15,8 +16,10 @@ export type FeedCard =
   | (Base & { kind: "truefalse"; mapId: string; linkId: string; statement: string; truth: boolean; correction: string })
   | (Base & { kind: "which"; mapId: string; description: string; options: string[]; answer: string })
   | (Base & { kind: "myth"; mythId: string; statement: string; correction: string })
-  /** A question/answer flashcard from an AI study set. */
+  /** A question/answer flashcard: think, flip, say whether you knew it. */
   | (Base & { kind: "card"; cardId: string; front: string; back: string; fresh: boolean })
+  /** A question marked on the spot: choose the answer (a quiz question) or type it (the term for a definition). */
+  | (Base & { kind: "quick"; itemId: string; q: PopQuestion })
   | (Base & { kind: "fact"; text: string });
 
 /** Small seeded random numbers, so a feed is stable for a given seed (and testable). */
@@ -68,7 +71,7 @@ function linkCard(nb: Notebook, map: ConceptMap, link: LinkRecord, rand: () => n
 
 /** A line from the notes worth reading on its own: the "watch" item between questions. */
 function factCard(nb: Notebook, rand: () => number, n: number): FeedCard | null {
-  const lines = nb.notes
+  const lines = studyText(nb)
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 40 && s.length < 220);
@@ -76,57 +79,58 @@ function factCard(nb: Notebook, rand: () => number, n: number): FeedCard | null 
   return { kind: "fact", key: `fa-${nb.id}-${n}`, nbId: nb.id, topic: nb.title, text: lines[Math.floor(rand() * lines.length)] };
 }
 
+type Entry = { type: "link"; nbId: string; mapId: string; id: string; fresh: boolean } | { type: "card" | "quiz"; nbId: string; id: string; fresh: boolean };
+
+/** Take turns between lists, so no kind of card waits behind all of another. */
+function interleave<T>(...lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i] !== undefined) out.push(l[i]);
+  return out;
+}
+
 /**
- * The next `count` cards. `seen` holds links already shown this sitting (they go to the back of the line).
- * Order: due reviews and myths, today's new links, then the weakest links, with a fact from the notes every so often.
+ * The next `count` cards. `seen` holds items already shown this sitting (they go to the back of the line).
+ * Order: everything due (quiz questions, flashcards, connections, misconceptions), today's new material,
+ * then whatever is remembered least, with a line from the notes every so often.
  */
 export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, opts: { seed: number; count: number; offset: number; seen: Set<string>; now?: Date }): FeedCard[] {
   const now = opts.now ?? new Date();
   const rand = rng(opts.seed + opts.offset * 7919);
   const byId = new Map(notebooks.map((n) => [n.id, n]));
-  const due = dueLinks(notebooks, now);
-  const fresh = newLinks(notebooks, now);
   const myths = dueMyths(notebooks, now);
-  // Everything else, weakest first, so the feed never runs dry.
-  const rest: { nb: Notebook; map: ConceptMap; link: LinkRecord; r: number }[] = [];
+  const link = (d: { notebookId: string; mapId: string; linkId: string }, fresh: boolean): Entry => ({ type: "link", nbId: d.notebookId, mapId: d.mapId, id: d.linkId, fresh });
+  const byMemory = <T extends { id: string; card: StoredCard | null }>(type: "card" | "quiz", xs: { nb: Notebook; x: T }[]): Entry[] =>
+    xs
+      .map((e) => ({ ...e, r: retrievability(e.x.card, now) + rand() * 0.15 }))
+      .sort((a, b) => a.r - b.r)
+      .map((e) => ({ type, nbId: e.nb.id, id: e.x.id, fresh: false }));
+
+  // Due: most forgotten first within each kind.
+  const dueL = dueLinks(notebooks, now).flatMap((d) => (d.kind === "link" ? [link(d, false)] : []));
+  const dueC = byMemory("card", notebooks.flatMap((nb) => dueCards(nb, now).map((x) => ({ nb, x }))));
+  const dueQ = byMemory("quiz", notebooks.flatMap((nb) => dueQuiz(nb, now).map((x) => ({ nb, x }))));
+  // New: a few of each per notebook per sitting.
+  const freshL = newLinks(notebooks, now).slice(0, Math.max(5, profile.dailyNew ?? 10)).flatMap((d) => (d.kind === "link" ? [link(d, true)] : []));
+  const freshC = notebooks.flatMap((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "card", nbId: nb.id, id: x.id, fresh: true })));
+  const freshQ = notebooks.flatMap((nb) => newQuiz(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "quiz", nbId: nb.id, id: x.id, fresh: true })));
+  // Everything else, weakest first, so practice never runs dry.
+  const taken = new Set([...dueC, ...dueQ].map((e) => e.id));
+  const restL: { e: Entry; r: number }[] = [];
   for (const nb of notebooks)
     for (const map of nb.maps)
-      for (const link of map.links) if (!isGhost(link) && link.card) rest.push({ nb, map, link, r: retrievability(link.card, now) + rand() * 0.15 });
-  rest.sort((a, b) => a.r - b.r);
+      for (const l of map.links) if (!isGhost(l) && l.card) restL.push({ e: { type: "link", nbId: nb.id, mapId: map.id, id: l.id, fresh: false }, r: retrievability(l.card, now) + rand() * 0.15 });
+  const restC = byMemory("card", notebooks.flatMap((nb) => (nb.flashcards ?? []).filter((c) => c.card && !taken.has(c.id)).map((x) => ({ nb, x }))));
+  const restQ = byMemory("quiz", notebooks.flatMap((nb) => (nb.quiz ?? []).filter((q) => q.card && !taken.has(q.id)).map((x) => ({ nb, x }))));
 
-  // linkId doubles as the queue key; flashcards use their card id and have no map.
-  const queue: { nbId: string; mapId: string; linkId: string; fresh: boolean; card?: true }[] = [];
-  const push = (nbId: string, mapId: string, linkId: string, isFresh: boolean) => queue.push({ nbId, mapId, linkId, fresh: isFresh });
-  const pushCard = (nbId: string, cardId: string, isFresh: boolean) => queue.push({ nbId, mapId: "", linkId: cardId, fresh: isFresh, card: true });
-  const dueFlash = notebooks.flatMap((nb) => dueCards(nb, now).map((c) => ({ nb, c })));
-  dueFlash.sort((a, b) => retrievability(a.c.card, now) - retrievability(b.c.card, now));
-  // Due links and due flashcards take turns, so neither waits behind the other.
-  const dueL = due.filter((d) => d.kind === "link");
-  for (let i = 0; i < Math.max(dueL.length, dueFlash.length); i++) {
-    const d = dueL[i];
-    if (d && d.kind === "link") push(d.notebookId, d.mapId, d.linkId, false);
-    if (dueFlash[i]) pushCard(dueFlash[i].nb.id, dueFlash[i].c.id, false);
-  }
-  // New links and new flashcards take turns too.
-  const freshL = fresh.slice(0, Math.max(5, profile.dailyNew ?? 10));
-  const freshC = notebooks.flatMap((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((c) => ({ nb, c })));
-  for (let i = 0; i < Math.max(freshL.length, freshC.length); i++) {
-    const f = freshL[i];
-    if (f && f.kind === "link") push(f.notebookId, f.mapId, f.linkId, true);
-    if (freshC[i]) pushCard(freshC[i].nb.id, freshC[i].c.id, true);
-  }
-  for (const x of rest) push(x.nb.id, x.map.id, x.link.id, false);
-  // Known flashcards keep the feed going too, weakest first.
-  const restCards = notebooks.flatMap((nb) => (nb.flashcards ?? []).filter((c) => c.card && !dueFlash.some((d) => d.c.id === c.id)).map((c) => ({ nb, c, r: retrievability(c.card, now) + rand() * 0.15 })));
-  for (const x of restCards.sort((a, b) => a.r - b.r)) pushCard(x.nb.id, x.c.id, false);
+  const queue = [...interleave(dueQ, dueC, dueL), ...interleave(freshQ, freshC, freshL), ...interleave(restQ, restC, restL.sort((a, b) => a.r - b.r).map((x) => x.e))];
   // Unseen first; once everything has been seen, go round again.
-  const fresh1 = queue.filter((q) => !opts.seen.has(q.linkId));
-  const order = [...new Map([...fresh1, ...queue].map((q) => [q.linkId, q])).values()];
+  const unseen = queue.filter((q) => !opts.seen.has(q.id));
+  const order = [...new Map([...unseen, ...queue].map((q) => [q.id, q])).values()];
 
   const out: FeedCard[] = [];
   const used = new Set<string>();
   let mythAt = 0;
-  for (let i = 0; out.length < opts.count && order.length; i++) {
+  for (let i = 0; out.length < opts.count && order.length; ) {
     const n = opts.offset + out.length;
     if (n > 0 && n % 7 === 3 && mythAt < myths.length) {
       const m = myths[mythAt++];
@@ -137,7 +141,7 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
         continue;
       }
     }
-    if (n > 0 && n % 6 === 5) {
+    if (n > 0 && n % 9 === 8 && out[out.length - 1]?.kind !== "fact") {
       const nb = notebooks[Math.floor(rand() * notebooks.length)];
       const f = nb && factCard(nb, rand, n);
       if (f) {
@@ -145,23 +149,34 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
         continue;
       }
     }
-    const q = order[i % order.length];
-    const nb = byId.get(q.nbId);
-    if (q.card) {
-      const sc = nb?.flashcards?.find((c) => c.id === q.linkId);
-      const isFresh = q.fresh && !opts.seen.has(q.linkId) && !used.has(q.linkId);
-      used.add(q.linkId);
-      if (nb && sc) out.push({ kind: "card", key: `sc-${sc.id}-${n}`, nbId: nb.id, topic: nb.title, cardId: sc.id, front: sc.front, back: sc.back, fresh: isFresh });
-      if (i > opts.count * 4) break;
-      continue;
-    }
-    const map = nb?.maps.find((m) => m.id === q.mapId);
-    const link = map?.links.find((l) => l.id === q.linkId);
-    // A link met before (this batch or earlier) comes back in a different form, not as the same new card.
-    const card = nb && map && link ? linkCard(nb, map, link, rand, n, q.fresh && !opts.seen.has(q.linkId) && !used.has(q.linkId)) : null;
-    used.add(q.linkId);
-    if (card) out.push(card);
     if (i > opts.count * 4) break; // nothing usable left
+    const q = order[i++ % order.length];
+    const nb = byId.get(q.nbId);
+    // Something met before (this batch or earlier) is no longer new.
+    const fresh = q.fresh && !opts.seen.has(q.id) && !used.has(q.id);
+    used.add(q.id);
+    if (!nb) continue;
+    if (q.type === "quiz") {
+      const x = nb.quiz?.find((y) => y.id === q.id);
+      if (x && x.options.length >= 2 && x.answer < x.options.length)
+        out.push({ kind: "quick", key: `qz-${x.id}-${n}`, nbId: nb.id, topic: nb.title, itemId: x.id, q: { kind: "choice", key: `q-${x.id}`, nbId: nb.id, id: x.id, topic: nb.title, question: x.question, options: x.options, answer: x.answer, why: x.why, fresh } });
+    } else if (q.type === "card") {
+      const c = nb.flashcards?.find((y) => y.id === q.id);
+      if (!c) continue;
+      // A term met before is typed from its meaning about half the time; new cards are shown to flip first.
+      if (!fresh && typable(c) && rand() < 0.55) out.push({ kind: "quick", key: `ty-${c.id}-${n}`, nbId: nb.id, topic: nb.title, itemId: c.id, q: { kind: "type", key: `c-${c.id}`, nbId: nb.id, id: c.id, topic: nb.title, prompt: maskTerm(c.back, c.front), answer: c.front.trim(), fresh } });
+      else out.push({ kind: "card", key: `sc-${c.id}-${n}`, nbId: nb.id, topic: nb.title, cardId: c.id, front: c.front, back: c.back, fresh });
+    } else if (q.type === "link") {
+      const map = nb.maps.find((m) => m.id === q.mapId);
+      const l = map?.links.find((x) => x.id === q.id);
+      const card = map && l ? linkCard(nb, map, l, rand, n, fresh) : null;
+      if (card) out.push(card);
+    }
   }
   return out;
+}
+
+/** What a feed card is about, for remembering it was shown. */
+export function feedItemId(c: FeedCard): string | null {
+  return "linkId" in c ? c.linkId : c.kind === "card" ? c.cardId : c.kind === "quick" ? c.itemId : null;
 }

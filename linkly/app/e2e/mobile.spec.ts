@@ -19,9 +19,11 @@ const offscreen = (page: import("@playwright/test").Page) =>
 
 test("phone: pages fit the screen and no words run off the edge", async ({ page }) => {
   await passAgeGate(page);
-  await expect(page.getByRole("figure").first().locator("[data-node]").first()).toBeVisible();
   expect(await offscreen(page), "notebook").toEqual([]);
-  for (const path of ["/home", "/study", "/feed", "/new", "/settings", "/nb/demo-photosynthesis/study", "/nb/demo-photosynthesis/notes", "/nb/demo-photosynthesis/ask"]) {
+  await page.goto("/nb/demo-photosynthesis/diagrams");
+  await expect(page.getByRole("figure").first().locator("[data-node]").first()).toBeVisible();
+  expect(await offscreen(page), "diagrams").toEqual([]);
+  for (const path of ["/home", "/study", "/feed", "/new", "/settings", "/play", "/nb/demo-photosynthesis/study", "/nb/demo-photosynthesis/ask"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await offscreen(page), path).toEqual([]);

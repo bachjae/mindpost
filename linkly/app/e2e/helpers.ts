@@ -38,11 +38,14 @@ export async function createNotebookFromText(page: Page, title: string, notes: s
   await page.goto("/new");
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Your notes").fill(notes);
-  await page.getByRole("button", { name: "Build my notebook" }).click();
+  await page.getByRole("button", { name: "Make my notes" }).click();
   await page.waitForURL(/\/nb\/[^/]+$/);
   const id = page.url().split("/nb/")[1];
   await waitForNotebookSaved(page, id);
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  // The notebook opens on its notes; cards, quiz questions and diagrams are made in the background. Wait for them.
+  await expect.poll(async () => ((await readKv(page, "notebooks")) ?? []).find((n: any) => n.id === id)?.pending?.length ?? 0, { timeout: 30_000 }).toBe(0);
+  await flushStore(page);
   return id;
 }
 

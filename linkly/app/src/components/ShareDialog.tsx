@@ -59,7 +59,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="w-full max-w-md space-y-4 sheet p-6">
-        <h2 id="share-title" className="font-display text-xl font-bold">Share this notebook</h2>
+        <h2 id="share-title" className="text-[1.25rem]">Share this notebook</h2>
         {mode === "guest" ? (
           <>
             <p className="text-text-2">Sign in to create share links</p>
@@ -73,14 +73,14 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
             <p className="text-text-2">Classmates can view and copy this notebook&apos;s maps and notes. Your progress, answers and myth cards stay private.</p>
             {url ? (
               <div className="flex gap-2">
-                <input readOnly value={url} aria-label="Share link" onFocus={(e) => e.currentTarget.select()} className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 text-sm" />
+                <input readOnly value={url} aria-label="Share link" onFocus={(e) => e.currentTarget.select()} className="ui h-10 min-w-0 flex-1 rounded-pill bg-surface-2 px-4 text-sm" />
                 <Button onClick={copy}>{copied ? "Copied!" : "Copy"}</Button>
               </div>
             ) : (
               <Button onClick={create} disabled={busy || !nb}>{busy ? "Creating…" : "Create link"}</Button>
             )}
-            {error && <p role="alert" className="text-sm text-coral">{error}</p>}
-            {url && <p className="text-xs text-muted">Anyone with this link can view it. Link doesn&apos;t update when you edit.</p>}
+            {error && <p role="alert" className="ui text-sm font-medium text-bad">{error}</p>}
+            {url && <p className="ui text-xs text-text-2">Anyone with this link can view it. Link doesn&apos;t update when you edit.</p>}
             <div className="flex justify-end">
               <Button variant="ghost" onClick={onClose}>Done</Button>
             </div>

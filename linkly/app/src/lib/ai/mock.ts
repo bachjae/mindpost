@@ -3,6 +3,8 @@
 import type { Task, TaskIn, TaskOut } from "./schemas";
 import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
+import { everyday } from "../studyGuide";
+import { maskTerm } from "../pop";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -74,7 +76,9 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
     for (const m of s.matchAll(/\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2})\b/g)) add(m[1], s, 1.5);
     for (const w of words(s)) if (w.length > 4) add(w, s, 0.5);
   }
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  // Notes that define their terms ("Evaporation: ...") name their own ideas: use those, in the notes' order,
+  // rather than guessing from which words come up most.
+  const ranked = defined.size >= 4 ? [...counts.entries()].filter(([t]) => defined.has(t)) : [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const chosen: string[] = [];
   for (const [term] of ranked) {
     if (chosen.some((c) => c.includes(term) || term.includes(c))) continue;
@@ -89,7 +93,7 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   const maps: TaskOut<"extract">["maps"] = [];
   for (let i = 0; i < concepts.length; i += perMap) {
     const chunk = concepts.slice(i, i + perMap);
-    if (chunk.length >= 2) maps.push({ title: `${chunk[0].label} & more`, concepts: chunk, links: guessLinks(chunk, sents) });
+    if (chunk.length >= 2) maps.push({ title: `${chunk[0].label} to ${chunk[chunk.length - 1].label}`, concepts: chunk, links: guessLinks(chunk, sents) });
   }
   if (!maps.length) {
     maps.push({
@@ -122,6 +126,11 @@ function guessType(sentence: string): LinkType {
   return "leads_to";
 }
 
+/** Does the sentence say how its ideas relate (a cause, a part, a need), or does it only mention them together? */
+function statesRelation(sentence: string): boolean {
+  return guessType(sentence) !== "leads_to" || /\b(leads? to|results? in|becomes?|then|so that|because|therefore|which)\b/i.test(sentence);
+}
+
 /** Demo links: a concept links to another when its sentence in the notes mentions it. */
 function guessLinks(concepts: { label: string; description: string }[], sents: string[]): TaskOut<"extract">["maps"][number]["links"] {
   const out: TaskOut<"extract">["maps"][number]["links"] = [];
@@ -130,15 +139,20 @@ function guessLinks(concepts: { label: string; description: string }[], sents: s
   for (const a of concepts) {
     for (const b of concepts) {
       if (a === b || has(a.label, b.label)) continue;
-      if (mentions(a.description, b.label)) out.push({ from: a.label, to: b.label, type: guessType(a.description) });
+      // Two ideas in one sentence are only connected when the sentence says how.
+      if (mentions(a.description, b.label) && statesRelation(a.description)) out.push({ from: a.label, to: b.label, type: guessType(a.description) });
     }
   }
   // Concepts with no link yet: join them to a concept they share a sentence with.
   for (const a of concepts) {
     if (out.some((l) => l.from === a.label || l.to === a.label)) continue;
-    const s = sents.find((x) => mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
+    const s = sents.find((x) => statesRelation(x) && mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
     const b = s ? concepts.find((c) => c !== a && mentions(s, c.label)) : undefined;
     if (s && b && !has(a.label, b.label)) out.push({ from: a.label, to: b.label, type: guessType(s) });
+  }
+  // Notes about a cycle or a process list its steps in order: each step leads to the next.
+  if (out.length < concepts.length / 2 && concepts.length >= 3 && /\b(cycle|process|steps?|stages?|phases?|sequence|pathway)\b/i.test(sents.join(" "))) {
+    for (let i = 0; i + 1 < concepts.length; i++) if (!has(concepts[i].label, concepts[i + 1].label)) out.push({ from: concepts[i].label, to: concepts[i + 1].label, type: "leads_to" });
   }
   return out.slice(0, Math.min(24, Math.ceil(concepts.length * 1.5)));
 }
@@ -895,8 +909,225 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
   return { flashcards: cards.length ? cards : [{ front: input.title || "Key idea", back: input.notes.slice(0, 200) }] };
 }
 
+const FILLER = /\b(um+|uh+|erm*|you know|i mean|kind of|sort of|okay so|ok so|so yeah|alright so|all right so|basically|right\?)\b[, ]*/gi;
+
+/** A run-on stretch of speech cut into readable pieces, at a joining word where there is one. */
+function breakLong(sentence: string, max = 38): string[] {
+  const out: string[] = [];
+  let rest = sentence.replace(/[.!?]+$/, "").split(/\s+/);
+  while (rest.length > max) {
+    let at = -1;
+    for (let i = max; i >= 14; i--) {
+      if (/^(and|but|because|which|then|while|where)$/i.test(rest[i])) {
+        at = i;
+        break;
+      }
+    }
+    const cut = at > 0 ? at : max;
+    out.push(`${rest.slice(0, cut).join(" ")}.`);
+    rest = rest.slice(at > 0 && /^(and|but|then)$/i.test(rest[cut]) ? cut + 1 : cut);
+  }
+  if (rest.length) out.push(`${rest.join(" ")}.`);
+  return out;
+}
+
+/** "Term: meaning" and "Term is/are meaning" lines in a text. */
+function definitions(text: string): { term: string; def: string }[] {
+  const out: { term: string; def: string }[] = [];
+  const seen = new Set<string>();
+  const add = (term: string, def: string) => {
+    const key = term.toLowerCase();
+    if (seen.has(key) || STOP.has(key)) return;
+    seen.add(key);
+    out.push({ term: term.charAt(0).toUpperCase() + term.slice(1), def: def.trim().replace(/^(an?|the)\s+/i, (a) => a.toLowerCase()) });
+  };
+  for (const raw of sentences(text)) {
+    const s = raw.replace(/\*\*/g, "");
+    const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,3}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
+    // "The second stage is ...", "So this is ...", "The modern number is ...": words that point at something, not the name of an idea.
+    const pointer = m && /^(it|this|that|they|there|here|these|those|example|note|question|so|and|but|today|now|what|which|one|you|we)\b|\b(first|second|third|fourth|last|next|other|main|whole|same) (one|thing|stage|step|part|point|reason|type|kind)\b|\b(number|answer|thing|way|reason|idea|point|problem)$/i.test(m[1].trim());
+    if (m && !pointer) add(m[1].trim(), m[2]);
+    // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
+    // "... and that process is called chemiosmosis".
+    const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
+    if (also) add(also[2], `Another name for the ${also[1].toLowerCase()}.`);
+    const called = s.match(new RegExp(`\\b(an?|the)\\s+([a-z][\\w-]*(?:\\s+[a-z][\\w-]*)?)\\s+called\\s+(?:the\\s+)?([A-Za-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}(.*)$`, "i"));
+    if (called && !/^also$/i.test(called[2].split(/\s+/).at(-1) ?? "")) {
+      const rest = called[4].replace(/^[\s,]*(and|which|that|so)?\s*/i, "").replace(/\s+and\s+(that|this)\b.*$/i, "").replace(/[.!?]+$/, "");
+      // "ATP adenosine triphosphate": the short name, with the long one in brackets.
+      const name = called[3].replace(/^([A-Z0-9]{2,})\s+([a-z][a-z-]*(?:\s+[a-z-]+)+)$/, "$1 ($2)");
+      add(name, `${called[1].toLowerCase()} ${called[2].toLowerCase()}${rest.split(/\s+/).length >= 3 ? `: ${rest}` : ""}.`);
+    }
+    const named = s.match(new RegExp(`^(.{12,200}?)\\s+(?:and\\s+)?(?:that|this)(?:\\s+(?:process|stage|step|reaction|part))?\\s+is\\s+called\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[a-z][\\w-]*){0,2}?)${NAME_END}`, "i"));
+    if (named) add(named[2], `${named[1].replace(/\s+(and|so)$/i, "")}.`);
+  }
+  return out;
+}
+
+/** Where a name said aloud ends: at the next joining word or punctuation. */
+const NAME_END = String.raw`(?=\s+(?:and|which|that|it|it's|so|is|because|you|but|then)\b|[.,;:!?]|$)`;
+
+/** The thing a speaker moves on to: "the second stage is the krebs cycle also called ..." gives "Krebs cycle". */
+function signpost(s: string): string | null {
+  // "What happens without oxygen then ...": a turn to a new case.
+  const turn = s.match(/^what happens (without|when|if|after|before|during)\s+((?:\S+\s+){0,2}?\S+?)\s+(?:then|the|it|is)\b/i);
+  if (turn) return `${turn[1].charAt(0).toUpperCase()}${turn[1].slice(1).toLowerCase()} ${turn[2]}`;
+  const m = s.match(/\b(?:first|second|third|fourth|fifth|next|last|final)\s+(?:one|stage|step|part|phase)\s+(?:is|are)\s+(?:the\s+|an?\s+)?(.+)/i);
+  if (!m) return null;
+  const out: string[] = [];
+  for (const w of m[1].split(/\s+/)) {
+    const c = w.replace(/[.,;:!?]+$/, "");
+    if (/^(which|that|and|also|where|who|is|are|was|happens?|it|its|so|because|this|in|on|at|with|gets?|does|doesn't|you|we|called|has|have|of|to)$/i.test(c) || out.at(-1)?.toLowerCase() === c.toLowerCase() || out.length >= 4) break;
+    out.push(c);
+    if (c !== w) break;
+  }
+  return out.length ? out.join(" ").replace(/^./, (a) => a.toUpperCase()) : null;
+}
+
+/**
+ * Demo notes: no model, so nothing is rewritten. The source is tidied (filler dropped, sentences as bullets,
+ * its own headings kept, otherwise a heading every few sentences) and its definitions become terms and questions.
+ */
+function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
+  const src = input.source.replace(/\r/g, "");
+  // Speech has no full stops: the places a speaker restarts ("okay so", "alright") stand in for them.
+  const text =
+    input.kind === "transcript"
+      ? src
+          .replace(/\s+\b(okay so|ok so|alright so|all right so|alright|all right|so um|um so|and um|and then|okay|so)\b\s+/gi, ". ")
+          .replace(FILLER, "")
+          .replace(/\s{2,}/g, " ")
+          .split(/(?<=[.!?])\s+/)
+          // Greetings and class logistics aren't notes.
+          .filter((x) => x.split(/\s+/).length >= 4 && !/\b(good (morning|afternoon|evening)|let'?s get started|homework|midterm|any questions|does that make sense|next week|last time we|see you)\b/i.test(x))
+          .flatMap((x) => breakLong(x))
+          .join(" ")
+          .replace(/(^|[.!?]\s+)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase())
+      : src;
+  const firstSentence = sentences(text).find((x) => x.split(/\s+/).length >= 5) ?? "";
+  if (input.part?.n === 0) return { title: input.title || "My notes", subject: "General", guide: firstSentence };
+  if (input.want === "terms") {
+    const found = definitions(text).slice(0, 10);
+    return { title: "", subject: "", guide: found.length ? `## Key terms\n${found.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "" };
+  }
+  const isHeading = (l: string) => /^#+\s/.test(l) || (l.length <= 60 && l.split(/\s+/).length <= 8 && !/[.!?,;:]$/.test(l) && !/^[-*•\d]/.test(l) && /^[A-Z0-9]/.test(l));
+  const sections: { heading: string; lines: string[] }[] = [];
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const structured = lines.filter(isHeading).length >= 2 && lines.length >= 4;
+  if (structured) {
+    for (const l of lines) {
+      if (isHeading(l)) sections.push({ heading: l.replace(/^#+\s*/, ""), lines: [] });
+      else {
+        if (!sections.length) sections.push({ heading: "", lines: [] });
+        sections[sections.length - 1].lines.push(...sentences(l));
+      }
+    }
+  } else {
+    // No structure to keep: short notes stay one section; long ones get a new section every few sentences,
+    // named after the terms it defines.
+    const first = lines[0] && isHeading(lines[0]) ? lines[0].replace(/^#+\s*/, "") : "";
+    const rest = first ? text.slice(text.indexOf(lines[0]) + lines[0].length) : text;
+    // Notes written in blocks with a blank line between them are already in sections: each is named after the first term it defines.
+    const blocks = rest.split(/\n\s*\n/).map((b) => b.trim()).filter((b) => b.split(/\s+/).length >= 3);
+    if (blocks.length >= 2 && blocks.length <= 10) {
+      for (const b of blocks) {
+        const named = definitions(b)[0]?.term;
+        sections.push({ heading: named ?? b.split(/\s+/).slice(0, 3).join(" ").replace(/[:.,;]+$/, ""), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
+      }
+    } else {
+      const sents = sentences(rest).filter((x) => x.split(/\s+/).length >= 3);
+      // A talk that says where it is going ("the first stage is ...", "the second stage is ...") is cut there.
+      const posts = sents.map(signpost);
+      const at = posts.flatMap((p, i) => (p ? [i] : []));
+      const starts = at.length >= 2 ? (at[0] > 0 ? [0, ...at] : at) : [];
+      starts.forEach((st, k) => {
+        const chunk = sents.slice(st, starts[k + 1] ?? sents.length);
+        sections.push({ heading: posts[st] ?? definitions(chunk.join("\n"))[0]?.term ?? (first || "Introduction"), lines: chunk });
+      });
+      const per = sents.length <= 12 ? sents.length || 1 : Math.ceil(sents.length / Math.min(6, Math.ceil(sents.length / 6)));
+      for (let i = starts.length ? sents.length : 0; i < sents.length; i += per) {
+        const chunk = sents.slice(i, i + per);
+        const named = definitions(chunk.join("\n")).slice(0, 2).map((d) => d.term);
+        sections.push({ heading: sents.length <= per ? first || input.title || "Notes" : named.length ? named.join(" and ") : `Part ${sections.length + 1}`, lines: chunk });
+      }
+    }
+  }
+  // The headings (and the title line) name sections, not ideas.
+  const terms = definitions(lines.filter((l) => !isHeading(l)).join("\n")).slice(0, 12);
+  const bold = (line: string) => {
+    const t = terms.find((x) => line.toLowerCase().startsWith(x.term.toLowerCase()));
+    return t ? `**${line.slice(0, t.term.length)}**${line.slice(t.term.length)}` : line;
+  };
+  const end = (l: string) => (/[.!?:]$/.test(l) ? l : `${l}.`);
+  const body = sections
+    .filter((s) => s.lines.length)
+    .map((s) => `${s.heading ? `## ${s.heading}\n` : ""}${s.lines.map((l) => `- ${bold(end(l.charAt(0).toUpperCase() + l.slice(1)))}`).join("\n")}`)
+    .join("\n\n");
+  // The key terms are flashcards already; the questions are about what leads to what.
+  const checks: string[] = [];
+  for (const sn of sentences(text)) {
+    if (checks.length >= 6) break;
+    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
+    if (m) checks.push(`Q: What does ${m[1].replace(/^the\s+/i, "").trim().toLowerCase()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
+  }
+  const guide = [
+    terms.length >= 3 ? `> **In short:** These notes cover ${terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())).join(", ")}${terms.length > 6 ? " and more" : ""}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
+    body,
+    terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "",
+    checks.length ? `## Check yourself\n${checks.join("\n\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  // The notes' own first line, when it reads as a heading, is their title.
+  const heading = lines[0] && isHeading(lines[0]) ? lines[0].replace(/^#+\s*/, "") : structured ? lines.find(isHeading)?.replace(/^#+\s*/, "") : undefined;
+  // Failing that, the pair of subject words the text keeps coming back to ("cellular respiration").
+  const pairs = new Map<string, number>();
+  const tokens = src.toLowerCase().match(/[a-z]+/g) ?? [];
+  for (let i = 0; i + 1 < tokens.length; i++) if (!everyday(tokens[i]) && !everyday(tokens[i + 1])) pairs.set(`${tokens[i]} ${tokens[i + 1]}`, (pairs.get(`${tokens[i]} ${tokens[i + 1]}`) ?? 0) + 1);
+  // Of the pairs said more than once, the one said first: a talk names its subject early.
+  const top = [...pairs.entries()].find(([, n]) => n >= 2)?.[0];
+  return { title: input.title || heading || (top ? titleCase(top) : terms[0]?.term) || "My notes", subject: "General", guide };
+}
+
+/** Demo quiz: match a meaning to its term, then fill the missing word in a line from the notes. */
+function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
+  const count = input.count ?? 8;
+  const avoid = new Set((input.avoid ?? []).map((a) => a.trim().toLowerCase()));
+  const defs = definitions(input.notes);
+  const out: TaskOut<"quiz">["questions"] = [];
+  const add = (question: string, right: string, wrong: string[], why: string) => {
+    const others = [...new Set(wrong.filter((w) => w.toLowerCase() !== right.toLowerCase()))].slice(0, 3);
+    if (!others.length || out.length >= count || avoid.has(question.toLowerCase()) || out.some((q) => q.question === question)) return;
+    const at = (out.length * 3 + right.length) % (others.length + 1);
+    const options = [...others];
+    options.splice(at, 0, right);
+    out.push({ question, options, answer: at, why });
+  };
+  defs.forEach((d, i) => add(`Which term means: "${maskTerm(d.def.replace(/[.!?]+$/, ""), d.term)}"?`, d.term, [...defs.slice(i + 1), ...defs.slice(0, i)].map((x) => x.term), `${d.term}: ${d.def}`));
+  // Then a missing word: only in a sentence short enough to read at a glance, and only a subject word
+  // (one the notes use more than once), with other subject words as the wrong answers.
+  const uses = new Map<string, number>();
+  for (const w of words(input.notes)) if (!everyday(w)) uses.set(w, (uses.get(w) ?? 0) + 1);
+  // Not number words: "around ____ to thirty two" is a guess, not a question.
+  const subject = [...uses.entries()].filter(([w, n]) => n >= 2 && !/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|million)$/.test(w)).map(([w]) => w);
+  for (const sn of sentences(input.notes)) {
+    if (out.length >= count || subject.length < 3) break;
+    const len = sn.split(/\s+/).length;
+    const w = (sn.match(/[A-Za-z]{6,}/g) ?? []).find((x) => subject.includes(x.toLowerCase()));
+    // Not a heading, not the overview line that only lists what the notes cover, and not a word said twice in it.
+    if (w && sn.toLowerCase().split(w.toLowerCase()).length > 2) continue;
+    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover/i.test(sn)) continue;
+    const at = subject.indexOf(w.toLowerCase());
+    add(`Fill the gap: "${sn.replace(w, "____")}"`, w.toLowerCase(), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))], sn);
+  }
+  if (!out.length) out.push({ question: `What are these notes about?`, options: [input.title || "This topic", "Something else"], answer: 0, why: sentences(input.notes)[0] ?? "" });
+  return { questions: out };
+}
+
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
   const fns: Record<Task, (i: never) => unknown> = {
+    notes,
+    quiz,
     extract,
     question,
     challenge,

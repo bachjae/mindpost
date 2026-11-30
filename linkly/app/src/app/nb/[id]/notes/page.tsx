@@ -1,6 +1,6 @@
-import View from "./View";
+import View from "../View";
 
-// One prebuilt page serves every id in the Android app (see lib/route-params.ts); on the web any id works.
+// The notes are the notebook's first page now; this address is kept for old links.
 export function generateStaticParams() {
   return [{ id: "_" }];
 }

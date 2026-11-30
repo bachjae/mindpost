@@ -31,7 +31,7 @@ function wrap(text: string, perLine: number): string[] {
 function Words({ x, y, text, size = 15, perLine = 14, halo = false }: { x: number; y: number; text: string; size?: number; perLine?: number; halo?: boolean }) {
   const lines = wrap(text, perLine);
   return (
-    <text textAnchor="middle" fontSize={size} fontWeight="800" fill={C.ink} stroke={halo ? "#fff" : "none"} strokeWidth={halo ? 5 : 0} paintOrder="stroke" strokeLinejoin="round">
+    <text textAnchor="middle" fontSize={size} fontWeight="600" fill={C.ink} stroke={halo ? "#fff" : "none"} strokeWidth={halo ? 5 : 0} paintOrder="stroke" strokeLinejoin="round">
       {lines.map((l, i) => (
         <tspan key={i} x={x} y={y + (i - (lines.length - 1) / 2) * size * 1.15} dominantBaseline="central">
           {l}

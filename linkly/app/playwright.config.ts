@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   retries: 0,
+  // A notebook is opened as soon as its notes are written and finished in the background: tests wait for that too.
+  timeout: 60_000,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? (share ? new URL(share).origin : "http://localhost:3100"),

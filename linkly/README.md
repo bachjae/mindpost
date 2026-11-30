@@ -1,8 +1,26 @@
 # Linkly
 
-Study from your own notes. Linkly draws your notes as diagrams, quizzes you until they stick,
-and lets you talk them through out loud. E-ink interface (greys only), built phone first: soft rounded cards, pill buttons, a tab bar with a centre Add button, a progress page with a hatched weekly chart. No colour, no mascots.
+Bring in whatever you have (a lecture recording, rough notes, slides, a photo, a flashcard deck, or just the name
+of a topic). Linkly writes clear study notes from it, then quizzes you on them until they stick.
 
+- **Add** (one box takes anything): paste or type, record a lecture, or add a file (PDF, PowerPoint, Word, text),
+  a recording (MP3, M4A, WAV, video) or a photo. Linkly works out what it was given (notes, a recording written
+  down, a topic to learn, a flashcard export) and says so; you can overrule it.
+- **Notes**: the study guide written from the source (`lib/studyGuide.ts`): an overview, sections with the key
+  terms marked, a key-terms list and check-yourself questions. A lecture transcript is cleaned up (filler,
+  mis-heard words, class logistics); terse notes are written out. Long sources are written up a part at a time,
+  the notes are checked against the source and anything left out is written up too. What came in is kept
+  underneath. The notebook opens as soon as the notes are written; flashcards, quiz questions and diagrams are
+  made in the background (`lib/enrich.ts`).
+- **Practice** (a main tab): full-screen cards, one at a time. Multiple-choice questions and "type the term"
+  questions are marked on the spot with no AI call (`lib/pop.ts`, small typos forgiven); flashcards are flipped
+  and swiped. Spaced repetition (FSRS) picks the order: due, new, then weakest. Every answer earns XP, runs of
+  right answers earn more, and levels, the daily goal ring and the streak show progress.
+- **Pop quiz**: every few minutes a question from your notes pops up while you use the app; choose or type the
+  answer. How often is a setting.
+- **Match**: pair terms with their meanings against the clock.
+- **Deeper modes** on each notebook's Practice tab: explain a topic back and get the gaps, a timed practice exam,
+  and written answers marked by the AI.
 - **Diagrams**: every idea gets a line drawing and its explanation, every arrow its reason. Each topic is drawn as steps, a cycle, cause and effect, a tree of parts,
   a comparison, a timeline, a trend grid or a balance. Built instantly from the connections, redrawn by the AI,
   and you can ask for another form ("Draw as"). The AI's drawing is checked against the topic's own connections
@@ -65,7 +83,30 @@ Without Docker you can still run the app in guest mode (data saved in the browse
 cd linkly/app && npm install && npm run dev
 ```
 
-No AI key is needed: the app runs in **demo AI mode** (simple word matching, no real AI).
+No AI key is needed: with no AI connected, notes are tidied rather than rewritten and questions come from the definitions in them (see *Which AI writes the notes*).
+
+## Which AI writes the notes
+
+Three free choices, best first. The app works with none of them too, but then notes are only tidied, not rewritten.
+
+1. **Google Gemini with your own key** (*Settings → Best notes: Google Gemini*). Get a free key at
+   https://aistudio.google.com/apikey and paste it in. The key stays on the device and requests go straight from
+   the device to Google (`lib/ai/key.ts`, `lib/ai/gemini-core.ts`), so it also works in the Android app. With a
+   key, recordings are written down by Gemini as well (`lib/ai/gemini-audio.ts`). On Google's free tier, Google
+   may use what is sent to improve its products.
+2. **A model on the device** (below): private, works offline once downloaded, but small models write plainer
+   notes and take longer.
+3. **A server model**: `GEMINI_API_KEY` or Ollama in the environment (further below).
+
+Every model goes through one runner (`lib/ai/pipeline.ts`): the same instructions, JSON repair, checks and
+second tries. Notes are asked for as plain Markdown, not JSON (long text inside JSON breaks small models).
+
+To see what a model really writes, run the prompts on it through Ollama and read the results in `app/eval-out/`:
+
+```bash
+cd linkly/app
+OLLAMA_MODEL=qwen3:1.7b npx vitest run --config vitest.eval.config.mts   # EVAL=notes,quiz,cards  EVAL_SOURCE=lecture,rough,tidy
+```
 
 ## Free AI on the device (Gemma 4 or Qwen 3), no key, no server
 

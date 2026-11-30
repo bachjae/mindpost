@@ -8,54 +8,78 @@
   }
 }
 
-/* Linkly design tokens: an e-ink page.
-   A soft grey ground, lighter paper cards and one ink. No colour anywhere: size, weight and fill carry meaning.
-   Shapes are soft and round (big cards, pills, circles), the way a calm reader app feels. */
+/* Linkly design tokens (agreed with the user, see memory "linkly-ui-direction"):
+   Organising screens are soft and roomy: a cool lavender-grey page, white cards, each notebook its own pastel
+   card, big round corners, near-black ink for the main button. Answering screens borrow Duolingo's lesson:
+   chunky tiles, a bright green Check, a green or red panel after each answer. One typeface throughout. */
 :root {
-  --bg: #e8e7e2;
-  --surface: #f8f8f5;
-  --surface-2: #efeeea;
-  --surface-3: #dcdbd5;
-  --border: #d6d5cf;
-  --border-strong: #8d8c86;
-  --ink: #1c1c1a;
-  --ink-soft: rgba(28, 28, 26, 0.8);
-  --text: #1c1c1a;
-  --text-2: #57564f;
-  --muted: #8a8982;
-  --tile: rgba(248, 248, 245, 0.62);
-  --hatch: rgba(28, 28, 26, 0.55);
+  --bg: #f1f0f6;
+  --side: #f1f0f6;
+  --surface: #ffffff;
+  --surface-2: #f6f5fa;
+  --surface-3: #e7e5ef;
+  --border: #e6e4ee;
+  --border-strong: #b9b6c7;
+  --ink: #18171d;
+  --ink-soft: rgba(24, 23, 29, 0.8);
+  --text: #18171d;
+  --text-2: #5e5c6a;
+  --muted: #777584;
+  --tile: #f6f5fa;
+  --hatch: rgba(24, 23, 29, 0.45);
   --navy: var(--ink);
   --cream: var(--surface-2);
   --teal: var(--ink);
-  --primary: var(--ink);
-  --primary-hover: #000000;
-  --primary-deep: var(--ink);
-  --primary-lip: var(--ink);
+  /* the main button on organising screens: ink */
+  --primary: #18171d;
+  --primary-hover: #2f2d38;
+  --primary-deep: var(--primary);
+  --primary-lip: #000000;
   --primary-soft: var(--surface-2);
   --primary-text: var(--ink);
-  --on-primary: #f8f8f5;
-  --gold: var(--ink);
-  --gold-deep: var(--ink);
-  --gold-soft: var(--surface-2);
-  --highlight: rgba(28, 28, 26, 0.12);
-  --coral: var(--ink);
-  --coral-lip: var(--ink);
-  --coral-soft: var(--surface-2);
-  --amber: var(--ink);
-  --amber-soft: var(--surface-2);
-  --green: var(--ink);
-  --green-soft: var(--surface-2);
+  --on-primary: #ffffff;
+  /* notebook pastels: butter, mint, sky, blush, peach, lavender */
+  --nb-0: #f6ebbf; --nb-1: #cdeadf; --nb-2: #cfe2f6; --nb-3: #f5d5dc; --nb-4: #f8dcc6; --nb-5: #dcd3f5;
+  /* answering (Duolingo): green to check and for right, red for wrong, blue for the picked tile */
+  --duo: #58cc02; --duo-lip: #46a302; --duo-text: #58a700; --duo-soft: #d7ffb8;
+  --miss: #ff4b4b; --miss-lip: #ea2b2b; --miss-text: #ea2b2b; --miss-soft: #ffdfe0;
+  --pick: #1cb0f6; --pick-soft: #ddf4ff;
+  /* highlighters (fills behind ink text) */
+  --hl-yellow: #fde68a;
+  --hl-green: #d7ffb8;
+  --hl-pink: #ffdfe0;
+  --hl-blue: #ddf4ff;
+  --hl-orange: #ffe2c2;
+  --hl-violet: #e6defc;
+  /* the same hues as ink, for icons, rules and text on paper */
+  --good: #58a700;
+  --good-soft: #d7ffb8;
+  --bad: #ea2b2b;
+  --bad-soft: #ffdfe0;
+  --warn: #a35a00;
+  --warn-soft: #ffeccd;
+  --flame: #ff9600;
+  --gold: var(--warn);
+  --gold-deep: var(--warn);
+  --gold-soft: var(--warn-soft);
+  --highlight: var(--hl-yellow);
+  --coral: var(--bad);
+  --coral-lip: var(--bad);
+  --coral-soft: var(--bad-soft);
+  --amber: var(--warn);
+  --amber-soft: var(--warn-soft);
+  --green: var(--good);
+  --green-soft: var(--good-soft);
   --blue: var(--text-2);
   --blue-soft: var(--surface-2);
   --orange-soft: var(--surface-2);
-  --focus: var(--ink);
-  --shadow: none;
-  --shadow-lift: none;
+  --focus: var(--pick);
+  --shadow: 0 1px 2px rgb(24 23 29 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(24 23 29 / 0.05), 0 18px 40px -18px rgb(24 23 29 / 0.22);
   --diagram-line: var(--ink);
   /* drawings: printed in ink, whatever the page colour */
-  --art-ink: #1c1c1a;
-  --art-pick: #1c1c1a;
+  --art-ink: #18171d;
+  --art-pick: #18171d;
   --on-ink: var(--on-primary);
   --t0-bg: var(--surface); --t0-bd: var(--ink);
   --t1-bg: var(--surface); --t1-bd: var(--ink);
@@ -66,44 +90,90 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #121211;
-  --surface: #1d1d1b;
-  --surface-2: #242422;
-  --surface-3: #33332f;
-  --border: #383834;
-  --border-strong: #8a8982;
-  --ink: #ebeae4;
-  --ink-soft: rgba(235, 234, 228, 0.8);
-  --text: #ebeae4;
-  --text-2: #b6b5ad;
-  --muted: #8a8982;
-  --tile: rgba(255, 255, 255, 0.05);
-  --hatch: rgba(235, 234, 228, 0.5);
+  --bg: #131218;
+  --side: #131218;
+  --surface: #1c1b22;
+  --surface-2: #24232b;
+  --surface-3: #312f39;
+  --border: #2b2a33;
+  --border-strong: #5d5a68;
+  --ink: #f0eff5;
+  --ink-soft: rgba(240, 239, 245, 0.8);
+  --text: #f0eff5;
+  --text-2: #aeacba;
+  --muted: #8f8d9b;
+  --tile: #24232b;
+  --hatch: rgba(240, 239, 245, 0.45);
+  --primary: #f0eff5;
   --primary-hover: #ffffff;
-  --on-primary: #121211;
-  --highlight: rgba(235, 234, 228, 0.16);
+  --primary-lip: #c9c7d3;
+  --primary-soft: #2b2a33;
+  --primary-text: #f0eff5;
+  --on-primary: #131218;
+  --nb-0: #4a4127; --nb-1: #22433a; --nb-2: #233a52; --nb-3: #4b2a33; --nb-4: #4b3526; --nb-5: #352d55;
+  --duo: #58cc02; --duo-lip: #46a302; --duo-text: #79e02b; --duo-soft: #1f3313;
+  --miss: #ff4b4b; --miss-lip: #d93636; --miss-text: #ff7b7b; --miss-soft: #3a1a1c;
+  --pick: #1cb0f6; --pick-soft: #10303f;
+  --hl-yellow: rgba(255, 214, 64, 0.28);
+  --hl-green: rgba(88, 204, 2, 0.24);
+  --hl-pink: rgba(255, 120, 150, 0.26);
+  --hl-blue: rgba(110, 185, 255, 0.26);
+  --hl-orange: rgba(255, 165, 70, 0.26);
+  --hl-violet: rgba(180, 150, 255, 0.28);
+  --good: #79e02b;
+  --good-soft: rgba(88, 204, 2, 0.14);
+  --bad: #ff7b7b;
+  --bad-soft: rgba(255, 75, 75, 0.14);
+  --warn: #ffbf66;
+  --warn-soft: rgba(255, 165, 70, 0.14);
+  --flame: #ff9600;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --bg: #121211;
-    --surface: #1d1d1b;
-    --surface-2: #242422;
-    --surface-3: #33332f;
-    --border: #383834;
-    --border-strong: #8a8982;
-    --ink: #ebeae4;
-    --ink-soft: rgba(235, 234, 228, 0.8);
-    --text: #ebeae4;
-    --text-2: #b6b5ad;
-    --muted: #8a8982;
-    --tile: rgba(255, 255, 255, 0.05);
-    --hatch: rgba(235, 234, 228, 0.5);
+    --bg: #131218;
+    --side: #131218;
+    --surface: #1c1b22;
+    --surface-2: #24232b;
+    --surface-3: #312f39;
+    --border: #2b2a33;
+    --border-strong: #5d5a68;
+    --ink: #f0eff5;
+    --ink-soft: rgba(240, 239, 245, 0.8);
+    --text: #f0eff5;
+    --text-2: #aeacba;
+    --muted: #8f8d9b;
+    --tile: #24232b;
+    --hatch: rgba(240, 239, 245, 0.45);
+    --primary: #f0eff5;
     --primary-hover: #ffffff;
-    --on-primary: #121211;
-    --highlight: rgba(235, 234, 228, 0.16);
+    --primary-lip: #c9c7d3;
+    --primary-soft: #2b2a33;
+    --primary-text: #f0eff5;
+    --on-primary: #131218;
+    --nb-0: #4a4127; --nb-1: #22433a; --nb-2: #233a52; --nb-3: #4b2a33; --nb-4: #4b3526; --nb-5: #352d55;
+    --duo: #58cc02; --duo-lip: #46a302; --duo-text: #79e02b; --duo-soft: #1f3313;
+    --miss: #ff4b4b; --miss-lip: #d93636; --miss-text: #ff7b7b; --miss-soft: #3a1a1c;
+    --pick: #1cb0f6; --pick-soft: #10303f;
+    --hl-yellow: rgba(255, 214, 64, 0.28);
+    --hl-green: rgba(88, 204, 2, 0.24);
+    --hl-pink: rgba(255, 120, 150, 0.26);
+    --hl-blue: rgba(110, 185, 255, 0.26);
+    --hl-orange: rgba(255, 165, 70, 0.26);
+    --hl-violet: rgba(180, 150, 255, 0.28);
+    --good: #79e02b;
+    --good-soft: rgba(88, 204, 2, 0.14);
+    --bad: #ff7b7b;
+    --bad-soft: rgba(255, 75, 75, 0.14);
+    --warn: #ffbf66;
+    --warn-soft: rgba(255, 165, 70, 0.14);
+    --flame: #ff9600;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.6);
     color-scheme: dark;
-  }
+}
 }
 
 @theme inline {
@@ -139,22 +209,52 @@
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-orange-soft: var(--orange-soft);
+  --color-hl-yellow: var(--hl-yellow);
+  --color-hl-green: var(--hl-green);
+  --color-hl-pink: var(--hl-pink);
+  --color-hl-blue: var(--hl-blue);
+  --color-hl-orange: var(--hl-orange);
+  --color-hl-violet: var(--hl-violet);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-flame: var(--flame);
   --color-white: var(--on-primary);
   --color-tile: var(--tile);
-  --font-sans: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-literata), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --font-ui: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --color-side: var(--side);
+  --color-nb-0: var(--nb-0);
+  --color-nb-1: var(--nb-1);
+  --color-nb-2: var(--nb-2);
+  --color-nb-3: var(--nb-3);
+  --color-nb-4: var(--nb-4);
+  --color-nb-5: var(--nb-5);
+  --color-duo: var(--duo);
+  --color-duo-text: var(--duo-text);
+  --color-duo-soft: var(--duo-soft);
+  --color-miss: var(--miss);
+  --color-miss-text: var(--miss-text);
+  --color-miss-soft: var(--miss-soft);
+  --color-pick: var(--pick);
+  --color-pick-soft: var(--pick-soft);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-weight-extrabold: 700;
   --font-weight-black: 800;
-  --radius-card: 28px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
-  --radius-3xl: 22px;
+  --radius-card: 24px;
+  /* Controls (buttons, chips, fields): a small, even corner. One knob for the whole app. */
+  --radius-pill: 9999px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 }
 
 html {
@@ -171,23 +271,26 @@ body {
   font-family: var(--font-sans);
   font-weight: 400;
   line-height: 1.5;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   /* Long words (titles, terms) wrap instead of running off the screen. */
   overflow-wrap: break-word;
 }
 
+/* Titles: the same sans, bold and a little tight. */
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.2;
   text-wrap: balance;
 }
+h1 { letter-spacing: -0.03em; line-height: 1.1; font-weight: 800; }
 p { text-wrap: pretty; }
 
-/* Long reading text (notes, answers) is set like a book. */
-.read { font-family: var(--font-serif); line-height: 1.7; }
+/* Long reading text (notes, answers): roomy lines at a comfortable size. */
+.read { font-family: var(--font-serif); font-size: 1.0625em; line-height: 1.75; }
 
 /* Small caps label above a section */
 .sign, .label {
@@ -206,18 +309,104 @@ p { text-wrap: pretty; }
 .border-l-2 { border-left-width: 1px; }
 .divide-y-2 > :not(:last-child) { border-bottom-width: 1px; }
 
-/* Soft highlight behind a word */
-.marker {
-  background: linear-gradient(transparent 62%, var(--highlight) 62%, var(--highlight) 94%, transparent 94%);
-  padding: 0 0.08em;
+/* A highlighter stroke behind words: key terms in notes, the right answer. --hl picks the pen. */
+.marker, .hl {
+  --hl: var(--hl-yellow);
+  background-image: linear-gradient(transparent 8%, var(--hl) 8%, var(--hl) 96%, transparent 96%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  padding: 0 0.14em;
+  margin: 0 -0.06em;
+  border-radius: 0.25em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+.hl-green { --hl: var(--hl-green); }
+.hl-pink { --hl: var(--hl-pink); }
+.hl-blue { --hl: var(--hl-blue); }
+.hl-orange { --hl: var(--hl-orange); }
+.hl-violet { --hl: var(--hl-violet); }
+/* The pen being drawn across, left to right: the moment an answer is right. */
+@keyframes hl-sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+.hl-sweep { animation: hl-sweep 0.45s cubic-bezier(.3,.7,.2,1) both; }
 
-/* A card: lighter paper on the grey page. Soft, round, no outline. */
+/* A notebook's own pastel (set data-hue on any element; children use var(--hue)). */
+[data-hue="0"] { --hue: var(--nb-0); }
+[data-hue="1"] { --hue: var(--nb-1); }
+[data-hue="2"] { --hue: var(--nb-2); }
+[data-hue="3"] { --hue: var(--nb-3); }
+[data-hue="4"] { --hue: var(--nb-4); }
+[data-hue="5"] { --hue: var(--nb-5); }
+
+/* Little paper squares thrown in the air when a session ends well. */
+@keyframes confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+.confetti-bit { position: absolute; width: 0.55rem; height: 0.8rem; border-radius: 2px; animation: confetti 1.1s cubic-bezier(.15,.7,.3,1) both; }
+
+@keyframes pop-in { 0% { opacity: 0; transform: translateY(14px) scale(0.96); } 100% { opacity: 1; transform: none; } }
+.animate-pop-in { animation: pop-in 0.28s cubic-bezier(.2,.9,.3,1.15) both; }
+@keyframes shake-x { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.animate-shake { animation: shake-x 0.35s ease-in-out both; }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.animate-bump { animation: bump 0.3s ease-out both; }
+
+/* A card: white on the lavender page, round and soft, no hard edge. */
 .sheet {
   background: var(--surface);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+@layer components {
+/* The main button on organising screens: an ink pill. */
+.btn-go {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  transition: background-color 0.15s, transform 0.1s;
+}
+@media (hover: hover) { .btn-go:hover { background: var(--primary-hover); } }
+.btn-go:disabled { background: var(--surface-3); color: var(--muted); transform: none; cursor: default; }
+.btn-go:active:not(:disabled) { transform: scale(0.98); }
+/* Its quiet partner: a white pill. */
+.btn-soft {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: background-color 0.15s, transform 0.1s;
+}
+@media (hover: hover) { .btn-soft:hover { background: var(--surface-2); } }
+.btn-soft:active { transform: scale(0.98); }
+
+/* Answering (Duolingo's lesson screen). A chunky button with a solid bottom edge that it sinks into when pressed. */
+.btn-duo, .btn-duo-red, .btn-duo-quiet {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 16px;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.btn-duo { background: var(--duo); color: #fff; box-shadow: 0 4px 0 var(--duo-lip); }
+.btn-duo-red { background: var(--miss); color: #fff; box-shadow: 0 4px 0 var(--miss-lip); }
+.btn-duo-quiet { background: var(--surface); color: var(--text-2); border: 2px solid var(--border); box-shadow: 0 4px 0 var(--border); }
+@media (hover: hover) { .btn-duo:hover:not(:disabled), .btn-duo-red:hover { filter: brightness(1.06); } .btn-duo-quiet:hover { background: var(--surface-2); } }
+.btn-duo:active:not(:disabled), .btn-duo-red:active, .btn-duo-quiet:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+.btn-duo:disabled { background: var(--surface-3); color: var(--muted); box-shadow: 0 4px 0 var(--border); cursor: default; }
+/* An answer tile: white, a 2px edge and a deeper bottom edge; blue when picked, green or red once marked. */
+.tile-duo {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
+}
+@media (hover: hover) { .tile-duo:hover:not(:disabled) { background: var(--surface-2); } }
+.tile-duo:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; margin-bottom: 2px; }
+.tile-duo[data-state="picked"] { background: var(--pick-soft); border-color: var(--pick); color: var(--pick); }
+.tile-duo[data-state="right"] { background: var(--duo-soft); border-color: var(--duo); color: var(--duo-text); }
+.tile-duo[data-state="wrong"] { background: var(--miss-soft); border-color: var(--miss); color: var(--miss-text); }
 }
 /* The one dark thing on a screen: ink panel, paper text */
 .sheet-ink {
@@ -228,7 +417,7 @@ p { text-wrap: pretty; }
 /* A soft tile on the grey page (the 2x2 counters) */
 .tile {
   background: var(--tile);
-  border-radius: 24px;
+  border-radius: 12px;
 }
 /* Something you can press: dims a touch and sinks a little. */
 .press { transition: transform 0.12s ease, background-color 0.15s, opacity 0.15s; }
@@ -273,9 +462,12 @@ a.link, .link {
 }
 a.link:hover, .link:hover { text-decoration-thickness: 2px; }
 
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+/* In the base layer so a control that draws its own focus (focus:outline-none + a border) isn't ringed twice. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 ::selection { background: var(--highlight); }
@@ -322,23 +514,22 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
 @media (hover: none) {
   .react-flow__handle { opacity: 1; width: 16px; height: 16px; }
 }
-.react-flow__controls { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: none; }
-.react-flow__minimap { border: 1px solid var(--border); border-radius: 16px; box-shadow: none; }
+.react-flow__controls { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: none; }
+.react-flow__minimap { border: 1px solid var(--border); border-radius: 12px; box-shadow: none; }
 
 /* Diagrams are line drawings printed on paper: every idea is a tile with a drawing in it. */
 .tone-0, .tone-1, .tone-2, .tone-3, .tone-4, .tone-5 { background: var(--surface); border-color: var(--ink); }
 .tone-1, .tone-3, .tone-5 { background: var(--surface-2); }
 .diagram-node { color: var(--ink); }
-.diagram-node.is-picked { outline: 3px solid var(--ink); outline-offset: 2px; background: var(--surface-3); }
+.diagram-node.is-picked { outline: 3px solid var(--ink); outline-offset: 2px; background: var(--hl-yellow); }
 .diagram-node.is-found { background: var(--surface-2); }
 .venn-a { background: var(--surface-2); border-color: var(--ink); }
 .venn-b { background: var(--surface-2); border-color: var(--ink); border-style: dashed; }
 .venn-both { background: var(--surface); border-color: var(--ink); }
 .venn-a-head, .venn-b-head { background: var(--ink); color: var(--on-primary); font-family: var(--font-ui); }
 
-/* Drawings are always grey: no colour anywhere, like an e-ink page. In the dark theme they sit on a paper chip. */
-.art-svg { filter: grayscale(1) contrast(1.08); }
-:root[data-theme="dark"] svg.art-svg:not([viewBox="0 0 800 500"]) { background: #f8f8f5; border-radius: 0.75rem; }
+/* Drawings keep their colours. In the dark theme they sit on a paper chip. */
+:root[data-theme="dark"] svg.art-svg:not([viewBox="0 0 800 500"]) { background: #ffffff; border-radius: 0.75rem; }
 .art-spot:focus-visible { outline: none; }
 .art-spot:focus-visible rect, .art-spot:focus-visible circle:last-of-type { stroke-width: 5; }
 @keyframes art-flow { to { stroke-dashoffset: -40; } }
@@ -350,3 +541,10 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
   header, nav, .no-print { display: none !important; }
   body { background: #fff; }
 }
+
+
+
+
+
+
+

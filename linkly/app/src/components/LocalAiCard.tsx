@@ -58,7 +58,7 @@ export function LocalAiCard() {
       </div>
 
       {s.supported === false ? (
-        <p className="ui rounded-[22px] border border-dashed border-ink p-3 text-[0.875rem]" role="note">
+        <p className="ui rounded-2xl border border-dashed border-ink p-3 text-[0.875rem]" role="note">
           {s.unsupportedReason}
         </p>
       ) : active && s.status !== "error" ? (
@@ -88,7 +88,7 @@ export function LocalAiCard() {
                 disabled={working}
                 onClick={() => setPick(m.key)}
                 className={cn(
-                  "ui flex w-full items-start gap-3 rounded-[22px] p-4 text-left transition-colors",
+                  "ui flex w-full items-start gap-3 rounded-2xl p-4 text-left transition-colors",
                   chosen === m.key ? "bg-ink text-on-primary" : "bg-surface-2 hover:bg-surface-3",
                 )}
               >

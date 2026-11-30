@@ -32,6 +32,7 @@ function dueDates(nb: Notebook): string[] {
   for (const m of nb.maps) for (const l of m.links) if (l.card) out.push(l.card.due);
   for (const myth of nb.myths) if (myth.status === "active" && myth.card) out.push(myth.card.due);
   for (const c of nb.flashcards ?? []) if (c.card) out.push(c.card.due);
+  for (const q of nb.quiz ?? []) if (q.card) out.push(q.card.due);
   return out;
 }
 

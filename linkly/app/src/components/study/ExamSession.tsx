@@ -9,6 +9,7 @@ import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
 import { Button, ButtonLink, EmptyState, Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
+import { studyText } from "@/lib/notebook";
 import { SessionBar } from "./SessionBar";
 
 type Q = TaskOut<"exam">["questions"][number];
@@ -51,7 +52,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       return;
     }
     const weak = [...(nb.exams?.at(-1)?.weak ?? []), ...nb.myths.filter((m) => m.status === "active").map((m) => m.title)].slice(0, 10);
-    callAi("exam", { notes: notesContext(nb.notes), title: nb.title, topics, count, weak })
+    callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak })
       .then((out) => {
         // A choice question without four options can't be answered fairly: ask it as a written one.
         const qs = out.questions.slice(0, count).map((q) => (q.type === "choice" && q.options.filter((o) => o.trim()).length < 4 ? { ...q, type: "short" as const, options: [] } : q));
@@ -79,7 +80,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     if (written.length) {
       try {
         const res = await callAi("mark", {
-          notes: notesContext(nb.notes, written.map(({ q }) => q.topic)),
+          notes: notesContext(studyText(nb), written.map(({ q }) => q.topic)),
           items: written.map(({ q, i }) => ({ prompt: q.prompt.slice(0, 2000), model: q.model.slice(0, 2000), answer: answers[i].text.trim().slice(0, 2000) })),
         });
         written.forEach(({ i }, k) => {
@@ -132,7 +133,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     return (
       <EmptyState title="No paper this time" body={error}>
         <div className="flex gap-3">
-          <Button onClick={onAgain}>Try again</Button>
+          <Button variant="duo" onClick={onAgain}>Try again</Button>
           <ButtonLink href={back} variant="secondary">
             Back
           </ButtonLink>
@@ -165,7 +166,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 <span className="ui mt-1 text-[0.8125rem] text-text-2">Your score</span>
               </Ring>
             </div>
-            <h1 className="mt-6 text-[2rem] tabular-nums">
+            <h1 className="mt-6 text-[1.75rem] tabular-nums">
               {Number.isInteger(score) ? score : score.toFixed(1)} / {questions.length}
             </h1>
             <p className="ui mt-1 text-[0.9375rem] text-text-2">{pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. Read the answers below."}</p>
@@ -175,7 +176,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           </p>
           {byTopic.length > 1 && (
             <table className="ui w-full text-left text-[0.875rem]">
-              <tbody className="divide-y divide-border border-y border-ink">
+              <tbody className="divide-y divide-border border-y border-border">
                 {byTopic
                   .sort((a, b) => a.got / a.of - b.got / b.of)
                   .map((t) => (
@@ -184,8 +185,8 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                         {t.topic}
                       </th>
                       <td className="w-28 py-2 pr-4">
-                        <span className="block h-[3px] bg-surface-3">
-                          <span className="block h-full bg-ink" style={{ width: `${(t.got / t.of) * 100}%` }} />
+                        <span className="block h-1.5 overflow-hidden rounded-pill bg-surface-3">
+                          <span className="block h-full rounded-pill bg-ink" style={{ width: `${(t.got / t.of) * 100}%` }} />
                         </span>
                       </td>
                       <td className="w-14 py-2 text-right tabular-nums">
@@ -197,7 +198,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
             </table>
           )}
           <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-            <Button onClick={onAgain}>New paper</Button>
+            <Button variant="duo" onClick={onAgain}>New paper</Button>
             <ButtonLink href={back} variant="secondary">
               Done
             </ButtonLink>
@@ -205,7 +206,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         </header>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered}/${questions.length}`}>
-          <span role="timer" aria-label="Time left" className={cn("ui flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-[0.875rem] font-medium tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
+          <span role="timer" aria-label="Time left" className={cn("ui flex h-10 shrink-0 items-center rounded-pill bg-ink px-4 text-[0.875rem] font-medium tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
             {fmt(left)}
           </span>
         </SessionBar>
@@ -219,7 +220,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
             <li key={i} data-question={q.type} className="sheet p-5">
               <div className="min-w-0 space-y-3">
                 <p className="text-[1.0625rem] font-medium leading-snug">
-                  <span className="ui mr-2.5 inline-flex size-7 items-center justify-center rounded-full bg-surface-2 align-[0.1em] text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
+                  <span className="ui mr-2.5 inline-flex size-7 items-center justify-center rounded-pill bg-surface-2 align-[0.1em] text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
                   {q.prompt}
                 </p>
                 {q.type === "choice" ? (
@@ -236,15 +237,13 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                           aria-checked={picked}
                           disabled={done}
                           onClick={() => set(i, { choice: k })}
-                          className={cn(
-                            "flex min-h-[3.25rem] w-full items-center gap-3 rounded-full border px-4 py-2.5 text-left text-[0.9375rem] transition-colors active:scale-[0.99]",
-                            done ? (right ? "border-ink bg-ink text-on-primary" : wrong ? "border-dashed border-ink/60" : "border-transparent bg-surface-2 text-text-2") : picked ? "border-ink bg-ink text-on-primary" : "border-transparent bg-surface-2 hover:border-ink/30",
-                          )}
+                          data-state={done ? (right ? "right" : wrong ? "wrong" : undefined) : picked ? "picked" : undefined}
+                          className={cn("tile-duo ui flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left text-[0.9375rem] font-semibold", done && !right && !wrong && "opacity-50")}
                         >
-                          <span className="ui flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
+                          <span className="ui flex size-6 shrink-0 items-center justify-center rounded-pill border border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
                           <span className={cn("min-w-0 flex-1", wrong && "line-through decoration-1")}>{o}</span>
-                          {done && right && <span className="ui text-[0.6875rem] uppercase tracking-wider">Correct</span>}
-                          {wrong && <span className="ui text-[0.6875rem] uppercase tracking-wider">Your answer</span>}
+                          {done && right && <span className="ui shrink-0 text-[0.75rem] font-medium">Correct</span>}
+                          {wrong && <span className="ui shrink-0 text-[0.75rem] font-medium">Your answer</span>}
                         </button>
                       );
                     })}
@@ -257,7 +256,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 {done && m && (
                   <div className="space-y-1 border-t border-border pt-3 text-[0.9375rem]">
                     <div className="ui flex items-baseline gap-3 text-[0.8125rem]">
-                      <span className={m.score === 1 ? "rounded-full bg-ink px-3 py-1 font-medium text-on-primary" : "rounded-full border border-dashed border-ink px-3 py-1 font-medium"}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
+                      <span className={cn("shrink-0 rounded-pill px-3 py-1 font-medium text-ink", m.score === 1 ? "bg-hl-green" : m.score === 0.5 ? "bg-hl-orange" : "bg-hl-pink")}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
                       {m.feedback && <span className="text-text-2">{m.feedback}</span>}
                     </div>
                     <p>
@@ -275,14 +274,14 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         {done ? (
           <>
-            <Button onClick={onAgain}>New paper</Button>
+            <Button variant="duo" onClick={onAgain}>New paper</Button>
             <ButtonLink href={back} variant="secondary">
               Done
             </ButtonLink>
           </>
         ) : (
           <>
-            <Button size="lg" onClick={() => void submit()} className="w-full sm:w-auto">
+            <Button variant="duo" size="lg" onClick={() => void submit()} className="w-full sm:w-auto">
               Hand in
             </Button>
             <span className="ui text-center text-[0.8125rem] text-text-2">{answered < questions.length ? `${questions.length - answered} unanswered` : "All answered"}</span>

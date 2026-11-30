@@ -1,37 +1,18 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, ClipboardCheck, PenLine, Repeat } from "lucide-react";
+import { Flame, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { TodayCard } from "@/components/TodayCard";
+import { Badges } from "@/components/Badges";
+import { contents } from "@/components/NotebookHeader";
+import { ArtImage, artFor } from "@/components/NotebookArt";
 import { ButtonLink } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { notebookMastery, reviewCounts } from "@/lib/srs";
+import { knownShare, practiceCounts } from "@/lib/srs";
 import type { Profile } from "@/lib/types";
-import { addDays, cn, dayKey } from "@/lib/util";
+import { addDays, cn, currentStreak, dayKey, hueOf } from "@/lib/util";
+import { levelInfo } from "@/lib/xp";
 
-/** The last seven days as tall pills, today filled in ink. A dot under a day means you studied. */
-function WeekPills({ profile }: { profile: Profile }) {
-  const today = dayKey();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  return (
-    <ol className="ui grid grid-cols-7 gap-1.5" aria-label="This week">
-      {days.map((k) => {
-        const d = new Date(k + "T12:00");
-        const isToday = k === today;
-        const studied = (profile.days[k]?.reviews ?? 0) > 0;
-        return (
-          <li key={k} className="tile flex flex-col items-center gap-1.5 rounded-full py-2.5" aria-label={`${d.toLocaleDateString(undefined, { weekday: "long" })}${studied ? ", studied" : ""}`}>
-            <span className="text-[0.75rem] text-text-2">{d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3)}</span>
-            <span className={cn("flex size-8 items-center justify-center rounded-full text-[0.8125rem] font-medium tabular-nums", isToday ? "bg-ink text-on-primary" : studied ? "bg-surface" : "")}>{d.getDate()}</span>
-            <span className={cn("size-1 rounded-full", studied ? "bg-ink" : "bg-transparent")} aria-hidden />
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** Reviews per day as rounded bars: past days hatched, today solid ink. */
+/** Answers per day this week as rounded bars: today in highlighter, earlier days in paper. */
 function WeekChart({ profile }: { profile: Profile }) {
   const today = dayKey();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
@@ -40,31 +21,25 @@ function WeekChart({ profile }: { profile: Profile }) {
   const total = counts.reduce((a, b) => a + b, 0);
   const active = counts.filter(Boolean).length;
   return (
-    <section aria-labelledby="chart-h" className="tile rounded-[28px] p-5">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 id="chart-h" className="text-[1.25rem] leading-tight">
-            {total ? "Reviews this week" : "Your week starts here"}
-          </h2>
-          <p className="ui mt-1 text-[0.8125rem] text-text-2">{active ? `avg ${Math.round(total / active)} a day · ${active} of 7 days` : "Each review fills a bar"}</p>
-        </div>
-        <Link href="/session" aria-label="Start a review" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ink text-on-primary active:scale-95">
-          <ArrowUpRight className="size-5" strokeWidth={2} aria-hidden />
-        </Link>
-      </div>
-      <ol className="ui mt-6 grid h-52 grid-cols-7 items-end gap-2" aria-label="Reviews per day">
+    <section aria-labelledby="chart-h" className="sheet p-5 sm:p-6">
+      <h2 id="chart-h" className="text-[1.0625rem] leading-tight">
+        {total ? "This week" : "Your week starts here"}
+      </h2>
+      <p className="ui mt-1 text-[0.875rem] text-text-2">{active ? `${total} answered · ${active} of 7 days` : "Each answer fills a bar."}</p>
+      <ol className="ui mt-5 grid h-32 grid-cols-7 items-end gap-2" aria-label="Answers per day">
         {days.map((k, i) => {
           const isToday = k === today;
-          const h = Math.max(14, (counts[i] / max) * 100);
+          const h = Math.max(8, (counts[i] / max) * 100);
+          const d = new Date(`${k}T12:00`);
           return (
             <li key={k} className="flex h-full flex-col items-center justify-end gap-2">
-              <span className="text-[0.6875rem] tabular-nums text-text-2">{counts[i] || ""}</span>
+              <span className="text-[0.75rem] tabular-nums text-text-2">{counts[i] || ""}</span>
               <span
-                className={cn("animate-grow w-full max-w-11 rounded-full", isToday ? (counts[i] ? "bg-ink" : "border border-dashed border-ink/50") : counts[i] ? "hatch bg-surface/60" : "bg-surface/70")}
+                className={cn("animate-grow w-full max-w-12 rounded-xl", counts[i] ? (isToday ? "bg-duo" : "bg-nb-5") : isToday ? "border-2 border-dashed border-border-strong" : "bg-surface-2")}
                 style={{ height: `${h}%`, animationDelay: `${i * 40}ms` }}
-                aria-label={`${new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "long" })}: ${counts[i]} reviews`}
+                aria-label={`${d.toLocaleDateString(undefined, { weekday: "long" })}: ${counts[i]} answered`}
               />
-              <span className={cn("text-[0.8125rem]", isToday ? "font-medium text-text" : "text-text-2")}>{new Date(k + "T12:00").toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3)}</span>
+              <span className={cn("text-[0.8125rem]", isToday ? "font-medium text-text" : "text-text-2")}>{d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}</span>
             </li>
           );
         })}
@@ -73,82 +48,106 @@ function WeekChart({ profile }: { profile: Profile }) {
   );
 }
 
-/** Study, across every notebook: the week, today's review, then each notebook's three ways to practise. */
+/** Progress, across every notebook: level and streak, the week, and how well each notebook is known. */
 export default function StudyHub() {
   const { notebooks, profile } = useLinkly();
   const today = dayKey();
   const week = Array.from({ length: 7 }, (_, i) => profile.days[addDays(today, i - 6)]);
   const reviews = week.reduce((n, d) => n + (d?.reviews ?? 0), 0);
   const correct = week.reduce((n, d) => n + (d?.correct ?? 0), 0);
+  const weekXp = week.reduce((n, d) => n + (d?.xp ?? 0), 0);
+  const lv = levelInfo(profile.xp);
+  const streak = currentStreak(profile);
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <header className="animate-rise px-1">
-          <h1 className="text-[2.25rem] leading-tight sm:text-5xl">Your progress</h1>
-          <p className="ui mt-1 text-[1.0625rem] text-text-2">Today, {new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
-        </header>
+      <header className="mb-6">
+        <p className="ui text-[0.875rem] text-text-2">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="mt-1 text-[2rem] sm:text-[2.75rem]">Your progress</h1>
+      </header>
 
-        <WeekPills profile={profile} />
-        <WeekChart profile={profile} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+        <div className="min-w-0 space-y-5">
+          <section aria-label="Level" className="relative overflow-hidden rounded-card bg-nb-5 p-6 text-ink sm:p-7">
+            <ArtImage art="brain" className="absolute -right-3 -top-3 size-28 sm:right-4 sm:top-1/2 sm:size-36 sm:-translate-y-1/2" />
+            <div className="relative flex items-center gap-4 sm:max-w-[70%]">
+              <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-surface/70">
+                <span className="ui text-[0.6875rem] font-bold leading-none text-ink/60">Level</span>
+                <span className="font-display text-[1.875rem] font-extrabold leading-none tabular-nums">{lv.level}</span>
+              </span>
+              <div className="min-w-0 flex-1 pr-16 sm:pr-0">
+                <p className="ui flex items-baseline justify-between gap-2 text-[0.9375rem] font-semibold">
+                  <span className="font-bold tabular-nums">{(profile.xp ?? 0).toLocaleString()} XP</span>
+                  <span className="tabular-nums text-ink/60">
+                    {lv.need - lv.into} to level {lv.level + 1}
+                  </span>
+                </p>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-pill bg-surface/60" role="progressbar" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
+                  <div className="h-full rounded-pill bg-ink transition-[width] duration-500" style={{ width: `${Math.max(3, Math.round(lv.progress * 100))}%` }} />
+                </div>
+              </div>
+            </div>
+          </section>
+          <section aria-label="This week in numbers">
+            <dl className="ui grid grid-cols-3 gap-3 text-center">
+              {[
+                { k: "day streak", v: String(streak), icon: true, hue: 4 },
+                { k: "right this week", v: reviews ? `${Math.round((correct / reviews) * 100)}%` : "0%", hue: 1 },
+                { k: "XP this week", v: weekXp.toLocaleString(), hue: 0 },
+              ].map((s) => (
+                <div key={s.k} data-hue={s.hue} className="rounded-card px-2 py-5 text-ink" style={{ background: "var(--hue)" }}>
+                  <dd className="flex items-center justify-center gap-1 font-display text-[1.75rem] font-extrabold leading-none tabular-nums">
+                    {s.icon && <Flame className={cn("size-5", streak > 0 ? "fill-flame text-flame" : "text-muted")} aria-hidden />}
+                    {s.v}
+                  </dd>
+                  <dt className="mt-2 text-[0.75rem] font-semibold text-ink/60">{s.k}</dt>
+                </div>
+              ))}
+            </dl>
+          </section>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex h-36 flex-col justify-between rounded-[28px] bg-surface-3 p-4">
-            <span className="font-display text-[3rem] font-normal leading-none tabular-nums">{reviews}</span>
-            <span className="ui text-[0.875rem] text-text-2">reviews this week</span>
-          </div>
-          <div className="flex h-36 flex-col justify-between rounded-[28px] bg-surface p-4">
-            <span className="font-display text-[3rem] font-normal leading-none tabular-nums">
-              {reviews ? Math.round((correct / reviews) * 100) : 0}
-              <span className="text-[1.5rem] text-text-2">%</span>
-            </span>
-            <span className="ui text-[0.875rem] text-text-2">right this week</span>
-          </div>
+          <WeekChart profile={profile} />
+
+          {notebooks.length === 0 ? (
+            <ButtonLink href="/new" size="lg" className="w-full">
+              Add notes to start
+            </ButtonLink>
+          ) : (
+            <section>
+              <h2 className="mb-3 text-[1.125rem]">By notebook</h2>
+              <ul className="space-y-3">
+                {notebooks.map((nb) => {
+                  const waiting = practiceCounts([nb], profile).waiting;
+                  const pct = Math.round(knownShare(nb) * 100);
+                  return (
+                    <li key={nb.id} data-hue={hueOf(nb.id)} className="sheet flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
+                      <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: "var(--hue)" }}>
+                        <ArtImage art={artFor(nb)} className="size-11" />
+                      </span>
+                      <Link href={`/nb/${nb.id}/study`} className="min-w-0 flex-1 basis-48">
+                        <h3 className="text-[1.0625rem] leading-tight hover:underline">{nb.title}</h3>
+                        <p className="ui mt-0.5 text-[0.875rem] text-text-2">{contents(nb) || "Notes"}</p>
+                        <div className="mt-3 flex items-center gap-3">
+                          <div className="h-2 flex-1 overflow-hidden rounded-pill bg-surface-3" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% known`}>
+                            <div className="h-full rounded-pill bg-ink" style={{ width: `${Math.max(pct, 2)}%` }} />
+                          </div>
+                          <span className="ui shrink-0 text-[0.8125rem] tabular-nums text-text-2">{pct}% known</span>
+                        </div>
+                      </Link>
+                      <Link href={`/review?nb=${nb.id}`} className={cn("ui flex h-10 shrink-0 items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-medium active:scale-[0.98]", waiting ? "border border-border bg-surface hover:bg-surface-2" : "bg-surface-2 hover:bg-surface-3")}>
+                        <Zap className={cn("size-4", waiting > 0 && "fill-current")} aria-hidden /> {waiting ? `Practise ${waiting}` : "Practise"}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
-        <section>
-          <h2 className="mb-3 px-1 text-[1.25rem]">Today&apos;s review</h2>
-          <TodayCard notebooks={notebooks} />
-        </section>
-
-        {notebooks.length === 0 ? (
-          <ButtonLink href="/new" size="lg" className="w-full">
-            Add notes to start
-          </ButtonLink>
-        ) : (
-          <section>
-            <h2 className="mb-3 px-1 text-[1.25rem]">Practise a notebook</h2>
-            <ul className="space-y-3">
-              {notebooks.map((nb, i) => {
-                const c = reviewCounts([nb], profile);
-                const waiting = c.due + c.freshToday;
-                const first = nb.maps[0];
-                const pct = Math.round(notebookMastery(nb) * 100);
-                const actions = [
-                  { href: `/session?nb=${nb.id}`, label: waiting ? `Review ${waiting}` : "Review", icon: Repeat, ink: waiting > 0 },
-                  { href: first ? (nb.maps.length === 1 ? `/session?mode=explain&nb=${nb.id}&map=${first.id}` : `/nb/${nb.id}/study#explain`) : `/nb/${nb.id}/study`, label: "Explain", icon: PenLine, ink: false },
-                  { href: `/session?mode=exam&nb=${nb.id}&n=10`, label: "Exam", icon: ClipboardCheck, ink: false },
-                ];
-                return (
-                  <li key={nb.id} className={cn("sheet animate-rise p-5", `delay-${Math.min(5, i + 1)}`)}>
-                    <Link href={`/nb/${nb.id}/study`} className="block">
-                      <p className="ui text-[0.875rem] text-text-2">{pct}% known</p>
-                      <h3 className="mt-1 text-[1.375rem] leading-tight hover:underline">{nb.title}</h3>
-                    </Link>
-                    <div className="ui mt-4 flex flex-wrap gap-2">
-                      {actions.map(({ href, label, icon: Icon, ink }) => (
-                        <Link key={label} href={href} className={cn("flex h-11 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-medium transition-colors active:scale-[0.98]", ink ? "bg-ink text-on-primary" : "bg-surface-2 hover:bg-surface-3")}>
-                          <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
-                          {label}
-                        </Link>
-                      ))}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+        <aside className="space-y-5">
+          <Badges />
+        </aside>
       </div>
     </AppShell>
   );

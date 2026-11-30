@@ -36,7 +36,7 @@ export function ThemePicker() {
           aria-checked={theme === o.id}
           onClick={() => pick(o.id)}
           className={cn(
-            "ui h-11 rounded-full px-4 text-[0.875rem] font-medium transition-colors",
+            "ui h-10 rounded-pill px-4 text-[0.875rem] font-medium transition-colors",
             theme === o.id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text",
           )}
         >

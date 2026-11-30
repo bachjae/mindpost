@@ -1,21 +1,29 @@
 "use client";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { ProgressBar } from "../ui";
 
-/** The top of a study session: close, how far along, and anything extra (a timer, a finish button). */
+/** The top of an answering screen: close, a thick progress bar, how far along, and anything extra (a timer, a finish button). */
 export function SessionBar({ back, title, value, count, children }: { back: string; title: string; value?: number; count?: string; children?: React.ReactNode }) {
+  const pct = value === undefined ? 0 : Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div className="sticky top-0 z-20 -mx-1 mb-5 pt-2 sm:pt-3">
-      <div className="flex min-h-[3.75rem] items-center gap-3 rounded-full bg-surface py-1.5 pl-1.5 pr-2">
-        <Link href={back} aria-label="Close" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-2 hover:bg-surface-3">
-          <X className="size-5" strokeWidth={2} aria-hidden />
+    <div className="sticky top-0 z-20 -mx-2 mb-6 bg-bg/90 px-2 pb-2 pt-3 backdrop-blur-md sm:pt-5">
+      <div className="flex items-center gap-4">
+        <Link href={back} aria-label="Close" className="flex size-10 shrink-0 items-center justify-center rounded-pill text-muted transition-colors hover:bg-surface hover:text-text">
+          <X className="size-6" strokeWidth={2.5} aria-hidden />
         </Link>
         <div className="min-w-0 flex-1">
-          {value !== undefined ? <ProgressBar value={value} label={`${title} progress`} className="h-2.5" /> : <span className="ui block truncate text-[0.875rem] font-bold">{title}</span>}
+          {value !== undefined ? (
+            <div className="h-4 overflow-hidden rounded-pill bg-surface-3" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${title} progress`}>
+              <div className="h-full rounded-pill bg-duo transition-[width] duration-500 ease-out" style={{ width: `${Math.max(pct, 3)}%` }}>
+                <div className="mx-2 mt-1 h-1 rounded-pill bg-white/30" />
+              </div>
+            </div>
+          ) : (
+            <span className="ui block truncate text-[0.9375rem] font-bold">{title}</span>
+          )}
         </div>
         {count && (
-          <span className="ui shrink-0 pr-1 text-[0.8125rem] font-bold tabular-nums text-text-2" aria-label="Progress">
+          <span className="ui shrink-0 text-[0.875rem] font-bold tabular-nums text-muted" aria-label="Progress">
             {count}
           </span>
         )}

@@ -179,6 +179,10 @@ const ALIASES: Record<string, string[]> = {
   curves: ["lines", "series"],
   shapes: ["elements", "objects"],
   notes: ["study_notes", "studyNotes", "content", "text"],
+  options: ["choices", "answers", "alternatives"],
+  answer: ["correct", "correct_index", "correctIndex", "answer_index", "correct_answer", "correctAnswer", "correct_option"],
+  why: ["explanation", "reason", "rationale"],
+  questions: ["quiz", "items", "mcqs"],
 };
 
 /** Words small models use instead of the exact option. */
@@ -319,6 +323,12 @@ export function conform(schema: Json, value: unknown): unknown {
   return value;
 }
 
+/** A multiple-choice question worth keeping: real choices, all different, and the right one among them. */
+export function usableQuestion(q: { question: string; options: string[]; answer: number }): boolean {
+  const opts = q.options.map((o) => o.trim().toLowerCase()).filter(Boolean);
+  return !!q.question.trim() && opts.length >= 2 && opts.length === q.options.length && new Set(opts).size === opts.length && q.answer < opts.length && !/^(all|none) of the above/.test(opts[q.answer] ?? "");
+}
+
 /** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
 export function usableCard(c: { front: string; back: string }): boolean {
   const front = c.front.trim();
@@ -359,6 +369,11 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     const fronts = new Set((out as TaskOut<"flashcards">).flashcards.filter(usableCard).map((c) => c.front.trim().toLowerCase()));
     if (fronts.size < Math.min(want, 4)) issues.push(`write ${want} or more cards, each with a different "front" question and a "back" answer`);
   }
+  if (task === "quiz") {
+    const want = Math.min(4, (input as { count?: number } | undefined)?.count ?? 4);
+    const good = (out as TaskOut<"quiz">).questions.filter((q) => usableQuestion(q) && q.options.length === 4);
+    if (good.length < want) issues.push(`write ${want} or more questions, each with exactly 4 different "options" and "answer" = the position (0-3) of the right option`);
+  }
   if (task === "generate") {
     const notes = (out as TaskOut<"generate">).notes;
     if (notes.trim().split(/\s+/).length < 200) issues.push('"notes" is far too short: write 400-800 words with "## " headings and "- " bullets');
@@ -376,6 +391,14 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
  */
 /** Shape fixes for one task that a generic repair can't know about. */
 const PREPARE: Partial<Record<Task, (v: Json) => Json>> = {
+  // One broken question shouldn't lose the rest: questions without real choices are dropped.
+  quiz: (v) => {
+    type Q = { question: string; options: string[]; answer: number; why: string };
+    const questions = (v.questions as Q[])
+      .map((q) => ({ ...q, options: q.options.map((o) => o.trim()).filter(Boolean) }))
+      .filter((q) => q.question.trim() && q.options.length >= 2 && q.answer < q.options.length);
+    return { ...v, questions };
+  },
   // Small models often give each idea its own "map". Those can't be studied (a map needs two ideas to connect):
   // short notes become one map, and longer ones fold each lone idea into the map before it.
   extract: (v) => {
@@ -403,8 +426,38 @@ const PREPARE: Partial<Record<Task, (v: Json) => Json>> = {
   },
 };
 
+const ANSWER_KEYS = ["answer", ...ALIASES.answer];
+
+/** Fixes that need the model's own words, before they are bent to the schema. */
+const RAW: Partial<Record<Task, (v: unknown) => unknown>> = {
+  // The right answer given as a letter ("B") or as the option's text instead of its position.
+  quiz: (v) => {
+    const root = (Array.isArray(v) ? { questions: v } : v) as Json;
+    const list = root && typeof root === "object" ? (root.questions ?? root.quiz ?? root.items ?? root.mcqs) : undefined;
+    if (!Array.isArray(list)) return root;
+    const letterless = (o: unknown) => String(o).replace(/^\s*\(?[A-Da-d1-4][).:]\s+/, "").trim();
+    for (const q of list as Json[]) {
+      if (!q || typeof q !== "object") continue;
+      const optKey = ["options", ...ALIASES.options].find((k) => Array.isArray(q[k]));
+      const key = ANSWER_KEYS.find((k) => q[k] !== undefined && q[k] !== null);
+      if (!optKey || !key) continue;
+      // "A) Chlorophyll" style options lose their letter.
+      const options = (q[optKey] as unknown[]).map(letterless);
+      q[optKey] = options;
+      const a = q[key];
+      if (typeof a !== "string") continue;
+      const t = a.trim();
+      const byText = options.findIndex((o) => o.toLowerCase() === letterless(t).toLowerCase());
+      const letter = t.match(/^\(?([A-Da-d])\)?[).:]?(\s|$)/);
+      q[key] = byText >= 0 ? byText : letter ? letter[1].toUpperCase().charCodeAt(0) - 65 : /^\d+$/.test(t) ? Number(t) : 0;
+    }
+    return root;
+  },
+};
+
 export function parseTaskOutput<T extends Task>(task: T, text: string, opts: { strict?: boolean; input?: unknown } = {}): TaskOut<T> {
-  const conformed = conform(schemaFor(task), extractJson(text)) as Json;
+  const raw = extractJson(text);
+  const conformed = conform(schemaFor(task), RAW[task]?.(raw) ?? raw) as Json;
   const value = PREPARE[task]?.(conformed) ?? conformed;
   const res = TASKS[task].out.safeParse(value);
   if (!res.success) {

@@ -39,7 +39,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     return (
       <div className="mx-auto max-w-xl space-y-5">
         <SessionBar back={back} title={`Review · ${title}`} />
-        <h1 className="text-3xl">{scope.length === 0 || scope.every((n) => n.maps.every((m) => m.links.length === 0)) ? "Nothing to review yet." : "Nothing is due."}</h1>
+        <h1 className="text-[1.75rem]">{scope.length === 0 || scope.every((n) => n.maps.every((m) => m.links.length === 0)) ? "Nothing to review yet." : "Nothing is due."}</h1>
         <p className="text-text-2">
           {scope.length === 0
             ? "Add some notes first."
@@ -73,12 +73,12 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
               </span>
             </Ring>
           </div>
-          <h1 className="mt-6 text-[2rem] leading-tight">{left === 0 && !nbId ? "Today's goal is done." : stats.done && stats.correct === stats.done ? "A clean sheet." : stats.correct / Math.max(1, stats.done) >= 0.7 ? "Strong work." : "Every miss is a lesson."}</h1>
+          <h1 className="mt-6 text-[1.75rem] leading-tight">{left === 0 && !nbId ? "Today's goal is done." : stats.done && stats.correct === stats.done ? "A clean sheet." : stats.correct / Math.max(1, stats.done) >= 0.7 ? "Strong work." : "Every miss is a lesson."}</h1>
           <p className="ui mt-2 text-[0.9375rem] text-text-2">
             {missed.length ? "Misses come back soon." : "Nothing to fix."} {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
           </p>
           {streak > 0 && (
-            <p className="ui mx-auto mt-5 flex h-10 w-fit items-center gap-2 rounded-full bg-ink px-4 text-[0.9375rem] font-medium text-on-primary">
+            <p className="ui mx-auto mt-5 flex h-10 w-fit items-center gap-2 rounded-pill bg-hl-orange px-4 text-[0.9375rem] font-medium text-ink">
               <Flame className="size-4 fill-current" strokeWidth={1.75} aria-hidden />
               {streak}-day streak
             </p>
@@ -97,7 +97,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
           </section>
         )}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          {left > 0 && !mapId && <Button size="lg" onClick={onAgain}>Keep going ({left} more)</Button>}
+          {left > 0 && !mapId && <Button variant="duo" size="lg" onClick={onAgain}>Keep going ({left} more)</Button>}
           <ButtonLink href={back} variant={left > 0 && !mapId ? "secondary" : "primary"}>
             Done
           </ButtonLink>
@@ -130,7 +130,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     <div className="mx-auto max-w-xl">
       <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} / ${queue.length}`}>
         {stats.done > 0 && (
-          <button type="button" className="ui h-10 shrink-0 rounded-full bg-surface-2 px-4 text-[0.875rem] font-medium hover:bg-surface-3" onClick={() => setStopped(true)}>
+          <button type="button" className="ui h-10 shrink-0 rounded-pill bg-surface-2 px-4 text-[0.875rem] font-medium hover:bg-surface-3" onClick={() => setStopped(true)}>
             Finish
           </button>
         )}
