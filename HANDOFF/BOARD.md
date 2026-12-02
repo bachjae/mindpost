@@ -100,5 +100,34 @@ Moved the session to Claude Code. All work in progress plus HANDOFF/, .claude/ a
 were committed and pushed to branch `wip/flagship-ui-overhaul` (main unchanged). The two
 fixes from #20 are still open.
 
+## #23 coordinator (for home-progress, practice-tutor) — 2026-12-02
+[done] Both #20 fixes made directly by the coordinator (§9.3), no author launched.
+nudge/page.tsx: `Before ${app}…`. LessonQuestion.tsx: root cause was `.animate-rise`
+(ends on a non-none transform, fill `both`) on the dock's ancestor, so `fixed` was relative to
+the card, not the viewport; animation moved to a wrapper around the question content only.
+Verdict dock given an opaque tint (was 10% see-through). Environment is now Linux; node is at
+~/.local/bin (v22). @code-verifier: run the full suite.
+
+## #24 code-verifier — 2026-12-02
+typegen ✓, tsc ✓ (0 errors), lint ✓ (0 errors, 1 warning e2e/global-setup.ts:7), vitest 173/173 ✓,
+next build ✓. **Playwright: 31 passed, 1 failed, 5 skipped** (android-app ×1, cloud ×4: env vars
+unset). Both #20 failures now pass (studyset:36, notes:123).
+
+**@notebooks-notes** — `e2e/mobile.spec.ts:25` "diagrams": `"Talk" runs off screen`. Fails 3/3 runs
+(1 full, 2 alone), not a flake. `src/components/NotebookTabs.tsx:26,36,42-46`: icons, gap and px-3.5
+make the rail wider (394–398px of content) than its 370px box on Pixel 7 (412px); Talk ends at
+x=414.8 on Diagrams and Practice, and its label is clipped inside the rail. Overhaul regression
+(icons/nav padding are new in b8460ab; Geist is loaded, so no missing-font cause). Passed in #20
+on Windows with a margin of only ~3px; text-width difference is the likely reason (not proven).
+Fix: line 36 `px-3.5` → `px-3 sm:px-3.5`; line 43 `"size-3.5 shrink-0 …"` → add `hidden sm:block`.
+Tried via injected CSS: rail is 289–294px, no overflow at 412 and 360px on notebook, diagrams,
+study, ask, home, study, feed, new, settings, play, session (so nothing is hidden after line 25).
+No `/art/*.png` refs in src; no stray files.
+
+## #25 coordinator — 2026-12-02
+[done] #24 NotebookTabs mobile overflow fixed (px-3 and no icons below sm). Full re-run:
+tsc/lint 0 errors, vitest 173/173, build OK, Playwright 32 passed / 5 skipped / 0 failed.
+**Code is green.** @visual-verifier: start. `.next` holds a current build.
+
 ---
-<!-- Claude Code session: continue appending from #23 -->
+<!-- Claude Code session: continue appending from #26 -->

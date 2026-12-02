@@ -69,109 +69,112 @@ export function LessonQuestion({
   const answerText = q.kind === "choice" ? q.options[q.answer] : q.answer;
 
   return (
-    <div data-testid="review-question" data-kind={q.kind} className="animate-rise">
-      <div className="ui flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-text-2">
-          {q.fresh && (
-            <span className="mono inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-accent">
-              <Sparkles className="size-3" strokeWidth={2} aria-hidden="true" />
-              New
-            </span>
-          )}
-          <span className="truncate">{q.topic}</span>
+    <div data-testid="review-question" data-kind={q.kind}>
+      {/* Only the question animates: a transform on an ancestor of the dock would stop it being fixed to the viewport. */}
+      <div className="animate-rise">
+        <div className="ui flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-text-2">
+            {q.fresh && (
+              <span className="mono inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-accent">
+                <Sparkles className="size-3" strokeWidth={2} aria-hidden="true" />
+                New
+              </span>
+            )}
+            <span className="truncate">{q.topic}</span>
+          </div>
+          <span aria-hidden="true" className="hidden shrink-0 items-center gap-1.5 text-[0.75rem] text-muted sm:inline-flex">
+            {q.kind === "choice" && (
+              <>
+                <kbd className="kbd">1</kbd>
+                <span>–</span>
+                <kbd className="kbd">{q.options.length}</kbd>
+                <span className="mx-0.5">·</span>
+              </>
+            )}
+            <kbd className="kbd">↵</kbd>
+          </span>
         </div>
-        <span aria-hidden="true" className="hidden shrink-0 items-center gap-1.5 text-[0.75rem] text-muted sm:inline-flex">
-          {q.kind === "choice" && (
-            <>
-              <kbd className="kbd">1</kbd>
-              <span>–</span>
-              <kbd className="kbd">{q.options.length}</kbd>
-              <span className="mx-0.5">·</span>
-            </>
-          )}
-          <kbd className="kbd">↵</kbd>
-        </span>
-      </div>
 
-      {q.kind === "choice" ? (
-        <>
-          <h2 className="mt-3.5 text-[1.5rem] font-semibold leading-snug tracking-tight sm:text-[1.75rem]">{q.question}</h2>
-          <ul className="mt-6 grid gap-2.5">
-            {q.options.map((o, i) => {
-              const state = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
-              return (
-                <li key={i}>
-                  <button
-                    type="button"
-                    disabled={!!result}
-                    aria-pressed={picked === i}
-                    data-state={state}
-                    onClick={() => setPicked(i)}
-                    className={cn(
-                      "tile-duo ui group flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left text-[0.9375rem] font-medium leading-snug sm:text-[1rem]",
-                      state === "dim" && "opacity-45",
-                      state === "wrong" && "animate-shake",
-                    )}
-                  >
-                    {state === "right" ? (
-                      <span
-                        aria-hidden="true"
-                        className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-white shadow-xs"
-                      >
-                        <Check className="size-3.5" strokeWidth={2.75} />
-                      </span>
-                    ) : state === "wrong" ? (
-                      <span
-                        aria-hidden="true"
-                        className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f43f5e] text-white shadow-xs"
-                      >
-                        <X className="size-3.5" strokeWidth={2.75} />
-                      </span>
-                    ) : (
-                      <kbd
-                        aria-hidden="true"
-                        className={cn(
-                          "kbd flex size-6 shrink-0 items-center justify-center p-0 text-[0.75rem] font-semibold transition-colors",
-                          picked === i && "border-accent! bg-accent! text-on-accent!",
-                        )}
-                      >
-                        {i + 1}
-                      </kbd>
-                    )}
-                    <span className="min-w-0 flex-1">{o}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : (
-        <>
-          <h2 className="mt-3.5 text-[1.5rem] font-semibold tracking-tight sm:text-[1.75rem]">Which term is this?</h2>
-          <p className="sheet mt-5 p-5 text-[1.0625rem] leading-relaxed text-text sm:p-6 sm:text-[1.125rem]">{q.prompt}</p>
-          <label className="mt-4 block">
-            <span className="sr-only">Your answer</span>
-            <input
-              ref={inputRef}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              disabled={!!result}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="Type the term…"
-              className={cn(
-                "ui h-13 w-full rounded-xl border bg-surface px-4 text-[1.0625rem] font-medium transition-all placeholder:text-muted focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none!",
-                result
-                  ? result.right
-                    ? "border-[#10b981]/50 bg-[#10b981]/10 text-[#10b981]"
-                    : "border-[#f43f5e]/50 bg-[#f43f5e]/10 text-[#f43f5e]"
-                  : "border-border hover:border-border-strong",
-              )}
-            />
-          </label>
-        </>
-      )}
+        {q.kind === "choice" ? (
+          <>
+            <h2 className="mt-3.5 text-[1.5rem] font-semibold leading-snug tracking-tight sm:text-[1.75rem]">{q.question}</h2>
+            <ul className="mt-6 grid gap-2.5">
+              {q.options.map((o, i) => {
+                const state = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
+                return (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      disabled={!!result}
+                      aria-pressed={picked === i}
+                      data-state={state}
+                      onClick={() => setPicked(i)}
+                      className={cn(
+                        "tile-duo ui group flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left text-[0.9375rem] font-medium leading-snug sm:text-[1rem]",
+                        state === "dim" && "opacity-45",
+                        state === "wrong" && "animate-shake",
+                      )}
+                    >
+                      {state === "right" ? (
+                        <span
+                          aria-hidden="true"
+                          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-white shadow-xs"
+                        >
+                          <Check className="size-3.5" strokeWidth={2.75} />
+                        </span>
+                      ) : state === "wrong" ? (
+                        <span
+                          aria-hidden="true"
+                          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f43f5e] text-white shadow-xs"
+                        >
+                          <X className="size-3.5" strokeWidth={2.75} />
+                        </span>
+                      ) : (
+                        <kbd
+                          aria-hidden="true"
+                          className={cn(
+                            "kbd flex size-6 shrink-0 items-center justify-center p-0 text-[0.75rem] font-semibold transition-colors",
+                            picked === i && "border-accent! bg-accent! text-on-accent!",
+                          )}
+                        >
+                          {i + 1}
+                        </kbd>
+                      )}
+                      <span className="min-w-0 flex-1">{o}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-3.5 text-[1.5rem] font-semibold tracking-tight sm:text-[1.75rem]">Which term is this?</h2>
+            <p className="sheet mt-5 p-5 text-[1.0625rem] leading-relaxed text-text sm:p-6 sm:text-[1.125rem]">{q.prompt}</p>
+            <label className="mt-4 block">
+              <span className="sr-only">Your answer</span>
+              <input
+                ref={inputRef}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                disabled={!!result}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Type the term…"
+                className={cn(
+                  "ui h-13 w-full rounded-xl border bg-surface px-4 text-[1.0625rem] font-medium transition-all placeholder:text-muted focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none!",
+                  result
+                    ? result.right
+                      ? "border-[#10b981]/50 bg-[#10b981]/10 text-[#10b981]"
+                      : "border-[#f43f5e]/50 bg-[#f43f5e]/10 text-[#f43f5e]"
+                    : "border-border hover:border-border-strong",
+                )}
+              />
+            </label>
+          </>
+        )}
+      </div>
 
       {/* Frosted-glass bottom action & verdict dock */}
       <div
@@ -180,8 +183,8 @@ export function LessonQuestion({
           !result
             ? "border-border bg-surface/82"
             : result.right
-              ? "border-[#10b981]/30 bg-[#10b981]/10"
-              : "border-[#f43f5e]/30 bg-[#f43f5e]/10",
+              ? "border-[#10b981]/30 bg-[color-mix(in_srgb,#10b981_12%,var(--surface))]"
+              : "border-[#f43f5e]/30 bg-[color-mix(in_srgb,#f43f5e_12%,var(--surface))]",
         )}
         role={result ? "status" : undefined}
       >

@@ -60,7 +60,7 @@ function Nudge() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="ui inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-2 px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
               {something ? <ShieldAlert className="size-3.5 text-[color:var(--accent,var(--text))]" strokeWidth={2} aria-hidden /> : <Check className="size-3.5 text-[color:var(--good)]" strokeWidth={2.25} aria-hidden />}
-              {app ? `Before ${app}` : "Focus check"}
+              {app ? `Before ${app}…` : "Focus check"}
             </span>
             {streak > 0 && (
               <span className="mono inline-flex items-center gap-1 rounded-pill border border-border bg-surface-2 px-2.5 py-1 text-[0.75rem] font-semibold text-text">
