@@ -53,7 +53,7 @@ function Figure({
           </h2>
           <p className="ui mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-muted" role="status">
             {drawing ? (
-              <span className="inline-flex items-center gap-1.5 text-[var(--accent,var(--text-2))]">
+              <span className="inline-flex items-center gap-1.5 text-[var(--accent-text,var(--text-2))]">
                 <Spinner className="size-3" /> Redrawing…
               </span>
             ) : (
@@ -64,7 +64,7 @@ function Figure({
                 {due > 0 && (
                   <>
                     <span>·</span>
-                    <span className="mono text-[var(--accent,var(--text))]">{due} due</span>
+                    <span className="mono text-[var(--accent-text,var(--text))]">{due} due</span>
                   </>
                 )}
               </>
@@ -150,7 +150,7 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
     <div className="card-hue flex flex-col items-center gap-3 p-8 text-center sm:p-10" role="status">
       {queued ? (
         <>
-          <Spinner className="size-6 text-[var(--accent,currentColor)]" />
+          <Spinner className="size-6 text-[var(--accent-text,currentColor)]" />
           <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">Drawing your diagrams…</h2>
           <p className="max-w-sm text-[0.9375rem] text-text-2">
             Linkly is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.

@@ -994,7 +994,7 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 <span className="ui flex flex-wrap items-center gap-x-2 text-[0.875rem] font-semibold leading-snug text-text">
-                  {e.symbol && <span className="font-display italic text-[var(--accent,var(--primary-text))]">{e.symbol}</span>}
+                  {e.symbol && <span className="font-display italic text-[var(--accent-text,var(--primary-text))]">{e.symbol}</span>}
                   {e.label}
                   {e.extra && (
                     <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-px text-[0.625rem] font-medium text-muted">
@@ -1274,7 +1274,7 @@ export function DiagramView({
                         : "text-text-2 hover:text-text",
                     )}
                   >
-                    <Icon className={cn("size-3.5", active ? "text-[var(--accent,currentColor)]" : "text-muted")} strokeWidth={2} aria-hidden />
+                    <Icon className={cn("size-3.5", active ? "text-[var(--accent-text,currentColor)]" : "text-muted")} strokeWidth={2} aria-hidden />
                     {text}
                   </button>
                 );
@@ -1445,7 +1445,7 @@ export function DiagramView({
                 <EntryArt entry={sel} size={42} className="shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-semibold leading-snug text-text">
-                    {sel.symbol && <span className="font-display italic text-[var(--accent,var(--primary-text))]">{sel.symbol}</span>}
+                    {sel.symbol && <span className="font-display italic text-[var(--accent-text,var(--primary-text))]">{sel.symbol}</span>}
                     <span className="hl rounded-[5px] px-1 py-px text-text">{sel.label}</span>
                     {canPlay && playAt >= 0 && (
                       <span className="mono rounded bg-surface px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted">

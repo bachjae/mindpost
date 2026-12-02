@@ -98,12 +98,12 @@ function GradeDock({
         aria-label="Didn't know it"
         disabled={disabled}
         onClick={onAgain}
-        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 px-3 text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
+        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 px-3 text-miss-text transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
       >
         <span aria-hidden="true" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
           <X className="size-3.5" strokeWidth={2.5} />
           Again
-          <kbd className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">←</kbd>
+          <kbd className="kbd hidden border-[#f43f5e]/30 bg-transparent text-miss-text sm:inline-block">←</kbd>
         </span>
         <span aria-hidden="true" className="mono text-[0.6875rem] opacity-80">
           &lt;10m
@@ -132,12 +132,12 @@ function GradeDock({
         aria-label="Knew it"
         disabled={disabled}
         onClick={onGood}
-        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 px-3 text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
+        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 px-3 text-duo-text transition-all hover:bg-[#10b981]/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
       >
         <span aria-hidden="true" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
           <Check className="size-3.5" strokeWidth={2.75} />
           Knew it
-          <kbd className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">→</kbd>
+          <kbd className="kbd hidden border-[#10b981]/30 bg-transparent text-duo-text sm:inline-block">→</kbd>
         </span>
         <span aria-hidden="true" className="mono text-[0.6875rem] opacity-80">
           1d+
@@ -156,7 +156,7 @@ function Verdict({ right, children }: { right: boolean; children?: React.ReactNo
       )}
       role="status"
     >
-      <div className={cn("ui flex items-center gap-2.5 text-[1.0625rem] font-semibold", right ? "text-[#10b981]" : "text-[#f43f5e]")}>
+      <div className={cn("ui flex items-center gap-2.5 text-[1.0625rem] font-semibold", right ? "text-duo-text" : "text-miss-text")}>
         <span
           aria-hidden="true"
           className={cn("animate-check flex size-7 items-center justify-center rounded-lg text-white", right ? "bg-[#10b981]" : "bg-[#f43f5e]")}
@@ -358,20 +358,20 @@ export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { c
           <button
             type="button"
             onClick={() => fling.current?.("left")}
-            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
+            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-miss-text transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
           >
             False
-            <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">
+            <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-miss-text sm:inline-block">
               ←
             </kbd>
           </button>
           <button
             type="button"
             onClick={() => fling.current?.("right")}
-            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
+            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-duo-text transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
           >
             True
-            <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">
+            <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-duo-text sm:inline-block">
               →
             </kbd>
           </button>
@@ -450,20 +450,20 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
             <button
               type="button"
               onClick={() => fling.current?.("left")}
-              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
+              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-miss-text transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
             >
               Myth
-              <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">
+              <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-miss-text sm:inline-block">
                 ←
               </kbd>
             </button>
             <button
               type="button"
               onClick={() => fling.current?.("right")}
-              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
+              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-duo-text transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
             >
               Fact
-              <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">
+              <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-duo-text sm:inline-block">
                 →
               </kbd>
             </button>

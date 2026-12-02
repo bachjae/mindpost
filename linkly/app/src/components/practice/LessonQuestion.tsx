@@ -166,8 +166,8 @@ export function LessonQuestion({
                   "ui h-13 w-full rounded-xl border bg-surface px-4 text-[1.0625rem] font-medium transition-all placeholder:text-muted focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none!",
                   result
                     ? result.right
-                      ? "border-[#10b981]/50 bg-[#10b981]/10 text-[#10b981]"
-                      : "border-[#f43f5e]/50 bg-[#f43f5e]/10 text-[#f43f5e]"
+                      ? "border-[#10b981]/50 bg-[#10b981]/10 text-duo-text"
+                      : "border-[#f43f5e]/50 bg-[#f43f5e]/10 text-miss-text"
                     : "border-border hover:border-border-strong",
                 )}
               />
@@ -210,7 +210,7 @@ export function LessonQuestion({
                   type="button"
                   onClick={() => mark()}
                   disabled={!ready}
-                  className="btn-accent ui inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-7 text-[0.875rem] font-semibold transition-all disabled:pointer-events-none disabled:opacity-40 sm:w-44 sm:flex-none"
+                  className="btn-accent ui inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-7 text-[0.875rem] font-semibold transition-all disabled:pointer-events-none sm:w-44 sm:flex-none"
                 >
                   Check
                   <kbd aria-hidden="true" className="kbd hidden border-white/25 bg-white/15 text-white sm:inline-block">
@@ -227,8 +227,8 @@ export function LessonQuestion({
                   className={cn(
                     "animate-check mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border",
                     result.right
-                      ? "border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981]"
-                      : "border-[#f43f5e]/40 bg-[#f43f5e]/15 text-[#f43f5e]",
+                      ? "border-[#10b981]/40 bg-[#10b981]/15 text-duo-text"
+                      : "border-[#f43f5e]/40 bg-[#f43f5e]/15 text-miss-text",
                   )}
                 >
                   {result.right ? <Check className="size-5" strokeWidth={2.75} /> : <X className="size-5" strokeWidth={2.75} />}
@@ -238,14 +238,14 @@ export function LessonQuestion({
                     <p
                       className={cn(
                         "ui text-[1.0625rem] font-semibold leading-snug",
-                        result.right ? "text-[#10b981]" : "text-[#f43f5e]",
+                        result.right ? "text-duo-text" : "text-miss-text",
                       )}
                     >
                       {result.right ? (run >= 2 ? `${run + 1} in a row!` : "Nice!") : result.gaveUp ? "Here's the answer:" : "Correct answer:"}
                     </p>
                     {result.xp > 0 && (
                       <span className="mono inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[0.75rem] font-semibold text-text">
-                        {run >= 2 && result.right && <Flame className="size-3 text-[#f59e0b]" aria-hidden="true" />}
+                        {run >= 2 && result.right && <Flame className="size-3 text-warn" aria-hidden="true" />}
                         +{result.xp} XP
                       </span>
                     )}
@@ -261,8 +261,8 @@ export function LessonQuestion({
                 className={cn(
                   "ui inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-7 text-[0.875rem] font-semibold text-white transition-all active:scale-[0.98] sm:w-44",
                   result.right
-                    ? "bg-[#10b981] shadow-[0_4px_14px_-4px_rgba(16,185,129,0.45)] hover:brightness-105"
-                    : "bg-[#f43f5e] shadow-[0_4px_14px_-4px_rgba(244,63,94,0.45)] hover:brightness-105",
+                    ? "bg-[#047857] shadow-[0_4px_14px_-4px_rgba(16,185,129,0.45)] hover:brightness-105"
+                    : "bg-[#be123c] shadow-[0_4px_14px_-4px_rgba(244,63,94,0.45)] hover:brightness-105",
                 )}
               >
                 {continueLabel}

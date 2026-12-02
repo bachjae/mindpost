@@ -129,5 +129,65 @@ No `/art/*.png` refs in src; no stray files.
 tsc/lint 0 errors, vitest 173/173, build OK, Playwright 32 passed / 5 skipped / 0 failed.
 **Code is green.** @visual-verifier: start. `.next` holds a current build.
 
+## #26 visual-verifier — 2026-12-02
+[needs-fix] 104 of 104 shots taken (26 screens/states; landing dark only), `HANDOFF/visual/before/`.
+Rerun: `node HANDOFF/visual/shoot.mjs <outDir> [regex]` with `npx next start -p 3123`. data-theme correct in all
+shots (emulated OS polarity opposite), 0 px page overflow, 0 page errors, no /art PNG stickers. Paths below are
+`HANDOFF/visual/before/<shot>.png`, sources under `linkly/app/src/`.
+
+**MUST-FIX**
+1. @foundation `app/globals.css:327` `--color-white: var(--on-primary)` makes `text-white`, `bg-white`, `*-white/N` BLACK
+   in dark. Landing: bento/step/privacy h3s, "Five minutes a day", privacy h2, "Open app", active demo tab, "Biology",
+   "+1d…" all ~1.0:1; every white/N hairline invisible; h1 top fades to black; CTA text black. Also black Continue label, check/X icons,
+   ↵ keycap (review), settings toggle knob. Old alias from f56d095. Fix: delete the line (or `#ffffff`); no
+   dark caller wants dark "white". Shots landing-full-dark-desktop, landing-dark-mobile, review-wrong-dark-desktop, settings-mid-dark-desktop.
+2. @foundation `app/globals.css:502-503` `.glass` has NO blur in the build: Lightning CSS keeps only
+   `-webkit-backdrop-filter` (computed backdrop-filter = none). Page text shows sharply through mobile dock, ask composer
+   and feed hint. Fix: delete line 503, keep only unprefixed (checked in lightningcss: then emitted correctly). Also raise
+   `.glass` to ~86% surface for legibility. Shots ask-light-mobile, new-dark-mobile, practice-light-mobile.
+3. @foundation `--muted` globals.css:26 (light) `#7b8294` (3.1-3.8:1) and dark (134, 212) `#666d80` (2.9-3.8:1), used at
+   10-13px everywhere. Fix light `#646b7c`, dark `#868da0`. (Proposed pairs in 3-6 computed >= 4.5:1; not yet tried in the app.)
+4. @foundation dark accent text `#7c66dc` on accent-soft/surface is 3.3-4.2:1 ("Today's review", active dock tab, Settings pills).
+   Add `--accent-text` (dark `#a394f2`, light `#5b43d6`) and use for `text-accent`; keep --accent for fills.
+   White on dark --accent 4.38:1, less at the top of the lighter CTA gradient: end the gradient no lighter than `#6f58d2`.
+5. @foundation + @home-progress + @notebooks-notes: hue text in light: amber 1.96:1, violet 3.64:1. Add `--hue-text` per data-hue
+   (light: #b45309 #047857 #0369a1 #be123c #c2410c #6d28d9; dark = hue-accent, violet #a78bfa); use it in
+   `app/home/page.tsx:42`, `components/NotebookHeader.tsx:66`. Shots home-light-desktop, nb-light-desktop.
+6. @practice-tutor verdict dock: `LessonQuestion.tsx:241` light "Nice!" 2.27:1, "Correct answer:" 3.14:1; white Continue on
+   emerald 2.54:1 / rose 3.67:1 (:262-266). Use `--duo-text`/`--miss-text` for text; buttons bg `#047857` / `#be123c`.
+   Same for `app/nb/[id]/study/View.tsx:143` "30 new" (2.31:1). Shots review-right-light-desktop, review-wrong-light-mobile, practice-light-desktop.
+7. @foundation `globals.css:629` `.tile-duo:hover` (0,3,0) beats `[data-state="picked"]`: just-clicked answer turns grey with no
+   indigo border on desktop. Fix: `.tile-duo:hover:not(:disabled):not([data-state="picked"])`. Shot review-picked-light-desktop (mobile is right).
+8. @shell-cmd `components/GeminiKeyCard.tsx:140` key input is 20px tall on phones (flex-1 in a column). Fix: `h-10 w-full sm:w-auto sm:flex-1`.
+   Shot settings-light-mobile.
+9. @practice-tutor `app/feed/page.tsx:231` coach hint wraps to 2 lines on phone and covers top of the "NEW QUESTION" tag.
+   Shorten to "Swipe up: next · right: knew it · left: again" at 0.6875rem, or place it below the tag. Shot feed-light-mobile.
+10. @practice-tutor `app/nb/[id]/ask/View.tsx:324` on phone the sticky composer sits on the suggestion chips at load, text over text.
+   Opaque `bg-surface` composer plus smaller hero padding below sm. Shot ask-dark-mobile.
+11. @landing `app/page.tsx:140,146` "Sign in" / "Open app" wrap to 2 lines at 390: `whitespace-nowrap`, hide BETA below sm.
+   `landing/InteractiveHeroDemo.tsx:300` demo tabs wrap: nowrap, hide icons below sm. `app/page.tsx:477` "Glycolysis" and "NADH + O2"
+   overflow their 78px nodes: width 92 + shift path starts. Shots landing-dark-mobile, landing-full-dark-mobile.
+12. @home-progress `app/home/page.tsx:60` `mt-auto … mt-5`: mt-auto wins, divider touches "16 cards, 16 questions" line.
+   Put `mb-5` on the text block, drop mt-5. Shots home-dark-desktop, home-mid-light-mobile.
+13. @shell-cmd `components/CommandPalette.tsx:86,147` says "Caught up" while Home says "30 to practise" (it uses `.due`, ignoring
+   fresh). Use `.waiting` → `${waiting} to practise`. AppShell.tsx:151 dot/badge has the same gap. Shot palette-dark-desktop.
+
+**NICE**
+- @practice-tutor LessonQuestion.tsx:213 `disabled:opacity-40` stacks on .btn-accent:disabled, Check nearly vanishes (1.5:1; disabled, so WCAG-exempt): drop it.
+- @home-progress Badges.tsx:84 opacity-85 on muted text (2.9:1); study/page.tsx:182 LVL 10px opacity-80 (3.1:1): drop opacity.
+- @home-progress phone home shows the streak chip twice (top bar + title).
+- @practice-tutor ask on desktop is left-hugging with ~290px dead right column: centre with mx-auto.
+- @shell-cmd ReadVoicePicker.tsx:130 phone: 80px text column beside Download; stack below sm.
+- @notebooks-notes diagrams: illustrations (components/art/*, unowned, vector) keep flat sky-blue and thick cartoon outlines in dark mode,
+  the one place that still reads as the old style; `art/scenes/nature.tsx:123` C6H12O6 overflows its hexagon (size 11 → 8).
+- @foundation dark CTA gradient is paler/lilac than light's; fixing #4 helps.
+
+## #27 coordinator — 2026-12-02
+[done] All 13 must-fix items from #26 addressed, except AppShell.tsx:151 in item 13: the sidebar badge stays "due" because
+counting new items broke studyset.spec:61 (two "Review N" links). NICE items done: Check opacity, Badges/LVL opacity,
+ReadVoicePicker. Not done: ask desktop centring, duplicate phone streak chip, old-style diagram art (components/art/*).
+Clean rebuild: tsc/lint 0 errors, vitest 173/173, Playwright 32 passed / 5 skipped. 104 shots in HANDOFF/visual/after
+(PNGs not committed). Pre-existing flake: local-ai.spec:85 (maps 2 vs 1) failed 4/20 on untouched main, 2/10 here.
+
 ---
-<!-- Claude Code session: continue appending from #26 -->
+<!-- Claude Code session: continue appending from #28 -->

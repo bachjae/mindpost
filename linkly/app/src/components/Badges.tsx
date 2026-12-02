@@ -81,7 +81,7 @@ export function Badges() {
                 "relative flex items-center gap-3 rounded-xl p-3 transition-colors",
                 b.earned
                   ? "card-hue border-[color:var(--hue-border,var(--border-strong))]"
-                  : "border border-border bg-surface-2/40 opacity-85 hover:opacity-100",
+                  : "border border-border bg-surface-2/40",
               )}
             >
               {/* Emblem Tile */}
@@ -103,7 +103,7 @@ export function Badges() {
                     {b.name}
                   </p>
                   {b.earned ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-pill border border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] text-[color:var(--hue-accent,var(--good))]">
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-pill border border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] text-[color:var(--hue-text,var(--good))]">
                       <Check className="size-3" strokeWidth={2.75} aria-hidden />
                     </span>
                   ) : (

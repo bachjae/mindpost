@@ -131,7 +131,7 @@ export default function StudyPage() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2/80 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-2">
-                    <Flame className="size-3 text-[#f59e0b]" aria-hidden="true" />
+                    <Flame className="size-3 text-warn" aria-hidden="true" />
                     Daily Review
                   </span>
                   {counts.due > 0 && (
@@ -140,7 +140,7 @@ export default function StudyPage() {
                     </span>
                   )}
                   {counts.fresh > 0 && (
-                    <span className="mono rounded-md border border-[#10b981]/30 bg-[#10b981]/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#10b981]">
+                    <span className="mono rounded-md border border-[#10b981]/30 bg-[#10b981]/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-duo-text">
                       {counts.fresh} new
                     </span>
                   )}
@@ -328,7 +328,7 @@ export default function StudyPage() {
         {myths.length > 0 && (
           <section aria-labelledby="myth-h" className="sheet p-5">
             <div className="flex items-center gap-3">
-              <IconTile className="text-[#f43f5e]">
+              <IconTile className="text-miss-text">
                 <TriangleAlert strokeWidth={1.75} />
               </IconTile>
               <div>

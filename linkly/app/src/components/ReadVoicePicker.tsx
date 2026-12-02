@@ -126,7 +126,7 @@ export function ReadVoicePicker() {
           </ul>
 
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3">
-            <p className="ui min-w-0 flex-1 text-[0.8125rem] text-text-2">
+            <p className="ui min-w-0 basis-full sm:basis-0 sm:flex-1 text-[0.8125rem] text-text-2">
               Kokoro neural voice running locally{size ? <span className="mono"> ({size} MB once)</span> : ""}. Falls back to device voice until downloaded.
             </p>
             {ready ? (

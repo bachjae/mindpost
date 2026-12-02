@@ -54,8 +54,8 @@ export function TodayCard({ notebooks, href = "/review" }: { notebooks: Notebook
               className={cn(
                 "ui inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-1 text-[0.75rem] font-medium",
                 done
-                  ? "border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] text-[color:var(--hue-accent,var(--good))]"
-                  : "border-[color:var(--border-strong)] bg-[var(--accent-soft,var(--surface-2))] text-[color:var(--accent,var(--text))]",
+                  ? "border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] text-[color:var(--hue-text,var(--good))]"
+                  : "border-[color:var(--border-strong)] bg-[var(--accent-soft,var(--surface-2))] text-[color:var(--accent-text,var(--text))]",
               )}
             >
               {done ? (
@@ -228,7 +228,7 @@ export function QuestionWidget({ notebooks }: { notebooks: Notebook[] }) {
       className="card-hue relative overflow-hidden p-5 sm:p-6"
     >
       <div className="ui mb-4 flex items-center gap-2.5 border-b border-border pb-3.5 text-[0.8125rem]">
-        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent,var(--text))]">
+        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent-text,var(--text))]">
           <Sparkles className="size-3.5" strokeWidth={2} aria-hidden />
           Quick question
         </span>

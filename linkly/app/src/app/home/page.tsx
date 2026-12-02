@@ -39,7 +39,7 @@ function NotebookCard({ nb, profile }: { nb: Notebook; profile: Profile }) {
             {days === 0 ? "Exam today" : `Exam in ${days}d`}
           </span>
         ) : waiting > 0 ? (
-          <span className="mono inline-flex items-center gap-1 rounded-pill border border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] px-2.5 py-1 text-[0.6875rem] font-semibold text-[color:var(--hue-accent,var(--text))]">
+          <span className="mono inline-flex items-center gap-1 rounded-pill border border-[color:var(--hue-border,var(--border))] bg-[var(--hue-soft,var(--surface-2))] px-2.5 py-1 text-[0.6875rem] font-semibold text-[color:var(--hue-text,var(--text))]">
             {waiting} to practise
           </span>
         ) : (
@@ -50,14 +50,14 @@ function NotebookCard({ nb, profile }: { nb: Notebook; profile: Profile }) {
       </div>
 
       <p className="ui mt-4 text-[0.75rem] font-medium tracking-[0.01em] text-muted">{meta}</p>
-      <h3 className="mt-1 line-clamp-2 text-[1.125rem] font-semibold leading-snug tracking-[-0.02em] text-text transition-colors group-hover:text-[color:var(--hue-accent,var(--text))]">
+      <h3 className="mt-1 line-clamp-2 text-[1.125rem] font-semibold leading-snug tracking-[-0.02em] text-text transition-colors group-hover:text-[color:var(--hue-text,var(--text))]">
         {nb.title}
       </h3>
-      <p className="ui mt-1 line-clamp-1 text-[0.8125rem] text-text-2">
+      <p className="ui mb-5 mt-1 line-clamp-1 text-[0.8125rem] text-text-2">
         {making ? `${PENDING_LABEL[making]}\u2026` : contents(nb) || "Notes"}
       </p>
 
-      <div className="mt-auto flex items-center gap-3 border-t border-border pt-4 mt-5">
+      <div className="mt-auto flex items-center gap-3 border-t border-border pt-4">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span
             className="block h-1.5 flex-1 overflow-hidden rounded-pill bg-surface-3"
@@ -79,7 +79,7 @@ function NotebookCard({ nb, profile }: { nb: Notebook; profile: Profile }) {
         </div>
         <span
           aria-hidden
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-2 transition-all duration-200 group-hover:border-[color:var(--hue-border,var(--border-strong))] group-hover:bg-[var(--hue-soft,var(--surface-3))] group-hover:text-[color:var(--hue-accent,var(--text))]"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-2 transition-all duration-200 group-hover:border-[color:var(--hue-border,var(--border-strong))] group-hover:bg-[var(--hue-soft,var(--surface-3))] group-hover:text-[color:var(--hue-text,var(--text))]"
         >
           <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2} />
         </span>
@@ -236,7 +236,7 @@ export default function HomePage() {
                     )}
                   >
                     {tab.label}
-                    <span className="mono text-[0.6875rem] opacity-75">{tab.count}</span>
+                    <span className="mono text-[0.6875rem]">{tab.count}</span>
                   </button>
                 ))}
               </div>

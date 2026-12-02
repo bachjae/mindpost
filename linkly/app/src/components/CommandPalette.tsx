@@ -83,7 +83,7 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const due = ready ? practiceCounts(notebooks, profile).due : 0;
+  const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
   const streak = ready ? currentStreak(profile) : 0;
   const lv = levelInfo(profile.xp);
 
@@ -144,7 +144,7 @@ export function CommandPalette({
         title: "Start Today's Review",
         subtitle: "Spaced repetition & recall queue",
         keywords: "review practice quiz flashcards due study today srs",
-        badge: due > 0 ? `${due} due` : "Caught up",
+        badge: due > 0 ? `${due} ready` : "Caught up",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--accent)_32%,var(--border))] bg-accent-soft text-accent">
             <Zap className="size-3.5" strokeWidth={2} aria-hidden />

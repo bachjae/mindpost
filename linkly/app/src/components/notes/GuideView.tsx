@@ -172,7 +172,7 @@ function Body({ body }: { body: string }) {
             >
               <span
                 aria-hidden
-                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-[var(--accent,var(--text-2))]"
+                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-[var(--accent-text,var(--text-2))]"
               >
                 <Lightbulb className="size-3.5" strokeWidth={2} />
               </span>
@@ -253,7 +253,7 @@ export function GuideView({ md, guide, className }: { md?: string; guide?: Guide
             style={{ background: "var(--accent, var(--ink))" }}
           />
           <div className="mb-2 flex items-center gap-1.5">
-            <Sparkles className="size-3.5 text-[var(--accent,var(--text-2))]" strokeWidth={2} aria-hidden />
+            <Sparkles className="size-3.5 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
             <h2 className="ui text-[0.75rem] font-semibold tracking-[0.06em] text-text-2 uppercase">In short</h2>
           </div>
           <p className="read text-[1.09375rem] leading-[1.72] text-text">
@@ -292,7 +292,7 @@ export function GuideView({ md, guide, className }: { md?: string; guide?: Guide
         <section id="key-terms" aria-labelledby="terms-h" className="sheet scroll-mt-24 p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-3">
             <div className="flex items-center gap-2">
-              <BookMarked className="size-4 text-[var(--accent,var(--text-2))]" strokeWidth={2} aria-hidden />
+              <BookMarked className="size-4 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
               <h2 id="terms-h" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.25rem]">
                 Key terms
               </h2>
@@ -321,7 +321,7 @@ export function GuideView({ md, guide, className }: { md?: string; guide?: Guide
         <section id="check-yourself" aria-labelledby="checks-h" className="sheet scroll-mt-24 p-5 sm:p-6">
           <div className="mb-1 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <HelpCircle className="size-4 text-[var(--accent,var(--text-2))]" strokeWidth={2} aria-hidden />
+              <HelpCircle className="size-4 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
               <h2 id="checks-h" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.25rem]">
                 Check yourself
               </h2>

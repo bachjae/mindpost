@@ -173,7 +173,7 @@ function Game() {
         </div>
         {best !== null && !done && (
           <span className="mono hidden items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-2.5 py-1 text-[0.75rem] text-text-2 sm:inline-flex">
-            <Trophy className="size-3.5 text-[#f59e0b]" aria-hidden="true" />
+            <Trophy className="size-3.5 text-warn" aria-hidden="true" />
             Best {secs(best)}
           </span>
         )}
@@ -190,10 +190,10 @@ function Game() {
         <div className="card-hue relative flex flex-col items-center gap-3 px-6 py-12 text-center" data-hue={1} role="status">
           <Confetti />
           <p className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2/80 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-2">
-            {best !== null && elapsed <= best && <Trophy className="size-3.5 text-[#f59e0b]" aria-hidden="true" />}
+            {best !== null && elapsed <= best && <Trophy className="size-3.5 text-warn" aria-hidden="true" />}
             {best !== null && elapsed <= best ? "Personal Best" : "Grid Cleared"}
           </p>
-          <p className="mono mt-1 text-[3.5rem] font-semibold leading-none tracking-tight text-[#10b981] sm:text-[4rem]">
+          <p className="mono mt-1 text-[3.5rem] font-semibold leading-none tracking-tight text-duo-text sm:text-[4rem]">
             <span>{secs(elapsed)}</span>
           </p>
           <p className="ui text-[0.875rem] text-text-2">

@@ -210,12 +210,12 @@ function Feed() {
               aria-label={`${score.xp} points this sitting`}
             >
               <span className="mono flex items-center gap-1 font-semibold text-text">
-                <Zap className="size-3.5 fill-[#f59e0b] text-[#f59e0b]" strokeWidth={2} aria-hidden="true" /> {score.xp} XP
+                <Zap className="size-3.5 fill-[#f59e0b] text-warn" strokeWidth={2} aria-hidden="true" /> {score.xp} XP
               </span>
               {score.run >= 2 && (
                 <>
                   <span className="h-3 w-px bg-border" aria-hidden="true" />
-                  <span key={score.run} className="mono animate-bump font-semibold text-[#10b981]">
+                  <span key={score.run} className="mono animate-bump font-semibold text-duo-text">
                     {score.run} in a row
                   </span>
                 </>
@@ -229,8 +229,8 @@ function Feed() {
 
           {coach && (
             <div className="ui pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center px-4">
-              <p className="glass animate-rise max-w-sm rounded-xl px-3.5 py-2 text-center text-[0.75rem] leading-snug text-text-2 shadow-sm sm:max-w-none">
-                <span className="sm:hidden">Swipe up for next card · Swipe right if you knew it, left if not.</span>
+              <p className="glass animate-rise max-w-full whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-[0.6875rem] sm:px-3.5 sm:py-2 sm:text-[0.75rem] leading-snug text-text-2 shadow-sm sm:max-w-none">
+                <span className="sm:hidden">Swipe up: next · right: knew it · left: again</span>
                 <span className="hidden items-center gap-1.5 sm:inline-flex">
                   <kbd className="kbd">Space</kbd> flip · <kbd className="kbd">←</kbd> again · <kbd className="kbd">→</kbd> knew it · <kbd className="kbd">↓</kbd> next
                 </span>

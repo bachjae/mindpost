@@ -82,8 +82,8 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
     const pct = Math.round((stats.right / queue.length) * 100);
     const streak = currentStreak(profile);
     const tiles = [
-      { label: "Total XP", value: `+${stats.xp}`, icon: Zap, hue: 0, accent: "text-[#f59e0b]" },
-      { label: pct >= 80 ? "Precision" : "Accuracy", value: `${pct}%`, icon: Target, hue: 1, accent: "text-[#10b981]" },
+      { label: "Total XP", value: `+${stats.xp}`, icon: Zap, hue: 0, accent: "text-warn" },
+      { label: pct >= 80 ? "Precision" : "Accuracy", value: `${pct}%`, icon: Target, hue: 1, accent: "text-duo-text" },
       { label: "Streak", value: `${streak}d`, icon: Flame, hue: 4, accent: "text-[#f97316]" },
     ];
     return (
@@ -170,7 +170,7 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
           />
         </div>
         {run >= 2 && (
-          <span className="mono animate-bump inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-2 py-1 text-[0.75rem] font-semibold text-[#f59e0b]">
+          <span className="mono animate-bump inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-2 py-1 text-[0.75rem] font-semibold text-warn">
             <Flame className="size-3.5 fill-current" aria-hidden="true" />
             {run}
           </span>

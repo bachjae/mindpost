@@ -297,13 +297,13 @@ export function InteractiveHeroDemo() {
                   aria-selected={active}
                   onClick={() => setTab(id)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.75rem] font-medium transition-all",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[0.75rem] font-medium transition-all",
                     active
                       ? "bg-[#7c66dc]/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ring-1 ring-[#7c66dc]/50"
                       : "text-[#8e96aa] hover:text-[#e2e5ef]",
                   )}
                 >
-                  <Icon className="size-3.5" aria-hidden />
+                  <Icon className="hidden size-3.5 sm:block" aria-hidden />
                   {label}
                 </button>
               );
@@ -341,7 +341,7 @@ export function InteractiveHeroDemo() {
                   <span className="size-1.5 rounded-full bg-[#7c66dc]" aria-hidden />
                   Interactive Recall · {deckIdx + 1} / {DECKS.length}
                 </span>
-                <span className="mono truncate text-[0.6875rem] text-[#6d7488]">{deck.sourceRef}</span>
+                <span className="mono truncate text-[0.6875rem] text-[#868da0]">{deck.sourceRef}</span>
               </div>
 
               <p className="mt-2.5 text-[1.0625rem] font-semibold leading-snug tracking-[-0.015em] text-[#f4f5f8] sm:text-[1.125rem]">

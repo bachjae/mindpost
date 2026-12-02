@@ -183,7 +183,7 @@ export default function NotebookPage() {
               className={cn(
                 "ui flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-[0.8125rem] font-semibold transition-all active:scale-[0.99]",
                 reading
-                  ? "border-[var(--accent,var(--ink))] bg-[var(--accent-soft,var(--surface-2))] text-[var(--accent,var(--text))]"
+                  ? "border-[var(--accent,var(--ink))] bg-[var(--accent-soft,var(--surface-2))] text-[var(--accent-text,var(--text))]"
                   : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
               )}
             >
@@ -253,7 +253,7 @@ export default function NotebookPage() {
             <GuideView guide={guide} />
           ) : (
             <section className="card-hue space-y-3.5 p-5 sm:p-6">
-              <div className="flex items-center gap-2 text-[var(--accent,var(--text))]">
+              <div className="flex items-center gap-2 text-[var(--accent-text,var(--text))]">
                 <Sparkles className="size-4" strokeWidth={2} aria-hidden />
                 <span className="ui text-[0.75rem] font-semibold tracking-[0.06em] uppercase">AI Study Synthesis</span>
               </div>
@@ -307,7 +307,7 @@ export default function NotebookPage() {
                   onClick={() => setAdding(true)}
                   className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-[0.8125rem] font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-2"
                 >
-                  <Plus className="size-4 text-[var(--accent,currentColor)]" strokeWidth={2} aria-hidden />{" "}
+                  <Plus className="size-4 text-[var(--accent-text,currentColor)]" strokeWidth={2} aria-hidden />{" "}
                   <span id="add-h">Add more notes</span>
                 </button>
                 {guide && (

@@ -113,7 +113,7 @@ function Building({ steps, at, detail }: { steps: string[]; at: number; detail?:
       aria-live="polite"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="ui inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-[var(--accent,var(--text))] uppercase">
+        <span className="ui inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-[var(--accent-text,var(--text))] uppercase">
           <Sparkles className="size-3.5" aria-hidden /> Synthesizing Notebook
         </span>
         <span className="mono text-[0.75rem] font-medium text-muted">
@@ -436,7 +436,7 @@ function Composer() {
       <header className="mb-6 flex items-start justify-between gap-4" data-hue="5">
         <div className="min-w-0">
           <div className="ui mb-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-text-2 uppercase">
-            <Sparkles className="size-3 text-[var(--accent,currentColor)]" aria-hidden /> New Notebook
+            <Sparkles className="size-3 text-[var(--accent-text,currentColor)]" aria-hidden /> New Notebook
           </div>
           <h1 className="text-[1.875rem] font-bold tracking-[-0.035em] text-text sm:text-[2.375rem]">
             What are you studying?
@@ -462,7 +462,7 @@ function Composer() {
             aria-hidden
             className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface/85 backdrop-blur-sm"
           >
-            <UploadCloud className="size-8 text-[var(--accent,var(--ink))]" strokeWidth={1.75} />
+            <UploadCloud className="size-8 text-[var(--accent-text,var(--ink))]" strokeWidth={1.75} />
             <span className="ui text-sm font-semibold text-text">Drop PDFs, slides, recordings, photos or Anki decks</span>
           </div>
         )}
@@ -537,7 +537,7 @@ function Composer() {
               </button>
             )}
             <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
-              <Paperclip className="size-3.5 text-[var(--accent,currentColor)]" strokeWidth={2} aria-hidden /> File
+              <Paperclip className="size-3.5 text-[var(--accent-text,currentColor)]" strokeWidth={2} aria-hidden /> File
               <input
                 type="file"
                 multiple
@@ -599,13 +599,13 @@ function Composer() {
               )}
               <span className="relative flex min-w-0 items-center gap-2">
                 {f.status === "working" ? (
-                  <Spinner className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" />
+                  <Spinner className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" />
                 ) : f.status === "error" ? (
                   <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
                 ) : f.kind === "audio" ? (
-                  <FileAudio className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" aria-hidden />
+                  <FileAudio className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" aria-hidden />
                 ) : (
-                  <FileText className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" aria-hidden />
+                  <FileText className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" aria-hidden />
                 )}
                 <span className="truncate font-medium">{f.name}</span>
                 {f.note && (
@@ -635,7 +635,7 @@ function Composer() {
       {kind && KindIcon && (
         <section aria-label="What this is" className="sheet mt-4 space-y-3.5 p-4">
           <div className="ui flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.875rem]" role="status" data-testid="detected">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent,var(--border))] bg-[var(--accent-soft,var(--surface-2))] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--accent,var(--text))]">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent,var(--border))] bg-[var(--accent-soft,var(--surface-2))] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--accent-text,var(--text))]">
               <KindIcon className="size-3.5" strokeWidth={2} aria-hidden />
               {KIND_BADGE[kind]}
             </span>

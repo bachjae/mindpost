@@ -98,8 +98,8 @@ export function QuickQuestion({
       className={cn(
         "ui animate-pop-in flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-[0.9375rem] font-semibold",
         result.right
-          ? "border-[#10b981]/30 bg-[#10b981]/10 text-[#10b981]"
-          : "border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[#f43f5e]",
+          ? "border-[#10b981]/30 bg-[#10b981]/10 text-duo-text"
+          : "border-[#f43f5e]/30 bg-[#f43f5e]/10 text-miss-text",
       )}
       role="status"
     >
@@ -127,7 +127,7 @@ export function QuickQuestion({
       className={cn(
         "ui flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[0.875rem] font-semibold text-white transition-all active:scale-[0.98]",
         result && !result.right
-          ? "bg-[#f43f5e] shadow-[0_4px_14px_-4px_rgba(244,63,94,0.4)] hover:brightness-105"
+          ? "bg-[#be123c] shadow-[0_4px_14px_-4px_rgba(244,63,94,0.4)] hover:brightness-105"
           : "btn-accent",
       )}
     >
@@ -244,7 +244,7 @@ export function QuickQuestion({
             className={cn(
               "animate-pop-in rounded-xl border px-4 py-3 font-display text-[1.25rem] font-semibold leading-snug",
               result.right
-                ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#10b981]"
+                ? "border-[#10b981]/35 bg-[#10b981]/10 text-duo-text"
                 : "border-border bg-surface-2 text-text",
             )}
           >

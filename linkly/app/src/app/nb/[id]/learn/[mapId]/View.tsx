@@ -128,7 +128,7 @@ export default function WalkthroughPage() {
             </h2>
             {writing && (
               <span className="ui inline-flex items-center gap-1.5 text-[0.75rem] text-muted" role="status">
-                <Spinner className="size-3 text-[var(--accent,currentColor)]" /> Writing fuller walkthrough…
+                <Spinner className="size-3 text-[var(--accent-text,currentColor)]" /> Writing fuller walkthrough…
               </span>
             )}
           </div>

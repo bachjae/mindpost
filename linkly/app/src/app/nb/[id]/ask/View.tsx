@@ -214,7 +214,7 @@ function TalkInner() {
         <div role="log" aria-live="polite" aria-label="Conversation" className="flex-1 space-y-4 pb-6">
           {messages.length === 0 && (
             <div className="space-y-4 pt-1">
-              <div className="card-hue flex flex-col items-center px-6 py-8 text-center" data-hue={hueOf(nb.id)}>
+              <div className="card-hue flex flex-col items-center px-5 py-5 text-center sm:px-6 sm:py-8" data-hue={hueOf(nb.id)}>
                 <div className="emblem-hue flex size-13 items-center justify-center rounded-2xl">
                   <ArtImage art="bubble" className="size-7" />
                 </div>
@@ -267,7 +267,7 @@ function TalkInner() {
                 <div className="sheet px-5 py-4">
                   <p className="read whitespace-pre-wrap text-[0.96875rem] leading-relaxed text-text">{m.text}</p>
                   {m.outsideNotes && (
-                    <p className="ui mt-2.5 rounded-lg border border-[#f59e0b]/25 bg-[#f59e0b]/10 px-2.5 py-1.5 text-[0.75rem] font-medium text-[#f59e0b]">
+                    <p className="ui mt-2.5 rounded-lg border border-[#f59e0b]/25 bg-[#f59e0b]/10 px-2.5 py-1.5 text-[0.75rem] font-medium text-warn">
                       Beyond your notes: double-check this.
                     </p>
                   )}
@@ -312,7 +312,7 @@ function TalkInner() {
           )}
 
           {error && (
-            <p role="alert" className="ui rounded-xl border border-[#f43f5e]/35 bg-[#f43f5e]/10 p-3.5 text-[0.875rem] text-[#f43f5e]">
+            <p role="alert" className="ui rounded-xl border border-[#f43f5e]/35 bg-[#f43f5e]/10 p-3.5 text-[0.875rem] text-miss-text">
               {error}
             </p>
           )}
@@ -321,8 +321,8 @@ function TalkInner() {
         </div>
 
         {/* Frosted-glass bottom composer & voice orb bar */}
-        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 pt-2 sm:bottom-3 sm:mx-0">
-          <div className="glass rounded-2xl p-2.5 shadow-[var(--shadow-lift)]">
+        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 pt-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-28 after:bg-bg after:content-[''] sm:bottom-3 sm:mx-0 sm:after:hidden">
+          <div className="rounded-2xl border border-border bg-surface p-2.5 shadow-[var(--shadow-lift)]">
             {talking ? (
               <div className="flex items-center gap-2.5">
                 <span
@@ -330,7 +330,7 @@ function TalkInner() {
                   className={cn(
                     "ui flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[0.875rem] font-medium",
                     dictation.status === "listening"
-                      ? "border-[#10b981]/40 bg-[#10b981]/10 text-[#10b981]"
+                      ? "border-[#10b981]/40 bg-[#10b981]/10 text-duo-text"
                       : "border-accent/40 bg-accent-soft text-text",
                   )}
                 >
@@ -365,7 +365,7 @@ function TalkInner() {
                   type="button"
                   onClick={stopTalking}
                   aria-label="End conversation"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f43f5e] text-white transition-all hover:brightness-105 active:scale-[0.97]"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e11d48] text-white transition-all hover:brightness-105 active:scale-[0.97]"
                 >
                   <Square className="size-3.5 fill-current" aria-hidden="true" />
                 </button>
@@ -421,7 +421,7 @@ function TalkInner() {
             )}
 
             {dictation.error && (
-              <p role="alert" className="ui mt-2 px-2 text-[0.8125rem] text-[#f43f5e]">
+              <p role="alert" className="ui mt-2 px-2 text-[0.8125rem] text-miss-text">
                 {dictation.error}
               </p>
             )}

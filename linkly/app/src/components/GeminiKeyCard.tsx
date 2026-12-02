@@ -137,7 +137,7 @@ export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }
               spellCheck={false}
               aria-label="Gemini API key"
               placeholder="AIza..."
-              className="mono h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3.5 text-[0.875rem] text-text placeholder:text-muted transition-colors focus:border-accent focus:outline-none"
+              className="mono h-10 w-full min-w-0 shrink-0 sm:w-auto sm:flex-1 sm:shrink rounded-xl border border-border bg-surface-2 px-3.5 text-[0.875rem] text-text placeholder:text-muted transition-colors focus:border-accent focus:outline-none"
             />
             <Button
               type="submit"

@@ -94,7 +94,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
             <ul className="mt-2 space-y-2">
               {result.incorrect.map((x, i) => (
                 <li key={i} className="rounded-2xl border border-[#f43f5e]/30 bg-[#f43f5e]/8 p-4">
-                  <p className="text-[0.875rem] text-[#f43f5e] line-through decoration-[#f43f5e]/60">{x.said}</p>
+                  <p className="text-[0.875rem] text-miss-text line-through decoration-[#f43f5e]/60">{x.said}</p>
                   <p className="mt-1.5 text-[0.9375rem] text-text">{x.fix}</p>
                 </li>
               ))}
@@ -126,7 +126,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
               {result.covered.map((c) => (
                 <li
                   key={c}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 px-3 py-1.5 text-[0.8125rem] font-medium text-[#10b981]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 px-3 py-1.5 text-[0.8125rem] font-medium text-duo-text"
                 >
                   <Check className="size-3.5" strokeWidth={2.75} aria-hidden="true" /> {c}
                 </li>
@@ -189,7 +189,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         placeholder="Start with the core mechanism, then walk through each step…"
       />
       {error && (
-        <p role="alert" className="ui rounded-xl border border-[#f43f5e]/35 bg-[#f43f5e]/10 p-3.5 text-[0.875rem] font-medium text-[#f43f5e]">
+        <p role="alert" className="ui rounded-xl border border-[#f43f5e]/35 bg-[#f43f5e]/10 p-3.5 text-[0.875rem] font-medium text-miss-text">
           {error}
         </p>
       )}

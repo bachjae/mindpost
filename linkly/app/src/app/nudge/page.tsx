@@ -59,7 +59,7 @@ function Nudge() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="ui inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-2 px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
-              {something ? <ShieldAlert className="size-3.5 text-[color:var(--accent,var(--text))]" strokeWidth={2} aria-hidden /> : <Check className="size-3.5 text-[color:var(--good)]" strokeWidth={2.25} aria-hidden />}
+              {something ? <ShieldAlert className="size-3.5 text-[color:var(--accent-text,var(--text))]" strokeWidth={2} aria-hidden /> : <Check className="size-3.5 text-[color:var(--good)]" strokeWidth={2.25} aria-hidden />}
               {app ? `Before ${app}…` : "Focus check"}
             </span>
             {streak > 0 && (
@@ -72,7 +72,7 @@ function Nudge() {
 
           {something ? (
             <h1 className="mt-4 text-[1.875rem] font-bold tracking-[-0.03em] leading-tight sm:text-[2.125rem]">
-              <span className="mono text-[color:var(--accent,var(--text))]">{total || review}</span>{" "}
+              <span className="mono text-[color:var(--accent-text,var(--text))]">{total || review}</span>{" "}
               {total ? (total === 1 ? "review is" : "reviews are") : review === 1 ? "connection is" : "connections are"} waiting
             </h1>
           ) : (

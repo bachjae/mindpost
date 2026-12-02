@@ -226,7 +226,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
             className={cn(
               "mono inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-semibold",
               left <= 30
-                ? "animate-blink border-[#f43f5e]/40 bg-[#f43f5e]/15 text-[#f43f5e]"
+                ? "animate-blink border-[#f43f5e]/40 bg-[#f43f5e]/15 text-miss-text"
                 : "border-border bg-surface text-text",
             )}
           >
@@ -289,8 +289,8 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                             </kbd>
                           )}
                           <span className={cn("min-w-0 flex-1", wrong && "line-through decoration-1")}>{o}</span>
-                          {done && right && <span className="mono shrink-0 text-[0.75rem] font-semibold text-[#10b981]">Correct</span>}
-                          {wrong && <span className="mono shrink-0 text-[0.75rem] font-semibold text-[#f43f5e]">Your answer</span>}
+                          {done && right && <span className="mono shrink-0 text-[0.75rem] font-semibold text-duo-text">Correct</span>}
+                          {wrong && <span className="mono shrink-0 text-[0.75rem] font-semibold text-miss-text">Your answer</span>}
                         </button>
                       );
                     })}
@@ -309,10 +309,10 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                         className={cn(
                           "mono shrink-0 rounded-md border px-2 py-0.5 text-[0.75rem] font-semibold",
                           m.score === 1
-                            ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#10b981]"
+                            ? "border-[#10b981]/35 bg-[#10b981]/10 text-duo-text"
                             : m.score === 0.5
-                              ? "border-[#f59e0b]/35 bg-[#f59e0b]/10 text-[#f59e0b]"
-                              : "border-[#f43f5e]/35 bg-[#f43f5e]/10 text-[#f43f5e]",
+                              ? "border-[#f59e0b]/35 bg-[#f59e0b]/10 text-warn"
+                              : "border-[#f43f5e]/35 bg-[#f43f5e]/10 text-miss-text",
                         )}
                       >
                         {m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}

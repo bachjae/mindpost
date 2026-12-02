@@ -94,7 +94,7 @@ export function PopQuiz() {
       />
 
       <div className="ui mb-3.5 flex items-center gap-2 border-b border-border pb-3 text-[0.8125rem]">
-        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent,var(--text))]">
+        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent-text,var(--text))]">
           <Zap className="size-3.5 fill-current" strokeWidth={2} aria-hidden />
           Pop quiz
         </span>

@@ -117,7 +117,7 @@ export default function Landing() {
             <Link href="/" aria-label="Linkly" className="text-[#f4f5f8] transition-opacity hover:opacity-90">
               <Logo />
             </Link>
-            <span className="mono hidden rounded-full border border-[#7c66dc]/35 bg-[#7c66dc]/15 px-2 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-[#c7baff] min-[380px]:inline-flex">
+            <span className="mono hidden rounded-full border border-[#7c66dc]/35 bg-[#7c66dc]/15 px-2 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-[#c7baff] sm:inline-flex">
               BETA
             </span>
           </div>
@@ -137,13 +137,13 @@ export default function Landing() {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="inline-flex h-9 items-center rounded-lg px-3 text-[0.84375rem] font-medium text-[#b6bccb] transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg px-3 text-[0.84375rem] font-medium text-[#b6bccb] transition-colors hover:bg-white/[0.06] hover:text-white"
             >
               Sign in
             </Link>
             <Link
               href="/home"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.07] px-3.5 text-[0.84375rem] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-all hover:border-white/[0.22] hover:bg-white/[0.12]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.12] bg-white/[0.07] px-3.5 text-[0.84375rem] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-all hover:border-white/[0.22] hover:bg-white/[0.12]"
             >
               Open app
               <ArrowRight className="size-3.5 text-[#a799f0]" aria-hidden />
@@ -268,7 +268,7 @@ export default function Landing() {
                       <FileText className="size-3 text-[#8e96aa]" aria-hidden />
                       lec07_raw_notes.txt
                     </span>
-                    <span className="mono rounded bg-white/[0.05] px-1.5 py-0.5 text-[0.625rem] text-[#6d7488]">
+                    <span className="mono rounded bg-white/[0.05] px-1.5 py-0.5 text-[0.625rem] text-[#868da0]">
                       RAW
                     </span>
                   </div>
@@ -453,13 +453,13 @@ export default function Landing() {
                 <svg viewBox="0 0 320 138" className="h-36 w-full" aria-hidden>
                   {/* Directed Glow Edges */}
                   <path
-                    d="M 86 36 C 122 36, 124 68, 156 68"
+                    d="M 100 36 C 122 36, 124 68, 156 68"
                     fill="none"
                     stroke="rgba(124,102,220,0.65)"
                     strokeWidth="1.75"
                   />
                   <path
-                    d="M 86 102 C 122 102, 124 68, 156 68"
+                    d="M 100 102 C 122 102, 124 68, 156 68"
                     fill="none"
                     stroke="rgba(56,189,248,0.55)"
                     strokeWidth="1.75"
@@ -474,7 +474,7 @@ export default function Landing() {
 
                   {/* Node 1: Glycolysis */}
                   <g transform="translate(8, 18)">
-                    <rect width="78" height="36" rx="9" fill="#151928" stroke="rgba(124,102,220,0.6)" />
+                    <rect width="92" height="36" rx="9" fill="#151928" stroke="rgba(124,102,220,0.6)" />
                     <circle cx="14" cy="18" r="3.5" fill="#9d8df2" />
                     <text x="24" y="21" fill="#f4f5f8" fontSize="10" fontWeight="600">
                       Glycolysis
@@ -483,7 +483,7 @@ export default function Landing() {
 
                   {/* Node 2: O2 Input */}
                   <g transform="translate(8, 84)">
-                    <rect width="78" height="36" rx="9" fill="#131824" stroke="rgba(56,189,248,0.45)" />
+                    <rect width="92" height="36" rx="9" fill="#131824" stroke="rgba(56,189,248,0.45)" />
                     <circle cx="14" cy="18" r="3.5" fill="#38bdf8" />
                     <text x="24" y="21" fill="#d5d9e6" fontSize="10" fontWeight="500">
                       NADH + O₂

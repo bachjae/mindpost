@@ -108,7 +108,7 @@ function Shell({
           <AnswerField value={text} onChange={setText} onSubmit={submit} autoFocus disabled={busy || !question} placeholder="Answer from memory…" rows={3} />
           {hint && (
             <p className="flex gap-2.5 rounded-xl border border-[#f59e0b]/25 bg-[#f59e0b]/10 p-3.5 text-[0.875rem] leading-relaxed text-text">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-[#f59e0b]" strokeWidth={1.85} aria-hidden="true" />
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-warn" strokeWidth={1.85} aria-hidden="true" />
               <span>{hint}</span>
             </p>
           )}
@@ -139,7 +139,7 @@ function Shell({
                 type="button"
                 onClick={onRemove}
                 disabled={busy}
-                className={cn(pill, "border-dashed text-muted hover:border-[#f43f5e]/40 hover:text-[#f43f5e]")}
+                className={cn(pill, "border-dashed text-muted hover:border-[#f43f5e]/40 hover:text-miss-text")}
                 title="Remove this connection from the notebook"
               >
                 Wrong, remove it
@@ -172,10 +172,10 @@ function Shell({
                 className={cn(
                   "flex items-center gap-2.5 text-[1.125rem] font-semibold",
                   marked.verdict === "correct"
-                    ? "text-[#10b981]"
+                    ? "text-duo-text"
                     : marked.verdict === "partial"
-                      ? "text-[#f59e0b]"
-                      : "text-[#f43f5e]",
+                      ? "text-warn"
+                      : "text-miss-text",
                 )}
               >
                 <span

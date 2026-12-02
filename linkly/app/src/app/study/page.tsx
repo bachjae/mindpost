@@ -179,7 +179,7 @@ export default function StudyHub() {
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-4">
                 <div className="emblem-hue flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl">
-                  <span className="mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] opacity-80">LVL</span>
+                  <span className="mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]">LVL</span>
                   <span className="mono text-[1.75rem] font-bold leading-none text-text">{lv.level}</span>
                 </div>
                 <div className="sm:hidden">
@@ -225,7 +225,7 @@ export default function StudyHub() {
 
                 <div className="mt-2.5 flex items-center justify-between text-[0.75rem] text-muted">
                   <span className="inline-flex items-center gap-1.5">
-                    <Sparkles className="size-3.5 text-[color:var(--accent,var(--text-2))]" strokeWidth={2} aria-hidden />
+                    <Sparkles className="size-3.5 text-[color:var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
                     Earn XP with every active recall &amp; quiz session
                   </span>
                   <span className="mono">{Math.round(lv.progress * 100)}%</span>
@@ -315,7 +315,7 @@ export default function StudyHub() {
 
                       <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 basis-48">
                         <div className="flex items-center gap-2">
-                          <h3 className="truncate text-[1rem] font-semibold leading-snug text-text group-hover:text-[color:var(--hue-accent,var(--text))]">
+                          <h3 className="truncate text-[1rem] font-semibold leading-snug text-text group-hover:text-[color:var(--hue-text,var(--text))]">
                             {nb.title}
                           </h3>
                           <ArrowRight className="size-3.5 shrink-0 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-70" strokeWidth={2} aria-hidden />

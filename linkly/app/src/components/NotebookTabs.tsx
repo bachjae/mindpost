@@ -40,7 +40,7 @@ export function NotebookTabs({ nbId, className }: { nbId: string; className?: st
           )}
         >
           <Icon
-            className={cn("hidden size-3.5 shrink-0 transition-colors sm:block", active ? "text-[var(--accent,currentColor)]" : "text-muted")}
+            className={cn("hidden size-3.5 shrink-0 transition-colors sm:block", active ? "text-[var(--accent-text,currentColor)]" : "text-muted")}
             strokeWidth={2}
             aria-hidden
           />

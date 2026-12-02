@@ -63,7 +63,7 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
                   style={{
                     borderColor: "var(--hue-border, var(--border))",
                     background: "var(--hue-soft, var(--surface-2))",
-                    color: "var(--hue-accent, var(--text))",
+                    color: "var(--hue-text, var(--text))",
                   }}
                 >
                   {subjectLabel}
@@ -129,7 +129,7 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
               role="status"
               data-testid="pending"
             >
-              <Spinner className="size-3.5 text-[var(--accent,currentColor)]" /> {PENDING_LABEL[making]}…
+              <Spinner className="size-3.5 text-[var(--accent-text,currentColor)]" /> {PENDING_LABEL[making]}…
             </span>
           )}
         </div>

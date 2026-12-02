@@ -49,7 +49,7 @@ export function SaveToMap({
         className={cn(
           "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[0.75rem] font-semibold transition-all active:scale-[0.98] disabled:pointer-events-none",
           saved
-            ? "border-[#10b981]/35 bg-[#10b981]/12 text-[#10b981]"
+            ? "border-[#10b981]/35 bg-[#10b981]/12 text-duo-text"
             : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
         )}
       >
