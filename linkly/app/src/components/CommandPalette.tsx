@@ -331,9 +331,6 @@ export function CommandPalette({
         aria-label="Command palette"
         data-testid="command-palette"
         className="animate-pop-in relative w-full max-w-[36rem] overflow-hidden rounded-2xl border border-border-strong bg-surface/95 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.58),inset_0_1px_0_var(--border-glow)] backdrop-blur-2xl"
-        style={{
-          backgroundImage: "radial-gradient(85% 110px at 50% 0%, var(--accent-soft), transparent)",
-        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
             e.preventDefault();

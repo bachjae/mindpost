@@ -86,13 +86,6 @@ export function PopQuiz() {
       data-hue={5}
       className="glass card-hue animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md overflow-hidden rounded-2xl border border-border-strong p-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.45)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24.5rem]"
     >
-      {/* Top Electric Specular Hairline */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-        style={{ background: "linear-gradient(90deg, transparent, var(--accent, #7c66dc), transparent)" }}
-      />
-
       <div className="ui mb-3.5 flex items-center gap-2 border-b border-border pb-3 text-[0.8125rem]">
         <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent-text,var(--text))]">
           <Zap className="size-3.5 fill-current" strokeWidth={2} aria-hidden />
