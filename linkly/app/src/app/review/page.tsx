@@ -1,10 +1,10 @@
 "use client";
-// Review: today's questions as one short lesson. A set of about a dozen, one at a time, each checked on the spot,
-// then a results screen. /review covers every notebook; /review?nb=ID one notebook.
+// Review: today's questions as a focused keyboard-first sprint. One question at a time, checked on the spot,
+// followed by a Fey-style telemetry summary. /review covers every notebook; /review?nb=ID scopes to one.
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Target, X, Zap } from "lucide-react";
+import { ArrowRight, Flame, RotateCcw, Target, X, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Confetti } from "@/components/feed/FeedCards";
 import { ArtImage } from "@/components/NotebookArt";
@@ -12,7 +12,7 @@ import { LessonQuestion } from "@/components/practice/LessonQuestion";
 import { buttonClass, Spinner } from "@/components/ui";
 import { reviewSet } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { currentStreak } from "@/lib/util";
+import { cn, currentStreak } from "@/lib/util";
 
 const SET = 12;
 
@@ -55,12 +55,16 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
 
   if (!queue.length) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-        <ArtImage art="brain" className="size-36" />
-        <h1 className="mt-4 text-[1.75rem] sm:text-[2.25rem]">Nothing to review yet</h1>
-        <p className="mt-2 max-w-sm text-text-2">Questions and cards appear here once a notebook has study notes. Add notes, or open a notebook and make its quiz.</p>
-        <div className="mt-7 flex gap-3">
-          <Link href="/new" className={buttonClass("primary", "lg")}>
+      <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center px-4 text-center">
+        <div data-hue="5" className="emblem-hue flex size-16 items-center justify-center rounded-2xl">
+          <ArtImage art="brain" className="size-9" />
+        </div>
+        <h1 className="mt-5 text-[1.75rem] font-semibold tracking-tight sm:text-[2rem]">Nothing to review yet</h1>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-text-2">
+          Questions and flashcards appear here automatically once a notebook has study notes.
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link href="/new" className={cn(buttonClass("primary", "lg"), "btn-accent")}>
             Add notes
           </Link>
           <Link href={exit} className={buttonClass("secondary", "lg")}>
@@ -78,35 +82,58 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
     const pct = Math.round((stats.right / queue.length) * 100);
     const streak = currentStreak(profile);
     const tiles = [
-      { label: "Total XP", value: String(stats.xp), icon: Zap, color: "#ffc800" },
-      { label: pct >= 80 ? "Amazing" : "Accuracy", value: `${pct}%`, icon: Target, color: "#58cc02" },
-      { label: "Streak", value: `${streak}`, icon: Flame, color: "#ff9600" },
+      { label: "Total XP", value: `+${stats.xp}`, icon: Zap, hue: 0, accent: "text-[#f59e0b]" },
+      { label: pct >= 80 ? "Precision" : "Accuracy", value: `${pct}%`, icon: Target, hue: 1, accent: "text-[#10b981]" },
+      { label: "Streak", value: `${streak}d`, icon: Flame, hue: 4, accent: "text-[#f97316]" },
     ];
     return (
-      <div className="relative flex min-h-[80dvh] flex-col items-center justify-center pb-40 text-center" data-testid="review-done">
+      <div className="relative mx-auto flex min-h-[78dvh] max-w-xl flex-col items-center justify-center pb-36 pt-6 text-center" data-testid="review-done">
         {pct >= 70 && <Confetti />}
-        <ArtImage art="books" className="size-40" />
-        <h1 className="mt-2 text-[2rem] text-[#ffb100] sm:text-[2.5rem]">Review complete!</h1>
-        <p className="ui mt-2 font-semibold text-text-2">
-          {stats.right} of {queue.length} right
-        </p>
-        <ul className="mt-8 grid w-full max-w-md grid-cols-3 gap-3">
-          {tiles.map(({ label, value, icon: Icon, color }) => (
-            <li key={label} className="overflow-hidden rounded-2xl border-2" style={{ borderColor: color, background: color }}>
-              <p className="ui py-1 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white">{label}</p>
-              <p className="ui flex items-center justify-center gap-1.5 rounded-xl bg-surface py-4 text-[1.25rem] font-extrabold tabular-nums" style={{ color }}>
-                <Icon className="size-5" strokeWidth={2.5} aria-hidden /> {value}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <div className="fixed inset-x-0 bottom-0 border-t-2 border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto flex max-w-3xl flex-col-reverse gap-3 px-5 py-5 sm:flex-row sm:justify-between sm:px-6 sm:py-7">
-            <button type="button" onClick={onAgain} className="btn-duo-quiet ui h-12 px-6 text-[0.875rem]">
+        <div className="card-hue relative w-full overflow-hidden p-7 sm:p-9" data-hue={pct >= 80 ? 1 : 5}>
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl emblem-hue">
+            <ArtImage art="books" className="size-8" />
+          </div>
+          <p className="mono mt-5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-text-2">
+            Session Telemetry
+          </p>
+          <h1 className="mt-1.5 text-[2rem] font-semibold tracking-tight text-text sm:text-[2.25rem]">
+            Review complete!
+          </h1>
+          <p className="ui mt-1.5 text-[0.9375rem] font-medium text-text-2">
+            {stats.right} of {queue.length} right
+          </p>
+
+          <ul className="mt-7 grid grid-cols-3 gap-3 text-left">
+            {tiles.map(({ label, value, icon: Icon, hue, accent }) => (
+              <li key={label} data-hue={hue} className="rounded-2xl border border-border bg-surface-2/60 p-3.5 backdrop-blur-sm">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="ui text-[0.6875rem] font-medium text-text-2">{label}</span>
+                  <Icon className={cn("size-3.5 shrink-0", accent)} strokeWidth={2} aria-hidden="true" />
+                </div>
+                <p className="mono mt-2 text-[1.375rem] font-semibold leading-none tracking-tight text-text sm:text-[1.5rem]">
+                  {value}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/82 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+          <div className="mx-auto flex max-w-3xl flex-col-reverse gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+            <button
+              type="button"
+              onClick={onAgain}
+              className="btn-soft ui inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[0.875rem] font-medium text-text-2 hover:text-text"
+            >
+              <RotateCcw className="size-4" strokeWidth={1.75} aria-hidden="true" />
               Another round
             </button>
-            <Link href={exit} className="btn-duo ui flex h-12 items-center justify-center px-8 text-[0.9375rem] sm:w-44">
+            <Link
+              href={exit}
+              className="btn-accent ui inline-flex h-11 items-center justify-center gap-2 rounded-xl px-7 text-[0.875rem] font-semibold sm:w-44"
+            >
               Continue
+              <ArrowRight className="size-4" strokeWidth={2.25} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -116,21 +143,43 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
 
   const q = queue[at];
   return (
-    <div className="pb-48">
-      <div className="flex items-center gap-4 pt-2 sm:pt-4">
-        <Link href={exit} aria-label="Close" className="flex size-10 shrink-0 items-center justify-center rounded-pill text-muted transition-colors hover:bg-surface hover:text-text">
-          <X className="size-6" strokeWidth={2.5} aria-hidden />
+    <div className="pb-44">
+      <div className="sticky top-0 z-20 -mx-3 flex items-center gap-3.5 border-b border-border/70 bg-bg/80 px-3 pb-3 pt-3 backdrop-blur-xl sm:pt-4">
+        <Link
+          href={exit}
+          aria-label="Close"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+        >
+          <X className="size-4" strokeWidth={2} aria-hidden="true" />
         </Link>
-        <div className="relative h-4 flex-1 overflow-hidden rounded-pill bg-surface-3" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Review progress">
-          <div className="h-full rounded-pill bg-duo transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress * 100, 3)}%` }}>
-            <div className="mx-2 mt-1 h-1 rounded-pill bg-white/30" />
-          </div>
+        <div
+          className="relative h-1.5 flex-1 overflow-hidden rounded-pill bg-surface-3"
+          role="progressbar"
+          aria-valuenow={Math.round(progress * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Review progress"
+        >
+          <div
+            className="h-full rounded-pill transition-[width] duration-500 ease-out"
+            style={{
+              width: `${Math.max(progress * 100, 3)}%`,
+              background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #38bdf8))",
+              boxShadow: "0 0 12px var(--accent-glow)",
+            }}
+          />
         </div>
-        <span className="ui shrink-0 text-[0.875rem] font-bold tabular-nums text-muted">
+        {run >= 2 && (
+          <span className="mono animate-bump inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-2 py-1 text-[0.75rem] font-semibold text-[#f59e0b]">
+            <Flame className="size-3.5 fill-current" aria-hidden="true" />
+            {run}
+          </span>
+        )}
+        <span className="mono shrink-0 rounded-lg border border-border bg-surface px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
           {at + 1}/{queue.length}
         </span>
       </div>
-      <div className="mx-auto mt-10 max-w-2xl sm:mt-14">
+      <div className="mx-auto mt-8 max-w-2xl sm:mt-12">
         <LessonQuestion
           key={q.key}
           q={q}

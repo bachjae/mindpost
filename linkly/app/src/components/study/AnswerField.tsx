@@ -3,12 +3,12 @@ import { useState } from "react";
 import { MicButton } from "../MicButton";
 import { cn } from "@/lib/util";
 
-/** A writing area you can also talk into. Dictated text is added at the end. */
+/** A precision writing area you can also dictate into. Dictated text is appended cleanly. */
 export function AnswerField({
   value,
   onChange,
   onSubmit,
-  placeholder = "Type your answer, or dictate it",
+  placeholder = "Type your answer, or dictate it…",
   rows = 3,
   autoFocus,
   disabled,
@@ -29,7 +29,7 @@ export function AnswerField({
   const [interim, setInterim] = useState("");
   const add = (t: string) => onChange(value.trim() ? `${value.trim()} ${t}` : t);
   return (
-    <div className={cn("flex items-start gap-2", className)}>
+    <div className={cn("flex items-start gap-2.5", className)}>
       <label className="min-w-0 flex-1">
         <span className="sr-only">{label}</span>
         <textarea
@@ -45,8 +45,8 @@ export function AnswerField({
           autoFocus={autoFocus}
           disabled={disabled}
           placeholder={placeholder}
-          className="block w-full resize-none rounded-2xl border border-border bg-surface px-4 py-3.5 text-base leading-relaxed text-text placeholder:text-muted focus:border-ink focus:outline-none! disabled:opacity-60"
-          style={{ fieldSizing: "content", minHeight: `${rows * 1.7 + 1.5}rem` } as React.CSSProperties}
+          className="block w-full resize-none rounded-xl border border-border bg-surface px-4 py-3 text-[0.9375rem] leading-relaxed text-text transition-all placeholder:text-muted hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none! disabled:opacity-55"
+          style={{ fieldSizing: "content", minHeight: `${rows * 1.65 + 1.4}rem` } as React.CSSProperties}
         />
       </label>
       {!disabled && <MicButton onText={add} onInterim={setInterim} label="Dictate your answer" size="lg" />}

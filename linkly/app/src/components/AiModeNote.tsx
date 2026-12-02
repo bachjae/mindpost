@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { geminiKey } from "@/lib/ai/key";
 import { localAiEnabled } from "@/lib/ai/local/engine";
+import { cn } from "@/lib/util";
 
 /** When no real AI is connected (the notes are only tidied, not rewritten), say so and point to the two free ones. */
 export function AiModeNote({ className }: { className?: string }) {
@@ -22,16 +24,28 @@ export function AiModeNote({ className }: { className?: string }) {
   }, []);
   if (!demo) return null;
   return (
-    <p className={`ui rounded-2xl bg-warn-soft px-4 py-3 text-[0.875rem] text-text ${className ?? ""}`} role="note" data-testid="ai-mode-note">
-      No AI is connected yet, so notes are only tidied up, not rewritten.{" "}
-      <Link href="/settings#gemini" className="font-semibold underline underline-offset-4">
-        Add a free Gemini key
-      </Link>{" "}
-      for the best notes, or{" "}
-      <Link href="/settings#local-ai" className="font-semibold underline underline-offset-4">
-        download an AI that runs on this device
-      </Link>
-      .
-    </p>
+    <div
+      className={cn(
+        "ui flex items-start gap-3 rounded-xl border border-border-strong bg-surface/90 px-4 py-3 text-[0.84375rem] leading-relaxed text-text-2 shadow-[var(--shadow)]",
+        className,
+      )}
+      role="note"
+      data-testid="ai-mode-note"
+    >
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent" aria-hidden>
+        <Sparkles className="size-3.5" strokeWidth={2} />
+      </span>
+      <p className="min-w-0 flex-1">
+        No AI model is connected yet, so notes are tidied rather than rewritten.{" "}
+        <Link href="/settings#gemini" className="font-semibold text-text underline decoration-border-strong underline-offset-3 hover:text-accent">
+          Add a free Gemini key
+        </Link>{" "}
+        for flagship notes, or{" "}
+        <Link href="/settings#local-ai" className="font-semibold text-text underline decoration-border-strong underline-offset-3 hover:text-accent">
+          download an AI that runs on this device
+        </Link>
+        .
+      </p>
+    </div>
   );
 }

@@ -2,11 +2,11 @@
 import { useRouteParams } from "@/lib/route-params";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Play, Square } from "lucide-react";
+import { ArrowRight, ChevronLeft, Play, Square } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NotebookMissing } from "@/components/NotebookHeader";
 import { DiagramView } from "@/components/learn/DiagramView";
-import { Button, ButtonLink } from "@/components/ui";
+import { Button, ButtonLink, Spinner } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { topicDiagram } from "@/lib/diagram";
 import { linkStatement, walkInput, walkSteps } from "@/lib/lesson";
@@ -15,7 +15,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { speak, speakSupported, stopSpeaking } from "@/lib/voice/speak";
 import { cn } from "@/lib/util";
 
-/** A topic read as a page: its diagram, then the reasoning behind each connection, which can be read aloud. */
+/** Topic walkthrough: interactive diagram + step-by-step connection reasoning with synchronized audio narration. */
 export default function WalkthroughPage() {
   const { id, mapId } = useRouteParams();
   const { getNotebook, updateNotebook, ready } = useLinkly();
@@ -42,7 +42,14 @@ export default function WalkthroughPage() {
     asked.current = true;
     setWriting(true);
     callAi("walkthrough", walkInput(nb, map))
-      .then((w) => updateNotebook(nb.id, (cur) => updateMap(cur, map.id, (m) => ({ ...m, lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), walk: w } }))))
+      .then((w) =>
+        updateNotebook(nb.id, (cur) =>
+          updateMap(cur, map.id, (m) => ({
+            ...m,
+            lesson: { ...(m.lesson ?? { createdAt: new Date().toISOString() }), walk: w },
+          })),
+        ),
+      )
       .catch(() => {})
       .finally(() => setWriting(false));
   }, [nb, map, updateNotebook]);
@@ -77,73 +84,115 @@ export default function WalkthroughPage() {
 
   return (
     <AppShell narrow>
-      <article className="space-y-4">
-        <header className="flex items-start gap-1">
-          <Link href={`/nb/${nb.id}`} aria-label="Back to notebook" className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-surface-2">
-            <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden />
+      <article className="space-y-5">
+        <header className="flex items-start gap-3">
+          <Link
+            href={`/nb/${nb.id}`}
+            aria-label="Back to notebook"
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
           </Link>
-          <div className="min-w-0 flex-1 pt-1">
-            <div className="label">
-              Topic {i + 1} of {nb.maps.length}
+          <div className="min-w-0 flex-1">
+            <div className="mono text-[0.75rem] font-medium tracking-wide text-muted uppercase">
+              Topic {String(i + 1).padStart(2, "0")} / {String(nb.maps.length).padStart(2, "0")}
             </div>
-            <h1 className="text-[1.5rem] leading-tight sm:text-[2rem]">{map.title}</h1>
+            <h1 className="mt-0.5 text-[1.5rem] font-bold tracking-[-0.03em] text-text sm:text-[1.875rem]">{map.title}</h1>
           </div>
           {canSpeak && steps.length > 0 && (
-            <Button variant={at === null ? "secondary" : "primary"} onClick={() => (at === null ? void play(0) : stop())} aria-pressed={at !== null} className={cn("mt-1 shrink-0 px-5", at === null && "bg-surface")}>
-              {at === null ? <Play className="size-4 fill-current" aria-hidden /> : <Square className="size-3.5 fill-current" aria-hidden />}
+            <Button
+              variant={at === null ? "secondary" : "primary"}
+              size="sm"
+              onClick={() => (at === null ? void play(0) : stop())}
+              aria-pressed={at !== null}
+              className={cn("mt-0.5 shrink-0", at !== null && "btn-accent")}
+            >
+              {at === null ? (
+                <Play className="size-3.5 fill-current" aria-hidden />
+              ) : (
+                <Square className="size-3 fill-current" aria-hidden />
+              )}
               {at === null ? "Read aloud" : "Stop"}
             </Button>
           )}
         </header>
 
-        <div className="sheet p-3 sm:p-5">
+        <div className="sheet p-4 sm:p-5">
           <DiagramView diagram={topicDiagram(map)} titled={false} sketch={map.lesson?.sketch} />
         </div>
 
-        <section aria-labelledby="walk-h" className="space-y-3">
-          <h2 id="walk-h" className="px-1 text-[1.25rem]">
-            Walkthrough
-          </h2>
+        <section aria-labelledby="walk-h" className="space-y-3.5">
+          <div className="flex items-center justify-between px-1">
+            <h2 id="walk-h" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text">
+              Walkthrough
+            </h2>
+            {writing && (
+              <span className="ui inline-flex items-center gap-1.5 text-[0.75rem] text-muted" role="status">
+                <Spinner className="size-3 text-[var(--accent,currentColor)]" /> Writing fuller walkthrough…
+              </span>
+            )}
+          </div>
+
           {steps.length === 0 ? (
-            <p className="sheet p-4 text-text-2">
+            <div className="sheet p-5 text-[0.9375rem] text-text-2">
               No connections yet.{" "}
               <Link href={`/nb/${nb.id}/map/${map.id}`} className="font-semibold text-text underline underline-offset-4">
                 Connect the ideas
               </Link>
-            </p>
+            </div>
           ) : (
             <>
               {intro && (
-                <p id="para-0" className="read px-1 text-[1.0625rem]">
-                  <span className={at === 0 ? "marker" : undefined}>{intro}</span>
+                <p id="para-0" className="read rounded-xl border border-border bg-surface-2/40 px-4 py-3 text-[1.03125rem] text-text">
+                  <span className={at === 0 ? "hl rounded-[5px] px-1 py-px text-text" : undefined}>{intro}</span>
                 </p>
               )}
-              <ol className="relative space-y-3 pl-10 before:absolute before:bottom-6 before:left-[0.9rem] before:top-6 before:border-l before:border-dashed before:border-ink/30">
+
+              <ol className="relative space-y-3 pl-9 before:absolute before:bottom-5 before:left-[0.875rem] before:top-5 before:border-l before:border-border-strong/60">
                 {steps.map((s, k) => {
                   const link = map.links.find((l) => l.id === s.linkId);
+                  const active = at === k + 1;
                   return (
-                    <li key={s.linkId} id={`para-${k + 1}`} className={cn("sheet relative p-4 transition-colors", at === k + 1 && "ring-2 ring-ink")}>
-                      <span className={cn("absolute -left-10 top-4 flex size-7 items-center justify-center rounded-pill border border-ink font-display text-[0.875rem] font-bold", at === k + 1 ? "bg-hl-yellow" : "bg-surface")}>{k + 1}</span>
-                      <div className="ui text-[0.875rem] font-medium text-text-2">
-                        {link && linkStatement(map, link)}
-                      </div>
-                      <p className="read mt-2 text-[1.0625rem]">{s.say}</p>
+                    <li
+                      key={s.linkId}
+                      id={`para-${k + 1}`}
+                      className={cn(
+                        "sheet relative p-4 transition-all",
+                        active && "border-[var(--accent,var(--ink))] shadow-[0_0_0_3px_var(--accent-soft,rgba(124,102,220,0.18))]",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mono absolute -left-9 top-4 flex size-7 items-center justify-center rounded-lg border text-[0.75rem] font-bold",
+                          active
+                            ? "border-[var(--accent,var(--ink))] bg-[var(--accent,var(--ink))] text-[var(--on-accent,var(--on-primary))]"
+                            : "border-border-strong bg-surface text-text-2",
+                        )}
+                      >
+                        {k + 1}
+                      </span>
+                      {link && (
+                        <div className="ui text-[0.8125rem] font-semibold text-text-2">{linkStatement(map, link)}</div>
+                      )}
+                      <p className="read mt-1.5 text-[1.03125rem] leading-relaxed text-text">{s.say}</p>
                     </li>
                   );
                 })}
               </ol>
+
               {outro && (
                 <p id={`para-${steps.length + 1}`} className="read px-1 italic text-text-2">
-                  <span className={at === steps.length + 1 ? "marker" : undefined}>{outro}</span>
+                  <span className={at === steps.length + 1 ? "hl rounded-[5px] px-1 py-px text-text" : undefined}>{outro}</span>
                 </p>
               )}
-              {writing && <p className="ui text-center text-[0.75rem] text-muted" role="status">Writing a fuller walkthrough…</p>}
             </>
           )}
         </section>
 
-        <footer className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
-          <ButtonLink href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`}>Now explain it back</ButtonLink>
+        <footer className="flex flex-col gap-2.5 border-t border-border pt-4 sm:flex-row sm:flex-wrap">
+          <ButtonLink href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`} className="btn-accent">
+            Now explain it back <ArrowRight className="size-4" aria-hidden />
+          </ButtonLink>
           {map.links.length > 0 && (
             <ButtonLink href={`/session?nb=${nb.id}&map=${map.id}`} variant="secondary">
               Quiz this topic

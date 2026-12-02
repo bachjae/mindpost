@@ -1,9 +1,24 @@
 "use client";
-// Add: one box takes anything. Paste notes, type a topic, record a lecture, or add a file, a recording or a photo.
-// Linkly works out what it was given, writes the study notes, and makes the cards and questions from them.
+// Flagship AI Note Composer (/new): unified Raycast/Linear input studio.
+// Paste notes, type a topic, dictate live, or drop PDFs, slides, audio recordings, photos, or Anki decks.
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, Check, FileAudio, FileText, Layers, Mic, Paperclip, Sparkles, Square, TriangleAlert, X } from "lucide-react";
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  FileAudio,
+  FileText,
+  Layers,
+  Lock,
+  Mic,
+  Paperclip,
+  Sparkles,
+  Square,
+  TriangleAlert,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ArtImage } from "@/components/NotebookArt";
 import { AiModeNote } from "@/components/AiModeNote";
@@ -43,7 +58,19 @@ interface Attachment {
   note?: string;
 }
 
-const KIND_ICON: Record<Kind, typeof Sparkles> = { topic: Sparkles, cards: Layers, transcript: Mic, notes: FileText };
+const KIND_ICON: Record<Kind, typeof Sparkles> = {
+  topic: Sparkles,
+  cards: Layers,
+  transcript: Mic,
+  notes: FileText,
+};
+
+const KIND_BADGE: Record<Kind, string> = {
+  notes: "Notes",
+  topic: "Topic",
+  transcript: "Transcript",
+  cards: "Cards",
+};
 
 async function downscaleToJpeg(file: File, maxSide = 1600): Promise<string> {
   const url = URL.createObjectURL(file);
@@ -74,22 +101,80 @@ async function downscaleToJpeg(file: File, maxSide = 1600): Promise<string> {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-/** What is being made right now, as a short list that ticks itself off. */
+/** High-craft synthesis step-progress card shown while building the study guide & flashcards. */
 function Building({ steps, at, detail }: { steps: string[]; at: number; detail?: string }) {
+  const activeStep = Math.min(at, steps.length - 1);
+  const pct = Math.round(((activeStep + 0.5) / steps.length) * 100);
   return (
-    <div className="sheet mx-auto flex max-w-md flex-col gap-5 px-6 py-10" role="status" aria-live="polite">
-      <h2 className="text-[1.375rem] leading-tight">{steps[Math.min(at, steps.length - 1)]}…</h2>
-      <ol className="ui space-y-3 text-[1rem]">
-        {steps.map((s, i) => (
-          <li key={s} className={cn("flex items-center gap-3", i > at && "text-muted")}>
-            <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-pill", i < at ? "bg-hl-green text-ink" : i === at ? "bg-ink text-on-primary" : "bg-surface-2")}>
-              {i < at ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : i === at ? <Spinner className="size-3.5" /> : null}
-            </span>
-            <span className={cn(i === at && "font-medium")}>{s}</span>
-          </li>
-        ))}
+    <div
+      data-hue="5"
+      className="card-hue relative mx-auto my-8 flex max-w-lg flex-col gap-6 overflow-hidden p-6 sm:p-8"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="ui inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-[var(--accent,var(--text))] uppercase">
+          <Sparkles className="size-3.5" aria-hidden /> Synthesizing Notebook
+        </span>
+        <span className="mono text-[0.75rem] font-medium text-muted">
+          {activeStep + 1} / {steps.length}
+        </span>
+      </div>
+
+      <div>
+        <h2 className="text-[1.375rem] font-bold tracking-[-0.025em] text-text">{steps[activeStep]}…</h2>
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-pill bg-surface-3" aria-hidden>
+          <div
+            className="h-full rounded-pill transition-[width] duration-500 ease-out"
+            style={{ width: `${pct}%`, background: "var(--accent, var(--ink))" }}
+          />
+        </div>
+      </div>
+
+      <ol className="ui space-y-2.5 text-[0.9375rem]">
+        {steps.map((s, i) => {
+          const done = i < at;
+          const active = i === at;
+          return (
+            <li
+              key={s}
+              className={cn(
+                "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
+                active
+                  ? "border-border-strong bg-surface-2/80 text-text"
+                  : done
+                    ? "border-border/60 bg-surface-2/35 text-text-2"
+                    : "border-transparent text-muted",
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full text-xs",
+                  done
+                    ? "bg-good/15 text-good ring-1 ring-good/30"
+                    : active
+                      ? "bg-[var(--accent,var(--ink))] text-[var(--on-accent,var(--on-primary))]"
+                      : "border border-border bg-surface-2 text-muted",
+                )}
+              >
+                {done ? (
+                  <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+                ) : active ? (
+                  <Spinner className="size-3.5" />
+                ) : (
+                  <span className="mono text-[0.6875rem]">{i + 1}</span>
+                )}
+              </span>
+              <span className={cn("min-w-0 flex-1", active && "font-semibold")}>{s}</span>
+              {done && <span className="mono text-[0.6875rem] text-good">Done</span>}
+            </li>
+          );
+        })}
       </ol>
-      <p className="ui text-[0.875rem] text-text-2">{detail ?? "Usually under a minute. Slower with an AI model running on this device."} Keep this screen open.</p>
+
+      <p className="ui border-t border-border pt-4 text-[0.8125rem] leading-relaxed text-text-2">
+        {detail ?? "Usually under a minute. Slower with an AI model running on this device."} Keep this screen open.
+      </p>
     </div>
   );
 }
@@ -111,7 +196,10 @@ function Composer() {
   const [build, setBuild] = useState<{ steps: string[]; at: number; detail?: string } | null>(null);
 
   const append = useCallback((t: string) => setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${t.trim()}` : t.trim())), []);
-  const patch = useCallback((id: string, v: Partial<Attachment>) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, ...v } : x))), []);
+  const patch = useCallback(
+    (id: string, v: Partial<Attachment>) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, ...v } : x))),
+    [],
+  );
 
   // ---------- recording ----------
   const [canRecord, setCanRecord] = useState(false);
@@ -155,7 +243,8 @@ function Composer() {
     async (file: File) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const start = (kind: SourceKind, note: string) => setFiles((f) => [...f, { id, name: file.name, kind, status: "working", note }]);
-      const fail = (e: unknown, fallback: string) => patch(id, { status: "error", note: e instanceof Error && e.message ? e.message : fallback });
+      const fail = (e: unknown, fallback: string) =>
+        patch(id, { status: "error", note: e instanceof Error && e.message ? e.message : fallback });
       try {
         if (/\.apkg$/i.test(file.name)) {
           start("anki", "Reading the deck");
@@ -165,7 +254,9 @@ function Composer() {
           patch(id, { status: "done", note: `${r.cards.length} cards` });
         } else if (isAudioFile(file)) {
           start("audio", "Getting ready to listen");
-          const heard = await transcribeRecording(file, profile.speechModel, (done, note) => patch(id, { progress: done ?? undefined, note }));
+          const heard = await transcribeRecording(file, profile.speechModel, (done, note) =>
+            patch(id, { progress: done ?? undefined, note }),
+          );
           if (!heard.trim()) throw new Error("No speech was heard in this recording.");
           append(heard);
           patch(id, { status: "done", progress: 1, note: `${heard.split(/\s+/).length.toLocaleString()} words` });
@@ -191,7 +282,8 @@ function Composer() {
           if (!data.text.trim()) throw new Error("No text could be read from that file.");
           // A plain-text flashcard export reads as cards when pasted; so does the file.
           const cards = /\.txt$/i.test(file.name) ? parseAnkiTxt(data.text) : [];
-          if (cards.length >= 2 && detectSource(data.text).kind === "cards") setDeck({ cards, title: file.name.replace(/\.[^.]+$/, ""), kind: "anki" });
+          if (cards.length >= 2 && detectSource(data.text).kind === "cards")
+            setDeck({ cards, title: file.name.replace(/\.[^.]+$/, ""), kind: "anki" });
           else append(data.text);
           patch(id, { kind: data.kind, status: "done", note: `${data.text.split(/\s+/).length.toLocaleString()} words` });
         } else {
@@ -214,21 +306,43 @@ function Composer() {
   const found = useMemo(() => detectSource(text), [text]);
   const hasSpeech = files.some((f) => f.kind === "audio" && f.status === "done") || spoken;
   const hasSlides = files.some((f) => (f.kind === "slides" || f.kind === "pdf") && f.status === "done");
-  const guess: Kind | null = deck ? "cards" : found.kind === "empty" ? null : found.kind === "cards" ? "cards" : hasSpeech && found.kind !== "topic" ? "transcript" : found.kind;
+  const guess: Kind | null = deck
+    ? "cards"
+    : found.kind === "empty"
+      ? null
+      : found.kind === "cards"
+        ? "cards"
+        : hasSpeech && found.kind !== "topic"
+          ? "transcript"
+          : found.kind;
   // A flashcard deck can't be read as anything else; other guesses can be overruled.
-  const kind: Kind | null = guess === "cards" ? "cards" : guess ? (forced ?? guess) : forced === "topic" && text.trim() ? "topic" : guess;
+  const kind: Kind | null =
+    guess === "cards" ? "cards" : guess ? (forced ?? guess) : forced === "topic" && text.trim() ? "topic" : guess;
   const cards = deck?.cards ?? found.cards;
   const valid =
     !busy &&
     !recording &&
-    (kind === "cards" ? cards.length >= 2 : kind === "topic" ? text.trim().length >= 3 && text.trim().length <= 500 : kind !== null && text.trim().length >= MIN_CHARS);
+    (kind === "cards"
+      ? cards.length >= 2
+      : kind === "topic"
+        ? text.trim().length >= 3 && text.trim().length <= 500
+        : kind !== null && text.trim().length >= MIN_CHARS);
 
   // ---------- make it ----------
   const make = async () => {
     if (!valid || build || !kind) return;
     setError(null);
     const source = text.trim();
-    const steps = kind === "cards" ? ["Reading your cards"] : kind === "topic" ? ["Researching the topic", "Writing your notes", "Making flashcards"] : [kind === "transcript" ? "Listening back through it" : "Reading your notes", "Writing your study notes", "Making flashcards"];
+    const steps =
+      kind === "cards"
+        ? ["Reading your cards"]
+        : kind === "topic"
+          ? ["Researching the topic", "Writing your notes", "Making flashcards"]
+          : [
+              kind === "transcript" ? "Listening back through it" : "Reading your notes",
+              "Writing your study notes",
+              "Making flashcards",
+            ];
     setBuild({ steps, at: 0 });
     try {
       let nb: Notebook;
@@ -239,8 +353,16 @@ function Composer() {
         nb.notes = clean.map((c) => `${c.term.trim()}: ${c.definition.trim()}`).join("\n");
         nb.sources = [sourceInfo(deck?.kind ?? "quizlet", deckTitle, nb.notes)];
         // The deck reads as a page of key terms; its cards are the flashcards as they are.
-        nb.guide = writeGuide({ short: "", sections: [], terms: clean.slice(0, 200).map((c) => ({ term: c.term.trim(), def: c.definition.trim() })), checks: [] });
-        nb.flashcards = studyCards(clean.map((c) => ({ front: c.term, back: c.definition })), 500);
+        nb.guide = writeGuide({
+          short: "",
+          sections: [],
+          terms: clean.slice(0, 200).map((c) => ({ term: c.term.trim(), def: c.definition.trim() })),
+          checks: [],
+        });
+        nb.flashcards = studyCards(
+          clean.map((c) => ({ front: c.term, back: c.definition })),
+          500,
+        );
         nb.pending = ["quiz", "maps"];
       } else {
         let out: { title: string; subject: string; guide: string };
@@ -251,10 +373,18 @@ function Composer() {
         } else {
           const aiKind = kind === "transcript" ? "transcript" : hasSlides ? "slides" : "notes";
           out = await guideFor(source, aiKind, title.trim() || headingOf(source), (done, total) =>
-            setBuild({ steps, at: 1, detail: total > 1 ? `Long ${kind === "transcript" ? "recordings" : "notes"} are written up in parts: part ${Math.min(done + 1, total)} of ${total}.` : undefined }),
+            setBuild({
+              steps,
+              at: 1,
+              detail:
+                total > 1
+                  ? `Long ${kind === "transcript" ? "recordings" : "notes"} are written up in parts: part ${Math.min(done + 1, total)} of ${total}.`
+                  : undefined,
+            }),
           );
         }
-        if (out.guide.trim().length < MIN_CHARS) throw new Error("Couldn't write notes from that. Try adding a bit more detail.");
+        if (out.guide.trim().length < MIN_CHARS)
+          throw new Error("Couldn't write notes from that. Try adding a bit more detail.");
         setBuild({ steps, at: 2 });
         nb = emptyNotebook(title.trim() || (kind === "topic" ? "" : headingOf(source)) || out.title || source.slice(0, 60));
         nb.subject = out.subject || undefined;
@@ -286,6 +416,7 @@ function Composer() {
 
   const KindIcon = kind ? KIND_ICON[kind] : null;
   const words = found.words;
+  const submitLabel = kind === "cards" ? `Import ${cards.length} cards` : kind === "topic" ? "Write my notes" : "Make my notes";
 
   return (
     <div
@@ -302,15 +433,40 @@ function Composer() {
         addFiles(e.dataTransfer.files);
       }}
     >
-      <header className="mb-6 flex items-center justify-between gap-4">
+      <header className="mb-6 flex items-start justify-between gap-4" data-hue="5">
         <div className="min-w-0">
-          <h1 className="text-[2rem] sm:text-[2.75rem]">What are you studying?</h1>
-          <p className="mt-2 max-w-xl text-[1.0625rem] text-text-2">Paste notes, name a topic, or record the lecture. Linkly writes clear study notes from it, then flashcards and a quiz.</p>
+          <div className="ui mb-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-text-2 uppercase">
+            <Sparkles className="size-3 text-[var(--accent,currentColor)]" aria-hidden /> New Notebook
+          </div>
+          <h1 className="text-[1.875rem] font-bold tracking-[-0.035em] text-text sm:text-[2.375rem]">
+            What are you studying?
+          </h1>
+          <p className="mt-2 max-w-xl text-[0.96875rem] leading-relaxed text-text-2">
+            Paste notes, name a topic, drop files, or record a lecture. Linkly turns it into a structured study guide, flashcards, quizzes, and visual diagrams.
+          </p>
         </div>
-        <ArtImage art="books" className="hidden size-28 shrink-0 sm:block" />
+        <div className="emblem-hue hidden size-14 shrink-0 items-center justify-center rounded-2xl sm:flex">
+          <ArtImage art="books" className="size-8" />
+        </div>
       </header>
 
-      <div className={cn("sheet relative transition-shadow", dragging && "ring-4 ring-nb-5")}>
+      <div
+        className={cn(
+          "sheet relative overflow-hidden transition-all duration-150 focus-within:border-[var(--accent,var(--border-strong))] focus-within:shadow-[0_0_0_3px_var(--accent-soft,rgba(124,102,220,0.16))]",
+          dragging &&
+            "border-[var(--accent,var(--ink))] bg-surface-2/50 shadow-[0_0_0_4px_var(--accent-glow,rgba(124,102,220,0.28))]",
+        )}
+      >
+        {dragging && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface/85 backdrop-blur-sm"
+          >
+            <UploadCloud className="size-8 text-[var(--accent,var(--ink))]" strokeWidth={1.75} />
+            <span className="ui text-sm font-semibold text-text">Drop PDFs, slides, recordings, photos or Anki decks</span>
+          </div>
+        )}
+
         <label htmlFor="source" className="sr-only">
           Your notes
         </label>
@@ -321,40 +477,67 @@ function Composer() {
             setText(e.target.value);
             setError(null);
           }}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && valid) {
+              e.preventDefault();
+              void make();
+            }
+          }}
           readOnly={recording}
-          placeholder={recording ? "Listening… your words appear here." : "Paste or type your notes, or just a topic like “How do vaccines work?”"}
-          className="read block min-h-48 w-full resize-none rounded-card bg-transparent px-5 pb-3 pt-5 text-[1.0625rem] leading-relaxed text-text placeholder:text-muted focus:outline-none! sm:min-h-60 sm:px-6"
-          style={{ fieldSizing: "content", maxHeight: "60vh" } as React.CSSProperties}
+          placeholder={
+            recording
+              ? "Listening… your words appear here."
+              : "Paste or type your notes, drop a PDF / audio file, or enter a topic like “How do vaccines work?”"
+          }
+          className="read block min-h-52 w-full resize-none bg-transparent px-5 pb-4 pt-5 text-[1.03125rem] leading-relaxed text-text placeholder:text-muted focus:outline-none! sm:min-h-60 sm:px-6"
+          style={{ fieldSizing: "content", maxHeight: "58vh" } as React.CSSProperties}
         />
 
         {recording || dictation.status === "transcribing" ? (
-          <div className="ui flex items-center gap-3 border-t border-border px-4 py-3 sm:px-5" role="status">
-            <span aria-hidden className="flex h-6 items-end gap-[3px]">
+          <div
+            className="ui flex items-center gap-3 border-t border-border bg-surface-2/60 px-4 py-3 sm:px-5"
+            role="status"
+          >
+            <span aria-hidden className="flex h-5 items-end gap-[3px]">
               {[0.55, 1, 0.75, 0.9, 0.6].map((k, i) => (
-                <span key={i} className="w-1 rounded-pill bg-bad transition-[height] duration-100" style={{ height: `${Math.max(18, Math.min(100, dictation.level * 100 * k + 18))}%` }} />
+                <span
+                  key={i}
+                  className="w-1 rounded-pill bg-bad transition-[height] duration-100"
+                  style={{ height: `${Math.max(20, Math.min(100, dictation.level * 100 * k + 20))}%` }}
+                />
               ))}
             </span>
-            <span className="min-w-0 flex-1 text-[0.9375rem]">
-              <span className="font-medium tabular-nums">{recording ? clock(seconds) : "Finishing"}</span>
-              <span className="ml-2 text-text-2">
-                {dictation.loading !== null && dictation.loading < 1 ? `Getting the speech model, ${Math.round(dictation.loading * 100)}% (first time only)` : dictation.writing || !recording ? "Writing it down…" : "Recording on this device"}
+            <span className="min-w-0 flex-1 text-[0.875rem]">
+              <span className="mono rounded-md bg-bad/15 px-2 py-0.5 text-[0.75rem] font-semibold text-bad">
+                {recording ? clock(seconds) : "Finishing"}
+              </span>
+              <span className="ml-2.5 text-text-2">
+                {dictation.loading !== null && dictation.loading < 1
+                  ? `Loading speech model (${Math.round(dictation.loading * 100)}%, first time only)`
+                  : dictation.writing || !recording
+                    ? "Transcribing…"
+                    : "Recording locally on this device"}
               </span>
             </span>
             {recording && (
-              <Button size="sm" onClick={dictation.stop}>
+              <Button size="sm" variant="danger" onClick={dictation.stop}>
                 <Square className="size-3 fill-current" aria-hidden /> Stop
               </Button>
             )}
           </div>
         ) : (
-          <div className="ui flex flex-wrap items-center gap-2 border-t border-border px-3 py-3 sm:px-4">
+          <div className="ui flex flex-wrap items-center gap-2 border-t border-border bg-surface-2/35 px-3.5 py-2.5 sm:px-4">
             {canRecord && (
-              <button type="button" onClick={dictation.start} className="flex h-11 items-center gap-2 rounded-pill bg-nb-3 px-4 text-[0.9375rem] font-semibold text-ink transition-transform hover:-translate-y-0.5 active:scale-[0.98]">
-                <Mic className="size-[1.125rem]" strokeWidth={2.25} aria-hidden /> Record
+              <button
+                type="button"
+                onClick={dictation.start}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 active:scale-[0.98]"
+              >
+                <Mic className="size-3.5 text-bad" strokeWidth={2} aria-hidden /> Record
               </button>
             )}
-            <label className="flex h-11 cursor-pointer items-center gap-2 rounded-pill bg-nb-1 px-4 text-[0.9375rem] font-semibold text-ink transition-transform hover:-translate-y-0.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pick">
-              <Paperclip className="size-[1.125rem]" strokeWidth={1.75} aria-hidden /> File
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
+              <Paperclip className="size-3.5 text-[var(--accent,currentColor)]" strokeWidth={2} aria-hidden /> File
               <input
                 type="file"
                 multiple
@@ -367,8 +550,8 @@ function Composer() {
                 }}
               />
             </label>
-            <label className="flex h-11 cursor-pointer items-center gap-2 rounded-pill bg-nb-2 px-4 text-[0.9375rem] font-semibold text-ink transition-transform hover:-translate-y-0.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pick">
-              <Camera className="size-[1.125rem]" strokeWidth={1.75} aria-hidden /> Photo
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
+              <Camera className="size-3.5 text-good" strokeWidth={2} aria-hidden /> Photo
               <input
                 type="file"
                 accept="image/*"
@@ -381,22 +564,55 @@ function Composer() {
                 }}
               />
             </label>
-            {words > 0 && <span className="ml-auto pr-1 text-[0.8125rem] tabular-nums text-text-2">{words.toLocaleString()} words</span>}
+
+            <div className="ml-auto flex items-center gap-2.5 pr-1">
+              {words > 0 ? (
+                <span className="mono text-[0.75rem] font-medium text-text-2">{words.toLocaleString()} words</span>
+              ) : (
+                <span className="hidden text-[0.75rem] text-muted sm:inline">PDF · PPTX · DOCX · Audio · Anki</span>
+              )}
+            </div>
           </div>
         )}
       </div>
 
-      {dictation.error && <p className="ui mt-2 px-1 text-[0.875rem] text-bad">{dictation.error}</p>}
+      {dictation.error && <p className="ui mt-2 px-1 text-[0.8125rem] text-bad">{dictation.error}</p>}
 
       {files.length > 0 && (
         <ul className="ui mt-3 flex flex-wrap gap-2" aria-label="Added">
           {files.map((f) => (
-            <li key={f.id} className={cn("relative flex max-w-full items-center gap-2 overflow-hidden rounded-pill py-1.5 pl-3 pr-1.5 text-[0.8125rem]", f.status === "error" ? "bg-bad-soft text-bad" : "bg-surface")}>
-              {f.status === "working" && f.progress !== undefined && <span aria-hidden className="absolute inset-y-0 left-0 bg-hl-yellow transition-[width]" style={{ width: `${Math.round(f.progress * 100)}%` }} />}
+            <li
+              key={f.id}
+              className={cn(
+                "relative flex max-w-full items-center gap-2 overflow-hidden rounded-lg border py-1.5 pl-3 pr-1.5 text-[0.8125rem]",
+                f.status === "error"
+                  ? "border-bad/30 bg-bad-soft text-bad"
+                  : "border-border bg-surface text-text",
+              )}
+            >
+              {f.status === "working" && f.progress !== undefined && (
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--accent,var(--ink))] transition-[width]"
+                  style={{ width: `${Math.round(f.progress * 100)}%` }}
+                />
+              )}
               <span className="relative flex min-w-0 items-center gap-2">
-                {f.status === "working" ? <Spinner className="size-3.5 shrink-0" /> : f.status === "error" ? <TriangleAlert className="size-4 shrink-0" aria-hidden /> : f.kind === "audio" ? <FileAudio className="size-4 shrink-0" aria-hidden /> : <FileText className="size-4 shrink-0" aria-hidden />}
+                {f.status === "working" ? (
+                  <Spinner className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" />
+                ) : f.status === "error" ? (
+                  <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+                ) : f.kind === "audio" ? (
+                  <FileAudio className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" aria-hidden />
+                ) : (
+                  <FileText className="size-3.5 shrink-0 text-[var(--accent,currentColor)]" aria-hidden />
+                )}
                 <span className="truncate font-medium">{f.name}</span>
-                {f.note && <span className={cn("shrink-0", f.status !== "error" && "text-text-2")}>{f.note}</span>}
+                {f.note && (
+                  <span className={cn("mono shrink-0 text-[0.75rem]", f.status !== "error" && "text-muted")}>
+                    {f.note}
+                  </span>
+                )}
               </span>
               {f.status !== "working" && (
                 <button
@@ -406,9 +622,9 @@ function Composer() {
                     setFiles((x) => x.filter((y) => y.id !== f.id));
                     if (f.kind === "anki") setDeck(null);
                   }}
-                  className="relative flex size-7 shrink-0 items-center justify-center rounded-pill hover:bg-surface-2"
+                  className="relative flex size-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text"
                 >
-                  <X className="size-4" aria-hidden />
+                  <X className="size-3.5" aria-hidden />
                 </button>
               )}
             </li>
@@ -417,52 +633,93 @@ function Composer() {
       )}
 
       {kind && KindIcon && (
-        <section aria-label="What this is" className="mt-4 space-y-3 px-1">
-          <p className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem]" role="status" data-testid="detected">
-            <KindIcon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
-            <span>
-              Looks like <span className="hl font-medium">{kind === "cards" ? `${cards.length.toLocaleString()} flashcards` : GUESS_LABEL[kind].toLowerCase()}</span>
+        <section aria-label="What this is" className="sheet mt-4 space-y-3.5 p-4">
+          <div className="ui flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.875rem]" role="status" data-testid="detected">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent,var(--border))] bg-[var(--accent-soft,var(--surface-2))] px-2 py-0.5 text-[0.75rem] font-semibold text-[var(--accent,var(--text))]">
+              <KindIcon className="size-3.5" strokeWidth={2} aria-hidden />
+              {KIND_BADGE[kind]}
             </span>
-            {kind !== "cards" &&
-              (["notes", "transcript", "topic"] as const)
-                .filter((k) => k !== kind && (k !== "topic" || text.trim().length <= 500))
-                .map((k) => (
-                  <button key={k} type="button" onClick={() => setForced(k)} className="text-text-2 underline decoration-border-strong underline-offset-4 hover:text-text">
-                    {k === "notes" ? "it's notes" : k === "transcript" ? "it's a recording" : "it's a topic"}
-                  </button>
-                ))}
-          </p>
+            <span className="text-text-2">
+              Looks like{" "}
+              <span className="font-semibold text-text">
+                {kind === "cards" ? `${cards.length.toLocaleString()} flashcards` : GUESS_LABEL[kind].toLowerCase()}
+              </span>
+            </span>
+            {kind !== "cards" && (
+              <span className="ml-auto flex flex-wrap items-center gap-1.5">
+                {(["notes", "transcript", "topic"] as const)
+                  .filter((k) => k !== kind && (k !== "topic" || text.trim().length <= 500))
+                  .map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setForced(k)}
+                      className="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.75rem] font-medium text-text-2 transition-colors hover:border-border-strong hover:text-text"
+                    >
+                      {k === "notes" ? "Treat as notes" : k === "transcript" ? "Treat as recording" : "Treat as topic"}
+                    </button>
+                  ))}
+              </span>
+            )}
+          </div>
+
           {kind === "topic" && (
-            <fieldset>
-              <legend className="ui mb-1.5 text-[0.875rem] font-medium">How deep?</legend>
-              <div className="flex flex-wrap gap-2">
-                {LEVELS.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={level === l.id} onClick={() => setLevel(l.id)} className={cn("ui h-10 rounded-pill px-4 text-[0.875rem] font-medium transition-colors", level === l.id ? "bg-ink text-on-primary" : "bg-surface text-text-2 hover:text-text")}>
-                    {l.label}
-                  </button>
-                ))}
+            <fieldset className="border-t border-border/70 pt-3">
+              <legend className="ui mb-2 text-[0.75rem] font-semibold tracking-[0.05em] text-muted uppercase">
+                Study depth
+              </legend>
+              <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface-2/60 p-1">
+                {LEVELS.map((l) => {
+                  const active = level === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setLevel(l.id)}
+                      className={cn(
+                        "ui h-8 rounded-lg px-3.5 text-[0.8125rem] font-medium transition-all",
+                        active
+                          ? "bg-surface text-text shadow-xs ring-1 ring-border-strong/60 font-semibold"
+                          : "text-text-2 hover:text-text",
+                      )}
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
               </div>
+              <p className="ui mt-2.5 text-[0.75rem] text-muted">
+                AI-generated study notes can contain mistakes — verify critical facts against your syllabus.
+              </p>
             </fieldset>
           )}
+
           {kind === "cards" && (
-            <ul className="sheet divide-y divide-border px-4 text-[0.9375rem]">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-surface-2/30 px-3.5 text-[0.875rem]">
               {cards.slice(0, 4).map((c, i) => (
                 <li key={i} className="grid gap-0.5 py-2.5 sm:grid-cols-[1fr_2fr] sm:gap-4">
-                  <span className="font-medium">{c.term}</span>
-                  <span className="text-text-2">{c.definition.length > 140 ? `${c.definition.slice(0, 140)}…` : c.definition}</span>
+                  <span className="font-semibold text-text">{c.term}</span>
+                  <span className="text-text-2">
+                    {c.definition.length > 140 ? `${c.definition.slice(0, 140)}…` : c.definition}
+                  </span>
                 </li>
               ))}
-              {cards.length > 4 && <li className="ui py-2 text-[0.8125rem] text-muted">and {(cards.length - 4).toLocaleString()} more</li>}
+              {cards.length > 4 && (
+                <li className="mono py-2 text-[0.75rem] text-muted">+{(cards.length - 4).toLocaleString()} more cards</li>
+              )}
             </ul>
           )}
-          {kind === "topic" && <p className="ui text-[0.8125rem] text-text-2">The AI writes these notes from what it knows. It can make mistakes, so check key facts against your class materials.</p>}
         </section>
       )}
 
       <AiModeNote className="mt-4" />
 
       {error && (
-        <p role="alert" className="ui mt-4 flex items-start gap-2 rounded-2xl bg-bad-soft p-3 text-[0.9375rem] font-medium text-bad">
+        <p
+          role="alert"
+          className="ui mt-4 flex items-start gap-2.5 rounded-xl border border-bad/30 bg-bad-soft p-3.5 text-[0.875rem] font-medium text-bad"
+        >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{error}</span>
         </p>
@@ -475,16 +732,25 @@ function Composer() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
-            placeholder="Name it (optional)"
-            className="ui h-12 w-full rounded-pill border border-border bg-surface px-5 text-base placeholder:text-muted focus:border-ink focus:outline-none"
+            placeholder="Notebook title (optional)"
+            className="ui h-11 w-full rounded-xl border border-border bg-surface px-4 text-[0.9375rem] text-text placeholder:text-muted transition-colors focus:border-[var(--accent,var(--ink))] focus:outline-none"
           />
         </label>
-        <Button size="lg" onClick={() => void make()} disabled={!valid} className="w-full sm:w-auto">
-          {kind === "cards" ? `Import ${cards.length} cards` : kind === "topic" ? "Write my notes" : "Make my notes"}
+        <Button
+          size="lg"
+          onClick={() => void make()}
+          disabled={!valid}
+          className={cn("h-11 w-full rounded-xl px-6 sm:w-auto", valid && "btn-accent")}
+        >
+          <span>{submitLabel}</span>
+          <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
         </Button>
       </div>
 
-      <p className="ui mt-5 px-1 text-[0.8125rem] text-muted">Files and recordings are turned into text on this device; they aren&apos;t uploaded.</p>
+      <p className="ui mt-4 flex items-center gap-1.5 px-1 text-[0.75rem] text-muted">
+        <Lock className="size-3.5 shrink-0" aria-hidden />
+        <span>Files and recordings are parsed locally on your device — raw files are never uploaded.</span>
+      </p>
     </div>
   );
 }

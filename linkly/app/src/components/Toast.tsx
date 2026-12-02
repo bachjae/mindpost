@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useState } from "react";
+import { AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
 
 type Toast = { id: number; text: string; tone: "info" | "good" | "bad" };
 const Ctx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
@@ -14,13 +15,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 sm:bottom-6 flex flex-col items-center gap-2 px-4">
-        {toasts.map((t) => (
-          // Paper underneath, so the highlighter tint reads the same over any page (and in the dark theme).
-          <div key={t.id} role={t.tone === "bad" ? "alert" : "status"} className="animate-rise pointer-events-auto max-w-md overflow-hidden rounded-pill bg-surface shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)]">
-            <div className={`ui px-5 py-3 text-[0.9375rem] font-medium ${t.tone === "good" ? "bg-hl-green text-ink" : t.tone === "bad" ? "bg-hl-pink text-ink" : "bg-ink text-on-primary"}`}>{t.text}</div>
-          </div>
-        ))}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 sm:bottom-6">
+        {toasts.map((t) => {
+          const borderTone =
+            t.tone === "good"
+              ? "border-good/35"
+              : t.tone === "bad"
+                ? "border-bad/35"
+                : "border-border-strong";
+          const iconTone =
+            t.tone === "good"
+              ? "text-good"
+              : t.tone === "bad"
+                ? "text-bad"
+                : "text-accent";
+          const Icon = t.tone === "good" ? CheckCircle2 : t.tone === "bad" ? AlertCircle : Sparkles;
+          return (
+            <div
+              key={t.id}
+              role={t.tone === "bad" ? "alert" : "status"}
+              className={`animate-pop-in glass pointer-events-auto flex max-w-md items-center gap-2.5 rounded-xl border ${borderTone} px-4 py-2.5 text-text shadow-[var(--shadow-lift)]`}
+            >
+              <Icon className={`size-4 shrink-0 ${iconTone}`} aria-hidden="true" />
+              <span className="ui text-[0.875rem] font-medium leading-snug">{t.text}</span>
+            </div>
+          );
+        })}
       </div>
     </Ctx.Provider>
   );

@@ -7,8 +7,7 @@ import { Spinner } from "./ui";
 export { dictationSupported as speechSupported } from "@/lib/voice/useDictation";
 
 /**
- * Dictation button. Speech is turned into text on this device (a voice detector plus Moonshine or Whisper); nothing is uploaded.
- * onText receives finished text at each pause; onInterim receives live partial text where the engine has it.
+ * On-device dictation button with luminous active voice-orb state and live audio level bars.
  */
 export function MicButton({
   onText,
@@ -37,7 +36,16 @@ export function MicButton({
   const listening = d.status === "listening";
   const busy = d.status === "transcribing";
   const downloading = d.loading !== null && d.loading < 1 && d.status !== "idle";
-  const note = d.error ?? (downloading ? `Getting the speech model, ${Math.round((d.loading ?? 0) * 100)}% (first time only)` : busy || (listening && d.writing) ? "Writing it down…" : listening ? "Listening. Tap to stop" : null);
+  const note =
+    d.error ??
+    (downloading
+      ? `Getting the speech model, ${Math.round((d.loading ?? 0) * 100)}% (first time only)`
+      : busy || (listening && d.writing)
+        ? "Writing it down…"
+        : listening
+          ? "Listening · tap to stop"
+          : null);
+
   return (
     <span className={cn("relative inline-flex shrink-0 items-center gap-2", className)}>
       <button
@@ -47,22 +55,42 @@ export function MicButton({
         aria-label={listening ? "Stop dictating" : label}
         title={listening ? "Stop" : label}
         className={cn(
-          "ui inline-flex shrink-0 items-center justify-center gap-2 rounded-pill transition-colors active:scale-[0.97]",
-          size === "lg" ? "h-12 min-w-12 px-3.5" : "h-10 min-w-11 px-3",
-          listening ? "border border-ink bg-ink text-on-primary" : "border border-border bg-surface text-text hover:bg-surface-2",
+          "ui relative inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border transition-all active:scale-[0.97]",
+          size === "lg" ? "h-12 min-w-12 px-3.5" : "h-10 min-w-10 px-3",
+          listening
+            ? "border-accent bg-accent text-on-accent shadow-[0_0_20px_-2px_var(--accent-glow)]"
+            : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
         )}
       >
-        {busy ? <Spinner /> : listening ? <Square className="size-3.5 fill-current" aria-hidden /> : <Mic className="size-5" strokeWidth={1.75} aria-hidden />}
-        {showLabel && <span className="pr-1 text-[0.875rem] font-medium">{listening ? "Stop" : busy ? "Writing" : label}</span>}
+        {busy ? (
+          <Spinner />
+        ) : listening ? (
+          <Square className="size-3.5 fill-current" aria-hidden="true" />
+        ) : (
+          <Mic className="size-4.5" strokeWidth={1.85} aria-hidden="true" />
+        )}
+        {showLabel && <span className="pr-0.5 text-[0.8125rem] font-medium">{listening ? "Stop" : busy ? "Writing" : label}</span>}
         {listening && (
-          <span aria-hidden className="flex h-4 items-end gap-px">
-            {[0.5, 1, 0.7].map((k, i) => (
-              <span key={i} className="w-[2px] bg-current" style={{ height: `${Math.max(15, Math.min(100, d.level * 100 * k + 15))}%` }} />
+          <span aria-hidden="true" className="flex h-4 items-center gap-[2px]">
+            {[0.55, 1, 0.7].map((k, i) => (
+              <span
+                key={i}
+                className="w-[2.5px] rounded-pill bg-current transition-[height] duration-75"
+                style={{ height: `${Math.max(22, Math.min(100, d.level * 100 * k + 22))}%` }}
+              />
             ))}
           </span>
         )}
       </button>
-      <span role="status" aria-live="polite" className={cn("ui text-[0.75rem] text-text-2", !note && "sr-only", !showLabel && note && "absolute right-0 top-full z-10 mt-1 w-max max-w-[14rem] rounded-md bg-bg px-1.5 py-0.5 text-right")}>
+      <span
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "ui text-[0.75rem] text-text-2",
+          !note && "sr-only",
+          !showLabel && note && "glass absolute right-0 top-full z-10 mt-1.5 w-max max-w-[15rem] rounded-lg px-2.5 py-1 text-right shadow-sm",
+        )}
+      >
         {note}
       </span>
     </span>

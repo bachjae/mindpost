@@ -1,36 +1,43 @@
-// Shared UI primitives. Quiet by default: ink for the one thing to do, hairlines for the rest, colour only for meaning.
+// Shared UI primitives — Linear / Raycast / Fey precision aesthetic in Obsidian Dark & Crisp Pearl Light.
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/util";
 
-type Variant = "primary" | "ink" | "secondary" | "ghost" | "danger" | "paper" | "duo";
-type Size = "sm" | "md" | "lg" | "icon";
+export type Variant = "accent" | "primary" | "ink" | "secondary" | "ghost" | "danger" | "paper" | "duo";
+export type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "ui inline-flex items-center justify-center gap-2 rounded-pill font-medium transition-[transform,background-color,color,opacity] duration-150 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none select-none whitespace-nowrap";
-// Pills, like a calm reader app: ink for the one thing to do, paper for the rest.
+  "ui inline-flex items-center justify-center gap-2 font-medium transition-[transform,background-color,border-color,box-shadow,color,opacity] duration-150 active:scale-[0.985] disabled:opacity-45 disabled:pointer-events-none select-none whitespace-nowrap";
+
 const variants: Record<Variant, string> = {
-  // Disabled ink reads as a quiet grey pill with legible text, not a muddy dark slab.
+  accent: "btn-accent disabled:bg-surface-3 disabled:text-muted disabled:border-border disabled:shadow-none disabled:opacity-100",
   primary: "btn-go disabled:bg-surface-3 disabled:text-muted disabled:shadow-none disabled:opacity-100",
-  ink: "bg-ink text-on-primary hover:bg-primary-hover disabled:bg-surface-3 disabled:text-muted disabled:opacity-100",
+  ink: "bg-ink text-on-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-primary-hover disabled:bg-surface-3 disabled:text-muted disabled:opacity-100",
   secondary: "btn-soft",
   ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
-  danger: "border border-border bg-surface text-bad hover:bg-bad-soft",
-  // For use on an ink panel.
-  paper: "bg-surface text-ink hover:bg-surface-2",
-  // Answering screens: the chunky green button.
-  duo: "btn-duo rounded-2xl! font-extrabold! active:scale-100",
+  danger: "border border-bad/25 bg-bad-soft text-bad hover:border-bad/45 hover:bg-bad/15",
+  paper: "border border-border bg-surface text-ink shadow-2xs hover:bg-surface-2",
+  duo: "btn-duo rounded-xl! font-semibold!",
 };
+
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[0.8125rem]",
-  md: "h-11 px-5 text-[0.9375rem]",
-  lg: "h-12 px-7 text-[0.9375rem]",
-  icon: "size-10 shrink-0 p-0",
+  sm: "h-8.5 px-3.5 text-[0.8125rem]",
+  md: "h-10 px-4.5 text-[0.875rem]",
+  lg: "h-11.5 px-6 text-[0.9375rem]",
+  icon: "size-9.5 shrink-0 p-0",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return cn(base, variants[variant], sizes[size], className);
+  const hasRadius = /\brounded-/.test(className ?? "") || variant === "duo";
+  const hasSizeOverride = size === "icon" && /\b(size-|w-|h-)/.test(className ?? "");
+  return cn(
+    base,
+    !hasRadius && "rounded-lg",
+    variants[variant],
+    hasSizeOverride ? "shrink-0 p-0" : sizes[size],
+    className,
+  );
 }
 
 export function Button({ variant = "primary", size = "md", className, ...props }: ComponentProps<"button"> & { variant?: Variant; size?: Size }) {
@@ -49,15 +56,17 @@ export function Card({ className, children, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** A choice in a row of choices: ink when picked, outline when not. */
+/** A choice in a segmented or filter row: luminous accent when active, crisp hairline when idle. */
 export function Chip({ active, className, ...props }: ComponentProps<"button"> & { active?: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={cn(
-        "ui h-8 rounded-pill border px-3 text-[0.8125rem] font-medium transition-colors",
-        active ? "border-ink bg-ink text-on-primary" : "border-border bg-surface text-text-2 hover:text-text",
+        "ui inline-flex h-8 items-center justify-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-[background-color,border-color,color,box-shadow] duration-150",
+        active
+          ? "border-accent/45 bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
         className,
       )}
       {...props}
@@ -65,13 +74,31 @@ export function Chip({ active, className, ...props }: ComponentProps<"button"> &
   );
 }
 
-/** A small tag. "good" is filled; "bad" and "warn" get a dashed rule. */
-export function Badge({ tone = "neutral", children, className }: { tone?: "neutral" | "good" | "warn" | "bad" | "info"; children: ReactNode; className?: string }) {
+/** Crisp status badge with translucent tinted fill and 1px hairline border for both dark and light polarity. */
+export function Badge({
+  tone = "neutral",
+  children,
+  className,
+}: {
+  tone?: "neutral" | "good" | "warn" | "bad" | "info" | "accent";
+  children: ReactNode;
+  className?: string;
+}) {
+  const toneClass =
+    tone === "good"
+      ? "border-good/25 bg-good-soft text-good"
+      : tone === "bad"
+        ? "border-bad/25 bg-bad-soft text-bad"
+        : tone === "warn"
+          ? "border-warn/25 bg-warn-soft text-warn"
+          : tone === "info" || tone === "accent"
+            ? "border-accent/30 bg-accent-soft text-accent"
+            : "border-border bg-surface-2 text-text-2";
   return (
     <span
       className={cn(
-        "ui inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.75rem] font-medium leading-none",
-        tone === "good" ? "bg-hl-green text-ink" : tone === "bad" ? "bg-hl-pink text-ink" : tone === "warn" ? "bg-hl-orange text-ink" : tone === "info" ? "bg-hl-yellow text-ink" : "bg-surface-2 text-text-2",
+        "ui inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.75rem] font-medium leading-5",
+        toneClass,
         className,
       )}
     >
@@ -80,36 +107,76 @@ export function Badge({ tone = "neutral", children, className }: { tone?: "neutr
   );
 }
 
-export function ProgressBar({ value, className, label, onInk }: { value: number; className?: string; label?: string; color?: string; onInk?: boolean }) {
+export function ProgressBar({
+  value,
+  className,
+  label,
+  color,
+  onInk,
+}: {
+  value: number;
+  className?: string;
+  label?: string;
+  color?: string;
+  onInk?: boolean;
+}) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div className={cn("relative h-1.5 w-full overflow-hidden rounded-pill", onInk ? "bg-on-primary/20" : "bg-surface-3", className)} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cn("h-full rounded-pill transition-[width] duration-500 ease-out", onInk ? "bg-on-primary" : "bg-ink")} style={{ width: `${pct}%` }} />
+    <div
+      className={cn("relative h-1.5 w-full overflow-hidden rounded-pill", onInk ? "bg-on-primary/20" : "bg-surface-3", className)}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label}
+    >
+      <div
+        className={cn("h-full rounded-pill transition-[width] duration-500 ease-out", onInk ? "bg-on-primary" : "bg-accent")}
+        style={{ width: `${pct}%`, ...(color ? { background: color } : undefined) }}
+      />
     </div>
   );
 }
 
-/** A segmented meter, like an e-ink battery: how well something is known. */
+/** Segmented mastery meter with crisp pill cells. */
 export function Meter({ value, segments = 10, className, label, onInk }: { value: number; segments?: number; className?: string; label?: string; onInk?: boolean }) {
   const v = Math.max(0, Math.min(1, value));
   const lit = Math.round(v * segments);
   return (
     <div className={cn("flex h-1.5 gap-1", className)} role="meter" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
       {Array.from({ length: segments }, (_, i) => (
-        <span key={i} className={cn("flex-1 rounded-pill", i < lit ? (onInk ? "bg-on-primary" : "bg-ink") : onInk ? "bg-on-primary/20" : "bg-surface-3")} />
+        <span key={i} className={cn("flex-1 rounded-pill transition-colors", i < lit ? (onInk ? "bg-on-primary" : "bg-accent") : onInk ? "bg-on-primary/20" : "bg-surface-3")} />
       ))}
     </div>
   );
 }
 
-/** A progress ring with something in the middle. */
-export function Ring({ value, size = 96, stroke = 9, children, className, label, track = "var(--surface-3)", color = "var(--ink)" }: { value: number; size?: number; stroke?: number; children?: ReactNode; className?: string; label?: string; track?: string; color?: string }) {
+/** Precision radial progress ring with centered telemetry. */
+export function Ring({
+  value,
+  size = 96,
+  stroke = 8,
+  children,
+  className,
+  label,
+  track = "var(--surface-3)",
+  color = "var(--accent)",
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  children?: ReactNode;
+  className?: string;
+  label?: string;
+  track?: string;
+  color?: string;
+}) {
   const v = Math.max(0, Math.min(1, value));
   const r = (size - stroke) / 2;
   const len = 2 * Math.PI * r;
   return (
     <div className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }} role="img" aria-label={label}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         {v > 0 && (
           <circle
@@ -133,10 +200,11 @@ export function Ring({ value, size = 96, stroke = 9, children, className, label,
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <span className={cn("inline-block size-4 animate-spin rounded-pill border-2 border-current border-t-transparent", className)} aria-hidden />;
+  return <span className={cn("inline-block size-4 animate-spin rounded-pill border-2 border-current border-t-transparent", className)} aria-hidden="true" />;
 }
 
-const field = "w-full rounded-xl border border-border bg-surface px-3.5 text-base text-text placeholder:text-muted focus:border-ink focus:outline-none transition-colors";
+const field =
+  "w-full rounded-xl border border-border bg-surface px-3.5 text-[0.9375rem] text-text shadow-[inset_0_1px_0_var(--border-glow)] placeholder:text-muted transition-[border-color,box-shadow,background-color] duration-150 focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none";
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(field, "py-3 leading-relaxed", className)} {...props} />;
@@ -150,8 +218,8 @@ export function EmptyState({ title, body, children, icon }: { title: string; bod
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       {icon}
-      <h3 className="text-2xl">{title}</h3>
-      {body && <p className="max-w-sm text-text-2">{body}</p>}
+      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+      {body && <p className="max-w-sm text-[0.9375rem] text-text-2">{body}</p>}
       {children}
     </div>
   );
@@ -161,58 +229,89 @@ export function Label({ children, className }: { children: ReactNode; className?
   return <div className={cn("label", className)}>{children}</div>;
 }
 
-/** A titled group of things on a page. */
+/** A titled group of items on a page. */
 export function Section({ label, aside, children, className }: { label: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={className}>
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <h2 className="text-[1.25rem]">{label}</h2>
-        {aside && <div className="ui text-[0.9375rem] text-text-2">{aside}</div>}
+      <div className="mb-3 flex items-center justify-between gap-3 px-0.5">
+        <h2 className="text-[1.125rem] font-semibold tracking-tight">{label}</h2>
+        {aside && <div className="ui text-[0.875rem] text-text-2">{aside}</div>}
       </div>
       {children}
     </section>
   );
 }
 
-/** An icon in a rounded square: the visual anchor of a card or row. */
+/** Squircle icon anchor for rows and cards. */
 export function IconTile({ children, className, ink }: { children: ReactNode; className?: string; ink?: boolean }) {
-  return <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-[1.125rem]", ink ? "bg-ink text-on-primary" : "bg-surface-2", className)}>{children}</span>;
+  return (
+    <span
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-lg border [&>svg]:size-[1.0625rem]",
+        ink ? "border-transparent bg-ink text-on-primary" : "border-border bg-surface-2 text-text-2",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
-/** A whole-card link: icon, title, one line of status, chevron. */
+/** Whole-card tactile link row: icon squircle, title, metadata, chevron. */
 export function RowLink({ href, icon, title, meta, aside, className }: { href: string; icon: ReactNode; title: ReactNode; meta?: ReactNode; aside?: ReactNode; className?: string }) {
   return (
-    <Link href={href} className={cn("sheet press flex min-h-16 items-center gap-3.5 p-3.5", className)}>
-      <IconTile>{icon}</IconTile>
+    <Link href={href} className={cn("sheet press group flex min-h-15 items-center gap-3.5 p-3.5", className)}>
+      <IconTile className="transition-colors group-hover:border-accent/30 group-hover:bg-accent-soft group-hover:text-accent">{icon}</IconTile>
       <span className="min-w-0 flex-1">
-        <span className="ui line-clamp-2 block text-base font-medium leading-snug">{title}</span>
+        <span className="ui line-clamp-2 block text-[0.9375rem] font-medium leading-snug text-text">{title}</span>
         {meta && <span className="ui mt-0.5 block truncate text-[0.8125rem] text-text-2">{meta}</span>}
       </span>
       {aside}
-      <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+      <ChevronRight className="size-4.5 shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-text-2" strokeWidth={1.75} aria-hidden="true" />
     </Link>
   );
 }
 
-/** A round icon button on the grey page, like the reference's settings and bell. */
+/** Compact icon button link in chrome headers. */
 export function RoundLink({ href, label, children, className, active }: { href: string; label: string; children: ReactNode; className?: string; active?: boolean }) {
   return (
-    <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={cn("flex size-9 shrink-0 items-center justify-center rounded-pill border transition-colors [&>svg]:size-[1.125rem]", active ? "border-ink bg-ink text-on-primary" : "border-border bg-surface text-text hover:bg-surface-2", className)}>
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors [&>svg]:size-[1.0625rem]",
+        active
+          ? "border-accent/40 bg-accent-soft text-accent"
+          : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
+        className,
+      )}
+    >
       {children}
     </Link>
   );
 }
 
-/** The round "go" arrow at the end of a card. */
+/** Subtle directional cue arrow at the corner of interactive cards. */
 export function GoArrow({ className }: { className?: string }) {
   return (
-    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-pill bg-ink text-on-primary", className)} aria-hidden>
-      <ArrowUpRight className="size-5" strokeWidth={2} />
+    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-2 transition-colors group-hover:border-accent/35 group-hover:bg-accent-soft group-hover:text-accent", className)} aria-hidden="true">
+      <ArrowUpRight className="size-4" strokeWidth={2} />
     </span>
   );
 }
 
-/** A small rounded pill: "Today", "1h 30m". Ink when it's the key fact. */
+/** Compact telemetry / status pill. */
 export function Pill({ children, ink, className }: { children: ReactNode; ink?: boolean; className?: string }) {
-  return <span className={cn("ui inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-[0.8125rem] font-medium", ink ? "bg-ink text-on-primary" : "bg-surface-2 text-text", className)}>{children}</span>;
+  return (
+    <span
+      className={cn(
+        "ui inline-flex h-6.5 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 text-[0.75rem] font-medium",
+        ink ? "border-transparent bg-ink text-on-primary" : "border-border bg-surface-2 text-text-2",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }

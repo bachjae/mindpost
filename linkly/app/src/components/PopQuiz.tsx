@@ -1,7 +1,6 @@
 "use client";
 // Pop quiz: every few minutes, while the student is looking around the app, one question from their own
-// notes slides in. They choose or type the answer; it counts as a review and earns points. "Later" puts it off.
-// How often is a setting (Settings > Pop quiz); it never interrupts a study session or typing.
+// notes slides in as a frosted-glass Raycast card. Answering counts as a review and earns XP; "Later" dismisses.
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X, Zap } from "lucide-react";
@@ -51,7 +50,6 @@ export function PopQuiz() {
     const now = () => show();
     window.addEventListener("linkly:pop", now);
     return () => window.removeEventListener("linkly:pop", now);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -69,7 +67,6 @@ export function PopQuiz() {
       if (document.hidden || typing || !show()) setTick((n) => n + 1);
     }, wait);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, q, blocked, tick, pathname]);
 
   // Leaving for a study session puts the question away.
@@ -80,22 +77,38 @@ export function PopQuiz() {
 
   if (!q || blocked) return null;
   const close = () => setQ(null);
+
   return (
     <aside
       role="dialog"
       aria-label="Pop quiz"
       data-testid="pop-quiz"
-      className="animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-[0_24px_60px_-12px_rgb(24_23_29/0.35)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
+      data-hue={5}
+      className="glass card-hue animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md overflow-hidden rounded-2xl border border-border-strong p-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.45)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24.5rem]"
     >
-      <div className="ui mb-3 flex items-center gap-2 text-[0.8125rem]">
-        <span className="flex items-center gap-1 rounded-pill bg-nb-5 px-3 py-1 font-bold text-ink">
-          <Zap className="size-3.5 fill-current" aria-hidden /> Pop quiz
+      {/* Top Electric Specular Hairline */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+        style={{ background: "linear-gradient(90deg, transparent, var(--accent, #7c66dc), transparent)" }}
+      />
+
+      <div className="ui mb-3.5 flex items-center gap-2 border-b border-border pb-3 text-[0.8125rem]">
+        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent,var(--text))]">
+          <Zap className="size-3.5 fill-current" strokeWidth={2} aria-hidden />
+          Pop quiz
         </span>
         <span className="min-w-0 flex-1 truncate text-text-2">{q.topic}</span>
-        <button type="button" onClick={close} aria-label={done ? "Close" : "Later"} className="flex h-9 items-center gap-1 rounded-pill px-2.5 font-medium text-text-2 hover:bg-surface-2 hover:text-text">
-          {done ? <X className="size-4" aria-hidden /> : "Later"}
+        <button
+          type="button"
+          onClick={close}
+          aria-label={done ? "Close" : "Later"}
+          className="flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-surface-2 px-2.5 text-[0.75rem] font-medium text-text-2 transition-colors hover:border-border-strong hover:text-text"
+        >
+          {done ? <X className="size-3.5" strokeWidth={2} aria-hidden /> : "Later"}
         </button>
       </div>
+
       <QuickQuestion key={q.key} q={q} onAnswered={() => setDone(true)} onNext={close} nextLabel="Got it" />
     </aside>
   );

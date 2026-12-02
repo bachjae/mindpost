@@ -1,0 +1,43 @@
+{
+  "goal": {
+    "title": "Redesign Linkly into a flagship study app",
+    "line": "Linear-grade obsidian and pearl UI, ⌘K palette, and verified tests."
+  },
+  "tasks": {
+    "foundation": "Geist fonts, dual-theme tokens, vector emblems, UI primitives",
+    "shell-cmd": "Glass sidebar, ⌘K command palette, onboarding, and settings",
+    "landing": "Obsidian hero with live study widget and bento showcase",
+    "home-progress": "Home dashboard, Today review hero, and analytics hub",
+    "notebooks-notes": "Notebook header, study guide reader, composer, and diagrams",
+    "practice-tutor": "Keyboard-first quiz cards, flashcards, review, and voice tutor",
+    "code-verifier": "TypeScript, ESLint, Vitest, build, and Playwright E2E suite",
+    "visual-verifier": "Live dual-theme visual inspection and screenshot timeline",
+    "monitor": "Watch board progress and unstick any stalled handoff"
+  },
+  "threads": [
+    {
+      "id": "t-system",
+      "title": "Design system & command shell",
+      "goal": "Geist typography, obsidian and pearl tokens, vector emblems, glass sidebar, and ⌘K.",
+      "tasks": ["foundation", "shell-cmd"]
+    },
+    {
+      "id": "t-landing",
+      "title": "Interactive flagship landing",
+      "goal": "Obsidian hero with interactive quiz preview and product bento grid.",
+      "tasks": ["landing"]
+    },
+    {
+      "id": "t-workspace",
+      "title": "Home, notebooks & practice UI",
+      "goal": "Luminous subject cards, study guide reader, composer, sleek quizzes, and voice tutor.",
+      "tasks": ["home-progress", "notebooks-notes", "practice-tutor"]
+    },
+    {
+      "id": "t-verify",
+      "title": "Automated & visual verification",
+      "goal": "Pass build and E2E suite, and audit dark and light screens.",
+      "tasks": ["code-verifier", "visual-verifier", "monitor"]
+    }
+  ]
+}

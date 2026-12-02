@@ -1,13 +1,14 @@
 "use client";
 // Practice exam: a timed paper written from the notes. Multiple choice and written answers, marked at the end.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Timer, X } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskOut } from "@/lib/ai/schemas";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { Button, ButtonLink, EmptyState, Ring, Spinner } from "../ui";
+import { ButtonLink, EmptyState, Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { studyText } from "@/lib/notebook";
 import { SessionBar } from "./SessionBar";
@@ -54,7 +55,6 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     const weak = [...(nb.exams?.at(-1)?.weak ?? []), ...nb.myths.filter((m) => m.status === "active").map((m) => m.title)].slice(0, 10);
     callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak })
       .then((out) => {
-        // A choice question without four options can't be answered fairly: ask it as a written one.
         const qs = out.questions.slice(0, count).map((q) => (q.type === "choice" && q.options.filter((o) => o.trim()).length < 4 ? { ...q, type: "short" as const, options: [] } : q));
         setQuestions(qs);
         setAnswers(qs.map(() => ({ choice: null, text: "" })));
@@ -101,7 +101,6 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     window.scrollTo({ top: 0 });
   }, [answers, nb, nbId, questions, updateNotebook, updateProfile]);
 
-  // The clock. When it runs out the paper is handed in as it stands.
   useEffect(() => {
     if (phase !== "taking") return;
     const t = setInterval(() => setLeft((s) => s - 1), 1000);
@@ -123,9 +122,9 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
 
   if (phase === "loading" || phase === "marking") {
     return (
-      <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center gap-4 text-center" role="status">
-        <Spinner className="size-5" />
-        <p className="text-text-2">{phase === "loading" ? `Writing your ${count}-question paper…` : "Marking…"}</p>
+      <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center gap-3.5 text-center" role="status">
+        <Spinner className="size-5 text-accent" />
+        <p className="ui text-[0.9375rem] font-medium text-text-2">{phase === "loading" ? `Writing your ${count}-question paper…` : "Marking your paper…"}</p>
       </div>
     );
   }
@@ -133,8 +132,10 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     return (
       <EmptyState title="No paper this time" body={error}>
         <div className="flex gap-3">
-          <Button variant="duo" onClick={onAgain}>Try again</Button>
-          <ButtonLink href={back} variant="secondary">
+          <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
+            Try again
+          </button>
+          <ButtonLink href={back} variant="secondary" className="rounded-xl">
             Back
           </ButtonLink>
         </div>
@@ -155,58 +156,81 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     : [];
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-2xl pb-12">
       {done ? (
         <header className="space-y-4 pb-8">
           <SessionBar back={back} title={`Practice exam · ${nb.title}`} />
-          <div className="sheet px-6 pb-7 pt-8 text-center">
+          <div className="card-hue px-6 pb-7 pt-8 text-center" data-hue={pct >= 70 ? 1 : 2}>
             <div className="flex justify-center">
-              <Ring value={pct / 100} size={156} stroke={10} label={`${pct}%`}>
-                <span className="font-display text-[3rem] font-normal leading-none tabular-nums">{pct}%</span>
-                <span className="ui mt-1 text-[0.8125rem] text-text-2">Your score</span>
+              <Ring value={pct / 100} size={148} stroke={9} color={pct >= 70 ? "#10b981" : "var(--accent)"} label={`${pct}%`}>
+                <span className="mono text-[2.5rem] font-semibold leading-none tracking-tight">{pct}%</span>
+                <span className="ui mt-1 text-[0.75rem] font-medium text-text-2">Your score</span>
               </Ring>
             </div>
-            <h1 className="mt-6 text-[1.75rem] tabular-nums">
+            <h1 className="mono mt-6 text-[1.75rem] font-semibold tracking-tight">
               {Number.isInteger(score) ? score : score.toFixed(1)} / {questions.length}
             </h1>
-            <p className="ui mt-1 text-[0.9375rem] text-text-2">{pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. Read the answers below."}</p>
+            <p className="ui mt-1 text-[0.9375rem] text-text-2">
+              {pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. Read the answers below."}
+            </p>
+            <p className="mono mt-3 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2/80 px-2.5 py-1 text-[0.75rem] text-text-2">
+              <Timer className="size-3.5" aria-hidden="true" />
+              Finished in {fmt(spent)}
+            </p>
           </div>
-          <p className="ui text-center text-[0.875rem] text-text-2">
-            Finished in {fmt(spent)}
-          </p>
           {byTopic.length > 1 && (
-            <table className="ui w-full text-left text-[0.875rem]">
-              <tbody className="divide-y divide-border border-y border-border">
-                {byTopic
-                  .sort((a, b) => a.got / a.of - b.got / b.of)
-                  .map((t) => (
-                    <tr key={t.topic}>
-                      <th scope="row" className="py-2 pr-4 font-normal">
-                        {t.topic}
-                      </th>
-                      <td className="w-28 py-2 pr-4">
-                        <span className="block h-1.5 overflow-hidden rounded-pill bg-surface-3">
-                          <span className="block h-full rounded-pill bg-ink" style={{ width: `${(t.got / t.of) * 100}%` }} />
-                        </span>
-                      </td>
-                      <td className="w-14 py-2 text-right tabular-nums">
-                        {Number.isInteger(t.got) ? t.got : t.got.toFixed(1)}/{t.of}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="sheet overflow-hidden px-5 py-3">
+              <table className="ui w-full text-left text-[0.875rem]">
+                <tbody className="divide-y divide-border">
+                  {byTopic
+                    .sort((a, b) => a.got / a.of - b.got / b.of)
+                    .map((t) => (
+                      <tr key={t.topic}>
+                        <th scope="row" className="py-2.5 pr-4 font-medium text-text">
+                          {t.topic}
+                        </th>
+                        <td className="w-32 py-2.5 pr-4">
+                          <span className="block h-1.5 overflow-hidden rounded-pill bg-surface-3">
+                            <span
+                              className="block h-full rounded-pill transition-all"
+                              style={{
+                                width: `${(t.got / t.of) * 100}%`,
+                                background: t.got / t.of >= 0.7 ? "#10b981" : "var(--accent)",
+                              }}
+                            />
+                          </span>
+                        </td>
+                        <td className="mono w-14 py-2.5 text-right text-[0.8125rem] font-medium text-text-2">
+                          {Number.isInteger(t.got) ? t.got : t.got.toFixed(1)}/{t.of}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           )}
-          <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-            <Button variant="duo" onClick={onAgain}>New paper</Button>
-            <ButtonLink href={back} variant="secondary">
+          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
+            <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
+              New paper
+            </button>
+            <ButtonLink href={back} variant="secondary" className="rounded-xl">
               Done
             </ButtonLink>
           </div>
         </header>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered}/${questions.length}`}>
-          <span role="timer" aria-label="Time left" className={cn("ui flex h-10 shrink-0 items-center rounded-pill bg-ink px-4 text-[0.875rem] font-medium tabular-nums text-on-primary", left <= 30 && "animate-blink")}>
+          <span
+            role="timer"
+            aria-label="Time left"
+            className={cn(
+              "mono inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-semibold",
+              left <= 30
+                ? "animate-blink border-[#f43f5e]/40 bg-[#f43f5e]/15 text-[#f43f5e]"
+                : "border-border bg-surface text-text",
+            )}
+          >
+            <Timer className="size-3.5 text-text-2" aria-hidden="true" />
             {fmt(left)}
           </span>
         </SessionBar>
@@ -218,11 +242,13 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           const m = marks[i];
           return (
             <li key={i} data-question={q.type} className="sheet p-5">
-              <div className="min-w-0 space-y-3">
-                <p className="text-[1.0625rem] font-medium leading-snug">
-                  <span className="ui mr-2.5 inline-flex size-7 items-center justify-center rounded-pill bg-surface-2 align-[0.1em] text-[0.8125rem] font-medium tabular-nums">{i + 1}</span>
-                  {q.prompt}
-                </p>
+              <div className="min-w-0 space-y-3.5">
+                <div className="flex items-start gap-3">
+                  <span className="mono mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-[0.75rem] font-semibold text-text-2">
+                    {i + 1}
+                  </span>
+                  <p className="min-w-0 flex-1 text-[1rem] font-medium leading-snug text-text">{q.prompt}</p>
+                </div>
                 {q.type === "choice" ? (
                   <div role="radiogroup" aria-label={`Question ${i + 1}`} className="space-y-2">
                     {q.options.map((o, k) => {
@@ -238,28 +264,62 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                           disabled={done}
                           onClick={() => set(i, { choice: k })}
                           data-state={done ? (right ? "right" : wrong ? "wrong" : undefined) : picked ? "picked" : undefined}
-                          className={cn("tile-duo ui flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left text-[0.9375rem] font-semibold", done && !right && !wrong && "opacity-50")}
+                          className={cn(
+                            "tile-duo ui flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left text-[0.9375rem] font-medium",
+                            done && !right && !wrong && "opacity-45",
+                          )}
                         >
-                          <span className="ui flex size-6 shrink-0 items-center justify-center rounded-pill border border-current text-[0.6875rem] font-bold">{LETTER[k]}</span>
+                          {right ? (
+                            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-white">
+                              <Check className="size-3.5" strokeWidth={2.75} />
+                            </span>
+                          ) : wrong ? (
+                            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f43f5e] text-white">
+                              <X className="size-3.5" strokeWidth={2.75} />
+                            </span>
+                          ) : (
+                            <kbd
+                              aria-hidden="true"
+                              className={cn(
+                                "kbd flex size-6 shrink-0 items-center justify-center p-0 text-[0.6875rem] font-semibold",
+                                picked && "border-accent! bg-accent! text-on-accent!",
+                              )}
+                            >
+                              {LETTER[k]}
+                            </kbd>
+                          )}
                           <span className={cn("min-w-0 flex-1", wrong && "line-through decoration-1")}>{o}</span>
-                          {done && right && <span className="ui shrink-0 text-[0.75rem] font-medium">Correct</span>}
-                          {wrong && <span className="ui shrink-0 text-[0.75rem] font-medium">Your answer</span>}
+                          {done && right && <span className="mono shrink-0 text-[0.75rem] font-semibold text-[#10b981]">Correct</span>}
+                          {wrong && <span className="mono shrink-0 text-[0.75rem] font-semibold text-[#f43f5e]">Your answer</span>}
                         </button>
                       );
                     })}
                   </div>
                 ) : done ? (
-                  <p className="whitespace-pre-wrap rounded-xl bg-surface-2 px-3.5 py-2.5 text-text-2">{a.text.trim() || "No answer."}</p>
+                  <p className="whitespace-pre-wrap rounded-xl border border-border bg-surface-2/70 px-3.5 py-2.5 text-[0.9375rem] text-text-2">
+                    {a.text.trim() || "No answer."}
+                  </p>
                 ) : (
                   <AnswerField value={a.text} onChange={(t) => set(i, { text: t })} rows={2} label={`Answer to question ${i + 1}`} placeholder="One to three sentences…" />
                 )}
                 {done && m && (
-                  <div className="space-y-1 border-t border-border pt-3 text-[0.9375rem]">
-                    <div className="ui flex items-baseline gap-3 text-[0.8125rem]">
-                      <span className={cn("shrink-0 rounded-pill px-3 py-1 font-medium text-ink", m.score === 1 ? "bg-hl-green" : m.score === 0.5 ? "bg-hl-orange" : "bg-hl-pink")}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}</span>
+                  <div className="space-y-2 border-t border-border pt-3.5 text-[0.9375rem]">
+                    <div className="ui flex flex-wrap items-center gap-2.5 text-[0.8125rem]">
+                      <span
+                        className={cn(
+                          "mono shrink-0 rounded-md border px-2 py-0.5 text-[0.75rem] font-semibold",
+                          m.score === 1
+                            ? "border-[#10b981]/35 bg-[#10b981]/10 text-[#10b981]"
+                            : m.score === 0.5
+                              ? "border-[#f59e0b]/35 bg-[#f59e0b]/10 text-[#f59e0b]"
+                              : "border-[#f43f5e]/35 bg-[#f43f5e]/10 text-[#f43f5e]",
+                        )}
+                      >
+                        {m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}
+                      </span>
                       {m.feedback && <span className="text-text-2">{m.feedback}</span>}
                     </div>
-                    <p>
+                    <p className="leading-relaxed text-text">
                       <span className="label mr-2">Answer</span>
                       {q.model}
                     </p>
@@ -274,17 +334,25 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         {done ? (
           <>
-            <Button variant="duo" onClick={onAgain}>New paper</Button>
-            <ButtonLink href={back} variant="secondary">
+            <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
+              New paper
+            </button>
+            <ButtonLink href={back} variant="secondary" className="rounded-xl">
               Done
             </ButtonLink>
           </>
         ) : (
           <>
-            <Button variant="duo" size="lg" onClick={() => void submit()} className="w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => void submit()}
+              className="btn-accent ui h-12 w-full rounded-xl px-8 text-[0.9375rem] font-semibold transition-all active:scale-[0.98] sm:w-auto"
+            >
               Hand in
-            </Button>
-            <span className="ui text-center text-[0.8125rem] text-text-2">{answered < questions.length ? `${questions.length - answered} unanswered` : "All answered"}</span>
+            </button>
+            <span className="mono text-center text-[0.8125rem] text-text-2">
+              {answered < questions.length ? `${questions.length - answered} unanswered` : "All answered"}
+            </span>
           </>
         )}
       </div>

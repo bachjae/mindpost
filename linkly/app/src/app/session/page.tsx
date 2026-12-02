@@ -6,6 +6,7 @@ import { ExamSession } from "@/components/study/ExamSession";
 import { ExplainSession } from "@/components/study/ExplainSession";
 import { LessonSession } from "@/components/study/LessonSession";
 import { ReviewSession } from "@/components/study/ReviewSession";
+import { Spinner } from "@/components/ui";
 
 /**
  * One address for every way to study:
@@ -32,7 +33,13 @@ function SessionInner() {
 export default function SessionPage() {
   return (
     <AppShell focus>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="flex min-h-[50dvh] items-center justify-center">
+            <Spinner />
+          </div>
+        }
+      >
         <SessionInner />
       </Suspense>
     </AppShell>

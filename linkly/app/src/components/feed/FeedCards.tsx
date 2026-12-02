@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronsUp, Mic, NotebookText, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, ChevronsUp, Flame, Mic, NotebookText, RotateCw, Sparkles, X } from "lucide-react";
 import { IdeaIcon } from "@/components/learn/icons";
 import type { FeedCard } from "@/lib/feed";
-import { hueOf } from "@/lib/util";
+import { cn, hueOf } from "@/lib/util";
 import { QuickQuestion } from "../practice/QuickQuestion";
-import { cn } from "@/lib/util";
 import { Swipeable, type SwipeDir } from "./Swipeable";
 
 export type Grade = "again" | "good" | "easy";
@@ -48,21 +47,29 @@ function useKeys(active: boolean, handlers: Partial<Record<"left" | "right" | "u
 function Frame({ card, label, children, rail = true }: { card: FeedCard; label: string; children: React.ReactNode; rail?: boolean }) {
   return (
     <div className="relative flex h-full flex-col" data-hue={hueOf(card.nbId)}>
-      <div className="ui mb-3 flex items-center gap-2 px-1 text-[0.8125rem] text-text-2">
-        <span className="rounded-pill px-3 py-1 font-bold text-ink" style={{ background: "var(--hue)" }}>
+      <div className="ui mb-3 flex items-center gap-2.5 px-0.5 text-[0.8125rem] text-text-2">
+        <span className="mono inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text">
+          <span className="size-1.5 rounded-pill" style={{ background: "var(--hue-accent, var(--accent))" }} aria-hidden="true" />
           {label}
         </span>
-        <span className="line-clamp-2 min-w-0 leading-snug">{card.topic}</span>
+        <span className="line-clamp-1 min-w-0 flex-1 font-medium text-text-2">{card.topic}</span>
       </div>
       {children}
       {rail && (
-        // Like the buttons down the side of a video: talk it through, or open the notebook.
-        <div className="absolute -right-1 bottom-24 flex flex-col gap-2 sm:-right-16 sm:bottom-1/3">
-          <Link href={`/nb/${card.nbId}/ask`} aria-label="Talk about this" className="flex size-11 items-center justify-center rounded-pill bg-surface shadow-sm hover:bg-surface-2">
-            <Mic className="size-5" strokeWidth={1.75} aria-hidden />
+        <div className="absolute -right-1 bottom-24 flex flex-col gap-2 sm:-right-14 sm:bottom-1/3">
+          <Link
+            href={`/nb/${card.nbId}/ask`}
+            aria-label="Talk about this"
+            className="glass flex size-10 items-center justify-center rounded-xl text-text-2 shadow-sm transition-colors hover:border-border-strong hover:text-text"
+          >
+            <Mic className="size-4" strokeWidth={1.85} aria-hidden="true" />
           </Link>
-          <Link href={`/nb/${card.nbId}`} aria-label="Open the notebook" className="flex size-11 items-center justify-center rounded-pill bg-surface shadow-sm hover:bg-surface-2">
-            <NotebookText className="size-5" strokeWidth={1.75} aria-hidden />
+          <Link
+            href={`/nb/${card.nbId}`}
+            aria-label="Open the notebook"
+            className="glass flex size-10 items-center justify-center rounded-xl text-text-2 shadow-sm transition-colors hover:border-border-strong hover:text-text"
+          >
+            <NotebookText className="size-4" strokeWidth={1.85} aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -70,31 +77,116 @@ function Frame({ card, label, children, rail = true }: { card: FeedCard; label: 
   );
 }
 
-const roundBtn = "flex h-14 w-16 items-center justify-center disabled:opacity-35 disabled:pointer-events-none";
+function GradeDock({
+  flipped,
+  done,
+  onAgain,
+  onEasy,
+  onGood,
+}: {
+  flipped: boolean;
+  done: boolean;
+  onAgain: () => void;
+  onEasy: () => void;
+  onGood: () => void;
+}) {
+  const disabled = !flipped || done;
+  return (
+    <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+      <button
+        type="button"
+        aria-label="Didn't know it"
+        disabled={disabled}
+        onClick={onAgain}
+        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 px-3 text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
+      >
+        <span aria-hidden="true" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
+          <X className="size-3.5" strokeWidth={2.5} />
+          Again
+          <kbd className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">←</kbd>
+        </span>
+        <span aria-hidden="true" className="mono text-[0.6875rem] opacity-80">
+          &lt;10m
+        </span>
+      </button>
+
+      <button
+        type="button"
+        aria-label="Too easy"
+        disabled={disabled}
+        onClick={onEasy}
+        className="btn-soft ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-text-2 transition-all hover:text-text active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
+      >
+        <span aria-hidden="true" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-text">
+          <Sparkles className="size-3.5 text-accent" strokeWidth={2} />
+          Easy
+          <kbd className="kbd hidden sm:inline-block">↑</kbd>
+        </span>
+        <span aria-hidden="true" className="mono text-[0.6875rem] text-muted">
+          4d+
+        </span>
+      </button>
+
+      <button
+        type="button"
+        aria-label="Knew it"
+        disabled={disabled}
+        onClick={onGood}
+        className="ui flex h-13 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 px-3 text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35"
+      >
+        <span aria-hidden="true" className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
+          <Check className="size-3.5" strokeWidth={2.75} />
+          Knew it
+          <kbd className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">→</kbd>
+        </span>
+        <span aria-hidden="true" className="mono text-[0.6875rem] opacity-80">
+          1d+
+        </span>
+      </button>
+    </div>
+  );
+}
 
 function Verdict({ right, children }: { right: boolean; children?: React.ReactNode }) {
   return (
-    <div className={cn("animate-pop-in mt-4 rounded-2xl p-4", right ? "bg-duo-soft text-duo-text" : "bg-miss-soft text-miss-text")} role="status">
-      <div className="ui flex items-center gap-2.5 text-[1.25rem] font-extrabold">
-        <span className="animate-check flex size-9 items-center justify-center rounded-pill bg-surface">
-          {right ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <X className="size-5" strokeWidth={3} aria-hidden />}
+    <div
+      className={cn(
+        "animate-pop-in mt-3.5 rounded-2xl border p-4",
+        right ? "border-[#10b981]/35 bg-[#10b981]/10" : "border-[#f43f5e]/35 bg-[#f43f5e]/10",
+      )}
+      role="status"
+    >
+      <div className={cn("ui flex items-center gap-2.5 text-[1.0625rem] font-semibold", right ? "text-[#10b981]" : "text-[#f43f5e]")}>
+        <span
+          aria-hidden="true"
+          className={cn("animate-check flex size-7 items-center justify-center rounded-lg text-white", right ? "bg-[#10b981]" : "bg-[#f43f5e]")}
+        >
+          {right ? <Check className="size-4" strokeWidth={2.75} /> : <X className="size-4" strokeWidth={2.75} />}
         </span>
         {right ? "Right" : "Not quite"}
       </div>
-      {children && <p className="ui mt-2 text-[0.9375rem] font-semibold">{children}</p>}
+      {children && <p className="ui mt-2 text-[0.875rem] leading-relaxed text-text">{children}</p>}
     </div>
   );
 }
 
 function NextHint({ onNext }: { onNext: () => void }) {
   return (
-    <button type="button" onClick={onNext} className="ui mx-auto mt-4 flex items-center gap-1.5 rounded-pill px-4 py-2 text-[0.875rem] text-text-2 hover:text-text">
-      <ChevronsUp className="size-4 animate-bounce" aria-hidden /> Swipe up for the next one
+    <button
+      type="button"
+      onClick={onNext}
+      className="ui mx-auto mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-[0.8125rem] font-medium text-text-2 transition-colors hover:border-border-strong hover:text-text"
+    >
+      <ChevronsUp className="size-3.5 animate-bounce text-accent" aria-hidden="true" />
+      Next card
+      <kbd aria-hidden="true" className="kbd hidden sm:inline-block">
+        ↓
+      </kbd>
     </button>
   );
 }
 
-/** Tinder for flashcards: tap to flip, then swipe right if you knew it, left if not. */
+/** Tactile concept-link flip card: tap or press Space to reveal, then swipe or use arrow keys to grade. */
 export function FlipCard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "flip" }> }) {
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState<Grade | null>(null);
@@ -112,54 +204,60 @@ export function FlipCard({ card, active, onGrade, onNext }: CardProps & { card: 
     up: () => flipped && grade("easy"),
   });
   return (
-    <Frame card={card} label={card.fresh ? "New" : "Review"}>
+    <Frame card={card} label={card.fresh ? "New link" : "Review"}>
       <Swipeable enabled={flipped && !done} onSwipe={(d) => grade(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="flex-1">
         <button
           type="button"
           onClick={() => setFlipped(true)}
           aria-label={flipped ? "Answer shown" : "Show the answer"}
-          className="flex h-full min-h-[22rem] w-full flex-col rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6 text-left"
+          className="card-hue flex h-full min-h-[21rem] w-full flex-col justify-between p-6 text-left shadow-[var(--shadow-lift)]"
         >
-          <span className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-medium">
-            <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
-              <IdeaIcon item={{ label: card.a }} className="size-4" />
+          <span className="ui flex flex-wrap items-center gap-2 text-[0.8125rem] font-medium">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-3 text-text">
+              <IdeaIcon item={{ label: card.a }} className="size-3.5 text-accent" />
               {card.a}
             </span>
-            <ArrowRight className="size-4 text-muted" aria-hidden />
-            <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
-              <IdeaIcon item={{ label: card.b }} className="size-4" />
+            <ArrowRight className="size-3.5 text-muted" aria-hidden="true" />
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-3 text-text">
+              <IdeaIcon item={{ label: card.b }} className="size-3.5 text-accent" />
               {card.b}
             </span>
           </span>
-          <span className={cn("block font-display font-bold leading-snug transition-all", flipped ? "mt-5 text-[1.5rem]" : "my-auto py-6 text-[2rem]")}>{card.question}</span>
+
+          <span className={cn("block font-display font-semibold leading-snug tracking-tight transition-all", flipped ? "mt-5 text-[1.375rem]" : "my-auto py-6 text-[1.75rem]")}>
+            {card.question}
+          </span>
+
           {flipped ? (
             <span className="animate-rise mt-5 block border-t border-border pt-5">
               <span className="label">From your notes</span>
-              <span className="read mt-1.5 block text-[1.0625rem]">
+              <span className="read mt-1.5 block text-[1.03125rem] leading-relaxed text-text">
                 <span className="hl hl-sweep">{card.answer}</span>
               </span>
             </span>
           ) : (
-            <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>
+            <span aria-hidden="true" className="ui flex items-center justify-between border-t border-border/60 pt-3.5 text-[0.8125rem] text-text-2">
+              <span className="inline-flex items-center gap-1.5">
+                <RotateCw className="size-3.5 text-muted" />
+                Tap to reveal answer
+              </span>
+              <kbd className="kbd hidden sm:inline-block">Space</kbd>
+            </span>
           )}
         </button>
       </Swipeable>
-      <div className="mt-4 flex items-center justify-center gap-5">
-        <button type="button" aria-label="Didn't know it" disabled={!flipped || !!done} onClick={() => fling.current?.("left")} className={cn(roundBtn, "btn-duo-red")}>
-          <X className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-        <button type="button" aria-label="Too easy" disabled={!flipped || !!done} onClick={() => grade("easy")} className={cn(roundBtn, "btn-duo-quiet")}>
-          <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
-        <button type="button" aria-label="Knew it" disabled={!flipped || !!done} onClick={() => fling.current?.("right")} className={cn(roundBtn, "btn-duo")}>
-          <Check className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-      </div>
+      <GradeDock
+        flipped={flipped}
+        done={!!done}
+        onAgain={() => fling.current?.("left")}
+        onEasy={() => grade("easy")}
+        onGood={() => fling.current?.("right")}
+      />
     </Frame>
   );
 }
 
-/** A flashcard from an AI study set: same feel as the flip card, a plain question on the front. */
+/** Tactile study-set flashcard: tap or Space to flip, grade with FSRS intervals. */
 export function QACard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "card" }> }) {
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState<Grade | null>(null);
@@ -183,38 +281,42 @@ export function QACard({ card, active, onGrade, onNext }: CardProps & { card: Ex
           type="button"
           onClick={() => setFlipped(true)}
           aria-label={flipped ? undefined : "Show the answer"}
-          className="flex h-full min-h-[22rem] w-full flex-col rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6 text-left"
+          className="card-hue flex h-full min-h-[21rem] w-full flex-col justify-between p-6 text-left shadow-[var(--shadow-lift)]"
           data-testid="flashcard"
         >
-          <span className={cn("block font-display font-bold leading-snug transition-all", flipped ? "text-[1.5rem]" : "my-auto py-6 text-[2rem]")}>{card.front}</span>
+          <span className={cn("block font-display font-semibold leading-snug tracking-tight transition-all", flipped ? "text-[1.375rem]" : "my-auto py-6 text-[1.75rem]")}>
+            {card.front}
+          </span>
           {flipped ? (
             <span className="animate-rise mt-5 block border-t border-border pt-5">
               <span className="label">Answer</span>
-              <span className="read mt-1.5 block text-[1.0625rem]">
+              <span className="read mt-1.5 block text-[1.03125rem] leading-relaxed text-text">
                 <span className="hl hl-sweep">{card.back}</span>
               </span>
             </span>
           ) : (
-            <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>
+            <span aria-hidden="true" className="ui flex items-center justify-between border-t border-border/60 pt-3.5 text-[0.8125rem] text-text-2">
+              <span className="inline-flex items-center gap-1.5">
+                <RotateCw className="size-3.5 text-muted" />
+                Tap to reveal answer
+              </span>
+              <kbd className="kbd hidden sm:inline-block">Space</kbd>
+            </span>
           )}
         </button>
       </Swipeable>
-      <div className="mt-4 flex items-center justify-center gap-5">
-        <button type="button" aria-label="Didn't know it" disabled={!flipped || !!done} onClick={() => fling.current?.("left")} className={cn(roundBtn, "btn-duo-red")}>
-          <X className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-        <button type="button" aria-label="Too easy" disabled={!flipped || !!done} onClick={() => grade("easy")} className={cn(roundBtn, "btn-duo-quiet")}>
-          <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
-        <button type="button" aria-label="Knew it" disabled={!flipped || !!done} onClick={() => fling.current?.("right")} className={cn(roundBtn, "btn-duo")}>
-          <Check className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-      </div>
+      <GradeDock
+        flipped={flipped}
+        done={!!done}
+        onAgain={() => fling.current?.("left")}
+        onEasy={() => grade("easy")}
+        onGood={() => fling.current?.("right")}
+      />
     </Frame>
   );
 }
 
-/** Swipe right if it's true, left if it's false. */
+/** Swipe right if true, left if false. */
 export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "truefalse" }> }) {
   const [answer, setAnswer] = useState<boolean | null>(null);
   const fling = useRef<((d: SwipeDir) => void) | null>(null);
@@ -230,28 +332,48 @@ export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { c
     <Frame card={card} label="True or false?">
       {answer === null ? (
         <Swipeable enabled onSwipe={(d) => choose(d === "right")} left="False" right="True" controlRef={fling} className="flex-1">
-          <div className="flex h-full min-h-[22rem] flex-col justify-center rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6">
-            <p className="font-display text-[1.875rem] font-bold leading-snug">{card.statement}</p>
-            <p className="ui mt-6 text-[0.9375rem] text-text-2">Swipe right if it&apos;s true, left if it&apos;s false.</p>
+          <div className="card-hue flex h-full min-h-[21rem] flex-col justify-between p-6 shadow-[var(--shadow-lift)]">
+            <div className="my-auto py-4">
+              <p className="font-display text-[1.625rem] font-semibold leading-snug tracking-tight">{card.statement}</p>
+            </div>
+            <p className="ui border-t border-border/60 pt-3.5 text-[0.8125rem] text-text-2">
+              Swipe right for <strong className="font-semibold text-text">True</strong>, left for <strong className="font-semibold text-text">False</strong>.
+            </p>
           </div>
         </Swipeable>
       ) : (
         <div className="flex-1">
           <div className="sheet p-6">
-            <p className="font-display text-[1.5rem] font-medium leading-snug">{card.statement}</p>
-            <p className="ui mt-2 text-[0.9375rem] text-text-2">You said {answer ? "true" : "false"}. It&apos;s {card.truth ? "true" : "false"}.</p>
+            <p className="font-display text-[1.375rem] font-medium leading-snug">{card.statement}</p>
+            <p className="ui mt-2 text-[0.875rem] text-text-2">
+              You said {answer ? "true" : "false"} · Statement is <strong className="font-semibold text-text">{card.truth ? "true" : "false"}</strong>.
+            </p>
           </div>
           <Verdict right={right}>{right ? null : card.correction}</Verdict>
           {!right && <NextHint onNext={onNext} />}
         </div>
       )}
       {answer === null && (
-        <div className="mt-4 flex items-center justify-center gap-5">
-          <button type="button" onClick={() => fling.current?.("left")} className="btn-duo-red ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
+        <div className="mt-3.5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => fling.current?.("left")}
+            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
+          >
             False
+            <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">
+              ←
+            </kbd>
           </button>
-          <button type="button" onClick={() => fling.current?.("right")} className="btn-duo ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
+          <button
+            type="button"
+            onClick={() => fling.current?.("right")}
+            className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
+          >
             True
+            <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">
+              →
+            </kbd>
           </button>
         </div>
       )}
@@ -270,10 +392,10 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
   };
   return (
     <Frame card={card} label="Which idea is this?">
-      <div className="sheet p-6">
-        <p className="read text-[1.25rem] leading-relaxed">{card.description}</p>
+      <div className="card-hue p-6">
+        <p className="read text-[1.1875rem] leading-relaxed text-text">{card.description}</p>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
         {card.options.map((o) => {
           const isAnswer = o === card.answer;
           const state = picked ? (isAnswer ? "right" : o === picked ? "wrong" : "idle") : "idle";
@@ -283,10 +405,14 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
               type="button"
               onClick={() => pick(o)}
               data-state={state === "idle" ? undefined : state}
-              className={cn("tile-duo ui flex min-h-16 items-center justify-center gap-2 px-3 py-3 text-center text-[0.9375rem] font-semibold", state === "wrong" && "animate-shake")}
+              className={cn(
+                "tile-duo ui flex min-h-14 items-center justify-center gap-2 px-3.5 py-3 text-center text-[0.875rem] font-medium",
+                state === "wrong" && "animate-shake",
+                picked && state === "idle" && "opacity-45",
+              )}
             >
-              <IdeaIcon item={{ label: o }} className="size-5" />
-              {o}
+              <IdeaIcon item={{ label: o }} className="size-4 shrink-0 text-accent" />
+              <span>{o}</span>
             </button>
           );
         })}
@@ -296,7 +422,7 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
   );
 }
 
-/** Myth or fact? Swipe left for myth. (It's always something the student once got wrong.) */
+/** Myth or fact? Swipe left for myth. */
 export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card: Extract<FeedCard, { kind: "myth" }> }) {
   const [said, setSaid] = useState<"myth" | "fact" | null>(null);
   const fling = useRef<((d: SwipeDir) => void) | null>(null);
@@ -311,24 +437,42 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
       {said === null ? (
         <>
           <Swipeable enabled onSwipe={choose} left="Myth" right="Fact" controlRef={fling} className="flex-1">
-            <div className="flex h-full min-h-[22rem] flex-col justify-center rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6">
-              <p className="font-display text-[1.75rem] font-bold leading-snug">&ldquo;{card.statement}&rdquo;</p>
-              <p className="ui mt-6 text-[0.9375rem] text-text-2">Swipe left if it&apos;s a myth, right if it&apos;s a fact.</p>
+            <div className="card-hue flex h-full min-h-[21rem] flex-col justify-between p-6 shadow-[var(--shadow-lift)]">
+              <div className="my-auto py-4">
+                <p className="font-display text-[1.625rem] font-semibold leading-snug tracking-tight">&ldquo;{card.statement}&rdquo;</p>
+              </div>
+              <p className="ui border-t border-border/60 pt-3.5 text-[0.8125rem] text-text-2">
+                Swipe left if it&apos;s a <strong className="font-semibold text-text">Myth</strong>, right if it&apos;s a <strong className="font-semibold text-text">Fact</strong>.
+              </p>
             </div>
           </Swipeable>
-          <div className="mt-4 flex items-center justify-center gap-5">
-            <button type="button" onClick={() => fling.current?.("left")} className="btn-duo-red ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
+          <div className="mt-3.5 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => fling.current?.("left")}
+              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/10 text-[0.875rem] font-semibold text-[#f43f5e] transition-all hover:bg-[#f43f5e]/18 active:scale-[0.98]"
+            >
               Myth
+              <kbd aria-hidden="true" className="kbd hidden border-[#f43f5e]/30 bg-transparent text-[#f43f5e] sm:inline-block">
+                ←
+              </kbd>
             </button>
-            <button type="button" onClick={() => fling.current?.("right")} className="btn-duo ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
+            <button
+              type="button"
+              onClick={() => fling.current?.("right")}
+              className="ui flex h-12 items-center justify-center gap-2 rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 text-[0.875rem] font-semibold text-[#10b981] transition-all hover:bg-[#10b981]/20 active:scale-[0.98]"
+            >
               Fact
+              <kbd aria-hidden="true" className="kbd hidden border-[#10b981]/30 bg-transparent text-[#10b981] sm:inline-block">
+                →
+              </kbd>
             </button>
           </div>
         </>
       ) : (
         <div className="flex-1">
           <div className="sheet p-6">
-            <p className="font-display text-[1.375rem] font-medium leading-snug line-through decoration-1">&ldquo;{card.statement}&rdquo;</p>
+            <p className="font-display text-[1.3125rem] font-medium leading-snug text-muted line-through decoration-[#f43f5e]/60">&ldquo;{card.statement}&rdquo;</p>
           </div>
           <Verdict right={said === "myth"}>{card.correction}</Verdict>
           <NextHint onNext={onNext} />
@@ -338,35 +482,35 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
   );
 }
 
-/** A line from the notes, to read: the breather between questions. */
+/** Key excerpt from the notes: a calm reading breather between recall cards. */
 export function FactCard({ card }: CardProps & { card: Extract<FeedCard, { kind: "fact" }> }) {
   return (
-    <Frame card={card} label="From your notes">
-      <div className="flex flex-1 flex-col justify-center rounded-card p-7 text-ink" style={{ background: "var(--hue)" }}>
-        <p className="read text-[1.5rem] leading-relaxed">&ldquo;{card.text}&rdquo;</p>
-        <p className="ui mt-6 text-[0.875rem] opacity-70">{card.topic}</p>
+    <Frame card={card} label="Key Excerpt">
+      <div className="card-hue flex flex-1 flex-col justify-center p-7 shadow-[var(--shadow-lift)]">
+        <p className="read border-l-2 border-accent pl-4 text-[1.375rem] leading-relaxed text-text">&ldquo;{card.text}&rdquo;</p>
+        <p className="mono mt-6 text-[0.75rem] uppercase tracking-wider text-text-2">{card.topic}</p>
       </div>
     </Frame>
   );
 }
 
-/** A question marked on the spot: choose the answer, or type it. */
+/** Instant-graded quiz or term-type card inside the feed. */
 export function QuickCard({ card, active, onQuick, onNext, run }: CardProps & { card: Extract<FeedCard, { kind: "quick" }> }) {
   return (
-    <Frame card={card} label={card.q.kind === "choice" ? (card.q.fresh ? "New question" : "Quiz") : "Type it"} rail={false}>
-      <div className="flex min-h-[22rem] flex-1 flex-col justify-center overflow-y-auto rounded-3xl border-2 border-b-[5px] border-border bg-surface p-5 sm:p-6" data-noswipe>
+    <Frame card={card} label={card.q.kind === "choice" ? (card.q.fresh ? "New question" : "Quiz") : "Type term"} rail={false}>
+      <div className="card-hue flex min-h-[21rem] flex-1 flex-col justify-center overflow-y-auto p-5 shadow-[var(--shadow-lift)] sm:p-6" data-noswipe>
         <QuickQuestion q={card.q} big autoFocus={active} run={run} onAnswered={(right) => onQuick(card, right)} onNext={onNext} />
       </div>
     </Frame>
   );
 }
 
-const CONFETTI = ["#58cc02", "#1cb0f6", "#ffc800", "#ff9600", "#ce82ff", "#ff4b4b"];
+const CONFETTI = ["#7c66dc", "#10b981", "#38bdf8", "#f59e0b", "#f43f5e", "#a855f7"];
 
-/** A handful of paper thrown up from one point. */
+/** Celebratory confetti burst on strong sessions. */
 export function Confetti({ n = 26 }: { n?: number }) {
   return (
-    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/3">
+    <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3">
       {Array.from({ length: n }, (_, i) => {
         const angle = (i / n) * Math.PI * 2 + (i % 3) * 0.3;
         const dist = 90 + ((i * 53) % 110);
@@ -374,7 +518,13 @@ export function Confetti({ n = 26 }: { n?: number }) {
           <span
             key={i}
             className="confetti-bit"
-            style={{ background: CONFETTI[i % CONFETTI.length], animationDelay: `${(i % 5) * 30}ms`, ["--dx" as string]: `${Math.cos(angle) * dist}px`, ["--dy" as string]: `${Math.sin(angle) * dist - 40}px`, ["--rot" as string]: `${(i % 2 ? 1 : -1) * (180 + i * 20)}deg` }}
+            style={{
+              background: CONFETTI[i % CONFETTI.length],
+              animationDelay: `${(i % 5) * 30}ms`,
+              ["--dx" as string]: `${Math.cos(angle) * dist}px`,
+              ["--dy" as string]: `${Math.sin(angle) * dist - 40}px`,
+              ["--rot" as string]: `${(i % 2 ? 1 : -1) * (180 + i * 20)}deg`,
+            }}
           />
         );
       })}
@@ -382,24 +532,35 @@ export function Confetti({ n = 26 }: { n?: number }) {
   );
 }
 
-/** Every so often: how it's going, and an easy way to stop. */
+/** Periodic telemetry checkpoint inside the swipe feed. */
 export function Checkpoint({ answered, right, streak, xp, active }: { answered: number; right: number; streak: number; xp: number; active: boolean }) {
   const pct = answered ? Math.round((right / answered) * 100) : 0;
   return (
-    <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">
+    <div className="relative flex h-full flex-col items-center justify-center px-2 text-center">
       {active && pct >= 70 && <Confetti />}
-      <p className="ui text-[1.0625rem] text-text-2">{pct >= 90 ? "On fire" : pct >= 70 ? "Nice run" : "Keep at it"}</p>
-      <p className="mt-2 font-display text-[4rem] font-extrabold leading-none tabular-nums text-[#ffb100]">+{xp}</p>
-      <p className="ui mt-2 text-[1.0625rem]">
-        XP this sitting · {answered} answered · {pct}% right
-      </p>
-      {streak > 0 && <p className="ui mt-4 rounded-pill bg-[#fff0d9] px-4 py-2 text-[0.9375rem] font-extrabold text-[#ff9600]">{streak}-day streak</p>}
-      <p className="ui mt-8 flex items-center gap-1.5 text-[0.9375rem] text-text-2">
-        <ChevronsUp className="size-4 animate-bounce" aria-hidden /> Keep going
-      </p>
-      <Link href="/home" className="ui mt-3 text-[0.9375rem] font-medium underline underline-offset-4">
-        Done for now
-      </Link>
+      <div className="card-hue w-full p-8" data-hue={pct >= 75 ? 1 : 5}>
+        <p className="mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-text-2">
+          {pct >= 90 ? "High Velocity" : pct >= 70 ? "Strong Momentum" : "Checkpoint"}
+        </p>
+        <p className="mono mt-3 text-[3.5rem] font-semibold leading-none tracking-tight text-accent">+{xp}</p>
+        <p className="ui mt-2 text-[0.9375rem] font-medium text-text-2">
+          XP earned · <span className="mono text-text">{answered}</span> answered · <span className="mono text-text">{pct}%</span> accuracy
+        </p>
+        {streak > 0 && (
+          <p className="mono mx-auto mt-5 inline-flex items-center gap-1.5 rounded-lg border border-[#f97316]/30 bg-[#f97316]/10 px-3.5 py-1.5 text-[0.8125rem] font-semibold text-[#f97316]">
+            <Flame className="size-3.5 fill-current" aria-hidden="true" />
+            {streak}-day streak
+          </p>
+        )}
+        <div className="mt-7 flex flex-col items-center gap-3 border-t border-border pt-5">
+          <p className="ui flex items-center gap-1.5 text-[0.8125rem] font-medium text-text-2">
+            <ChevronsUp className="size-4 animate-bounce text-accent" aria-hidden="true" /> Scroll or press <kbd className="kbd">↓</kbd> to continue
+          </p>
+          <Link href="/home" className="btn-soft ui inline-flex h-9 items-center rounded-lg px-4 text-[0.8125rem] font-medium text-text-2 hover:text-text">
+            Done for now
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

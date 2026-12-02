@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, KeyRound } from "lucide-react";
-import { Button, Card, IconTile, Spinner } from "@/components/ui";
+import { Check, ExternalLink, KeyRound } from "lucide-react";
+import { Button, Card, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { AiError, callAi } from "@/lib/ai/client";
 import { geminiKey, looksLikeKey, setGeminiKey } from "@/lib/ai/key";
@@ -59,39 +59,69 @@ export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }
   };
 
   return (
-    <Card className="space-y-4" id="gemini">
-      <div className="flex items-center gap-3">
-        <IconTile className="!bg-hl-yellow !text-ink">
-          <KeyRound strokeWidth={1.75} />
-        </IconTile>
-        <div>
-          <h2 className="text-[1.25rem]">Best notes: Google Gemini</h2>
-          <p className="ui text-[0.8125rem] text-text-2">Free with your own key. No download, works on any phone or laptop.</p>
+    <Card
+      className="space-y-4"
+      id="gemini"
+      style={{
+        backgroundImage: "radial-gradient(110% 80% at 100% 0%, var(--accent-soft), transparent 65%)",
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span data-hue="5" className="emblem-hue flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <KeyRound className="size-4" strokeWidth={1.85} aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-[1.125rem]">Best notes: Google Gemini</h2>
+            <p className="ui text-[0.8125rem] text-text-2">Free with your own key. Zero download, works on any device.</p>
+          </div>
         </div>
+        <span className="mono shrink-0 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">
+          BYOK
+        </span>
       </div>
 
       {saved ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="ui flex h-10 items-center gap-1.5 text-[0.875rem] font-semibold" data-testid="gemini-on">
-            <Check className="size-4 text-good" aria-hidden /> On, with your key ending {saved.slice(-4)}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--good)_30%,var(--border))] bg-good-soft/50 px-3.5 py-2.5">
+          <span className="ui flex items-center gap-2 text-[0.875rem] font-semibold text-text" data-testid="gemini-on">
+            <Check className="size-4 shrink-0 text-good" strokeWidth={2.25} aria-hidden />
+            <span>
+              On, with your key ending <code className="mono">{saved.slice(-4)}</code>
+            </span>
           </span>
-          <Button size="sm" variant="ghost" onClick={remove}>
+          <Button size="sm" variant="ghost" onClick={remove} className="rounded-lg">
             Remove key
           </Button>
         </div>
       ) : (
         <>
-          <ol className="ui list-decimal space-y-1 pl-5 text-[0.9375rem] text-text-2">
-            <li>
-              Open{" "}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="font-medium text-text underline underline-offset-4">
-                aistudio.google.com/apikey
-              </a>{" "}
-              and sign in with a Google account.
+          <ol className="ui space-y-1.5 rounded-xl border border-border bg-surface-2/50 p-3.5 text-[0.84375rem] text-text-2">
+            <li className="flex items-baseline gap-2">
+              <span className="mono text-[0.75rem] font-semibold text-accent">01</span>
+              <span>
+                Open{" "}
+                <a
+                  href="https://aistudio.google.com/apikey"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-text underline underline-offset-3 hover:text-accent"
+                >
+                  aistudio.google.com/apikey
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>{" "}
+                and sign in with Google.
+              </span>
             </li>
-            <li>Choose “Create API key” and copy it.</li>
-            <li>Paste it here.</li>
+            <li className="flex items-baseline gap-2">
+              <span className="mono text-[0.75rem] font-semibold text-accent">02</span>
+              <span>Choose &ldquo;Create API key&rdquo; and copy it.</span>
+            </li>
+            <li className="flex items-baseline gap-2">
+              <span className="mono text-[0.75rem] font-semibold text-accent">03</span>
+              <span>Paste it below to connect directly from your browser.</span>
+            </li>
           </ol>
+
           <form
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(e) => {
@@ -106,23 +136,29 @@ export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }
               autoComplete="off"
               spellCheck={false}
               aria-label="Gemini API key"
-              placeholder="Paste your key"
-              className="ui h-10 min-w-0 flex-1 rounded-pill border border-transparent bg-surface-2 px-5 text-base placeholder:text-muted focus:border-ink focus:outline-none"
+              placeholder="AIza..."
+              className="mono h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3.5 text-[0.875rem] text-text placeholder:text-muted transition-colors focus:border-accent focus:outline-none"
             />
-            <Button type="submit" disabled={!draft.trim() || busy}>
+            <Button
+              type="submit"
+              variant="accent"
+              disabled={!draft.trim() || busy}
+              className="h-10 shrink-0 rounded-xl"
+            >
               {busy ? <Spinner /> : null} {busy ? "Checking…" : "Turn on"}
             </Button>
           </form>
+
           {error && (
-            <p className="ui text-[0.875rem] text-bad" role="alert">
+            <p className="ui rounded-xl border border-bad/30 bg-bad-soft px-3.5 py-2.5 text-[0.8125rem] text-bad" role="alert">
               {error}
             </p>
           )}
         </>
       )}
-      <p className="ui text-[0.8125rem] text-text-2">
-        The key is kept on this device only. When the AI works on your notes, recordings or photos, they go straight from this device to Google, not through Linkly. On Google&apos;s free tier, Google may use what is sent to improve its products, so don&apos;t use it for
-        private material; the on-device AI below keeps everything here.
+
+      <p className="ui text-[0.75rem] leading-relaxed text-muted">
+        Stored locally on this device only. Requests go directly from your browser to Google (never through Linkly). On Google&apos;s free tier, Google may use submitted text to improve its models — use the on-device AI below for strictly private material.
       </p>
     </Card>
   );

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft } from "lucide-react";
+import { ArrowRight, CalendarClock, ChevronLeft } from "lucide-react";
 import { PENDING_LABEL } from "@/lib/enrich";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { daysUntilExam, knownShare, practiceCounts } from "@/lib/srs";
@@ -19,59 +19,125 @@ export function contents(nb: Notebook): string {
   return parts.join(", ");
 }
 
-/** The top of every notebook page: a pastel cover with the notebook's object, its name, what's waiting, then its tabs. */
+/** Top banner of every notebook workspace: luminous subject glow on precision surface, vector emblem, mastery telemetry, and segmented tabs. */
 export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.ReactNode }) {
   const { profile } = useLinkly();
   const pct = Math.round(knownShare(nb) * 100);
   const waiting = practiceCounts([nb], profile).waiting;
   const days = daysUntilExam(nb);
   const making = nb.pending?.[0];
+  const subjectLabel = nb.subject && nb.subject !== "General" ? nb.subject : null;
+  const statsSummary = contents(nb);
+
   return (
     <header className="mb-6" data-hue={hueOf(nb.id)}>
       <div className="mb-3 flex items-center gap-2 lg:hidden">
-        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-pill text-text-2 hover:bg-surface">
-          <ChevronLeft className="size-6" strokeWidth={2} aria-hidden />
+        <Link
+          href="/home"
+          aria-label="Back to home"
+          className="-ml-1.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
         </Link>
         <span className="ml-auto" />
-        {aside}
+        <div className="flex items-center gap-1.5">{aside}</div>
       </div>
-      <div className="relative overflow-hidden rounded-card p-6 text-ink sm:p-8" style={{ background: "var(--hue)" }}>
-        <ArtImage art={artFor(nb)} className="absolute right-6 top-1/2 hidden size-44 -translate-y-1/2 sm:block" />
-        <div className="relative sm:max-w-[65%]">
-          <div className="flex items-start justify-between gap-3">
-            <p className="ui pt-1 text-[0.875rem] font-semibold text-ink/60">{[nb.subject && nb.subject !== "General" ? nb.subject : null, contents(nb) || null].filter(Boolean).join(" · ") || "Notebook"}</p>
-            <ArtImage art={artFor(nb)} className="-mr-2 -mt-3 size-16 shrink-0 sm:hidden" />
+
+      <div className="card-hue relative overflow-hidden p-5 sm:p-7">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -top-12 size-56 rounded-full opacity-50 blur-3xl"
+          style={{ background: "var(--hue-glow, var(--accent-soft))" }}
+        />
+
+        <div className="relative flex items-start gap-4 sm:gap-5">
+          <div className="emblem-hue flex size-12 shrink-0 items-center justify-center rounded-2xl sm:size-14">
+            <ArtImage art={artFor(nb)} className="size-7 sm:size-8" />
           </div>
-          <h1 className="mt-1 text-[1.875rem] sm:mt-2 sm:text-[2.5rem]">{nb.title}</h1>
-          <div className="ui mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-[0.8125rem] font-semibold">
-            {waiting > 0 && (
-              <Link href={`/review?nb=${nb.id}`} className="flex h-11 items-center gap-2 rounded-pill bg-ink pl-5 pr-2 text-[0.875rem] text-on-primary transition-transform active:scale-[0.98]">
-                Practise {waiting}
-                <span className="flex size-7 items-center justify-center rounded-pill bg-surface/20">
-                  <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />
+
+          <div className="min-w-0 flex-1">
+            <div className="ui flex flex-wrap items-center gap-2 text-[0.75rem] font-medium text-text-2">
+              {subjectLabel ? (
+                <span
+                  className="inline-flex items-center rounded-md border px-2 py-0.5 font-semibold tracking-wide"
+                  style={{
+                    borderColor: "var(--hue-border, var(--border))",
+                    background: "var(--hue-soft, var(--surface-2))",
+                    color: "var(--hue-accent, var(--text))",
+                  }}
+                >
+                  {subjectLabel}
                 </span>
-              </Link>
-            )}
-            <span className="flex items-center gap-2 text-ink/70" role="img" aria-label={`${pct}% known`}>
-              <span className="block h-2 w-20 overflow-hidden rounded-pill bg-surface/60" aria-hidden>
-                <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.max(pct, 3)}%` }} />
-              </span>
-              <span className="tabular-nums" aria-hidden>
-                {pct}% known
-              </span>
-            </span>
-            {days !== null && days >= 0 && <span className="rounded-pill bg-surface/70 px-3 py-1.5">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
-            {making && (
-              <span className="flex items-center gap-2 text-ink/70" role="status" data-testid="pending">
-                <Spinner className="size-3.5" /> {PENDING_LABEL[making]}…
-              </span>
-            )}
+              ) : (
+                <span className="inline-flex items-center rounded-md border border-border bg-surface-2 px-2 py-0.5 text-text-2">
+                  Notebook
+                </span>
+              )}
+              {statsSummary && (
+                <span className="mono text-[0.75rem] text-muted">{statsSummary}</span>
+              )}
+            </div>
+
+            <h1 className="mt-2 text-[1.625rem] font-bold tracking-[-0.035em] text-text sm:text-[2.125rem]">
+              {nb.title}
+            </h1>
           </div>
         </div>
+
+        <div className="ui relative mt-5 flex flex-wrap items-center gap-2.5 border-t border-border pt-4 text-[0.8125rem]">
+          {waiting > 0 && (
+            <Link
+              href={`/review?nb=${nb.id}`}
+              className="btn-accent inline-flex h-9 items-center gap-2 rounded-lg px-4 text-[0.8125rem] font-semibold transition-all hover:brightness-105 active:scale-[0.98]"
+            >
+              <span>
+                Practise <span className="mono">{waiting}</span>
+              </span>
+              <ArrowRight className="size-3.5" strokeWidth={2.25} aria-hidden />
+            </Link>
+          )}
+
+          <span
+            className="inline-flex h-9 items-center gap-2.5 rounded-lg border border-border bg-surface-2/70 px-3"
+            role="img"
+            aria-label={`${pct}% known`}
+          >
+            <span className="block h-1.5 w-16 overflow-hidden rounded-pill bg-surface-3" aria-hidden>
+              <span
+                className="block h-full rounded-pill transition-[width] duration-500"
+                style={{
+                  width: `${Math.max(pct, 4)}%`,
+                  background: "var(--hue-accent, var(--accent))",
+                }}
+              />
+            </span>
+            <span className="mono text-[0.75rem] font-medium text-text-2" aria-hidden>
+              {pct}% known
+            </span>
+          </span>
+
+          {days !== null && days >= 0 && (
+            <span className="mono inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface-2/70 px-3 text-[0.75rem] font-medium text-text">
+              <CalendarClock className="size-3.5 text-muted" strokeWidth={1.75} aria-hidden />
+              {days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}
+            </span>
+          )}
+
+          {making && (
+            <span
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-2/60 px-3 text-[0.8125rem] font-medium text-text-2"
+              role="status"
+              data-testid="pending"
+            >
+              <Spinner className="size-3.5 text-[var(--accent,currentColor)]" /> {PENDING_LABEL[making]}…
+            </span>
+          )}
+        </div>
       </div>
-      <div className="mt-4 flex items-center gap-3">
-        <NotebookTabs nbId={nb.id} className="min-w-0 flex-1" />
-        <div className="hidden shrink-0 gap-1.5 lg:flex">{aside}</div>
+
+      <div className="mt-3.5 flex items-center justify-between gap-3">
+        <NotebookTabs nbId={nb.id} className="min-w-0" />
+        {aside && <div className="hidden shrink-0 items-center gap-1.5 lg:flex">{aside}</div>}
       </div>
     </header>
   );
@@ -79,10 +145,13 @@ export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.Reac
 
 export function NotebookMissing() {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <h1 className="text-2xl">Notebook not found</h1>
-      <p className="text-text-2">It may have been deleted.</p>
-      <Link href="/home" className="ui font-semibold underline underline-offset-4">
+    <div className="sheet mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-14 text-center">
+      <h1 className="text-xl font-bold tracking-[-0.025em]">Notebook not found</h1>
+      <p className="text-[0.9375rem] text-text-2">It may have been deleted or moved.</p>
+      <Link
+        href="/home"
+        className="ui mt-2 inline-flex h-9 items-center rounded-lg border border-border bg-surface-2 px-4 text-[0.8125rem] font-medium text-text transition-colors hover:bg-surface-3"
+      >
         Back home
       </Link>
     </div>
