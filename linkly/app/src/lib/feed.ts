@@ -109,10 +109,10 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
   const dueL = dueLinks(notebooks, now).flatMap((d) => (d.kind === "link" ? [link(d, false)] : []));
   const dueC = byMemory("card", notebooks.flatMap((nb) => dueCards(nb, now).map((x) => ({ nb, x }))));
   const dueQ = byMemory("quiz", notebooks.flatMap((nb) => dueQuiz(nb, now).map((x) => ({ nb, x }))));
-  // New: a few of each per notebook per sitting.
+  // New: a few of each per notebook per sitting, the notebooks taking turns.
   const freshL = newLinks(notebooks, now).slice(0, Math.max(5, profile.dailyNew ?? 10)).flatMap((d) => (d.kind === "link" ? [link(d, true)] : []));
-  const freshC = notebooks.flatMap((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "card", nbId: nb.id, id: x.id, fresh: true })));
-  const freshQ = notebooks.flatMap((nb) => newQuiz(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "quiz", nbId: nb.id, id: x.id, fresh: true })));
+  const freshC = interleave(...notebooks.map((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "card", nbId: nb.id, id: x.id, fresh: true }))));
+  const freshQ = interleave(...notebooks.map((nb) => newQuiz(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "quiz", nbId: nb.id, id: x.id, fresh: true }))));
   // Everything else, weakest first, so practice never runs dry.
   const taken = new Set([...dueC, ...dueQ].map((e) => e.id));
   const restL: { e: Entry; r: number }[] = [];

@@ -1,7 +1,8 @@
 "use client";
 // Learn: a guided step-by-step lesson through the notes. Read one section, answer its questions, move on.
 import { useState } from "react";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BookOpen } from "@/components/Icon3D";
 import { Confetti } from "@/components/feed/FeedCards";
 import { GuideView } from "@/components/notes/GuideView";
 import { QuickQuestion } from "@/components/practice/QuickQuestion";

@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { FileText } from "@/components/Icon3D";
 
 export const metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
     <main
-      className="min-h-dvh pb-20"
-      style={{
-        backgroundImage: "radial-gradient(55% 30% at 50% 0%, var(--accent-soft), transparent 70%)",
-      }}
+      className="plain bg-bg min-h-dvh pb-20"
     >
       <header className="border-b border-border bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">

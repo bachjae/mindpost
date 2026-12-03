@@ -1,9 +1,9 @@
-// One way to run a Linkly AI task on any model (Gemini on the server or with the student's own key,
+// One way to run a Stickwell AI task on any model (Gemini on the server or with the student's own key,
 // Ollama, the on-device model): the same instructions, JSON repair, checks and second tries everywhere.
 // A provider only has to answer one request: see Complete.
 import { z } from "zod";
 import { askWithRetries, schemaFor } from "./json";
-import { GENERATE_NOTES_PLAIN, NOTE_TAKER, NOTES_TERMS, NOTES_WRAP, notesPrompt, PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
+import { chatPrompt, GENERATE_NOTES_PLAIN, NOTE_TAKER, NOTES_TERMS, NOTES_WRAP, notesPrompt, PERSONA, TASK_PROMPTS, temperatureFor } from "./prompts";
 import { NotesIn, type Task, type TaskIn, type TaskOut } from "./schemas";
 import { guideProblems, readGuideText } from "../studyGuide";
 
@@ -28,7 +28,7 @@ export function maxTokensFor(task: Task): number {
   if (task === "generate") return 2200;
   if (task === "flashcards" || task === "quiz") return 1800;
   if (task === "diagram" || task === "sketch" || task === "walkthrough" || task === "suggest") return 1600;
-  if (task === "summary" || task === "summaryFeedback" || task === "explain" || task === "mark") return 1000;
+  if (task === "summary" || task === "summaryFeedback" || task === "explain" || task === "mark" || task === "recap") return 1000;
   return 700;
 }
 
@@ -52,7 +52,7 @@ export async function runWithModel<T extends Task>(complete: Complete, task: T, 
   if (task === "generate") return (await writeTopicNotes(complete, input as TaskIn<"generate">, maxTokens)) as TaskOut<T>;
 
   const schema = schemaFor(task);
-  const system = `${PERSONA}\n\nTASK:\n${TASK_PROMPTS[task]}\n\n${
+  const system = `${PERSONA}\n\nTASK:\n${task === "chat" ? chatPrompt(input as TaskIn<"chat">) : TASK_PROMPTS[task]}\n\n${
     opts.embedSchema ? `Respond with one JSON object only (no markdown, no comments), matching this JSON schema:\n${JSON.stringify(schema)}` : "Respond with JSON only, matching the schema."
   }`;
   const image = task === "transcribe" ? { mimeType: (input as TaskIn<"transcribe">).mimeType, data: (input as TaskIn<"transcribe">).dataBase64 } : undefined;
@@ -79,7 +79,7 @@ async function writeNotes(complete: Complete, input: z.infer<typeof NotesIn>, ma
       .filter((l) => /^\s*(?:[-*]|\d+[.)])\s+\S.*(?::|\s[–—-]\s)/.test(l));
     return { title: "", subject: "", guide: lines.length ? `## Key terms\n${lines.join("\n")}` : "" };
   }
-  const system = `${NOTE_TAKER}\n\n${wrap ? NOTES_WRAP : notesPrompt(input.kind, input.part)}`;
+  const system = `${NOTE_TAKER}\n\n${wrap ? NOTES_WRAP : notesPrompt(input.kind, input.part, input.level)}`;
   const user = wrap ? `OUTLINE:\n${input.source}` : `${input.title ? `Working title: ${input.title}\n\n` : ""}SOURCE:\n${input.source}`;
   const sourceWords = wordCount(input.source);
   let best = null as TaskOut<"notes"> | null;
@@ -106,7 +106,7 @@ async function writeNotes(complete: Complete, input: z.infer<typeof NotesIn>, ma
 /** Study notes for a topic the student named (no source), in the same shape. */
 async function writeTopicNotes(complete: Complete, input: TaskIn<"generate">, maxTokens: number): Promise<TaskOut<"generate">> {
   const system = `${NOTE_TAKER}\n\n${GENERATE_NOTES_PLAIN}`;
-  const user = `TOPIC: ${input.topic}\nlevel: ${input.level ?? "course"}`;
+  const user = `TOPIC: ${input.topic}\nlevel: ${input.level ?? "course"}\nreading: ${input.reading ?? "standard"}`;
   let best = null as TaskOut<"generate"> | null;
   let retry: Ask["retry"];
   for (let attempt = 0; attempt < 2; attempt++) {

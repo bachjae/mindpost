@@ -1,9 +1,11 @@
 "use client";
 // Match Speed Grid: pair each key term with its masked definition against a precision stopwatch.
 import Link from "next/link";
+import { noteStudy } from "@/lib/methods";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Puzzle, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
+import { Puzzle, Timer, Trophy } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
 import { Confetti } from "@/components/feed/FeedCards";
 import { ButtonLink } from "@/components/ui";
@@ -112,7 +114,7 @@ function Game() {
         const finish = nowMs();
         setEnd(finish);
         const total = finish - (start ?? finish) + misses * 2000;
-        updateProfile((p) => recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }));
+        updateProfile((p) => noteStudy(recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }), "match", [...next].map((id) => ({ id }))));
         if (!best || total < best) {
           setBest(total);
           try {
@@ -150,7 +152,7 @@ function Game() {
           <Puzzle className="size-6" strokeWidth={1.85} aria-hidden="true" />
         </div>
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Match needs a few key terms.</h1>
-        <p className="text-[0.9375rem] text-text-2">Add notes and Linkly extracts their key terms automatically. Then come back and race the clock.</p>
+        <p className="text-[0.9375rem] text-text-2">Add notes and Stickwell extracts their key terms automatically. Then come back and race the clock.</p>
         <ButtonLink href="/new" size="lg" className="btn-accent mt-2 rounded-xl">
           Add notes
         </ButtonLink>

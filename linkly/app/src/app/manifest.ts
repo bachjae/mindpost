@@ -2,12 +2,12 @@ import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
-// Lets students add Linkly to their Home Screen. On iPhone that is required for reminders (Web Push).
+// Lets students add Stickwell to their Home Screen. On iPhone that is required for reminders (Web Push).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Linkly",
-    short_name: "Linkly",
-    description: "Study by connecting ideas.",
+    name: "Stickwell",
+    short_name: "Stickwell",
+    description: "Study from your own notes.",
     start_url: "/home",
     display: "standalone",
     background_color: "#090a0f",

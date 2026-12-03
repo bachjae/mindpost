@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, GraduationCap, List, Network, Pencil, Plus, Spline, Trash2, Wand2, X } from "lucide-react";
+import { ArrowRight, List, Pencil, Plus, Spline, Trash2, Wand2, X } from "lucide-react";
+import { GraduationCap, Network } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
 import { tidyMap } from "@/lib/layout";

@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useState } from "react";
-import { AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { Sparkles } from "@/components/Icon3D";
 
 type Toast = { id: number; text: string; tone: "info" | "good" | "bad" };
 const Ctx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});

@@ -1,18 +1,22 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Flame, Sparkles, Target, TrendingUp, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Flame, Sparkles, Target, TrendingUp, Zap } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
+import { MethodChart } from "@/components/MethodChart";
 import { Badges } from "@/components/Badges";
 import { contents } from "@/components/NotebookHeader";
-import { ArtImage, artFor } from "@/components/NotebookArt";
+import { Art3D } from "@/components/Art3D";
+import { artFor } from "@/components/NotebookArt";
 import { ButtonLink } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { standing } from "@/lib/learner";
 import { knownShare, practiceCounts } from "@/lib/srs";
 import type { Profile } from "@/lib/types";
 import { addDays, cn, currentStreak, dayKey, hueOf } from "@/lib/util";
 import { levelInfo } from "@/lib/xp";
 
-/** Answers per day this week: precision bar chart with horizontal gridlines, hover tooltips, and luminous gradients. */
+/** Answers per day this week: precision bar chart with horizontal gridlines and hover tooltips, in flat colour. */
 function WeekChart({ profile }: { profile: Profile }) {
   const today = dayKey();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
@@ -88,7 +92,7 @@ function WeekChart({ profile }: { profile: Profile }) {
                 <div className="flex w-full flex-1 items-end justify-center">
                   <span
                     className={cn(
-                      "animate-grow relative w-full max-w-11 rounded-t-lg rounded-b-sm transition-all duration-200",
+                      "relative w-full max-w-11 rounded-t-lg rounded-b-sm transition-all duration-200",
                       count > 0
                         ? "border border-white/10 shadow-xs group-hover:brightness-110"
                         : isToday
@@ -100,12 +104,7 @@ function WeekChart({ profile }: { profile: Profile }) {
                       animationDelay: `${i * 35}ms`,
                       ...(count > 0
                         ? {
-                            background: isToday
-                              ? "linear-gradient(180deg, #34d399 0%, #10b981 100%)"
-                              : "linear-gradient(180deg, var(--accent, #7c66dc) 0%, color-mix(in srgb, var(--accent, #7c66dc) 45%, var(--surface-3)) 100%)",
-                            boxShadow: isToday
-                              ? "0 0 18px -4px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255,255,255,0.35)"
-                              : "0 0 14px -4px var(--accent-glow, rgba(124,102,220,0.28)), inset 0 1px 0 rgba(255,255,255,0.22)",
+                            background: isToday ? "var(--orange)" : "var(--bar)",
                           }
                         : undefined),
                     }}
@@ -151,10 +150,10 @@ export default function StudyHub() {
     <AppShell>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
-          <p className="mono text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted">
+          <p className="text-[0.875rem] text-muted">
             {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <h1 className="mt-1 text-[1.875rem] font-bold tracking-[-0.035em] sm:text-[2.375rem]">Your progress</h1>
+          <h1 className="mt-1 text-[2.5rem] sm:text-[3.5rem]">Your progress</h1>
         </div>
         {totalWaiting > 0 && (
           <Link
@@ -167,15 +166,12 @@ export default function StudyHub() {
         )}
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6">
         <div className="min-w-0 space-y-5">
+          <MethodChart profile={profile} />
+
           {/* Level & XP Hero Card */}
           <section aria-label="Level" data-hue={5} className="card-hue relative overflow-hidden p-6 sm:p-7">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-12 -top-12 size-60 rounded-full opacity-35 blur-3xl"
-              style={{ background: "var(--accent-glow, rgba(124,102,220,0.3))" }}
-            />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-4">
                 <div className="emblem-hue flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl">
@@ -217,8 +213,7 @@ export default function StudyHub() {
                     className="h-full rounded-pill transition-[width] duration-500 ease-out"
                     style={{
                       width: `${lvPct}%`,
-                      background: "linear-gradient(90deg, var(--accent, #7c66dc), #a78bfa)",
-                      boxShadow: "0 0 12px var(--accent-glow, rgba(124,102,220,0.4))",
+                      background: "var(--orange)",
                     }}
                   />
                 </div>
@@ -310,7 +305,7 @@ export default function StudyHub() {
                       className="card-hue flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5"
                     >
                       <span className="emblem-hue flex size-11 shrink-0 items-center justify-center rounded-xl">
-                        <ArtImage art={artFor(nb)} className="size-6" />
+                        <Art3D name={artFor(nb)} className="size-10" />
                       </span>
 
                       <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 basis-48">
@@ -328,17 +323,17 @@ export default function StudyHub() {
                             aria-valuenow={pct}
                             aria-valuemin={0}
                             aria-valuemax={100}
-                            aria-label={`${pct}% known`}
+                            aria-label="How well this is known"
                           >
                             <div
                               className="h-full rounded-pill transition-[width] duration-500 ease-out"
                               style={{
                                 width: `${Math.max(pct, 3)}%`,
-                                background: "var(--hue-accent, var(--accent, var(--ink)))",
+                                background: "var(--bar)",
                               }}
                             />
                           </div>
-                          <span className="mono shrink-0 text-[0.75rem] font-medium text-text-2">{pct}% known</span>
+                          <span className="shrink-0 text-[0.8125rem] text-text-2">{standing(nb) || "Not started"}</span>
                         </div>
                       </Link>
 

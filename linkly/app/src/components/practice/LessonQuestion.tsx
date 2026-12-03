@@ -2,7 +2,8 @@
 // Focused review question card: keyboard-first Raycast/Linear study surface with crisp 1px borders,
 // .kbd keycaps, frosted-glass bottom action dock, and refined emerald/rose verdict banner.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Flame, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
+import { Flame, Sparkles } from "@/components/Icon3D";
 import { sameAnswer, type PopQuestion } from "@/lib/pop";
 import { cn } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";

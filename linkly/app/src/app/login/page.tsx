@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Mail } from "@/components/Icon3D";
 import { Logo } from "@/components/AppShell";
 import { Button, ButtonLink, Card, Input, Spinner } from "@/components/ui";
 import { cloudEnabled, getSupabase, googleSignInEnabled } from "@/lib/supabase";
@@ -57,32 +58,23 @@ export default function LoginPage() {
 
   return (
     <main
-      className="relative flex min-h-dvh flex-col items-center justify-center px-5 py-12"
-      style={{
-        backgroundImage: "radial-gradient(60% 45% at 50% 0%, var(--accent-soft), transparent 70%)",
-      }}
+      className="plain bg-bg relative flex min-h-dvh flex-col items-center justify-center px-5 py-12"
     >
       <div className="w-full max-w-[25rem]">
         <div className="mb-6 flex items-center justify-between">
-          <Link href="/" aria-label="Linkly home">
+          <Link href="/" aria-label="Stickwell home">
             <Logo />
           </Link>
-          <span className="mono rounded-full border border-border bg-surface/80 px-2.5 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wider text-muted">
-            Cloud Sync
-          </span>
         </div>
 
         <Card
           className="w-full space-y-5 p-6 sm:p-7"
-          style={{
-            backgroundImage: "radial-gradient(120% 80% at 100% 0%, var(--accent-soft), transparent 65%)",
-          }}
         >
           <div>
-            <h1 className="text-[1.5rem] tracking-[-0.025em]">Welcome to Linkly</h1>
+            <h1 className="text-[2rem]">Welcome to Stickwell</h1>
             {enabled && !sent && (
               <p className="mt-1.5 text-[0.875rem] leading-relaxed text-text-2">
-                Sync your notebooks, diagrams, and streak across devices. Guest notes migrate automatically.
+                Keep your notebooks on every device. Notes you already made here come with you.
               </p>
             )}
           </div>
@@ -92,7 +84,7 @@ export default function LoginPage() {
               <p className="text-[0.9375rem] leading-relaxed text-text-2">
                 Cloud accounts aren&apos;t configured on this server yet. Your notes and progress are saved locally on this device.
               </p>
-              <ButtonLink href="/home" variant="accent" className="w-full rounded-xl">
+              <ButtonLink href="/home"  className="h-12 w-full rounded-full">
                 Go to my notebooks
               </ButtonLink>
             </div>
@@ -113,10 +105,10 @@ export default function LoginPage() {
             <>
               {googleOn && (
                 <>
-                  <Button variant="secondary" size="lg" className="w-full rounded-xl" onClick={google} disabled={busy !== null}>
+                  <Button variant="secondary" size="lg" className="w-full rounded-full" onClick={google} disabled={busy !== null}>
                     {busy === "google" ? <Spinner /> : null} Continue with Google
                   </Button>
-                  <div className="mono flex items-center gap-3 text-[0.6875rem] uppercase tracking-wider text-muted" aria-hidden>
+                  <div className="flex items-center gap-3 text-[0.875rem] text-muted" aria-hidden>
                     <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
                   </div>
                 </>
@@ -135,13 +127,13 @@ export default function LoginPage() {
                     placeholder="you@university.edu"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-10.5 rounded-xl bg-surface-2/80"
+                    className="h-12 rounded-full border-0 bg-[var(--track)] px-5"
                   />
                 </div>
                 <Button
                   type="submit"
-                  variant="accent"
-                  className="h-10.5 w-full rounded-xl font-semibold"
+                  
+                  className="h-12 w-full rounded-full"
                   disabled={busy !== null || !email.trim()}
                 >
                   {busy === "email" ? <Spinner /> : <Mail className="size-4" strokeWidth={1.9} aria-hidden />}
@@ -173,7 +165,7 @@ export default function LoginPage() {
         <div className="mt-5 text-center">
           <Link href="/" className="ui inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-text-2 transition-colors hover:text-text">
             <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden />
-            Back to Linkly
+            Back to Stickwell
           </Link>
         </div>
       </div>

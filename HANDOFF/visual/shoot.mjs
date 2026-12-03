@@ -123,7 +123,28 @@ const answer = (wantRight) => async (p) => {
 };
 const mid = (u) => async (p) => { await go(u)(p); const m = await scrollMid(p); if (m < 40) console.log("note: no scroll on", u); };
 const check = (f) => async (p) => { await f(p); await p.getByRole("button", { name: "Check" }).click(); };
+/** Some study behind the sample notebook: strong, middling and missed items, an exam in nine days. */
+const studied = async (p) => {
+  await go(D)(p);
+  await p.evaluate(() => new Promise((res) => {
+    const day = 864e5, now = Date.now();
+    const c = (kind, k) => ({ due: new Date(now + (k % 6) * day - day / 2).toISOString(), stability: kind === 0 ? 0.3 : kind === 1 ? 4 : 26, difficulty: 5, elapsed_days: 1, scheduled_days: 3, learning_steps: 0, reps: 3, lapses: kind === 0 ? 2 : 0, state: 2, last_review: new Date(now - day / 4).toISOString() });
+    const d = new Date(now + 9 * day), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const r = indexedDB.open("linkly");
+    r.onsuccess = () => { const s = r.result.transaction("kv", "readwrite").objectStore("kv"); const g = s.get("notebooks"); g.onsuccess = () => {
+      s.put(g.result.map((n) => { let k = 0; return n.id !== "demo-photosynthesis" ? n : { ...n, examDate: key, maps: n.maps.map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, status: "real", card: c([2, 2, 0, 1][k % 4], k++), history: [{ at: new Date(now - day).toISOString(), rating: 3, hintsUsed: 0, revealed: false }] })) })),
+        recaps: [{ at: new Date(now - day).toISOString(), from: "talk", learned: ["Chlorophyll absorbs light energy, mostly red and blue."], shaky: ["What the light reactions hand on to the Calvin cycle."], cards: [{ front: "The light reactions make ATP and ____.", back: "NADPH" }, { front: "Why do the stomata matter for glucose?", back: "They let in the carbon dioxide that becomes glucose." }], ask: ["Why is green light mostly reflected?"], next: "Drill me on what NADPH carries" }] }; }), "notebooks").onsuccess = () => res(); }; };
+  }));
+};
+const opened = (id) => async (p) => { await studied(p); await go(D + "/study#" + id)(p); await p.evaluate((x) => { for (const d of document.querySelectorAll("details")) { const on = d.id === x || d.textContent.startsWith(x); if (on) { d.open = true; d.scrollIntoView({ block: "start" }); scrollBy(0, -80); } } }, id); };
+const mode = async (p, m) => { await studied(p); await go(D + "/ask?mode=" + m)(p); };
+const drilled = async (p) => { await mode(p, "drill"); await p.getByRole("button", { name: "Start anywhere" }).click(); await p.getByRole("button", { name: "Say it another way" }).waitFor(); };
 const screens = [
+  ["talk-drill", (p) => mode(p, "drill")], ["talk-guide", (p) => mode(p, "guide")], ["talk-challenge", (p) => mode(p, "challenge")],
+  ["talk-ways", async (p) => { await drilled(p); await p.getByRole("button", { name: "Say it another way" }).click(); }],
+  ["talk-recap", async (p) => { await drilled(p); const b = p.getByPlaceholder("Answer, or name a topic"); await b.fill("chlorophyll, because it absorbs the light energy"); await b.press("Enter"); await p.getByRole("button", { name: "Wrap up" }).click(); await p.getByRole("article", { name: "What to keep" }).waitFor(); }],
+  ["practice-weak", opened("weak")], ["practice-plan", opened("plan")], ["practice-takeaways", opened("Takeaways")],
+  ["home-studied", async (p) => { await studied(p); await go("/home")(p); }], ["nb-studied", async (p) => { await studied(p); await go(D)(p); }],
   ["onboarding", go("/onboarding"), "fresh"],
   ["login", go("/login"), "fresh"],
   ["home-empty", go("/home"), "empty"],
@@ -137,8 +158,8 @@ const screens = [
   ["review", toChoice], ["review-picked", answer(true)], ["review-right", check(answer(true))], ["review-wrong", check(answer(false))],
   ["review-long", async (p) => { await check(answer(false))(p); await settle(p); await p.evaluate(() => scrollTo(0, 1e6)); }],
   ["feed", go("/feed")],
-  ["ask", go(D + "/ask")],
-  ["settings", go("/settings")], ["settings-mid", mid("/settings")],
+  ["ask", go(D + "/ask")], ["talk", go("/talk")], ["play", go("/play")], ["session", go("/session")], ["nudge", go("/nudge")], ["learn", go(D + "/learn/" + "m_demo")], ["practice-end", mid(N + "/study")], ["diagrams-end", mid(D + "/diagrams")],
+  ["settings", go("/settings")], ["settings-ai", go("/settings#ai")], ["settings-voice", go("/settings#voice")], ["settings-guard", go("/settings#scroll-guard")], ["settings-data", go("/settings#data")],
 ];
 const run = async (name, fn) => { if (filter && !filter.test(name)) return; try { await fn(); console.log("ok", name); } catch (e) { failed.push(name); console.log("FAIL", name, String(e.message).split("\n")[0]); } };
 

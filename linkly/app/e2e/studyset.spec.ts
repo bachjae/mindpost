@@ -35,8 +35,8 @@ test("a topic with no notes becomes notes plus flashcards you swipe in practice"
 
 test("scroll guard: pick apps, see setup steps and the nudge page", async ({ page }) => {
   await passAgeGate(page);
-  await page.goto("/settings");
-  const guard = page.locator("#scroll-guard");
+  await page.goto("/settings#scroll-guard");
+  const guard = page.getByRole("region", { name: "Scroll guard" });
   await expect(guard.getByRole("heading", { name: "Scroll guard" })).toBeVisible();
   await guard.getByRole("button", { name: "TikTok" }).click();
   await guard.getByRole("button", { name: "YouTube" }).click();
@@ -45,7 +45,7 @@ test("scroll guard: pick apps, see setup steps and the nudge page", async ({ pag
   await expect(guard.getByRole("button", { name: "TikTok" })).toHaveAttribute("aria-pressed", "true");
   await expect(guard.getByRole("button", { name: "Remove Duolingo" })).toBeVisible();
   // No VAPID keys in tests: the server says reminders aren't switched on.
-  await expect(guard.getByText("Reminders aren't switched on for this Linkly server yet.")).toBeVisible();
+  await expect(guard.getByText("Reminders aren't switched on for this Stickwell server yet.")).toBeVisible();
   await guard.getByRole("button", { name: "Add time" }).click();
   await expect(guard.getByLabel("Reminder time 3")).toBeVisible();
 
@@ -90,8 +90,8 @@ test("android app: the native scroll guard is set up from Settings, no phone aut
     };
   });
   await passAgeGate(page);
-  await page.goto("/settings");
-  const guard = page.locator("#scroll-guard");
+  await page.goto("/settings#scroll-guard");
+  const guard = page.getByRole("region", { name: "Scroll guard" });
   await guard.getByRole("button", { name: "TikTok" }).click();
   // The browser-only parts (push times, Shortcuts steps) are replaced by the native setup.
   await expect(guard.getByRole("heading", { name: "Catch me when I open them" })).toBeVisible();

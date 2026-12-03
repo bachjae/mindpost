@@ -47,7 +47,7 @@ export function reminderText(t: Pick<PushTarget, "apps" | "due" | "fresh">, test
   if (t.fresh > 0) {
     return { title: `${t.fresh} new ${t.fresh === 1 ? "connection" : "connections"} to learn`, body: `One quick lesson ${before}?`, url: "/nudge" };
   }
-  if (test) return { title: "Reminders are on", body: `Linkly will check in ${before} at the times you picked.`, url: "/nudge" };
+  if (test) return { title: "Reminders are on", body: `Stickwell will check in ${before} at the times you picked.`, url: "/nudge" };
   return null;
 }
 

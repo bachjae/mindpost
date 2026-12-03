@@ -1,27 +1,28 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Check, Copy, Plus, ShieldCheck, Smartphone, X } from "lucide-react";
-import { Button, Card, Chip, IconTile, Input } from "@/components/ui";
+import { BellOff, Check, Copy, Plus, X } from "lucide-react";
+import { Bell } from "@/components/Icon3D";
+import { SettingGroup } from "@/components/SettingRow";
+import { Button } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { AndroidGuard } from "@/components/AndroidGuard";
 import { hasNativeGuard } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { DEFAULT_SCROLL_TIMES, GUARD_APPS, MAX_CUSTOM_APP, MAX_SCROLL_TIMES, appList, appName, isTime, nudgePath } from "@/lib/guard";
 import { disablePush, enablePush, pushSupport, pushToken, testPush, type PushSupport } from "@/lib/push/client";
-import { cn } from "@/lib/util";
 
 const MAX_APPS = 12;
 
 const SUPPORT_TEXT: Record<Exclude<PushSupport, "ok">, string> = {
-  "no-server": "Reminders aren't switched on for this Linkly server yet.",
+  "no-server": "Reminders aren't switched on for this Stickwell server yet.",
   unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
-  "ios-install": "On iPhone, reminders only work from the Home Screen app: tap Share, then Add to Home Screen, then open Linkly from there.",
-  denied: "Notifications are blocked for Linkly. Allow them in your browser or phone settings, then try again.",
-  "android-app": "Timed reminders don't work inside the Android app yet. Open Linkly in Chrome on this phone to turn them on there.",
+  "ios-install": "On iPhone, reminders only work from the Home Screen app: tap Share, then Add to Home Screen, then open Stickwell from there.",
+  denied: "Notifications are blocked for Stickwell. Allow them in your browser or phone settings, then try again.",
+  "android-app": "Timed reminders don't work inside the Android app yet. Open Stickwell in Chrome on this phone to turn them on there.",
 };
 
-const chip = "flex h-10 items-center gap-1.5 px-4 text-[0.875rem]";
-const box = "space-y-3 rounded-2xl bg-surface-2 p-4";
+const chip = "inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--track)] px-4 text-[0.875rem] transition-colors hover:bg-surface-3 aria-pressed:bg-primary aria-pressed:text-on-primary";
+const box = "space-y-4 py-6";
 
 /** Settings card: pick distracting apps, get reminders at scroll time, and set up an "app opened" automation. */
 export function ScrollGuard() {
@@ -123,32 +124,22 @@ export function ScrollGuard() {
   const named = apps.length ? appList(apps) : "TikTok, YouTube or Instagram";
 
   return (
-    <Card className="space-y-5" id="scroll-guard">
-      <div>
-        <div className="flex items-center gap-3">
-          <IconTile>
-            <ShieldCheck strokeWidth={1.75} />
-          </IconTile>
-          <h2 className="text-[1.25rem]">Scroll guard</h2>
-        </div>
-        <p className="mt-2 text-text-2">A reminder about unfinished reviews, before you lose an hour to {named}.</p>
-      </div>
-
-      <section aria-labelledby="sg-apps" className="space-y-2">
-        <h3 id="sg-apps" className="ui text-[0.9375rem] font-semibold">Your distracting apps</h3>
+    <SettingGroup title="Scroll guard" note={`A reminder about unfinished reviews, before you lose an hour to ${named}.`}>
+      <section aria-labelledby="sg-apps" className={box}>
+        <h3 id="sg-apps" className="text-[1rem] font-medium">Your distracting apps</h3>
         <div className="flex flex-wrap gap-2">
           {GUARD_APPS.map((a) => (
-            <Chip key={a.id} active={apps.includes(a.id)} onClick={() => toggleApp(a.id)} className={cn(chip, !apps.includes(a.id) && "bg-surface-2")}>
+            <button type="button" key={a.id} aria-pressed={apps.includes(a.id)} onClick={() => toggleApp(a.id)} className={chip}>
               {apps.includes(a.id) && <Check className="size-4" aria-hidden />}
               {a.name}
-            </Chip>
+            </button>
           ))}
           {apps
             .filter((id) => !GUARD_APPS.some((a) => a.id === id))
             .map((id) => (
-              <Chip key={id} active onClick={() => toggleApp(id)} className={chip} aria-label={`Remove ${id}`}>
+              <button type="button" key={id} aria-pressed onClick={() => toggleApp(id)} className={chip} aria-label={`Remove ${id}`}>
                 {appName(id)} <X className="size-4" aria-hidden />
-              </Chip>
+              </button>
             ))}
         </div>
         <form
@@ -158,8 +149,8 @@ export function ScrollGuard() {
             addCustom();
           }}
         >
-          <Input aria-label="Add another app" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={MAX_CUSTOM_APP} placeholder="Another app…" disabled={apps.length >= MAX_APPS} />
-          <Button type="submit" variant="secondary" size="icon" aria-label="Add app" disabled={!custom.trim() || apps.length >= MAX_APPS}>
+          <input className="h-11 w-full min-w-0 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted" aria-label="Add another app" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={MAX_CUSTOM_APP} placeholder="Another app…" disabled={apps.length >= MAX_APPS} />
+          <Button type="submit" variant="secondary" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Add app" disabled={!custom.trim() || apps.length >= MAX_APPS}>
             <Plus className="size-5" aria-hidden />
           </Button>
         </form>
@@ -171,12 +162,12 @@ export function ScrollGuard() {
         <>
           <section aria-labelledby="sg-times" className={box}>
             <div>
-              <h3 id="sg-times" className="ui text-[0.9375rem] font-semibold">1. Reminders at scroll time</h3>
-              <p className="ui text-[0.8125rem] text-text-2">Pick when you usually start scrolling. You get a notification then, if reviews are waiting.</p>
+              <h3 id="sg-times" className="text-[1rem] font-medium">Reminders at scroll time</h3>
+              <p className="mt-0.5 text-[0.875rem] text-text-2">When do you usually start scrolling?</p>
             </div>
             <ul className="flex flex-wrap gap-2">
               {times.map((t, i) => (
-                <li key={i} className="ui flex h-10 items-center gap-1 rounded-pill bg-surface pl-4 pr-1">
+                <li key={i} className="ui flex h-10 items-center gap-1 rounded-pill bg-[var(--track)] pl-4 pr-1">
                   <input
                     type="time"
                     aria-label={`Reminder time ${i + 1}`}
@@ -191,7 +182,7 @@ export function ScrollGuard() {
               ))}
               {times.length < MAX_SCROLL_TIMES && (
                 <li>
-                  <Chip
+                  <button type="button"
                     className={chip}
                     onClick={() => {
                       const free = ["12:00", "16:00", "19:00", "21:00", "22:30", "08:00"].find((x) => !times.includes(x)) ?? "20:00";
@@ -199,12 +190,12 @@ export function ScrollGuard() {
                     }}
                   >
                     <Plus className="size-4" aria-hidden /> Add time
-                  </Chip>
+                  </button>
                 </li>
               )}
             </ul>
             {support && support !== "ok" ? (
-              <p className="ui rounded-2xl border border-dashed border-ink p-3 text-[0.875rem]" role="note">
+              <p className="ui text-[0.875rem] text-text-2" role="note">
                 {SUPPORT_TEXT[support]}
               </p>
             ) : (
@@ -223,7 +214,7 @@ export function ScrollGuard() {
                   </>
                 ) : (
                   <Button size="sm" disabled={busy || !support || !times.length} onClick={turnOn}>
-                    <Bell className="size-4" aria-hidden /> Turn on for this device
+                    Turn on for this device
                   </Button>
                 )}
               </div>
@@ -232,9 +223,9 @@ export function ScrollGuard() {
 
           <section aria-labelledby="sg-open" className={box}>
             <div>
-              <h3 id="sg-open" className="ui text-[0.9375rem] font-semibold">2. Catch me when I open them</h3>
-              <p className="ui text-[0.8125rem] text-text-2">
-                Websites can&apos;t see other apps, but your phone can. Set this up once in your phone&apos;s own automation app (already installed, nothing to download).
+              <h3 id="sg-open" className="text-[1rem] font-medium">Catch me when I open them</h3>
+              <p className="mt-0.5 text-[0.875rem] text-text-2">
+                Websites can&apos;t see other apps, but your phone can. Set it up once; nothing to download.
               </p>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Your phone">
@@ -245,14 +236,14 @@ export function ScrollGuard() {
                   ["android", "Other Android"],
                 ] as const
               ).map(([id, label]) => (
-                <Chip key={id} active={phone === id} onClick={() => setPhone(id)} className={chip}>
-                  <Smartphone className="size-4" aria-hidden /> {label}
-                </Chip>
+                <button type="button" key={id} aria-pressed={phone === id} onClick={() => setPhone(id)} className={chip}>
+                  {label}
+                </button>
               ))}
             </div>
 
             {phone === "iphone" && (
-              <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
+              <ol className="list-decimal space-y-2 pl-5 text-[0.9375rem]">
                 <li>
                   Open the <strong>Shortcuts</strong> app, go to <strong>Automation</strong>, and tap <strong>+</strong> (New Automation).
                 </li>
@@ -273,9 +264,9 @@ export function ScrollGuard() {
               </ol>
             )}
             {phone === "samsung" && (
-              <ol className="read list-decimal space-y-2 pl-5 text-[0.9375rem]">
+              <ol className="list-decimal space-y-2 pl-5 text-[0.9375rem]">
                 <li>
-                  Have the Linkly app, or add Linkly to your Home screen: in Chrome or Samsung Internet, open the menu and tap <strong>Add to Home screen</strong> (or{" "}
+                  Have the Stickwell app, or add Stickwell to your Home screen: in Chrome or Samsung Internet, open the menu and tap <strong>Add to Home screen</strong> (or{" "}
                   <strong>Install app</strong>).
                 </li>
                 <li>
@@ -285,9 +276,9 @@ export function ScrollGuard() {
                   Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
                 </li>
                 <li>
-                  Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Linkly</strong>. Save the routine.
+                  Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Stickwell</strong>. Save the routine.
                 </li>
-                <li>Now opening one of those apps brings up Linkly with your reviews first. Menu names can differ a little between phones.</li>
+                <li>Now opening one of those apps brings up Stickwell with your reviews first. Menu names can differ a little between phones.</li>
               </ol>
             )}
             {phone === "android" && (
@@ -300,7 +291,7 @@ export function ScrollGuard() {
           </section>
         </>
       )}
-    </Card>
+    </SettingGroup>
   );
 }
 

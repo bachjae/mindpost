@@ -1,20 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  BarChart3,
-  CornerDownLeft,
-  FilePlus2,
-  Home,
-  Mic,
-  Monitor,
-  Moon,
-  Search,
-  Settings,
-  Sun,
-  X,
-  Zap,
-} from "lucide-react";
+import { CornerDownLeft, Monitor, Moon, Search, Sun, X } from "lucide-react";
+import { BarChart3, FilePlus2, Home, Mic, Settings, Zap } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { practiceCounts } from "@/lib/srs";
 import { cn, currentStreak, hueOf } from "@/lib/util";

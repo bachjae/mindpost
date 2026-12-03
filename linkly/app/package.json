@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@ricky0123/vad-web": "0.0.31",
     "@supabase/supabase-js": "^2.118.0",
     "@xyflow/react": "^12.12.0",

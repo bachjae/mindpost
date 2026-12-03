@@ -3,7 +3,8 @@
 // notes slides in as a frosted-glass Raycast card. Answering counts as a review and earns XP; "Later" dismisses.
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { X, Zap } from "lucide-react";
+import { X } from "lucide-react";
+import { Zap } from "@/components/Icon3D";
 import { pickPop, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { QuickQuestion } from "./practice/QuickQuestion";

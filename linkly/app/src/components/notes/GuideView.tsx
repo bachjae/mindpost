@@ -1,9 +1,9 @@
 "use client";
-// Study guide renderer: executive overview, structured sections, highlighted key terms, and self-check disclosures.
-// Renders the Markdown dialect from lib/studyGuide.ts with Linear Docs / Raycast Notes typography and surface craft.
+// The study guide as one readable page: the gist, sections, key terms, and questions to check yourself.
+// Renders the Markdown dialect from lib/studyGuide.ts.
 import { Fragment, useMemo, useState } from "react";
-import { BookMarked, CheckCircle2, ChevronDown, HelpCircle, Lightbulb, Sparkles } from "lucide-react";
-import { parseGuide, type Guide } from "@/lib/studyGuide";
+import { ChevronDown } from "lucide-react";
+import { linkTerms, parseGuide, type Guide } from "@/lib/studyGuide";
 import { cn } from "@/lib/util";
 
 /** **bold** is a key term (highlighted), *italic* and `code` as usual. */
@@ -13,7 +13,7 @@ export function Inline({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         p.startsWith("**") && p.endsWith("**") && p.length > 4 ? (
-          <strong key={i} className="hl rounded-[5px] px-1.5 py-px font-semibold text-text">
+          <strong key={i} className="font-semibold text-text">
             {p.slice(2, -2)}
           </strong>
         ) : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? (
@@ -93,7 +93,7 @@ export function blocksOf(body: string): Block[] {
 function Body({ body }: { body: string }) {
   const blocks = useMemo(() => blocksOf(body), [body]);
   return (
-    <div className="read space-y-3.5 text-[1.03125rem] leading-[1.75] text-text">
+    <div className="space-y-3.5 text-[1.0625rem] leading-[1.7] text-text">
       {blocks.map((b, i) => {
         if (b.type === "list") {
           const List = b.ordered ? "ol" : "ul";
@@ -107,16 +107,16 @@ function Body({ body }: { body: string }) {
                     {b.ordered && it.depth === 0 ? (
                       <span
                         aria-hidden
-                        className="mono mt-[0.22rem] flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-[0.6875rem] font-semibold text-text-2"
+                        className="w-5 shrink-0 tabular-nums text-text-2"
                       >
-                        {n}
+                        {n}.
                       </span>
                     ) : (
                       <span
                         aria-hidden
                         className={cn(
                           "mt-[0.7rem] shrink-0 rounded-full",
-                          it.depth > 0 ? "size-1.5 bg-muted" : "size-1.5 bg-[var(--accent,var(--ink))]",
+                          "size-1.5 bg-border-strong",
                         )}
                       />
                     )}
@@ -131,13 +131,13 @@ function Body({ body }: { body: string }) {
         }
         if (b.type === "table")
           return (
-            <div key={i} className="ui my-4 overflow-hidden rounded-xl border border-border bg-surface-2/25">
+            <div key={i} className="my-4 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[20rem] border-collapse text-left text-[0.875rem]">
                   <thead>
-                    <tr className="border-b border-border bg-surface-2/80">
+                    <tr className="border-b border-border-strong">
                       {b.head.map((h, k) => (
-                        <th key={k} className="px-3.5 py-2.5 text-[0.75rem] font-semibold tracking-wide text-text-2 uppercase">
+                        <th key={k} className="py-2.5 pr-5 text-[0.875rem] font-semibold">
                           <Inline text={h} />
                         </th>
                       ))}
@@ -145,9 +145,9 @@ function Body({ body }: { body: string }) {
                   </thead>
                   <tbody className="divide-y divide-border/70">
                     {b.rows.map((r, k) => (
-                      <tr key={k} className="transition-colors hover:bg-surface-2/40">
+                      <tr key={k}>
                         {b.head.map((_, c) => (
-                          <td key={c} className="px-3.5 py-2.5 align-top text-text first:font-medium">
+                          <td key={c} className="py-2.5 pr-5 align-top text-text first:font-medium">
                             <Inline text={r[c] ?? ""} />
                           </td>
                         ))}
@@ -166,23 +166,10 @@ function Body({ body }: { body: string }) {
           );
         if (b.type === "example")
           return (
-            <div
-              key={i}
-              className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/55 px-4 py-3.5 text-[0.96875rem]"
-            >
-              <span
-                aria-hidden
-                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-[var(--accent-text,var(--text-2))]"
-              >
-                <Lightbulb className="size-3.5" strokeWidth={2} />
-              </span>
-              <p className="min-w-0 flex-1 leading-relaxed text-text">
-                <span className="ui mr-2 inline-flex items-center rounded-md border border-border bg-surface px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-text-2 uppercase">
-                  Example
-                </span>
-                <Inline text={b.text} />
-              </p>
-            </div>
+            <p key={i} className="border-l-2 border-[var(--orange)] pl-4 text-text-2">
+              <span className="font-medium text-text">For example: </span>
+              <Inline text={b.text} />
+            </p>
           );
         return (
           <p key={i} className="text-text/95">
@@ -196,148 +183,94 @@ function Body({ body }: { body: string }) {
 
 export const sectionId = (i: number) => `sec-${i + 1}`;
 
-/** Self-check question disclosure: think first, then reveal the answer. */
-function Check({ q, a, n }: { q: string; a: string; n: number }) {
+/** A question to think about, then open for the answer. */
+function Check({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <li
-      className={cn(
-        "overflow-hidden rounded-xl border transition-colors",
-        open ? "border-border-strong bg-surface-2/70" : "border-border bg-surface-2/35 hover:border-border-strong/60 hover:bg-surface-2/55",
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-start gap-3 px-4 py-3.5 text-left"
-      >
-        <span
-          aria-hidden
-          className="mono mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-[0.6875rem] font-semibold text-text-2"
-        >
-          {String(n).padStart(2, "0")}
-        </span>
-        <span className="min-w-0 flex-1 text-[0.96875rem] font-medium leading-snug text-text">{q}</span>
-        <ChevronDown
-          className={cn("mt-0.5 size-4 shrink-0 text-muted transition-transform duration-150", open && "rotate-180 text-text")}
-          aria-hidden
-        />
+    <li>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-4 py-4 text-left">
+        <span className="min-w-0 flex-1 font-medium leading-snug">{q}</span>
+        <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
       </button>
-      {open && (
-        <div className="animate-pop border-t border-border/70 bg-surface/50 px-4 py-3.5 pl-[3.25rem]">
-          <div className="ui mb-1 flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wide text-good uppercase">
-            <CheckCircle2 className="size-3.5" aria-hidden /> Answer
-          </div>
-          <p className="read text-[0.96875rem] leading-relaxed text-text">
-            <span className="hl hl-green hl-sweep rounded-[5px] px-1 py-px text-text">{a}</span>
-          </p>
-        </div>
-      )}
+      {open && <p className="animate-pop pb-5 pr-8 leading-relaxed text-text-2">{a}</p>}
     </li>
   );
 }
 
-/** The whole guide. `guide` may be passed already parsed (the page also uses it for the outline). */
-export function GuideView({ md, guide, className }: { md?: string; guide?: Guide; className?: string }) {
-  const g = useMemo(() => guide ?? parseGuide(md ?? ""), [guide, md]);
-  const showIndices = g.sections.length > 1;
-
+/** A definition whose other key terms lead to their own line (so one idea opens onto the next). */
+function Linked({ text, self, terms }: { text: string; self: number; terms: Guide["terms"] }) {
+  const parts = useMemo(() => linkTerms(text, self, terms), [text, self, terms]);
   return (
-    <div className={cn("space-y-4", className)}>
-      {g.short && (
-        <section aria-label="In short" className="card-hue relative overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7">
-          <span
-            aria-hidden
-            className="absolute inset-y-4 left-0 w-[3px] rounded-r-pill"
-            style={{ background: "var(--accent, var(--ink))" }}
-          />
-          <div className="mb-2 flex items-center gap-1.5">
-            <Sparkles className="size-3.5 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
-            <h2 className="ui text-[0.75rem] font-semibold tracking-[0.06em] text-text-2 uppercase">In short</h2>
-          </div>
-          <p className="read text-[1.09375rem] leading-[1.72] text-text">
-            <Inline text={g.short} />
-          </p>
-        </section>
+    <>
+      {parts.map((p, i) =>
+        p.to === undefined ? (
+          <Fragment key={i}>{p.text}</Fragment>
+        ) : (
+          <a key={i} href={`#term-${p.to}`} className="text-text underline decoration-border-strong decoration-1 underline-offset-4 hover:decoration-text">
+            {p.text}
+          </a>
+        ),
       )}
+    </>
+  );
+}
 
-      {g.sections.map((s, i) => (
-        <section
-          key={i}
-          id={sectionId(i)}
-          aria-labelledby={s.heading ? `${sectionId(i)}-h` : undefined}
-          className="sheet scroll-mt-24 p-5 sm:p-6"
-        >
-          {s.heading && (
-            <div className="mb-4 flex items-center gap-3 border-b border-border/70 pb-3">
-              {showIndices && (
-                <span
-                  aria-hidden
-                  className="mono flex h-6 shrink-0 items-center rounded-md border border-border bg-surface-2 px-2 text-[0.6875rem] font-semibold text-muted"
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-              )}
-              <h2 id={`${sectionId(i)}-h`} className="text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.25rem]">
+/** The whole guide, on one page. `guide` may be passed already parsed (the page also uses it for the outline). */
+export function GuideView({ md, guide, hue, className }: { md?: string; guide?: Guide; hue?: number; className?: string }) {
+  const g = useMemo(() => guide ?? parseGuide(md ?? ""), [guide, md]);
+  return (
+    <div data-hue={hue} className={cn("lens page rounded-[1.75rem] px-6 py-8 sm:px-12 sm:py-12", className)}>
+      <div className="mx-auto max-w-[42rem] space-y-10">
+        {g.short && (
+          <section aria-label="In short">
+            <p className="serif text-[1.375rem] leading-[1.45] tracking-[-0.015em] sm:text-[1.5rem]">
+              <Inline text={g.short} />
+            </p>
+          </section>
+        )}
+
+        {g.sections.map((s, i) => (
+          <section key={i} id={sectionId(i)} aria-labelledby={s.heading ? `${sectionId(i)}-h` : undefined} className="scroll-mt-24">
+            {s.heading && (
+              <h2 id={`${sectionId(i)}-h`} className="serif mb-4 text-[1.75rem]">
                 {s.heading}
               </h2>
-            </div>
-          )}
-          <Body body={s.body} />
-        </section>
-      ))}
+            )}
+            <Body body={s.body} />
+          </section>
+        ))}
 
-      {g.terms.length > 0 && (
-        <section id="key-terms" aria-labelledby="terms-h" className="sheet scroll-mt-24 p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-            <div className="flex items-center gap-2">
-              <BookMarked className="size-4 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
-              <h2 id="terms-h" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.25rem]">
-                Key terms
-              </h2>
-            </div>
-            <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.75rem] font-medium text-text-2">
-              {g.terms.length}
-            </span>
-          </div>
-          <dl className="grid gap-2.5 sm:grid-cols-2">
-            {g.terms.map((t, i) => (
-              <div
-                key={i}
-                className="rounded-xl border border-border bg-surface-2/40 px-4 py-3 transition-colors hover:border-border-strong/60 hover:bg-surface-2/65"
-              >
-                <dt className="font-semibold leading-snug text-text">
-                  <span className="hl rounded-[5px] px-1.5 py-px text-text">{t.term}</span>
-                </dt>
-                <dd className="read mt-1.5 text-[0.9375rem] leading-relaxed text-text-2">{t.def}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+        {g.terms.length > 0 && (
+          <section id="key-terms" aria-labelledby="terms-h" className="scroll-mt-24">
+            <h2 id="terms-h" className="serif mb-2 text-[1.75rem]">
+              Key terms
+            </h2>
+            <dl className="divide-y divide-border">
+              {g.terms.map((t, i) => (
+                <div key={i} id={`term-${i}`} className="grid scroll-mt-24 gap-x-6 gap-y-1 rounded-xl py-3.5 target:bg-[var(--track)] target:px-3 sm:grid-cols-[11rem_1fr]">
+                  <dt className="font-semibold [overflow-wrap:anywhere]">{t.term}</dt>
+                  <dd className="leading-relaxed text-text-2">
+                    <Linked text={t.def} self={i} terms={g.terms} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
-      {g.checks.length > 0 && (
-        <section id="check-yourself" aria-labelledby="checks-h" className="sheet scroll-mt-24 p-5 sm:p-6">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <HelpCircle className="size-4 text-[var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
-              <h2 id="checks-h" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.25rem]">
-                Check yourself
-              </h2>
-            </div>
-            <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.75rem] font-medium text-text-2">
-              {g.checks.length}
-            </span>
-          </div>
-          <p className="ui mb-4 text-[0.8125rem] text-text-2">Recall the answer in your head first, then click to verify.</p>
-          <ol className="space-y-2">
-            {g.checks.map((c, i) => (
-              <Check key={i} q={c.q} a={c.a} n={i + 1} />
-            ))}
-          </ol>
-        </section>
-      )}
+        {g.checks.length > 0 && (
+          <section id="check-yourself" aria-labelledby="checks-h" className="scroll-mt-24">
+            <h2 id="checks-h" className="serif mb-2 text-[1.75rem]">
+              Check yourself
+            </h2>
+            <ol className="divide-y divide-border">
+              {g.checks.map((c, i) => (
+                <Check key={i} q={c.q} a={c.a} />
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

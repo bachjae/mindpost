@@ -1,6 +1,6 @@
 "use client";
 // The student's own Gemini key (free from Google AI Studio). It is kept on this device only and sent
-// straight to Google with each request: Linkly's server never sees it.
+// straight to Google with each request: Stickwell's server never sees it.
 const KEY = "linkly:gemini-key";
 
 export function geminiKey(): string | null {

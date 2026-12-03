@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Download, Play, Square } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { NATURAL_VOICES, defaultReadVoice, loadNaturalVoice, naturalCached, naturalSizeMB, naturalSupported, naturalVoiceState, onNaturalVoice, previewVoice, stopSpeaking, type NaturalVoiceId } from "@/lib/voice/speak";
-import { cn } from "@/lib/util";
-import { Button, Spinner } from "./ui";
+import { pillButton, Segmented, SettingRow } from "./SettingRow";
+import { Spinner } from "./ui";
 
 /** How replies and lessons are read aloud: a natural voice on this device, or the device's own. */
 export function ReadVoicePicker() {
@@ -43,114 +43,52 @@ export function ReadVoicePicker() {
   };
 
   return (
-    <div className="space-y-3">
-      <div role="radiogroup" aria-label="Reading voice" className="flex flex-wrap gap-2">
-        {(
-          [
-            ["natural", "Natural voice"],
-            ["device", "Device voice"],
-          ] as const
-        ).map(([id, label]) => {
-          const active = engine === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              disabled={id === "natural" && !supported}
-              onClick={() => updateProfile((p) => ({ ...p, readVoice: id }))}
-              className={cn(
-                "ui h-9 rounded-xl border px-3.5 text-[0.8125rem] font-medium transition-all disabled:opacity-40",
-                active
-                  ? "border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] bg-accent-soft font-semibold text-accent shadow-[inset_0_1px_0_var(--border-glow)]"
-                  : "border-border bg-surface text-text-2 hover:border-border-strong hover:text-text",
+    <>
+      <SettingRow label="Voice" note={engine === "natural" && supported ? (state.phase === "failed" ? "Couldn't be loaded here, so the device voice will read." : `Runs on this device.${!ready && size ? ` ${size} MB, downloaded once.` : ""}`) : undefined}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Reading voice"
+            value={engine}
+            options={[
+              ["natural", "Natural", !supported],
+              ["device", "Device"],
+            ]}
+            onChange={(v) => updateProfile((p) => ({ ...p, readVoice: v }))}
+          />
+          {engine === "natural" && supported && !ready && (
+            <button type="button" disabled={state.phase === "loading"} onClick={() => void loadNaturalVoice().catch(() => {})} className={pillButton}>
+              {state.phase === "loading" ? (
+                <span role="status" className="inline-flex items-center gap-2 tabular-nums">
+                  <Spinner className="size-3.5" /> {Math.round(state.progress * 100)}%
+                </span>
+              ) : (
+                "Download now"
               )}
-            >
-              {label}
             </button>
-          );
-        })}
-      </div>
-
-      {engine === "natural" && supported && (
-        <>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Natural voices">
-            {NATURAL_VOICES.map((v) => {
-              const active = voice === v.id;
-              return (
-                <li
-                  key={v.id}
-                  className={cn(
-                    "flex items-center gap-2 rounded-xl border py-2 pl-3.5 pr-2 transition-colors",
-                    active
-                      ? "border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] bg-accent-soft/75"
-                      : "border-border bg-surface hover:border-border-strong",
-                  )}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => updateProfile((p) => ({ ...p, readVoiceId: v.id }))}
-                    className="ui min-w-0 flex-1 text-left"
-                  >
-                    <span className="block truncate text-[0.875rem] font-semibold text-text">{v.label}</span>
-                    <span className="block truncate text-[0.75rem] text-text-2">{v.note}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={playing === v.id ? `Stop ${v.label}` : `Play a sample of ${v.label}`}
-                    onClick={() => void sample(v.id)}
-                    disabled={!!playing && playing !== v.id}
-                    className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-40",
-                      active
-                        ? "border-[color-mix(in_srgb,var(--accent)_35%,var(--border))] bg-surface text-accent"
-                        : "border-border bg-surface-2 text-text-2 hover:text-text",
-                    )}
-                  >
-                    {playing === v.id ? (
-                      state.phase === "loading" ? (
-                        <Spinner className="size-3.5" />
-                      ) : (
-                        <Square className="size-3 fill-current" aria-hidden />
-                      )
-                    ) : (
-                      <Play className="size-3.5 fill-current" aria-hidden />
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3">
-            <p className="ui min-w-0 basis-full sm:basis-0 sm:flex-1 text-[0.8125rem] text-text-2">
-              Kokoro neural voice running locally{size ? <span className="mono"> ({size} MB once)</span> : ""}. Falls back to device voice until downloaded.
-            </p>
-            {ready ? (
-              <span className="mono inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 text-[0.75rem] font-medium text-text">
-                <Check className="size-3.5 text-good" strokeWidth={2.25} aria-hidden /> Downloaded
-              </span>
-            ) : state.phase === "loading" ? (
-              <span className="mono inline-flex h-8.5 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-[0.75rem] font-medium tabular-nums" role="status">
-                <Spinner className="size-3.5" /> {Math.round(state.progress * 100)}%
-              </span>
-            ) : (
-              <Button size="sm" onClick={() => void loadNaturalVoice().catch(() => {})} className="rounded-lg">
-                <Download className="size-3.5" strokeWidth={2} aria-hidden /> Download now
-              </Button>
-            )}
-          </div>
-
-          {state.phase === "failed" && (
-            <p role="alert" className="ui text-[0.8125rem] text-text-2">
-              The natural voice couldn&apos;t be loaded here, so the device voice will read.
-            </p>
           )}
-        </>
+        </div>
+      </SettingRow>
+      {engine === "natural" && supported && (
+        <SettingRow label="Speaker" labelId="speaker-label">
+          <div className="flex items-center gap-2">
+            <select
+              aria-labelledby="speaker-label"
+              value={voice}
+              onChange={(e) => updateProfile((p) => ({ ...p, readVoiceId: e.target.value as NaturalVoiceId }))}
+              className="pick"
+            >
+              {NATURAL_VOICES.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label} ({v.note})
+                </option>
+              ))}
+            </select>
+            <button type="button" aria-label={playing ? "Stop" : "Play a sample"} onClick={() => void sample(voice)} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--track)] transition-colors hover:bg-surface-3">
+              {playing ? state.phase === "loading" ? <Spinner className="size-3.5" /> : <Square className="size-3 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
+            </button>
+          </div>
+        </SettingRow>
       )}
-    </div>
+    </>
   );
 }

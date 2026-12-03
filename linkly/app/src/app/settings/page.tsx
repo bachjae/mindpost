@@ -1,11 +1,12 @@
 "use client";
 import { apiUrl, APP_BUILD } from "@/lib/api";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Database, Download, Info, Palette, Shield, Sliders, Trash2, User, Volume2 } from "lucide-react";
+import { Icon3D, type Icon3DName } from "@/components/Icon3D";
+import { pillButton, Segmented, SettingGroup, SettingRow, Switch } from "@/components/SettingRow";
 import { AppShell } from "@/components/AppShell";
-import { Button, ButtonLink, Card, IconTile, Input } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
@@ -20,26 +21,31 @@ import { localModel } from "@/lib/ai/local/models";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn } from "@/lib/util";
 
-const SECTIONS = [
-  { id: "account", label: "Account" },
-  { id: "gemini", label: "AI Models" },
-  { id: "practice", label: "Practice" },
-  { id: "appearance", label: "Appearance" },
-  { id: "voice", label: "Voice" },
-  { id: "reminders", label: "Reminders", web: true },
-  { id: "scroll-guard", label: "Scroll guard" },
-  { id: "data", label: "Your data" },
-  { id: "about", label: "About" },
-];
+const LEVEL_NOTE = {
+  simple: "Everyday words, short sentences. About ages 11 to 13.",
+  standard: "High school and college courses.",
+  advanced: "Precise terms, conditions and limits. Senior or graduate.",
+} as const;
 
-function radioPillClass(active: boolean) {
-  return cn(
-    "ui h-9 rounded-xl border px-3.5 text-[0.8125rem] font-medium transition-all",
-    active
-      ? "border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] bg-accent-soft font-semibold text-accent shadow-[inset_0_1px_0_var(--border-glow)]"
-      : "border-border bg-surface-2/80 text-text-2 hover:border-border-strong hover:text-text",
-  );
-}
+type Tab = "general" | "ai" | "voice" | "scroll-guard" | "data";
+const TABS: { id: Tab; label: string; icon: Icon3DName }[] = [
+  { id: "general", label: "General", icon: "gear" },
+  { id: "ai", label: "AI", icon: "spark" },
+  { id: "voice", label: "Voice", icon: "speaker" },
+  { id: "scroll-guard", label: "Scrolling", icon: "shield" },
+  { id: "data", label: "Your data", icon: "lock" },
+];
+/** Links from elsewhere in the app name a setting; this is the page it's on. */
+const ON: Record<string, Tab> = { gemini: "ai", "local-ai": "ai", account: "general", practice: "general", appearance: "general", reminders: "general", privacy: "data", about: "data" };
+const tabOf = (hash: string): Tab => {
+  const id = hash.replace(/^#/, "");
+  return TABS.find((t) => t.id === id)?.id ?? ON[id] ?? "general";
+};
+
+const onHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -48,6 +54,8 @@ export default function SettingsPage() {
   const toast = useToast();
   const { mode, email, notebooks, profile, updateProfile, signOut, deleteAllData } = useLinkly();
   const guest = mode === "guest";
+  // The address says which page of settings is open, so links and Back work.
+  const tab = useSyncExternalStore(onHash, () => tabOf(window.location.hash), () => "general" as Tab);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -89,388 +97,220 @@ export default function SettingsPage() {
     }
   }
 
+  // "#gemini" names something partway down its page.
+  useEffect(() => {
+    const go = () => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, [tab]);
+
   return (
     <AppShell>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
-        <div>
-          <p className="mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">Workspace Preferences</p>
-          <h1 className="mt-1 text-[1.875rem] tracking-[-0.035em] sm:text-[2.375rem]">Settings</h1>
-        </div>
-        <span className="mono rounded-full border border-border bg-surface px-2.5 py-1 text-[0.75rem] text-text-2">
-          {guest ? "Local device" : "Cloud synced"}
-        </span>
-      </div>
+      <h1 className="text-[2.5rem] sm:text-[3.5rem]">Settings</h1>
 
-      <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        {/* Wide screens: jump to a section */}
-        <nav aria-label="Settings sections" className="ui sticky top-8 hidden flex-col gap-0.5 border-l border-border pl-2 lg:flex">
-          {SECTIONS.filter((x) => !(APP_BUILD && x.web)).map((x) => (
+      <div className="mt-6 sm:mt-9 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <nav aria-label="Settings" className="mb-5 grid grid-cols-5 gap-1 lg:sticky lg:top-8 lg:mb-0 lg:flex lg:flex-col">
+          {TABS.map((t) => (
             <a
-              key={x.id}
-              href={`#${x.id}`}
-              className="rounded-lg px-3 py-1.5 text-[0.8125rem] font-medium text-text-2 transition-colors hover:bg-surface hover:text-text"
+              key={t.id}
+              href={`#${t.id}`}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[0.75rem] transition-colors sm:text-[0.875rem] lg:h-11 lg:flex-row lg:gap-2.5 lg:rounded-full lg:py-0 lg:pl-2.5 lg:pr-4 lg:text-[0.9375rem]",
+                tab === t.id ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
+              )}
             >
-              {x.label}
+              <Icon3D name={t.icon} className="size-8 lg:size-7" />
+              {t.label}
             </a>
           ))}
         </nav>
 
-        <div className="min-w-0 max-w-2xl space-y-4 [&>div]:scroll-mt-6 [&>section]:scroll-mt-6">
-          {/* Account */}
-          <Card className="space-y-4" id="account">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <IconTile>
-                  <User strokeWidth={1.8} aria-hidden />
-                </IconTile>
-                <div>
-                  <h2 className="text-[1.125rem]">Account</h2>
-                  <p className="ui text-[0.8125rem] text-text-2">{guest ? "Guest session" : "Cloud sync active"}</p>
-                </div>
-              </div>
-              <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">
-                {guest ? "LOCAL" : "SYNCED"}
-              </span>
-            </div>
-
-            {guest ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/60 p-3.5">
-                <p className="min-w-0 flex-1 text-[0.875rem] text-text-2">
-                  {APP_BUILD
-                    ? "Your notebooks are saved on this phone. Export them below to keep a copy."
-                    : "You're using Linkly as a guest. Data lives privately on this device."}
-                </p>
-                {!APP_BUILD && (
-                  <ButtonLink href="/login" variant="accent" size="sm" className="shrink-0 rounded-lg">
-                    Sign in to sync
-                  </ButtonLink>
+        <div className="min-w-0 max-w-2xl space-y-5">
+          {tab === "general" && (
+            <SettingGroup>
+              <SettingRow label={guest ? "Not signed in" : "Signed in"} note={guest ? (APP_BUILD ? "Your notebooks are saved on this phone." : "Your notebooks are saved on this device.") : email}>
+                {guest ? (
+                  !APP_BUILD && (
+                    <Link href="/login" className={pillButton}>
+                      Sign in to sync
+                    </Link>
+                  )
+                ) : (
+                  <button type="button" className={pillButton} onClick={() => signOut().then(() => router.push("/"))}>
+                    Sign out
+                  </button>
                 )}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/60 p-3.5">
-                <p className="min-w-0 truncate text-[0.875rem] text-text-2">
-                  Signed in as <strong className="font-semibold text-text">{email}</strong>
-                </p>
-                <Button variant="secondary" size="sm" onClick={() => signOut().then(() => router.push("/"))}>
-                  Sign out
-                </Button>
-              </div>
-            )}
-          </Card>
-
-          {/* AI Configuration */}
-          <GeminiKeyCard onChange={setOwnKey} />
-          <LocalAiCard />
-
-          {/* Practice */}
-          <Card className="space-y-4" id="practice">
-            <div className="flex items-center gap-3">
-              <IconTile>
-                <Sliders strokeWidth={1.8} aria-hidden />
-              </IconTile>
-              <div>
-                <h2 className="text-[1.125rem]">Practice</h2>
-                <p className="ui text-[0.8125rem] text-text-2">Ambient recall cadence and session feedback</p>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface-2/50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="pop-label" className="text-[0.9375rem] font-semibold">
-                  Pop quiz
-                </h3>
-                <button
-                  type="button"
-                  onClick={popNow}
-                  className="ui text-[0.8125rem] font-medium text-accent underline underline-offset-4 transition-colors hover:brightness-110"
-                >
-                  Try one now
-                </button>
-              </div>
-              <p className="mt-1 text-[0.84375rem] text-text-2">
-                A question from your notes pops up while you use Linkly. Choose or type the answer; it counts as a review.
-              </p>
-              <div role="radiogroup" aria-labelledby="pop-label" className="mt-3.5 flex flex-wrap gap-2">
-                {(
-                  [
+              </SettingRow>
+              <SettingRow label="Appearance">
+                <ThemePicker />
+              </SettingRow>
+              <SettingRow
+                label="Pop quiz"
+                labelId="pop-label"
+                note={
+                  <>
+                    A question pops up while you use Stickwell.{" "}
+                    <button type="button" onClick={popNow} className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+                      Try one now
+                    </button>
+                  </>
+                }
+              >
+                <Segmented
+                  labelledBy="pop-label"
+                  value={profile.popQuiz ?? "some"}
+                  options={[
                     ["off", "Off"],
-                    ["some", "Every few minutes"],
+                    ["some", "Sometimes"],
                     ["often", "Often"],
-                  ] as const
-                ).map(([id, label]) => {
-                  const active = (profile.popQuiz ?? "some") === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => updateProfile((p) => ({ ...p, popQuiz: id }))}
-                      className={radioPillClass(active)}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <label className="ui flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-2/40 px-3.5 py-3 text-[0.875rem] text-text transition-colors hover:bg-surface-2/70">
-              <input
-                type="checkbox"
-                className="size-4 shrink-0 rounded accent-[var(--accent)]"
-                checked={profile.effects ?? true}
-                onChange={(e) => updateProfile((p) => ({ ...p, effects: e.target.checked }))}
-              />
-              <span>Sounds and vibration when you answer</span>
-            </label>
-          </Card>
-
-          {/* Appearance */}
-          <Card className="space-y-4" id="appearance">
-            <div className="flex items-center gap-3">
-              <IconTile>
-                <Palette strokeWidth={1.8} aria-hidden />
-              </IconTile>
-              <div>
-                <h2 className="text-[1.125rem]">Appearance</h2>
-                <p className="ui text-[0.8125rem] text-text-2">Switch between Obsidian Dark, Crisp Pearl Light, or system polarity</p>
-              </div>
-            </div>
-            <ThemePicker />
-          </Card>
-
-          {/* Voice */}
-          <Card className="space-y-4" id="voice">
-            <div className="flex items-center gap-3">
-              <IconTile>
-                <Volume2 strokeWidth={1.8} aria-hidden />
-              </IconTile>
-              <div>
-                <h2 className="text-[1.125rem]">Voice</h2>
-                <p className="ui text-[0.8125rem] text-text-2">Speech-to-text dictation and neural reading voice</p>
-              </div>
-            </div>
-
-            <div className="space-y-3 rounded-xl border border-border bg-surface-2/45 p-4">
-              <div>
-                <h3 className="text-[0.9375rem] font-semibold">Dictation</h3>
-                <p className="mt-1 text-[0.84375rem] text-text-2">
-                  Dictation turns your speech into text. By default it runs on this device: nothing you say is uploaded. The speech model downloads once, then works offline.
-                </p>
-              </div>
-              <div role="radiogroup" aria-label="Dictation engine" className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ["whisper", "On this device"],
-                    ["browser", "Browser's built-in"],
-                  ] as const
-                ).map(([id, label]) => {
-                  const active = (profile.dictation ?? "whisper") === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => updateProfile((p) => ({ ...p, dictation: id }))}
-                      className={radioPillClass(active)}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-              {(profile.dictation ?? "whisper") === "whisper" && <SpeechModelPicker />}
-            </div>
-
-            <div className="space-y-3 rounded-xl border border-border bg-surface-2/45 p-4">
-              <h3 className="text-[0.9375rem] font-semibold">Reading aloud</h3>
-              <ReadVoicePicker />
-              <label className="ui flex cursor-pointer items-center gap-2.5 border-t border-border pt-3 text-[0.84375rem] text-text">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0 rounded accent-[var(--accent)]"
-                  checked={profile.speakReplies ?? true}
-                  onChange={(e) => updateProfile((p) => ({ ...p, speakReplies: e.target.checked }))}
+                  ]}
+                  onChange={(v) => updateProfile((p) => ({ ...p, popQuiz: v }))}
                 />
-                <span>Read the tutor&apos;s replies aloud in conversations</span>
-              </label>
-            </div>
-          </Card>
-
-          {/* Study Reminders */}
-          {!APP_BUILD && (
-            <Card className="space-y-3.5" id="reminders">
-              <div className="flex items-center gap-3">
-                <IconTile>
-                  <Bell strokeWidth={1.8} aria-hidden />
-                </IconTile>
-                <div>
-                  <h2 className="text-[1.125rem]">Study reminders</h2>
-                  <p className="ui text-[0.8125rem] text-text-2">Daily digest when spaced repetition cards come due</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-2/50 p-3.5">
-                <span id="nudge-label" className="text-[0.875rem] text-text">
-                  Email me when reviews are due (at most once a day)
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={profile.emailNudges}
-                  aria-labelledby="nudge-label"
-                  disabled={guest}
-                  onClick={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))}
-                  className={cn(
-                    "relative h-6.5 w-11.5 shrink-0 rounded-full border transition-colors disabled:opacity-45",
-                    profile.emailNudges ? "border-accent bg-accent" : "border-border-strong bg-surface-3",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-xs transition-transform",
-                      profile.emailNudges && "translate-x-5",
-                    )}
-                  />
-                </button>
-              </div>
-              {guest && <p className="ui text-[0.8125rem] text-muted">Sign in to get email reminders.</p>}
-            </Card>
+              </SettingRow>
+              <SettingRow label="Sounds and vibration" labelId="fx-label">
+                <Switch labelledBy="fx-label" on={profile.effects ?? true} onChange={(v) => updateProfile((p) => ({ ...p, effects: v }))} />
+              </SettingRow>
+              {!APP_BUILD && (
+                <SettingRow label="Email me when reviews are due" labelId="nudge-label" note={guest ? "Sign in to get email reminders." : "At most once a day."}>
+                  <Switch labelledBy="nudge-label" disabled={guest} on={profile.emailNudges} onChange={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))} />
+                </SettingRow>
+              )}
+            </SettingGroup>
           )}
 
-          <ScrollGuard />
-
-          {/* Your Data */}
-          <Card className="space-y-4" id="data">
-            <div className="flex items-center gap-3">
-              <IconTile>
-                <Database strokeWidth={1.8} aria-hidden />
-              </IconTile>
-              <div>
-                <h2 className="text-[1.125rem]">Your data</h2>
-                <p className="ui text-[0.8125rem] text-text-2">
-                  {guest ? "Everything is stored on this device." : "Deleting removes your account and everything in it permanently."}
+          {tab === "ai" && (
+            <>
+              {ai && (
+                <p className="px-1 text-text-2" data-testid="ai-status">
+                  Now using:{" "}
+                  <strong className="font-semibold text-text">
+                    {ownKey
+                      ? "Google Gemini (your key)"
+                      : local
+                        ? `On this device (${local.name})`
+                        : ai.mode === "ollama"
+                          ? `Local (Ollama, ${ai.model})`
+                          : ai.mode === "gemini"
+                            ? `Google (${ai.model})`
+                            : "no AI yet, just simple word matching"}
+                  </strong>
                 </p>
-              </div>
-            </div>
+              )}
+              <SettingGroup title="How it teaches">
+                <SettingRow label="Reading level" labelId="level-label" note={LEVEL_NOTE[profile.level ?? "standard"]}>
+                  <Segmented
+                    labelledBy="level-label"
+                    value={profile.level ?? "standard"}
+                    options={[
+                      ["simple", "Simple"],
+                      ["standard", "Standard"],
+                      ["advanced", "Advanced"],
+                    ]}
+                    onChange={(v) => updateProfile((p) => ({ ...p, level: v }))}
+                  />
+                </SettingRow>
+                <SettingRow label="Explanations lean on" labelId="style-label" note="When you keep asking for one kind, the tutor picks it up by itself.">
+                  <Segmented
+                    labelledBy="style-label"
+                    value={profile.style ?? "mixed"}
+                    options={[
+                      ["mixed", "Mix"],
+                      ["compare", "Compare"],
+                      ["example", "Examples"],
+                      ["steps", "Steps"],
+                    ]}
+                    onChange={(v) => updateProfile((p) => ({ ...p, style: v }))}
+                  />
+                </SettingRow>
+              </SettingGroup>
+              <GeminiKeyCard onChange={setOwnKey} />
+              <LocalAiCard />
+            </>
+          )}
 
-            <div className="flex flex-wrap gap-2.5">
-              <Button variant="secondary" size="sm" onClick={exportData} className="rounded-xl">
-                <Download className="size-4" strokeWidth={1.85} aria-hidden />
-                Export everything (JSON)
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirming(true)} className="rounded-xl">
-                <Trash2 className="size-4" strokeWidth={1.85} aria-hidden />
-                Delete all my data
-              </Button>
-            </div>
+          {tab === "voice" && (
+            <>
+              <SettingGroup title="Dictation">
+                <SettingRow label="Turn speech into text" note={(profile.dictation ?? "whisper") === "whisper" ? "Nothing you say is uploaded." : "Your browser may send audio to its maker."}>
+                  <Segmented
+                    label="Dictation engine"
+                    value={profile.dictation ?? "whisper"}
+                    options={[
+                      ["whisper", "On this device"],
+                      ["browser", "Browser's built-in"],
+                    ]}
+                    onChange={(v) => updateProfile((p) => ({ ...p, dictation: v }))}
+                  />
+                </SettingRow>
+                {(profile.dictation ?? "whisper") === "whisper" && <SpeechModelPicker />}
+              </SettingGroup>
+              <SettingGroup title="Reading aloud">
+                <ReadVoicePicker />
+                <SettingRow label="Read replies aloud when talking" labelId="speak-label">
+                  <Switch labelledBy="speak-label" on={profile.speakReplies ?? true} onChange={(v) => updateProfile((p) => ({ ...p, speakReplies: v }))} />
+                </SettingRow>
+              </SettingGroup>
+            </>
+          )}
 
-            {confirming && (
-              <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-xl border border-bad/40 bg-bad-soft/40 p-4">
-                <h3 id="del-title" className="text-[0.9375rem] font-bold text-text">
-                  Delete everything?
-                </h3>
-                <p className="text-[0.84375rem] text-text-2">
-                  This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type{" "}
-                  <code className="mono font-semibold text-text">DELETE</code> to confirm.
-                </p>
-                <Input
-                  aria-label="Type DELETE to confirm"
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  placeholder="DELETE"
-                  autoComplete="off"
-                  className="mono rounded-xl"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="danger" size="sm" disabled={typed !== "DELETE" || deleting} onClick={wipe}>
-                    {deleting ? "Deleting…" : "Delete forever"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={deleting}
-                    onClick={() => {
-                      setConfirming(false);
-                      setTyped("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Card>
+          {tab === "scroll-guard" && <ScrollGuard />}
 
-          {/* Privacy Promises */}
-          <Card className="space-y-3.5" id="privacy">
-            <div className="flex items-center gap-3">
-              <IconTile>
-                <Shield strokeWidth={1.8} aria-hidden />
-              </IconTile>
-              <div>
-                <h2 className="text-[1.125rem]">Privacy promises</h2>
-                <p className="ui text-[0.8125rem] text-text-2">Built local-first with zero ad tracking</p>
-              </div>
-            </div>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {[
-                "Your notes are private by default.",
-                "We never sell your data.",
-                "We don't train AI on your notes.",
-                "Export or delete everything, anytime.",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2 rounded-lg border border-border bg-surface-2/45 px-3 py-2 text-[0.8125rem] text-text-2">
-                  <Check className="size-3.5 shrink-0 text-good" strokeWidth={2.25} aria-hidden />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="ui text-[0.8125rem] text-muted">
-              <Link href="/privacy" className="text-text-2 underline underline-offset-3 hover:text-text">
-                Privacy Policy
-              </Link>{" "}
-              ·{" "}
-              <Link href="/terms" className="text-text-2 underline underline-offset-3 hover:text-text">
-                Terms
-              </Link>
-            </p>
-          </Card>
-
-          {/* About */}
-          <Card className="space-y-2.5" id="about">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <IconTile>
-                  <Info strokeWidth={1.8} aria-hidden />
-                </IconTile>
-                <div>
-                  <h2 className="text-[1.125rem]">About</h2>
-                  <p className="ui text-[0.8125rem] text-text-2">Linkly beta · 18+ only</p>
-                </div>
-              </div>
-              <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] text-muted">
-                v0.1-beta
-              </span>
-            </div>
-            {ai && (
-              <p className="rounded-xl border border-border bg-surface-2/50 px-3.5 py-2.5 text-[0.8125rem] text-text-2" data-testid="ai-status">
-                Tutor AI:{" "}
-                <strong className="font-semibold text-text">
-                  {ownKey
-                    ? "Google Gemini (your key)"
-                    : local
-                      ? `On this device (${local.name})`
-                      : ai.mode === "ollama"
-                        ? `Local (Ollama · ${ai.model})`
-                        : ai.mode === "gemini"
-                          ? `Google (${ai.model})`
-                          : "Demo mode (simple word matching). Turn on the free AI above for real answers."}
-                </strong>
+          {tab === "data" && (
+            <>
+              <SettingGroup>
+                <SettingRow label="Export everything" note="All your notebooks and progress, as one file.">
+                  <button type="button" onClick={exportData} className={pillButton}>
+                    Export
+                  </button>
+                </SettingRow>
+                <SettingRow label="Delete all my data" note={guest ? "Removes everything from this device." : "Deletes your account and everything in it."}>
+                  {!confirming && (
+                    <button type="button" onClick={() => setConfirming(true)} className={cn(pillButton, "text-bad")} aria-label="Delete all my data">
+                      Delete
+                    </button>
+                  )}
+                  {confirming && (
+                    <div role="alertdialog" aria-labelledby="del-title" className="basis-full space-y-3">
+                      <h3 id="del-title">Delete everything?</h3>
+                      <p className="text-[0.9375rem] text-text-2">
+                        This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type <strong className="text-text">DELETE</strong> to confirm.
+                      </p>
+                      <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="danger" disabled={typed !== "DELETE" || deleting} onClick={wipe} className="rounded-full">
+                          {deleting ? "Deleting…" : "Delete forever"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          disabled={deleting}
+                          className="rounded-full"
+                          onClick={() => {
+                            setConfirming(false);
+                            setTyped("");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </SettingRow>
+              </SettingGroup>
+              <p className="px-1 text-[0.875rem] text-text-2">
+                We never sell your data.{" "}
+                <Link href="/privacy" className="underline underline-offset-4 hover:text-text">
+                  Privacy
+                </Link>{" "}
+                and{" "}
+                <Link href="/terms" className="underline underline-offset-4 hover:text-text">
+                  terms
+                </Link>
+                . Stickwell beta, 18+ only.
               </p>
-            )}
-          </Card>
+            </>
+          )}
         </div>
       </div>
     </AppShell>

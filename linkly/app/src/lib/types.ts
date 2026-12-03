@@ -1,6 +1,6 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
-import type { Diagram, Sketch, Walkthrough } from "./ai/schemas";
-export type { Diagram, Sketch, Walkthrough };
+import type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough } from "./ai/schemas";
+export type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough };
 
 export type LinkType =
   | "causes"
@@ -151,7 +151,7 @@ export interface Myth {
   createdAt: string;
 }
 
-export type SourceKind = "text" | "pdf" | "slides" | "speech" | "audio" | "image" | "quizlet" | "anki" | "share" | "topic";
+export type SourceKind = "text" | "pdf" | "slides" | "speech" | "audio" | "image" | "quizlet" | "anki" | "share" | "topic" | "youtube";
 
 /** A plain question/answer flashcard (e.g. from an AI study set), scheduled with FSRS. */
 export interface StudyCard {
@@ -199,6 +199,19 @@ export interface SummaryState {
   unlockedAt?: string;
 }
 
+/** What to keep from a talk or an explain-back: what stuck, what didn't, and what to do next. */
+export interface Recap {
+  at: string;
+  from: "talk" | "explain";
+  learned: string[];
+  shaky: string[];
+  cards: { front: string; back: string }[];
+  ask: string[];
+  next: string;
+  /** The cards have been added to the notebook. */
+  kept?: boolean;
+}
+
 export interface WrongAnswer {
   at: string;
   linkId: string;
@@ -230,7 +243,7 @@ export interface Notebook {
   /** Flashcards that sit beside the maps (AI study sets). */
   flashcards?: StudyCard[];
   /**
-   * The study guide Linkly wrote from the source (Markdown, see lib/studyGuide.ts): what the student reads and
+   * The study guide Stickwell wrote from the source (Markdown, see lib/studyGuide.ts): what the student reads and
    * studies from. "notes" keeps the source as it came in (the transcript, the pasted text).
    */
   guide?: string;
@@ -238,6 +251,8 @@ export interface Notebook {
   quiz?: QuizCard[];
   /** What is still being made for this notebook. */
   pending?: Pending[];
+  /** Takeaways from talks and explain-backs, newest last (kept: 8). */
+  recaps?: Recap[];
 }
 
 export interface DayStats {
@@ -248,6 +263,9 @@ export interface DayStats {
   /** Points earned that day. */
   xp?: number;
 }
+
+/** A way of studying, for "what works best for you" (lib/methods.ts). */
+export type StudyMethod = "questions" | "typing" | "cards" | "truefalse" | "recall" | "match" | "explain";
 
 export interface Profile {
   ageConfirmed: boolean; // 18+ during beta
@@ -276,12 +294,22 @@ export interface Profile {
   distractingApps?: string[];
   /** Scroll guard: local times ("HH:MM") for reminders. Whether pushes are on is per device. */
   scrollTimes?: string[];
+  /** Answers on a later day, by the method last used on the item: how many, and how many right. */
+  methods?: Partial<Record<StudyMethod, { n: number; ok: number }>>;
+  /** The method last used on each item, and the day. The most recent few hundred. */
+  lastMethod?: Record<string, [StudyMethod, string]>;
   /** Points earned by studying (see lib/xp.ts). */
   xp?: number;
   /** Sounds and vibration on answers. Default on. */
   effects?: boolean;
   /** Pop quiz: a question from the notes that appears while using the app. Default "some" (every few minutes). */
   popQuiz?: "off" | "some" | "often";
+  /** How plain the words should be, in notes and from the tutor. Default "standard". */
+  level?: Level;
+  /** How the student likes things explained. Default "mixed". */
+  style?: Style;
+  /** How often they asked for each other way of saying it (the tutor leans towards what they ask for). */
+  asked?: Partial<Record<Rephrase, number>>;
 }
 
 export const DEFAULT_DAILY_NEW = 10;
@@ -305,6 +333,8 @@ export interface ChatMessage {
   saveable?: { label: string; description: string };
   /** A diagram shown with this message. */
   diagram?: Diagram;
+  /** The takeaway card that ended this stretch of talk. Not part of the conversation itself. */
+  recap?: Recap;
 }
 
 /** A grammatical "why" question for a link, used when the AI is unavailable. */

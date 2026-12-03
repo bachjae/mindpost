@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronsUp, Flame, Mic, NotebookText, RotateCw, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, ChevronsUp, RotateCw, X } from "lucide-react";
+import { Flame, Mic, NotebookText, Sparkles } from "@/components/Icon3D";
 import { IdeaIcon } from "@/components/learn/icons";
 import type { FeedCard } from "@/lib/feed";
 import { cn, hueOf } from "@/lib/util";

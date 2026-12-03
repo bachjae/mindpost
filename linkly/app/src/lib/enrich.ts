@@ -5,7 +5,8 @@ import { extractAll, flashcardsFor, quizFor } from "./ai/client";
 import { addStudyCards, mapsFromExtract, quizCards, studyText } from "./notebook";
 import { termQuestions } from "./pop";
 import { parseGuide, withChecks } from "./studyGuide";
-import type { Notebook, Pending } from "./types";
+import { learnerFor } from "./learner";
+import { DEFAULT_PROFILE, type Notebook, type Pending, type Profile } from "./types";
 
 export const PENDING_LABEL: Record<Pending, string> = {
   cards: "Writing flashcards",
@@ -14,11 +15,12 @@ export const PENDING_LABEL: Record<Pending, string> = {
 };
 
 /** Do one job. Returns the change to make to the notebook as it is by then (it may have changed meanwhile). */
-export async function runPending(nb: Notebook, job: Pending): Promise<(cur: Notebook) => Notebook> {
+export async function runPending(nb: Notebook, job: Pending, profile: Profile = DEFAULT_PROFILE): Promise<(cur: Notebook) => Notebook> {
   const text = studyText(nb);
   if (text.trim().length < 20) return (cur) => cur;
+  const about = learnerFor(nb, profile);
   if (job === "cards") {
-    const cards = await flashcardsFor(text, nb.title, (nb.flashcards ?? []).map((c) => c.front));
+    const cards = await flashcardsFor(text, nb.title, (nb.flashcards ?? []).map((c) => c.front), about);
     // Notes that came back without check questions get theirs from these cards.
     return (cur) => {
       const next = addStudyCards(cur, cards);
@@ -29,7 +31,7 @@ export async function runPending(nb: Notebook, job: Pending): Promise<(cur: Note
     // Questions straight from the key terms can't be wrong; the AI's questions (why, what if) come on top.
     // If the AI can't write any, the notebook still gets its base of questions.
     const sure = nb.guide ? termQuestions(parseGuide(nb.guide).terms) : [];
-    const written = await quizFor(text, nb.title, (nb.quiz ?? []).map((q) => q.question)).catch((e) => {
+    const written = await quizFor(text, nb.title, (nb.quiz ?? []).map((q) => q.question), about).catch((e) => {
       if (!sure.length) throw e;
       return [];
     });

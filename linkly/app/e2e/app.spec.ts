@@ -224,6 +224,7 @@ test("settings: appearance and voice choices are saved", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Voice" }).click();
   await page.getByRole("radio", { name: "Browser's built-in" }).click();
   await flushStore(page);
   await page.reload();

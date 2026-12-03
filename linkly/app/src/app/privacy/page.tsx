@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { ShieldCheck } from "@/components/Icon3D";
 
 export const metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
     <main
-      className="min-h-dvh pb-20"
-      style={{
-        backgroundImage: "radial-gradient(55% 30% at 50% 0%, var(--accent-soft), transparent 70%)",
-      }}
+      className="plain bg-bg min-h-dvh pb-20"
     >
       <header className="border-b border-border bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
@@ -119,6 +117,11 @@ export default function PrivacyPage() {
               Gemma or Gemini models. We send only what is needed for that request.
             </p>
             <p className="mt-3 leading-relaxed text-text-2">
+              So that questions and explanations fit you, a request about a notebook also carries a short note worked
+              out from your progress in it: ideas you know or miss, mix-ups you have had, how you like things explained,
+              and your exam date. It is not stored anywhere else.
+            </p>
+            <p className="mt-3 leading-relaxed text-text-2">
               If you run Linkly yourself with a local model (Ollama or on-device WebGPU), that content
               stays on your own device and never reaches Google.
               Settings → About shows which AI is in use.
@@ -126,6 +129,10 @@ export default function PrivacyPage() {
             <p className="mt-3 leading-relaxed text-text-2">
               Uploaded files and images are processed to extract text and are not
               stored by Linkly. Only the extracted text is kept in your notebook.
+            </p>
+            <p className="mt-3 leading-relaxed text-text-2">
+              If you add a YouTube link, the link is sent to Google&apos;s Gemini API, which reads the public video, and to
+              YouTube to look up its title.
             </p>
             <p className="mt-3 leading-relaxed text-text-2">
               Google&apos;s handling of that content is governed by Google&apos;s

@@ -3,30 +3,18 @@
 // Paste notes, type a topic, dictate live, or drop PDFs, slides, audio recordings, photos, or Anki decks.
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowRight,
-  Camera,
-  Check,
-  FileAudio,
-  FileText,
-  Layers,
-  Lock,
-  Mic,
-  Paperclip,
-  Sparkles,
-  Square,
-  TriangleAlert,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { ArrowRight, Check, Square, TriangleAlert, UploadCloud, X } from "lucide-react";
+import { FileAudio, FileText, Layers, Lock, Mic, Sparkles, type FeatureIcon } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
-import { ArtImage } from "@/components/NotebookArt";
+import { Art3D } from "@/components/Art3D";
 import { AiModeNote } from "@/components/AiModeNote";
+import { Icon3D } from "@/components/Icon3D";
 import { useToast } from "@/components/Toast";
 import { Button, Spinner } from "@/components/ui";
 import { callAi, guideFor } from "@/lib/ai/client";
 import { parseAnkiTxt, parseApkg } from "@/lib/import/anki";
 import { detectSource, GUESS_LABEL, type SourceGuess } from "@/lib/import/detect";
+import { cleanTranscript, readYoutube, youtubeId, youtubeTitle } from "@/lib/import/youtube";
 import { readFileOnDevice } from "@/lib/import/read-file";
 import { emptyNotebook, headingOf, sourceInfo, studyCards, type Flashcard } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -58,7 +46,7 @@ interface Attachment {
   note?: string;
 }
 
-const KIND_ICON: Record<Kind, typeof Sparkles> = {
+const KIND_ICON: Record<Kind, FeatureIcon> = {
   topic: Sparkles,
   cards: Layers,
   transcript: Mic,
@@ -296,6 +284,32 @@ function Composer() {
     },
     [append, patch, profile.speechModel],
   );
+  // ---------- YouTube ----------
+  const [linkOpen, setLinkOpen] = useState(params.get("tab") === "youtube");
+  const [link, setLink] = useState("");
+  const addVideo = useCallback(
+    async (vid: string) => {
+      const id = `yt-${vid}-${Date.now()}`;
+      setError(null);
+      setFiles((f) => [...f, { id, name: "YouTube video", kind: "youtube", status: "working", note: "Watching the video" }]);
+      void youtubeTitle(vid).then((t) => t && patch(id, { name: t }));
+      try {
+        const said = await readYoutube(vid);
+        append(said);
+        patch(id, { status: "done", note: `${said.split(/\s+/).length.toLocaleString()} words` });
+      } catch (e) {
+        patch(id, { status: "error", note: e instanceof Error ? e.message : "That video couldn’t be read." });
+      }
+    },
+    [append, patch],
+  );
+  const submitLink = () => {
+    const vid = youtubeId(link);
+    if (!vid) return setError("That isn’t a YouTube video link. Copy it from the video’s Share button.");
+    setLink("");
+    setLinkOpen(false);
+    void addVideo(vid);
+  };
   const addFiles = (list: FileList | null) => {
     if (!list) return;
     setError(null);
@@ -304,7 +318,7 @@ function Composer() {
 
   // ---------- what is it? ----------
   const found = useMemo(() => detectSource(text), [text]);
-  const hasSpeech = files.some((f) => f.kind === "audio" && f.status === "done") || spoken;
+  const hasSpeech = files.some((f) => (f.kind === "audio" || f.kind === "youtube") && f.status === "done") || spoken;
   const hasSlides = files.some((f) => (f.kind === "slides" || f.kind === "pdf") && f.status === "done");
   const guess: Kind | null = deck
     ? "cards"
@@ -368,7 +382,7 @@ function Composer() {
         let out: { title: string; subject: string; guide: string };
         if (kind === "topic") {
           setBuild({ steps, at: 1 });
-          const set = await callAi("generate", { topic: source, level });
+          const set = await callAi("generate", { topic: source, level, reading: profile.level });
           out = { title: set.title, subject: set.subject, guide: set.notes.trim() };
         } else {
           const aiKind = kind === "transcript" ? "transcript" : hasSlides ? "slides" : "notes";
@@ -381,12 +395,15 @@ function Composer() {
                   ? `Long ${kind === "transcript" ? "recordings" : "notes"} are written up in parts: part ${Math.min(done + 1, total)} of ${total}.`
                   : undefined,
             }),
+            profile.level,
           );
         }
         if (out.guide.trim().length < MIN_CHARS)
           throw new Error("Couldn't write notes from that. Try adding a bit more detail.");
         setBuild({ steps, at: 2 });
-        nb = emptyNotebook(title.trim() || (kind === "topic" ? "" : headingOf(source)) || out.title || source.slice(0, 60));
+        const videos = files.filter((f) => f.kind === "youtube" && f.status === "done");
+        const videoName = videos.length === 1 && videos[0].name !== "YouTube video" ? videos[0].name : "";
+        nb = emptyNotebook(title.trim() || (kind === "topic" ? "" : headingOf(source)) || videoName || out.title || source.slice(0, 60));
         nb.subject = out.subject || undefined;
         nb.guide = out.guide;
         // "notes" keeps what came in, word for word (for a topic there is no source: the notes are it).
@@ -435,19 +452,14 @@ function Composer() {
     >
       <header className="mb-6 flex items-start justify-between gap-4" data-hue="5">
         <div className="min-w-0">
-          <div className="ui mb-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] text-text-2 uppercase">
-            <Sparkles className="size-3 text-[var(--accent-text,currentColor)]" aria-hidden /> New Notebook
-          </div>
-          <h1 className="text-[1.875rem] font-bold tracking-[-0.035em] text-text sm:text-[2.375rem]">
+          <h1 className="text-[2.5rem] sm:text-[3.5rem]">
             What are you studying?
           </h1>
           <p className="mt-2 max-w-xl text-[0.96875rem] leading-relaxed text-text-2">
-            Paste notes, name a topic, drop files, or record a lecture. Linkly turns it into a structured study guide, flashcards, quizzes, and visual diagrams.
+            Paste notes, name a topic, drop files, paste a YouTube link, or record a lecture. Stickwell turns it into a structured study guide, flashcards, quizzes, and visual diagrams.
           </p>
         </div>
-        <div className="emblem-hue hidden size-14 shrink-0 items-center justify-center rounded-2xl sm:flex">
-          <ArtImage art="books" className="size-8" />
-        </div>
+        <Art3D name="notes" eager className="-my-4 hidden size-36 shrink-0 sm:block" />
       </header>
 
       <div
@@ -474,8 +486,29 @@ function Composer() {
           id="source"
           value={interim && recording ? `${text}${text ? " " : ""}${interim === "…" ? "" : interim}` : text}
           onChange={(e) => {
-            setText(e.target.value);
+            const v = e.target.value;
             setError(null);
+            // A whole link arriving at once (some keyboards and share sheets don't send a paste).
+            const vid = v.length - text.length > 10 ? youtubeId(v) : null;
+            if (vid) {
+              setText("");
+              void addVideo(vid);
+            } else setText(v);
+          }}
+          onPaste={(e) => {
+            const raw = e.clipboardData.getData("text/plain");
+            const vid = youtubeId(raw);
+            if (vid) {
+              e.preventDefault();
+              void addVideo(vid);
+              return;
+            }
+            const clean = cleanTranscript(raw);
+            if (clean !== raw) {
+              e.preventDefault();
+              setSpoken(true);
+              append(clean);
+            }
           }}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && valid) {
@@ -487,7 +520,7 @@ function Composer() {
           placeholder={
             recording
               ? "Listening… your words appear here."
-              : "Paste or type your notes, drop a PDF / audio file, or enter a topic like “How do vaccines work?”"
+              : "Paste or type your notes, paste a YouTube link, or enter a topic like “How do vaccines work?”"
           }
           className="read block min-h-52 w-full resize-none bg-transparent px-5 pb-4 pt-5 text-[1.03125rem] leading-relaxed text-text placeholder:text-muted focus:outline-none! sm:min-h-60 sm:px-6"
           style={{ fieldSizing: "content", maxHeight: "58vh" } as React.CSSProperties}
@@ -531,13 +564,13 @@ function Composer() {
               <button
                 type="button"
                 onClick={dictation.start}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 active:scale-[0.98]"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-surface pl-2 pr-3.5 shadow-[var(--shadow)] text-[0.8125rem] font-medium text-text transition-colors hover:bg-surface-2 active:scale-[0.98]"
               >
-                <Mic className="size-3.5 text-bad" strokeWidth={2} aria-hidden /> Record
+                <Icon3D name="mic" className="size-7" /> Record
               </button>
             )}
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
-              <Paperclip className="size-3.5 text-[var(--accent-text,currentColor)]" strokeWidth={2} aria-hidden /> File
+            <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-surface pl-2 pr-3.5 shadow-[var(--shadow)] text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
+              <Icon3D name="folder" className="size-7" /> File
               <input
                 type="file"
                 multiple
@@ -550,8 +583,8 @@ function Composer() {
                 }}
               />
             </label>
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
-              <Camera className="size-3.5 text-good" strokeWidth={2} aria-hidden /> Photo
+            <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-surface pl-2 pr-3.5 shadow-[var(--shadow)] text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2 focus-within:ring-2 focus-within:ring-[var(--accent,var(--ink))]">
+              <Icon3D name="camera" className="size-7" /> Photo
               <input
                 type="file"
                 accept="image/*"
@@ -565,6 +598,15 @@ function Composer() {
               />
             </label>
 
+            <button
+              type="button"
+              onClick={() => setLinkOpen((o) => !o)}
+              aria-expanded={linkOpen}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-surface pl-2 pr-3.5 text-[0.8125rem] font-medium text-text shadow-[var(--shadow)] transition-colors hover:bg-surface-2 active:scale-[0.98]"
+            >
+              <Icon3D name="play" className="size-7" /> YouTube
+            </button>
+
             <div className="ml-auto flex items-center gap-2.5 pr-1">
               {words > 0 ? (
                 <span className="mono text-[0.75rem] font-medium text-text-2">{words.toLocaleString()} words</span>
@@ -575,6 +617,33 @@ function Composer() {
           </div>
         )}
       </div>
+
+      {linkOpen && (
+        <form
+          className="ui mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitLink();
+          }}
+        >
+          <input
+            value={link}
+            onChange={(e) => {
+              setLink(e.target.value);
+              setError(null);
+            }}
+            autoFocus
+            inputMode="url"
+            autoComplete="off"
+            aria-label="YouTube link"
+            placeholder="Paste a YouTube link"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface px-4 text-[0.9375rem] text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
+          />
+          <Button type="submit" size="lg" disabled={!link.trim()} className="h-12 rounded-xl px-5">
+            Add video
+          </Button>
+        </form>
+      )}
 
       {dictation.error && <p className="ui mt-2 px-1 text-[0.8125rem] text-bad">{dictation.error}</p>}
 
@@ -602,14 +671,16 @@ function Composer() {
                   <Spinner className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" />
                 ) : f.status === "error" ? (
                   <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+                ) : f.kind === "youtube" ? (
+                  <Icon3D name="play" className="size-5" />
                 ) : f.kind === "audio" ? (
                   <FileAudio className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" aria-hidden />
                 ) : (
                   <FileText className="size-3.5 shrink-0 text-[var(--accent-text,currentColor)]" aria-hidden />
                 )}
-                <span className="truncate font-medium">{f.name}</span>
+                <span className={cn("truncate font-medium", f.kind === "youtube" && f.status === "error" && "shrink-0")}>{f.name}</span>
                 {f.note && (
-                  <span className={cn("mono shrink-0 text-[0.75rem]", f.status !== "error" && "text-muted")}>
+                  <span className={cn("text-[0.75rem]", f.status === "error" ? "min-w-0" : "shrink-0 text-muted")}>
                     {f.note}
                   </span>
                 )}
@@ -749,7 +820,7 @@ function Composer() {
 
       <p className="ui mt-4 flex items-center gap-1.5 px-1 text-[0.75rem] text-muted">
         <Lock className="size-3.5 shrink-0" aria-hidden />
-        <span>Files and recordings are parsed locally on your device — raw files are never uploaded.</span>
+        <span>Files and recordings are parsed locally on your device — raw files are never uploaded. YouTube links are read by Google’s Gemini.</span>
       </p>
     </div>
   );

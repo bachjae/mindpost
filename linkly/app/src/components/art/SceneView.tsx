@@ -39,7 +39,7 @@ function press(fn: () => void) {
 
 export function PictureFrame({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <svg viewBox="0 0 800 500" className={`art-svg ${className ?? "block h-auto w-full rounded-2xl border border-border"}`} role="group" aria-label={label} style={{ fontFamily: "var(--font-ui)" }}>
+    <svg viewBox="0 0 800 500" className={`art-svg ${className ?? "block h-auto w-full rounded-2xl"}`} role="group" aria-label={label} style={{ fontFamily: "var(--font-ui)" }}>
       <g {...INK}>{children}</g>
     </svg>
   );

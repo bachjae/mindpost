@@ -1,0 +1,2 @@
+const fs=require("fs"),R=m=>require(require.resolve(m,{paths:[process.cwd()]})),sharp=R("sharp");const[,,d,o]=process.argv;
+(async()=>{const f=fs.readdirSync(d).filter(x=>x.endsWith(".webp"));const C=5,S=280;const c=await Promise.all(f.map(async(x,i)=>({input:await sharp(d+"/"+x).resize(S,S,{fit:"contain",background:"#0000"}).png().toBuffer(),left:i%C*S,top:(i/C|0)*S})));await sharp({create:{width:C*S,height:Math.ceil(f.length/C)*S,channels:3,background:"#f6f1e8"}}).composite(c).png().toFile(o)})()

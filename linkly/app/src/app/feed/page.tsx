@@ -1,7 +1,8 @@
 "use client";
+import { noteStudy } from "@/lib/methods";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Layers, Zap } from "lucide-react";
+import { Flame, Layers, Zap } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
 import { Checkpoint, FactCard, FlipCard, MythCard, QACard, QuickCard, TrueFalseCard, WhichCard, type CardProps, type Grade } from "@/components/feed/FeedCards";
 import { ButtonLink, Spinner } from "@/components/ui";
@@ -143,7 +144,7 @@ function Feed() {
         updatedAt: now.toISOString(),
         flashcards: (cur.flashcards ?? []).map((c) => (c.id === card.cardId ? { ...c, card: schedule(c.card, rating, now) } : c)),
       }));
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }));
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }), "cards", [{ id: card.cardId, right }]));
       return;
     }
     if (card.kind !== "flip" && card.kind !== "truefalse") return;
@@ -153,7 +154,7 @@ function Feed() {
       starsLit = r.starsLit;
       return r.nb;
     });
-    updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, starsLit, xp }));
+    updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, starsLit, xp }), card.kind === "flip" ? "cards" : "truefalse", [{ id: card.linkId, right }]));
   };
 
   const onAnswer: CardProps["onAnswer"] = (card, right) => {
@@ -166,7 +167,7 @@ function Feed() {
         busted = r.busted;
         return r.nb;
       });
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, mythsBusted: busted ? 1 : 0, xp }));
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, mythsBusted: busted ? 1 : 0, xp }), "truefalse", [{ id: card.mythId, right }]));
     } else updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }));
   };
 
@@ -192,7 +193,7 @@ function Feed() {
                 <Layers className="size-6" strokeWidth={1.85} aria-hidden="true" />
               </div>
               <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Practice starts with your notes.</h1>
-              <p className="max-w-xs text-[0.9375rem] text-text-2">Add notes and Linkly turns them into spaced flashcards and rapid-fire quizzes.</p>
+              <p className="max-w-xs text-[0.9375rem] text-text-2">Add notes and Stickwell turns them into spaced flashcards and rapid-fire quizzes.</p>
               <ButtonLink href="/new" size="lg" className="btn-accent mt-2 rounded-xl">
                 Add notes
               </ButtonLink>

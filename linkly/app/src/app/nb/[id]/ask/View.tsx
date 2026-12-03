@@ -1,33 +1,50 @@
 "use client";
 import { useRouteParams } from "@/lib/route-params";
-// Socratic Voice & Chat Tutor Studio: ask about your notes by typing or hands-free voice,
-// with optional Socratic "Guide me" mode and grounded note citations.
+// Talk: ask about your notes by typing or out loud, with sources from the notes themselves.
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUp, ArrowUpRight, Compass, Mic, Sparkles, Square, Trash2, Volume2 } from "lucide-react";
+import { ArrowUp, Square, Trash2, VolumeX } from "lucide-react";
+import { Art3D } from "@/components/Art3D";
+import { Mic, Volume2 } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
 import { AiModeNote } from "@/components/AiModeNote";
-import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
+import { NotebookHeader, NotebookMissing, quietButton } from "@/components/NotebookHeader";
+import { RecapCard } from "@/components/ask/RecapCard";
 import { SaveToMap } from "@/components/ask/SaveToMap";
 import { useToast } from "@/components/Toast";
-import { ArtImage } from "@/components/NotebookArt";
 import { Spinner } from "@/components/ui";
 import { callAi, notesContext } from "@/lib/ai/client";
-import { layoutConcepts, studyText } from "@/lib/notebook";
+import type { ChatMode } from "@/lib/ai/schemas";
+import { addRecap, learnerFor, recapInput, styleFor, weakIdeas } from "@/lib/learner";
+import { addStudyCards, layoutConcepts, studyText } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import type { ChatMessage } from "@/lib/types";
+import type { ChatMessage, Recap, Rephrase } from "@/lib/types";
 import { speak, speakSupported, stopSpeaking } from "@/lib/voice/speak";
 import { useDictation } from "@/lib/voice/useDictation";
-import { cn, hueOf, isLowEffort, uid } from "@/lib/util";
+import { cn, isLowEffort, uid } from "@/lib/util";
 
-const KIND_BADGE: Record<NonNullable<ChatMessage["kind"]>, string> = {
-  question: "Socratic prompt",
-  hint: "Hint",
-  check: "Understanding check",
-  nudge: "Guidance",
-  reveal: "Grounded answer",
-  praise: "Spot on",
-};
+const MODES: { id: ChatMode; name: string; label: string; title: string; sub: string; placeholder: string }[] = [
+  { id: "explain", name: "Explain", label: "Explain it to me", title: "Ask anything", sub: "Answers come from your own notes.", placeholder: "Ask about your notes" },
+  { id: "guide", name: "Guide", label: "Guide me, don't tell me", title: "Work it out", sub: "Hints and questions. The answer comes only when you need it.", placeholder: "Ask about your notes" },
+  { id: "drill", name: "Drill", label: "Drill me", title: "Test what you know", sub: "Questions that push back until you can say why.", placeholder: "Answer, or name a topic" },
+  { id: "challenge", name: "Challenge", label: "Challenge me", title: "Defend it", sub: "Bring a claim or a plan. Every weak point gets a question.", placeholder: "State your claim or plan" },
+];
+
+const WAYS: { id: Rephrase; name: string; ask: string }[] = [
+  { id: "simpler", name: "Simpler", ask: "Say that more simply." },
+  { id: "compare", name: "A comparison", ask: "Compare it with something I know." },
+  { id: "example", name: "An example", ask: "Give me an example." },
+  { id: "steps", name: "Step by step", ask: "Take me through it step by step." },
+];
+
+/** Answers it takes before a talk is worth wrapping up. */
+const WRAP_AFTER = 2;
+
+interface SendOptions {
+  spoken?: boolean;
+  rephrase?: Rephrase;
+  mode?: ChatMode;
+}
 
 function TalkInner() {
   const { id } = useRouteParams();
@@ -40,16 +57,20 @@ function TalkInner() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [guide, setGuide] = useState(false);
+  const [mode, setMode] = useState<ChatMode>("explain");
+  // Where this stretch of talk starts: changing the mode or wrapping up begins a new one.
+  const [from, setFrom] = useState(0);
+  const [ways, setWays] = useState(false);
+  const [wrapping, setWrapping] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [goal, setGoal] = useState("");
   const [talking, setTalking] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  const live = useRef({ messages, talking, busy, attempts, guide, goal });
+  const live = useRef({ messages, talking, busy, attempts, mode, goal, from });
   useEffect(() => {
-    live.current = { messages, talking, busy, attempts, guide, goal };
+    live.current = { messages, talking, busy, attempts, mode, goal, from };
   });
   const speakReplies = profile.speakReplies ?? true;
 
@@ -61,37 +82,59 @@ function TalkInner() {
     if (nb.talk?.length) setMessages(nb.talk);
   }, [nb]);
 
-  const sendRef = useRef<(t: string, spoken?: boolean) => void>(() => {});
-  const dictation = useDictation({ mode: "auto", onText: (t) => sendRef.current(t, true) });
+  const pick = useCallback((m: ChatMode) => {
+    if (m === live.current.mode) return;
+    const at = live.current.messages.length;
+    setMode(m);
+    setGoal("");
+    setAttempts(0);
+    setFrom(at);
+    setWays(false);
+    live.current = { ...live.current, mode: m, goal: "", attempts: 0, from: at };
+  }, []);
+
+  const sendRef = useRef<(t: string, o?: SendOptions) => void>(() => {});
+  const dictation = useDictation({ mode: "auto", onText: (t) => sendRef.current(t, { spoken: true }) });
   const listen = dictation.start;
 
   const send = useCallback(
-    async (raw: string, spoken = false) => {
+    async (raw: string, { spoken = false, rephrase, mode: into }: SendOptions = {}) => {
       const q = raw.trim();
       const cur = getNotebook(id);
       if (!q || !cur || live.current.busy) return;
+      if (into) pick(into);
       const next: ChatMessage[] = [...live.current.messages, { role: "student", text: q }];
       setMessages(next);
       setText("");
       setBusy(true);
       setError(null);
+      setWays(false);
       stopSpeaking();
-      const isGuide = live.current.guide;
+      const how = live.current.mode;
       const tries = live.current.attempts;
-      const working = isGuide ? live.current.goal : "";
+      // The question being worked on: theirs in Guide, none in the modes where the tutor asks.
+      const working = how === "guide" ? live.current.goal || q : how === "explain" ? q : "";
+      if (rephrase) updateProfile((p) => ({ ...p, asked: { ...p.asked, [rephrase]: (p.asked?.[rephrase] ?? 0) + 1 } }));
+      const talk = (rephrase ? next.slice(-6) : next.slice(live.current.from)).filter((m) => !m.recap);
       try {
         const out = await callAi("chat", {
           notes: notesContext(studyText(cur), [q, ...next.slice(-4).map((m) => m.text)]),
-          messages: next.slice(-20).map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
+          messages: talk.slice(-20).map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
           realAttempts: tries,
-          allowReveal: !isGuide || tries >= 2,
-          mode: isGuide ? "guide" : "explain",
+          allowReveal: how === "explain" || tries >= 2,
+          mode: how,
           spoken: spoken || live.current.talking,
-          goal: (isGuide ? working || q : "").slice(0, 2000),
+          goal: working.slice(0, 2000),
+          ...learnerFor(cur, profile),
+          style: styleFor(profile),
+          rephrase: rephrase ?? "",
         });
-        const done = out.kind === "reveal" || out.kind === "praise";
-        setAttempts(done ? 0 : tries + (out.countsAsAttempt && !isLowEffort(q) ? 1 : 0));
-        if (isGuide) setGoal(done ? "" : working || q);
+        // Another way of saying it changes nothing about where the student stands.
+        if (!rephrase) {
+          const done = out.kind === "reveal" || out.kind === "praise";
+          setAttempts(done ? 0 : tries + (out.countsAsAttempt && !isLowEffort(q) ? 1 : 0));
+          if (how === "guide") setGoal(done ? "" : working);
+        }
         const all: ChatMessage[] = [
           ...next,
           { role: "lin", text: out.message, kind: out.kind, sources: out.sources, outsideNotes: out.outsideNotes, saveable: out.saveable ?? undefined },
@@ -111,10 +154,10 @@ function TalkInner() {
         setTalking(false);
       }
     },
-    [getNotebook, id, listen, profile.speakReplies, updateNotebook],
+    [getNotebook, id, listen, pick, profile, updateNotebook, updateProfile],
   );
   useEffect(() => {
-    sendRef.current = (t, spoken) => void send(t, spoken);
+    sendRef.current = (t, o) => void send(t, o);
   }, [send]);
 
   useEffect(() => {
@@ -126,13 +169,17 @@ function TalkInner() {
   const handed = useRef(false);
   useEffect(() => {
     const q = params.get("q");
-    if (!q || handed.current || !nb) return;
+    const m = MODES.find((x) => x.id === params.get("mode"))?.id;
+    if ((!q && !m) || handed.current || !nb) return;
     handed.current = true;
-    void send(q);
-  }, [params, nb, send]);
+    if (q) void send(m === "drill" ? `Drill me on ${q}` : q, { mode: m });
+    else if (m) pick(m);
+  }, [params, nb, send, pick]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // A takeaway card is read from its top; anything else ends in view above the composer.
+    if (messages.at(-1)?.recap) document.querySelector("[data-recap=last]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, busy]);
 
   if (!nb) return <AppShell>{ready ? <NotebookMissing /> : null}</AppShell>;
@@ -164,8 +211,51 @@ function TalkInner() {
     toast(`Saved to ${map.title}`, "good");
   };
 
+  /** The end of a talk: the card that stays in the notebook. */
+  const wrapUp = async () => {
+    const said = messages.slice(from).filter((m) => !m.recap);
+    if (!said.length || busy || wrapping) return;
+    setWrapping(true);
+    setError(null);
+    setWays(false);
+    try {
+      const out = await callAi("recap", recapInput(nb, notesContext(studyText(nb), said.slice(-8).map((m) => m.text)), said, profile));
+      const r: Recap = { ...out, at: new Date().toISOString(), from: "talk" };
+      const all: ChatMessage[] = [...messages, { role: "lin", text: "", recap: r }];
+      setMessages(all);
+      setFrom(all.length);
+      setGoal("");
+      setAttempts(0);
+      updateNotebook(nb.id, (n) => ({ ...addRecap(n, r), talk: all.slice(-40) }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't wrap that up. Please try again.");
+    } finally {
+      setWrapping(false);
+    }
+  };
+
+  const keep = (r: Recap) => {
+    const kept = { ...r, kept: true };
+    const all = messages.map((m) => (m.recap?.at === r.at ? { ...m, recap: kept } : m));
+    setMessages(all);
+    updateNotebook(nb.id, (n) => ({ ...addStudyCards({ ...n, recaps: (n.recaps ?? []).map((x) => (x.at === r.at ? kept : x)) }, r.cards), talk: all.slice(-40) }));
+    toast(r.cards.length === 1 ? "Card added." : `${r.cards.length} cards added.`, "good");
+  };
+  const carryOn = (next: string) => void send(next, { mode: /^drill/i.test(next) ? "drill" : undefined });
+
   const labels = nb.maps.flatMap((m) => m.concepts.map((c) => c.label));
-  const starters = [
+  const now = MODES.find((m) => m.id === mode) ?? MODES[0];
+  const weak = weakIdeas(nb, 2);
+  const left = nb.recaps?.at(-1)?.next;
+  const stretch = messages.slice(from);
+  const canWrap = stretch.filter((m) => m.role === "student").length >= WRAP_AFTER;
+  const starters =
+    mode === "challenge"
+      ? []
+      : mode === "drill"
+        ? ["Start anywhere", ...weak.map((w) => `Drill me on ${w}`), ...(weak.length < 2 && nb.maps[0] ? [`Drill me on ${nb.maps[0].title}`] : [])]
+        : [
+    left ?? null,
     labels.length >= 2 ? `How does ${labels[0]} relate to ${labels[1]}?` : "What are the main ideas in my notes?",
     nb.maps[0] ? `Explain ${nb.maps[0].title} simply` : null,
     labels.length >= 3 ? `What's the difference between ${labels[1]} and ${labels[2]}?` : null,
@@ -176,11 +266,11 @@ function TalkInner() {
     dictation.status === "listening"
       ? "Listening"
       : dictation.status === "transcribing"
-        ? "Transcribing speech"
+        ? "Writing it down"
         : busy
-          ? "Synthesising"
+          ? "Thinking"
           : speaking
-            ? "Speaking reply"
+            ? "Speaking"
             : null;
   const downloading = dictation.loading !== null && dictation.loading < 1 && dictation.status !== "idle";
 
@@ -188,6 +278,8 @@ function TalkInner() {
     stopTalking();
     setMessages([]);
     setAttempts(0);
+    setGoal("");
+    setFrom(0);
     updateNotebook(nb.id, (n) => ({ ...n, talk: [] }));
   };
 
@@ -195,6 +287,7 @@ function TalkInner() {
     <AppShell>
       <NotebookHeader
         nb={nb}
+        practise={false}
         aside={
           messages.length > 0 ? (
             <button
@@ -202,7 +295,7 @@ function TalkInner() {
               onClick={clear}
               aria-label="Clear conversation"
               title="Clear conversation"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+              className={quietButton}
             >
               <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -210,33 +303,18 @@ function TalkInner() {
         }
       />
 
-      <div className="flex min-h-[54dvh] max-w-3xl flex-col">
+      <div className="mx-auto flex min-h-[54dvh] max-w-3xl flex-col">
         <div role="log" aria-live="polite" aria-label="Conversation" className="flex-1 space-y-4 pb-6">
           {messages.length === 0 && (
-            <div className="space-y-4 pt-1">
-              <div className="card-hue flex flex-col items-center px-5 py-5 text-center sm:px-6 sm:py-8" data-hue={hueOf(nb.id)}>
-                <div className="emblem-hue flex size-13 items-center justify-center rounded-2xl">
-                  <ArtImage art="bubble" className="size-7" />
-                </div>
-                <h2 className="mt-4 text-[1.5rem] font-semibold leading-tight tracking-tight">Ask anything</h2>
-                <p className="ui mt-1.5 max-w-md text-[0.875rem] leading-relaxed text-text-2">
-                  Start a hands-free voice session or type a question below. Every answer cites passages from your own notes.
-                </p>
-              </div>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {starters.map((s) => (
-                  <li key={s}>
-                    <button
-                      type="button"
-                      onClick={() => void send(s)}
-                      className="sheet group flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[0.875rem] font-medium text-text transition-all hover:border-border-strong hover:bg-surface-2"
-                    >
-                      <span className="line-clamp-2 leading-snug">{s}</span>
-                      <ArrowUpRight
-                        className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
+            <div className="flex flex-col items-center pt-2 text-center">
+              <Art3D name="bubble" eager className="size-24 sm:size-44" />
+              <h2 className="serif mt-1 text-[2rem] sm:text-[2.5rem]">{now.title}</h2>
+              <p className="mt-1 text-text-2">{now.sub}</p>
+              <ul className="mt-4 flex max-w-xl sm:mt-6 flex-wrap justify-center gap-2">
+                {starters.slice(0, 3).map((s, i) => (
+                  <li key={s} className={i > 1 ? "hidden sm:block" : undefined}>
+                    <button type="button" onClick={() => carryOn(s)} className="frost rounded-[1.25rem] px-4.5 py-2.5 text-[0.9375rem] transition-transform hover:scale-[1.02]">
+                      {s}
                     </button>
                   </li>
                 ))}
@@ -245,40 +323,31 @@ function TalkInner() {
           )}
 
           {messages.map((m, i) =>
-            m.role === "student" ? (
+            m.recap ? (
+              <RecapCard key={i} last={i === messages.length - 1} recap={m.recap} onKeep={() => keep(m.recap!)} onNext={busy ? undefined : () => carryOn(m.recap!.next)} />
+            ) : m.role === "student" ? (
               <div key={i} data-role="student" className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-3 text-[0.9375rem] font-medium leading-relaxed text-on-accent shadow-xs">
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-[1.25rem] bg-primary px-5 py-3 text-[0.9375rem] leading-relaxed text-on-primary">
                   {m.text}
                 </p>
               </div>
             ) : (
               <div key={i} data-role="lin" className="max-w-[94%] space-y-1.5">
-                <div className="ui flex items-center gap-2 px-1 text-[0.75rem] text-text-2">
-                  <span className="inline-flex items-center gap-1 font-semibold text-text">
-                    <Sparkles className="size-3 text-accent" aria-hidden="true" />
-                    Tutor
-                  </span>
-                  {m.kind && KIND_BADGE[m.kind] && (
-                    <span className="mono rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.6875rem] text-text-2">
-                      {KIND_BADGE[m.kind]}
-                    </span>
-                  )}
-                </div>
-                <div className="sheet px-5 py-4">
+                <div className="px-1">
                   <p className="read whitespace-pre-wrap text-[0.96875rem] leading-relaxed text-text">{m.text}</p>
                   {m.outsideNotes && (
-                    <p className="ui mt-2.5 rounded-lg border border-[#f59e0b]/25 bg-[#f59e0b]/10 px-2.5 py-1.5 text-[0.75rem] font-medium text-warn">
-                      Beyond your notes: double-check this.
+                    <p className="mt-2 text-[0.8125rem] text-warn">
+                      This goes beyond your notes, so double-check it.
                     </p>
                   )}
                   {!!m.sources?.length && (
-                    <details className="ui mt-3 border-t border-border pt-2.5 text-[0.75rem] text-text-2">
+                    <details className="mt-2 text-[0.8125rem] text-text-2">
                       <summary className="cursor-pointer font-medium transition-colors hover:text-text">
                         From your notes ({m.sources.length})
                       </summary>
                       <ul className="read mt-2 space-y-1.5 text-[0.8125rem] italic">
                         {m.sources.map((s, k) => (
-                          <li key={k} className="border-l-2 border-accent/50 pl-3 text-text-2">
+                          <li key={k} className="border-l-2 border-border-strong pl-3 text-text-2">
                             &ldquo;{s}&rdquo;
                           </li>
                         ))}
@@ -286,52 +355,83 @@ function TalkInner() {
                     </details>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 px-0.5">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-0.5">
                   {canSpeak && (
                     <button
                       type="button"
-                      className="ui inline-flex h-8 items-center gap-1.5 rounded-lg border border-transparent px-2.5 text-[0.75rem] font-medium text-text-2 transition-colors hover:border-border hover:bg-surface hover:text-text"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full px-1 text-[0.8125rem] text-text-2 transition-colors hover:text-text"
                       onClick={() => void speak(m.text)}
                       aria-label="Read this reply aloud"
                     >
-                      <Volume2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Listen
+                      <Volume2 className="size-5" aria-hidden="true" /> Listen
+                    </button>
+                  )}
+                  {i === messages.length - 1 && !busy && (
+                    <button
+                      type="button"
+                      aria-expanded={ways}
+                      onClick={() => setWays((w) => !w)}
+                      className="inline-flex h-8 items-center rounded-full px-1 text-[0.8125rem] text-text-2 transition-colors hover:text-text"
+                    >
+                      Say it another way
+                    </button>
+                  )}
+                  {i === messages.length - 1 && !busy && canWrap && (
+                    <button
+                      type="button"
+                      disabled={wrapping}
+                      onClick={() => void wrapUp()}
+                      className="inline-flex h-8 items-center gap-2 rounded-full px-1 text-[0.8125rem] text-text-2 transition-colors hover:text-text"
+                    >
+                      {wrapping && <Spinner className="size-3.5" />} {wrapping ? "Wrapping up" : "Wrap up"}
                     </button>
                   )}
                 </div>
+                {ways && i === messages.length - 1 && !busy && (
+                  <ul aria-label="Ways to say it" className="flex flex-wrap gap-2 pt-0.5">
+                    {WAYS.map((w) => (
+                      <li key={w.id}>
+                        <button type="button" onClick={() => void send(w.ask, { rephrase: w.id })} className="h-9 rounded-full bg-[var(--track)] px-4 text-[0.875rem] transition-colors hover:bg-surface-3">
+                          {w.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {m.saveable && <SaveToMap maps={nb.maps} saveable={m.saveable} onSave={(mapId) => save(mapId, m.saveable!)} />}
               </div>
             ),
           )}
 
           {busy && (
-            <div className="sheet flex w-fit items-center gap-1.5 px-4 py-3.5" aria-label="Thinking">
+            <div className="flex w-fit items-center gap-1.5 px-1 py-3.5" aria-label="Thinking">
               {[0, 1, 2].map((k) => (
-                <span key={k} className="size-1.5 animate-blink rounded-pill bg-accent" style={{ animationDelay: `${k * 180}ms` }} />
+                <span key={k} className="size-1.5 animate-blink rounded-pill bg-text-2" style={{ animationDelay: `${k * 180}ms` }} />
               ))}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="ui rounded-xl border border-[#f43f5e]/35 bg-[#f43f5e]/10 p-3.5 text-[0.875rem] text-miss-text">
+            <p role="alert" className="px-1 text-[0.9375rem] text-bad">
               {error}
             </p>
           )}
-          <AiModeNote />
-          <div ref={endRef} />
+          <AiModeNote className="mt-6 text-center" />
+          <div ref={endRef} className="scroll-mb-40" />
         </div>
 
-        {/* Frosted-glass bottom composer & voice orb bar */}
-        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 pt-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-28 after:bg-bg after:content-[''] sm:bottom-3 sm:mx-0 sm:after:hidden">
-          <div className="rounded-2xl border border-border bg-surface p-2.5 shadow-[var(--shadow-lift)]">
+        {/* Composer */}
+        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 pt-2 after:pointer-events-none after:absolute after:-inset-x-4.5 after:top-full after:h-28 after:bg-bg after:content-[''] sm:bottom-3 sm:mx-0 sm:after:hidden">
+          <div className="frost dock rounded-[1.75rem] p-2.5">
             {talking ? (
               <div className="flex items-center gap-2.5">
                 <span
                   role="status"
                   className={cn(
-                    "ui flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[0.875rem] font-medium",
+                    "flex min-w-0 flex-1 items-center gap-3 rounded-full px-4 py-2.5 text-[0.9375rem]",
                     dictation.status === "listening"
-                      ? "border-[#10b981]/40 bg-[#10b981]/10 text-duo-text"
-                      : "border-accent/40 bg-accent-soft text-text",
+                      ? "bg-good-soft text-good"
+                      : "bg-[var(--track)] text-text",
                   )}
                 >
                   {busy || dictation.status === "transcribing" ? (
@@ -356,7 +456,7 @@ function TalkInner() {
                     type="button"
                     onClick={listen}
                     aria-label="Speak"
-                    className="btn-soft flex size-11 shrink-0 items-center justify-center rounded-xl text-text"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--track)]"
                   >
                     <Mic className="size-5" strokeWidth={1.85} aria-hidden="true" />
                   </button>
@@ -365,7 +465,7 @@ function TalkInner() {
                   type="button"
                   onClick={stopTalking}
                   aria-label="End conversation"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#e11d48] text-white transition-all hover:brightness-105 active:scale-[0.97]"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-bad text-bg transition-all hover:brightness-105 active:scale-[0.97]"
                 >
                   <Square className="size-3.5 fill-current" aria-hidden="true" />
                 </button>
@@ -391,7 +491,7 @@ function TalkInner() {
                     }}
                     rows={1}
                     disabled={busy}
-                    placeholder="Ask about your notes"
+                    placeholder={now.placeholder}
                     className="block max-h-36 min-h-11 w-full resize-none rounded-xl border border-transparent bg-transparent px-3 py-2.5 text-[0.9375rem] leading-normal text-text placeholder:text-muted focus:outline-none!"
                     style={{ fieldSizing: "content" } as React.CSSProperties}
                   />
@@ -401,7 +501,7 @@ function TalkInner() {
                     type="submit"
                     disabled={busy || !text.trim()}
                     aria-label="Send"
-                    className="btn-accent flex size-11 shrink-0 items-center justify-center rounded-xl transition-all active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                    className="btn-accent flex size-11 shrink-0 items-center justify-center rounded-full transition-all active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                   >
                     {busy ? <Spinner /> : <ArrowUp className="size-5" strokeWidth={2.25} aria-hidden="true" />}
                   </button>
@@ -412,7 +512,7 @@ function TalkInner() {
                     disabled={busy}
                     aria-label="Start conversation"
                     title="Start a hands-free voice conversation"
-                    className="btn-accent relative flex size-11 shrink-0 items-center justify-center rounded-xl shadow-[0_0_20px_-2px_var(--accent-glow)] transition-all active:scale-[0.97] disabled:opacity-40"
+                    className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] transition-all active:scale-[0.97] disabled:opacity-40"
                   >
                     <Mic className="size-5" strokeWidth={1.9} aria-hidden="true" />
                   </button>
@@ -426,46 +526,37 @@ function TalkInner() {
               </p>
             )}
 
-            <div className="ui mt-2 flex items-center justify-between gap-2 border-t border-border/70 pt-2 text-[0.75rem]">
-              <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-                {canSpeak && (
+            <div className="mt-1 flex items-center justify-between gap-2 px-1 text-[0.8125rem]">
+              <div role="radiogroup" aria-label="How the tutor talks" className="flex min-w-0 gap-0.5 sm:gap-1.5">
+                {MODES.map((m) => (
                   <button
+                    key={m.id}
                     type="button"
-                    role="switch"
-                    aria-checked={speakReplies}
-                    onClick={() => updateProfile((p) => ({ ...p, speakReplies: !speakReplies }))}
-                    className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-medium transition-colors",
-                      speakReplies
-                        ? "border-accent/40 bg-accent-soft text-accent"
-                        : "border-border bg-surface/60 text-text-2 hover:text-text",
-                    )}
+                    role="radio"
+                    aria-checked={mode === m.id}
+                    aria-label={m.label}
+                    title={m.label}
+                    disabled={busy}
+                    onClick={() => pick(m.id)}
+                    className={cn("h-8 rounded-full px-2.5 transition-colors sm:px-3.5", mode === m.id ? "bg-[var(--track)] font-semibold text-text" : "text-text-2 hover:text-text")}
                   >
-                    <Volume2 className="size-3.5" aria-hidden="true" /> Read replies aloud
+                    {m.name}
                   </button>
-                )}
+                ))}
+              </div>
+              {canSpeak && (
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={guide}
-                  onClick={() => {
-                    setGuide((g) => !g);
-                    setGoal("");
-                    setAttempts(0);
-                  }}
-                  className={cn(
-                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-medium transition-colors",
-                    guide
-                      ? "border-accent/40 bg-accent-soft text-accent"
-                      : "border-border bg-surface/60 text-text-2 hover:text-text",
-                  )}
+                  aria-checked={speakReplies}
+                  aria-label="Read replies aloud"
+                  title={speakReplies ? "Replies are read aloud when you talk" : "Replies are silent"}
+                  onClick={() => updateProfile((p) => ({ ...p, speakReplies: !speakReplies }))}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text"
                 >
-                  <Compass className="size-3.5" aria-hidden="true" /> Guide me, don&apos;t tell me
+                  {speakReplies ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-4" strokeWidth={1.75} aria-hidden="true" />}
                 </button>
-              </div>
-              <span aria-hidden="true" className="hidden shrink-0 items-center gap-1 pr-1 text-muted sm:inline-flex">
-                <kbd className="kbd">↵</kbd> send
-              </span>
+              )}
             </div>
           </div>
         </div>

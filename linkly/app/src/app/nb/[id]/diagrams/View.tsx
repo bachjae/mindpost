@@ -16,14 +16,13 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { isDue } from "@/lib/srs";
 import { isGhost, type ConceptMap, type Notebook } from "@/lib/types";
 import { cn } from "@/lib/util";
-import { Network, PenLine, Repeat, Shapes, Volume2 } from "lucide-react";
+import { Art3D, hueFor } from "@/components/Art3D";
 
 const REDRAW: DiagramKind[] = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "graph", "formula"];
 
 function Figure({
   nb,
   map,
-  n,
   drawing,
   sketching,
   onDraw,
@@ -31,7 +30,6 @@ function Figure({
 }: {
   nb: Notebook;
   map: ConceptMap;
-  n: number;
   drawing: boolean;
   sketching: boolean;
   onDraw: (prefer: DiagramKind | "auto") => void;
@@ -42,31 +40,21 @@ function Figure({
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
 
   return (
-    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="sheet scroll-mt-20 overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border/70 px-5 py-4">
-        <span className="mono flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-[0.75rem] font-semibold text-text-2">
-          {String(n).padStart(2, "0")}
-        </span>
+    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="scroll-mt-20">
+      <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="min-w-[9rem] flex-1">
-          <h2 id={`fig-h-${map.id}`} className="break-words text-[1.125rem] font-bold tracking-[-0.02em] text-text sm:text-[1.3125rem]">
+          <h2 id={`fig-h-${map.id}`} className="serif break-words text-[1.75rem] sm:text-[2.125rem]">
             {map.title}
           </h2>
-          <p className="ui mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-muted" role="status">
+          <p className="mt-1 text-[0.9375rem] text-text-2" role="status">
             {drawing ? (
               <span className="inline-flex items-center gap-1.5 text-[var(--accent-text,var(--text-2))]">
                 <Spinner className="size-3" /> Redrawing…
               </span>
             ) : (
               <>
-                <span className="text-text-2">{KIND_LABEL[diagram.kind]}</span>
-                <span>·</span>
-                <span className="mono">{map.concepts.length} ideas</span>
-                {due > 0 && (
-                  <>
-                    <span>·</span>
-                    <span className="mono text-[var(--accent-text,var(--text))]">{due} due</span>
-                  </>
-                )}
+                {KIND_LABEL[diagram.kind]}
+                {due > 0 && `, ${due} due`}
               </>
             )}
           </p>
@@ -82,7 +70,7 @@ function Figure({
               setNonce((x) => x + 1);
               onDraw(e.target.value as DiagramKind | "auto");
             }}
-            className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-[0.8125rem] font-medium text-text transition-colors hover:border-border-strong focus:border-[var(--accent,var(--ink))] focus:outline-none disabled:opacity-50"
+            className="pick disabled:opacity-50"
             aria-label={`Draw ${map.title} as`}
           >
             <option value="">Redraw</option>
@@ -96,7 +84,7 @@ function Figure({
         </label>
       </div>
 
-      <div className={cn("p-3.5 transition-opacity sm:p-5", drawing && "opacity-50")}>
+      <div data-hue={hueFor(nb)} className={cn("lens page rounded-[1.75rem] p-4 transition-opacity sm:p-6", drawing && "opacity-50")}>
         <DiagramView
           diagram={diagram}
           titled={false}
@@ -107,34 +95,17 @@ function Figure({
         />
       </div>
 
-      <div className="ui flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface-2/30 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { href: `/nb/${nb.id}/learn/${map.id}`, label: "Listen", icon: Volume2, primary: false },
-            { href: `/session?mode=explain&nb=${nb.id}&map=${map.id}`, label: "Explain", icon: PenLine, primary: false },
-            { href: `/session?nb=${nb.id}&map=${map.id}`, label: "Quiz", icon: Repeat, primary: true },
-          ].map(({ href, label, icon: Icon, primary }) => (
-            <Link
-              key={label}
-              href={href}
-              className={cn(
-                "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-[0.8125rem] font-semibold transition-all active:scale-[0.98]",
-                primary
-                  ? "btn-accent"
-                  : "border border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
-              )}
-            >
-              <Icon className="size-3.5" strokeWidth={2} aria-hidden />
-              {label}
-            </Link>
-          ))}
-        </div>
-
-        <Link
-          href={`/nb/${nb.id}/map/${map.id}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
-        >
-          <Network className="size-3.5 text-muted" strokeWidth={1.75} aria-hidden />
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-1 text-[0.9375rem]">
+        <Link href={`/session?nb=${nb.id}&map=${map.id}`} className="inline-flex h-10 items-center rounded-full bg-primary px-5 font-medium text-on-primary hover:bg-primary-hover">
+          Quiz
+        </Link>
+        <Link href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`} className="text-text-2 hover:text-text">
+          Explain
+        </Link>
+        <Link href={`/nb/${nb.id}/learn/${map.id}`} className="text-text-2 hover:text-text">
+          Listen
+        </Link>
+        <Link href={`/nb/${nb.id}/map/${map.id}`} className="text-text-2 hover:text-text sm:ml-auto">
           Edit ideas and connections
         </Link>
       </div>
@@ -147,21 +118,19 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
   const { updateNotebook } = useLinkly();
   const queued = nb.pending?.includes("maps");
   return (
-    <div className="card-hue flex flex-col items-center gap-3 p-8 text-center sm:p-10" role="status">
+    <div className="flex flex-col items-center gap-3 py-10 text-center" role="status">
       {queued ? (
         <>
           <Spinner className="size-6 text-[var(--accent-text,currentColor)]" />
-          <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">Drawing your diagrams…</h2>
+          <h2 className="serif text-[1.75rem]">Drawing your diagrams…</h2>
           <p className="max-w-sm text-[0.9375rem] text-text-2">
-            Linkly is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.
+            Stickwell is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.
           </p>
         </>
       ) : (
         <>
-          <span className="emblem-hue flex size-12 items-center justify-center rounded-2xl">
-            <Shapes className="size-6" strokeWidth={1.75} aria-hidden />
-          </span>
-          <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">No diagrams yet</h2>
+          <Art3D name="diagram" className="size-40" />
+          <h2 className="serif text-[1.75rem]">No diagrams yet</h2>
           <p className="max-w-sm text-[0.9375rem] text-text-2">
             Diagrams map how the ideas in your notes connect: processes, cycles, hierarchies, and cause-and-effect chains.
           </p>
@@ -170,7 +139,7 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
               updateNotebook(nb.id, (cur) => ({ ...cur, pending: [...new Set([...(cur.pending ?? []), "maps" as const])] }))
             }
             disabled={studyText(nb).trim().length < 20}
-            className="btn-accent mt-1"
+            className="mt-1 h-12 rounded-full px-7"
           >
             Draw diagrams from my notes
           </Button>
@@ -271,31 +240,29 @@ export default function NotebookPage() {
         <NotebookMissing />
       ) : nb ? (
         <>
-          <NotebookHeader nb={nb} />
+          <NotebookHeader nb={nb} practise={false} />
           {nb.maps.length === 0 ? (
             <DiagramsEmpty nb={nb} />
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-16">
               {nb.maps.length > 1 && (
-                <nav aria-label="Topics" className="ui flex flex-wrap gap-1.5">
-                  {nb.maps.map((m, i) => (
+                <nav aria-label="Topics" className="flex flex-wrap gap-2">
+                  {nb.maps.map((m) => (
                     <a
                       key={m.id}
                       href={`#fig-${m.id}`}
-                      className="inline-flex h-9 max-w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                      className="inline-flex h-10 max-w-full items-center rounded-full bg-[var(--track)] px-4 text-[0.875rem] text-text-2 transition-colors hover:text-text"
                     >
-                      <span className="mono text-[0.6875rem] text-muted">{String(i + 1).padStart(2, "0")}</span>
                       <span className="truncate">{m.title}</span>
                     </a>
                   ))}
                 </nav>
               )}
-              {nb.maps.map((m, i) => (
+              {nb.maps.map((m) => (
                 <Figure
                   key={m.id}
                   nb={nb}
                   map={m}
-                  n={i + 1}
                   drawing={drawing === m.id}
                   sketching={sketching === m.id}
                   onDraw={(k) => void draw(m, k)}

@@ -9,6 +9,16 @@ const MAX_NOTES = 60_000;
 const notes = z.string().max(MAX_NOTES);
 const short = z.string().max(2_000);
 
+/** How hard the words may be: everyday words, a normal course, or the subject's own language. */
+export const LEVELS = ["simple", "standard", "advanced"] as const;
+/** How the student likes things explained ("mixed": whatever fits). */
+export const STYLES = ["mixed", "compare", "example", "steps"] as const;
+/** Another way to say the last reply. */
+export const REPHRASE = ["simpler", "compare", "example", "steps"] as const;
+/** What the app remembers about the student (lib/learner.ts). Every task that teaches or tests may be given it. */
+const learner = z.string().max(1_200).default("");
+const level = z.enum(LEVELS).default("standard");
+
 // ---- extract: notes -> small concept maps ----
 export const ExtractIn = z.object({ notes: z.string().min(20).max(MAX_NOTES), title: z.string().max(200).optional() });
 export const ExtractOut = z.object({
@@ -41,6 +51,8 @@ export const QuestionIn = z.object({
   depth: Depth.default("explain"),
   previous: z.array(short).max(8).default([]), // questions already asked about this link
   related: z.array(short).max(6).default([]), // other links in the map, for compare / what-if questions
+  learner,
+  level,
 });
 export const QuestionOut = z.object({ question: z.string() });
 
@@ -175,12 +187,20 @@ export const ChatIn = z.object({
   messages: z.array(z.object({ role: z.enum(["student", "lin"]), text: z.string().max(4_000) })).min(1).max(40),
   realAttempts: z.number().int().min(0),
   allowReveal: z.boolean(),
-  /** "explain": answer, then check understanding. "guide": questions and hints only (Socratic). */
-  mode: z.enum(["explain", "guide"]).default("explain"),
+  /**
+   * "explain": answer, then check understanding. "guide": questions and hints only (Socratic).
+   * "drill": the tutor asks, marks and pushes back. "challenge": the student's own claim or plan is put to the test.
+   */
+  mode: z.enum(["explain", "guide", "drill", "challenge"]).default("explain"),
   /** The reply will be read aloud: short sentences, no lists or symbols. */
   spoken: z.boolean().default(false),
   /** Guide mode: the question the student is working towards (equal to their last message when it is a new question). */
   goal: short.default(""),
+  learner,
+  level,
+  style: z.enum(STYLES).default("mixed"),
+  /** The last reply didn't land: say the same thing this way instead. */
+  rephrase: z.enum(["", ...REPHRASE]).default(""),
 });
 export const ChatOut = z.object({
   // Filled first, so the model judges the student's last message before it writes the reply.
@@ -195,6 +215,22 @@ export const ChatOut = z.object({
   sources: z.array(z.string()).max(3),
   outsideNotes: z.boolean(),
   saveable: z.object({ label: z.string(), description: z.string() }).nullable(),
+});
+
+// ---- recap: the end of a conversation -> a card worth keeping ----
+export const RecapIn = z.object({
+  notes,
+  title: z.string().max(200).default(""),
+  messages: z.array(z.object({ role: z.enum(["student", "lin"]), text: z.string().max(4_000) })).min(1).max(40),
+  avoid: z.array(short).max(60).default([]), // fronts the student already has
+  level,
+});
+export const RecapOut = z.object({
+  learned: z.array(z.string()).max(5), // ideas the student showed they understand, in plain sentences
+  shaky: z.array(z.string()).max(5), // ideas they got wrong, guessed at or needed told
+  cards: z.array(z.object({ front: z.string(), back: z.string() })).max(8), // fill-in-the-blank and why cards
+  ask: z.array(z.string()).max(3), // questions worth taking to a teacher
+  next: z.string(), // the one thing to do next time, as something they could type here
 });
 
 // ---- summary feedback (student writes first) ----
@@ -253,6 +289,8 @@ export const ExamIn = z.object({
     .max(8),
   count: z.number().int().min(3).max(20),
   weak: z.array(short).max(10).default([]), // ideas the student keeps getting wrong: ask more about these
+  learner,
+  level,
 });
 export const ExamOut = z.object({
   questions: z
@@ -284,6 +322,8 @@ export const GENERATE_LEVELS = ["intro", "course", "deep"] as const;
 export const GenerateIn = z.object({
   topic: z.string().trim().min(3).max(500),
   level: z.enum(GENERATE_LEVELS).default("course"),
+  /** How plain the words should be. */
+  reading: level,
 });
 export const GenerateOut = z.object({
   title: z.string(),
@@ -298,6 +338,8 @@ export const FlashcardsIn = z.object({
   title: z.string().max(200).default(""),
   count: z.number().int().min(3).max(30).default(12),
   avoid: z.array(short).max(60).default([]), // fronts the student already has
+  learner,
+  level,
 });
 export const FlashcardsOut = z.object({ flashcards: z.array(Card).min(1).max(30) });
 
@@ -315,6 +357,7 @@ export const NotesIn = z.object({
   part: z.object({ n: z.number().int().min(0), of: z.number().int().min(1), before: z.array(z.string().max(200)).max(40).default([]) }).optional(),
   /** "terms": the source is a finished guide that lacks its key terms; only the "## Key terms" section comes back. */
   want: z.enum(["notes", "terms"]).default("notes"),
+  level,
 });
 export const NotesOut = z.object({
   title: z.string(),
@@ -328,6 +371,8 @@ export const QuizIn = z.object({
   title: z.string().max(200).default(""),
   count: z.number().int().min(3).max(12).default(8),
   avoid: z.array(short).max(60).default([]), // questions the student already has
+  learner,
+  level,
 });
 export const QuizOut = z.object({
   questions: z
@@ -363,8 +408,13 @@ export const TASKS = {
   mark: { in: MarkIn, out: MarkOut },
   generate: { in: GenerateIn, out: GenerateOut },
   flashcards: { in: FlashcardsIn, out: FlashcardsOut },
+  recap: { in: RecapIn, out: RecapOut },
 } as const;
 
+export type Level = (typeof LEVELS)[number];
+export type Style = (typeof STYLES)[number];
+export type Rephrase = (typeof REPHRASE)[number];
+export type ChatMode = NonNullable<z.input<typeof ChatIn>["mode"]>;
 export type Task = keyof typeof TASKS;
 export type Diagram = z.infer<typeof DiagramZ>;
 export type Sketch = z.infer<typeof SketchOut>;

@@ -41,7 +41,7 @@ test("free on-device AI: pick Qwen, download, and Guide me runs on the device", 
   await passAgeGate(page);
   const id = page.url().split("/nb/")[1];
 
-  await page.goto("/settings");
+  await page.goto("/settings#ai");
   const card = page.locator("#local-ai");
   await expect(card.getByRole("heading", { name: "Free AI on this device" })).toBeVisible();
   for (const name of ["Gemma 4 · Standard", "Gemma 4 · Lite", "Qwen 3 · Small"]) await expect(card.getByRole("radio", { name: new RegExp(name) })).toBeVisible();
@@ -55,7 +55,7 @@ test("free on-device AI: pick Qwen, download, and Guide me runs on the device", 
   const serverAi: string[] = [];
   page.on("request", (r) => r.url().includes("/api/ai/chat") && serverAi.push(r.url()));
   await page.goto(`/nb/${id}/ask`);
-  await page.getByRole("switch", { name: /Guide me/ }).click();
+  await page.getByRole("radio", { name: /Guide me/ }).click();
   await expect(page.getByTestId("ai-mode-note")).toHaveCount(0); // a real model is on: no "basic answers" note
   const box = page.getByPlaceholder("Ask about your notes");
   await box.fill("How does a plant make glucose?");
@@ -67,7 +67,7 @@ test("free on-device AI: pick Qwen, download, and Guide me runs on the device", 
   expect(serverAi).toEqual([]);
 
   // Removing it goes back to the server AI.
-  await page.goto("/settings");
+  await page.goto("/settings#ai");
   await page.locator("#local-ai").getByRole("button", { name: "Remove" }).click();
   await expect(page.locator("#local-ai").getByRole("button", { name: "Download and turn on" })).toBeVisible();
 });
@@ -129,7 +129,7 @@ A: Wind carries the clouds across the planet.`;
   page.on("request", (r) => /\/api\/ai\/(notes|flashcards|quiz|extract)/.test(r.url()) && serverAi.push(r.url()));
 
   await passAgeGate(page, undefined, { sample: false });
-  await page.goto("/settings");
+  await page.goto("/settings#ai");
   const card = page.locator("#gemini");
   await card.getByLabel("Gemini API key").fill("not a key");
   await card.getByRole("button", { name: "Turn on" }).click();
@@ -162,7 +162,7 @@ A: Wind carries the clouds across the planet.`;
   expect(serverAi).toEqual([]);
 
   // Removing the key goes back to what was there before.
-  await page.goto("/settings");
+  await page.goto("/settings#ai");
   await page.locator("#gemini").getByRole("button", { name: "Remove key" }).click();
   await expect(page.locator("#gemini").getByLabel("Gemini API key")).toBeVisible();
 });

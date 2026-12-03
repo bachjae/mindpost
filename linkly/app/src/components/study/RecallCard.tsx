@@ -1,11 +1,14 @@
 "use client";
 // Written recall card: answer from memory, get marked by AI, see source evidence & FSRS next interval.
+import { noteStudy } from "@/lib/methods";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Clock, Lightbulb, Minus, X } from "lucide-react";
+import { ArrowRight, Check, Minus, X } from "lucide-react";
+import { Clock, Lightbulb } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink, studyText } from "@/lib/notebook";
+import { learnerFor } from "@/lib/learner";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
 import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
@@ -262,7 +265,7 @@ export function RecallCard({
   /** Ask at "apply" depth even for well-known links. */
   exam?: boolean;
 }) {
-  const { getNotebook, updateNotebook, updateProfile } = useLinkly();
+  const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const map = nb?.maps.find((m) => m.id === mapId);
   const link = map?.links.find((l) => l.id === linkId);
@@ -287,7 +290,7 @@ export function RecallCard({
   useEffect(() => {
     if (started.current || !src || !tgt || !link || !map) return;
     started.current = true;
-    callAi("question", { link: linkCtx()!, notes, depth, previous: (link.asked ?? []).slice(-8), related: relatedStatements(map, link.id) })
+    callAi("question", { link: linkCtx()!, notes, depth, previous: (link.asked ?? []).slice(-8), related: relatedStatements(map, link.id), ...(nb ? learnerFor(nb, profile) : {}) })
       .then((r) => r.question)
       .catch(() => whyQuestion(src.label, link.type, tgt.label))
       .then((q) => {
@@ -308,7 +311,7 @@ export function RecallCard({
       starsLit = r.starsLit;
       return r.nb;
     });
-    updateProfile((p) => recordStudy(p, { reviews: 1, correct: correct ? 1 : 0, starsLit }));
+    updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: correct ? 1 : 0, starsLit }), "recall", [{ id: linkId, right: correct }]));
     return { rating, starsLit, correct, topic: `${frozen.a} ${frozen.verb} ${frozen.b}` };
   };
 
@@ -403,7 +406,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
       busted = r.busted;
       return r.nb;
     });
-    updateProfile((p) => recordStudy(p, { reviews: 1, correct: correct ? 1 : 0, mythsBusted: busted ? 1 : 0 }));
+    updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: correct ? 1 : 0, mythsBusted: busted ? 1 : 0 }), "recall", [{ id: mythId, right: correct }]));
     return { rating: correct ? 3 : 1, starsLit: 0, correct, topic: frozen.title };
   };
 

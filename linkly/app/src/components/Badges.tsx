@@ -1,26 +1,12 @@
 "use client";
 // Milestones & achievements on the Progress hub: unlocked glass/metallic badges vs recessed locked progress tiles.
-import {
-  Award,
-  BookOpen,
-  Calendar,
-  Check,
-  Crosshair,
-  Crown,
-  Flame,
-  GraduationCap,
-  Layers,
-  Lock,
-  Sparkles,
-  Trophy,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { Check } from "lucide-react";
+import { Award, BookOpen, Calendar, Crosshair, Crown, Flame, GraduationCap, Layers, Lock, Sparkles, Trophy, Zap, type FeatureIcon } from "@/components/Icon3D";
 import { badges } from "@/lib/badges";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn } from "@/lib/util";
 
-const BADGE_META: Record<string, { icon: LucideIcon; hue: number }> = {
+const BADGE_META: Record<string, { icon: FeatureIcon; hue: number }> = {
   "first-notes": { icon: BookOpen, hue: 2 },
   ten: { icon: Zap, hue: 5 },
   hundred: { icon: Trophy, hue: 0 },
@@ -61,7 +47,7 @@ export function Badges() {
           className="h-full rounded-pill transition-[width] duration-500"
           style={{
             width: `${Math.max(earned > 0 ? 6 : 0, overallPct)}%`,
-            background: "linear-gradient(90deg, var(--accent, #7c66dc), #10b981)",
+            background: "var(--bar, var(--accent))",
           }}
         />
       </div>
@@ -87,13 +73,13 @@ export function Badges() {
               {/* Emblem Tile */}
               <span
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg",
                   b.earned
                     ? "emblem-hue"
                     : "border border-border bg-surface-2 text-muted",
                 )}
               >
-                <Icon className="size-4" strokeWidth={2} aria-hidden />
+                <Icon className={cn("size-6", !b.earned && "opacity-60 grayscale")} strokeWidth={2} aria-hidden />
               </span>
 
               {/* Details & Micro-Bar */}

@@ -56,7 +56,7 @@ export default function SharedNotebookPage() {
       {/* Precision Frosted Header */}
       <header className="glass sticky top-0 z-20 border-b border-border">
         <div className="mx-auto flex h-15 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/" aria-label="Linkly home">
+          <Link href="/" aria-label="Stickwell home">
             <Logo />
           </Link>
           <Link
@@ -82,7 +82,7 @@ export default function SharedNotebookPage() {
               body="The share link may have expired, or cloud sharing isn't available right now."
             >
               <Link href="/" className="btn-accent ui mt-2 inline-flex h-10 items-center gap-2 rounded-xl px-5 text-[0.875rem] font-semibold">
-                Go to Linkly
+                Go to Stickwell
               </Link>
             </EmptyState>
           </Card>

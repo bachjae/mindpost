@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Flame, RotateCcw, Target, X, Zap } from "lucide-react";
+import { ArrowRight, RotateCcw, X } from "lucide-react";
+import { Flame, Target, Zap } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
 import { Confetti } from "@/components/feed/FeedCards";
 import { ArtImage } from "@/components/NotebookArt";
@@ -164,7 +165,7 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
             className="h-full rounded-pill transition-[width] duration-500 ease-out"
             style={{
               width: `${Math.max(progress * 100, 3)}%`,
-              background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #38bdf8))",
+              background: "var(--primary)",
               boxShadow: "0 0 12px var(--accent-glow)",
             }}
           />

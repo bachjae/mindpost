@@ -247,7 +247,7 @@ export function IconTile({ children, className, ink }: { children: ReactNode; cl
   return (
     <span
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-lg border [&>svg]:size-[1.0625rem]",
+        "flex size-9 shrink-0 items-center justify-center rounded-lg border [&>svg]:size-[1.0625rem] [&>img]:size-[1.0625rem]",
         ink ? "border-transparent bg-ink text-on-primary" : "border-border bg-surface-2 text-text-2",
         className,
       )}
@@ -280,7 +280,7 @@ export function RoundLink({ href, label, children, className, active }: { href: 
       aria-label={label}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors [&>svg]:size-[1.0625rem]",
+        "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors [&>svg]:size-[1.0625rem] [&>img]:size-[1.0625rem]",
         active
           ? "border-accent/40 bg-accent-soft text-accent"
           : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",

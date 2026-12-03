@@ -21,7 +21,7 @@ function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
-/** Inside the Linkly Android app (Capacitor WebView), which has no Web Push. */
+/** Inside the Stickwell Android app (Capacitor WebView), which has no Web Push. */
 export function inAndroidApp(): boolean {
   return !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 }

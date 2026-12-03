@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { Flame } from "lucide-react";
+import { Flame } from "@/components/Icon3D";
 import { currentStreak } from "@/lib/util";
 import { ButtonLink, Label, Ring } from "../ui";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";

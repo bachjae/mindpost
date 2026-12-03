@@ -1,15 +1,19 @@
 "use client";
 // Explain it back (Feynman technique): teach a topic from memory, then inspect exact coverage & missing concepts.
+import { noteStudy } from "@/lib/methods";
 import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import { linkStatement } from "@/lib/lesson";
-import { updateMap, studyText } from "@/lib/notebook";
+import { explainRecap, addRecap } from "@/lib/learner";
+import { addStudyCards, updateMap, studyText } from "@/lib/notebook";
 import type { ExplainResult } from "@/lib/types";
 import { recordStudy } from "@/lib/util";
 import { DiagramView } from "../learn/DiagramView";
 import { topicDiagram } from "@/lib/diagram";
-import { Check, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Check, Eye, EyeOff } from "lucide-react";
+import { useToast } from "../Toast";
+import { Sparkles } from "@/components/Icon3D";
 import { IdeaIcon } from "../learn/icons";
 import { ButtonLink, EmptyState, Label, Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
@@ -25,6 +29,8 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
   const [result, setResult] = useState<ExplainResult | null>(null);
   const [showDiagram, setShowDiagram] = useState(false);
   const [round, setRound] = useState(1);
+  const [kept, setKept] = useState(false);
+  const toast = useToast();
 
   if (!nb || !map) {
     return (
@@ -47,8 +53,9 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         explanation: text.trim(),
       });
       const r: ExplainResult = { ...out, score: Math.round(out.score), at: new Date().toISOString(), text: text.trim() };
-      updateNotebook(nbId, (cur) => updateMap(cur, mapId, (m) => ({ ...m, explain: r })));
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }));
+      updateNotebook(nbId, (cur) => addRecap(updateMap(cur, mapId, (m) => ({ ...m, explain: r })), explainRecap(r, map.title)));
+      setKept(false);
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }), "explain", map.links.map((l) => ({ id: l.id }))));
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -156,11 +163,26 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
               Explain it again
             </button>
           )}
+          {gaps > 0 && (
+            <button
+              type="button"
+              disabled={kept}
+              onClick={() => {
+                const { cards } = explainRecap(result, map.title);
+                updateNotebook(nbId, (cur) => addStudyCards({ ...cur, recaps: (cur.recaps ?? []).map((x) => (x.at === result.at ? { ...x, kept: true } : x)) }, cards));
+                setKept(true);
+                toast(cards.length === 1 ? "Card added." : `${cards.length} cards added.`, "good");
+              }}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--track)] px-6 text-[0.9375rem] font-medium transition-colors hover:bg-surface-3 disabled:opacity-60"
+            >
+              {kept ? "Gaps are in your flashcards" : "Keep the gaps as cards"}
+            </button>
+          )}
           <ButtonLink href={`/nb/${nbId}/study`} variant={gaps > 0 ? "secondary" : "primary"} className="rounded-xl">
             Done
           </ButtonLink>
           <ButtonLink
-            href={`/nb/${nbId}/ask?q=${encodeURIComponent(result.missing[0] ? `Explain ${result.missing[0].idea} to me` : `Quiz me on ${map.title}`)}`}
+            href={result.missing[0] ? `/nb/${nbId}/ask?q=${encodeURIComponent(`Explain ${result.missing[0].idea} to me`)}` : `/nb/${nbId}/ask?mode=drill&q=${encodeURIComponent(map.title)}`}
             variant="ghost"
             className="rounded-xl"
           >

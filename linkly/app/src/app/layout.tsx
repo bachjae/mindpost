@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
@@ -10,6 +10,13 @@ const geistSans = Geist({
   display: "swap",
 });
 
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -17,9 +24,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Linkly: study from your own notes", template: "%s · Linkly" },
-  description: "Linkly turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
-  applicationName: "Linkly",
+  title: { default: "Stickwell: study from your own notes", template: "%s · Stickwell" },
+  description: "Stickwell turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
+  applicationName: "Stickwell",
 };
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:"light"}catch(e){}`;
@@ -29,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
   ],
 };
 
@@ -40,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full`}
     >
       <head>
         {/* Apply saved theme polarity before paint to avoid flashes; defaults to light. */}

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 /* Dual-flagship theme polarity: follows system by default, or explicit Light / Dark in Settings or scoped wrappers. */
+/* A laptop window: wide, but not tall. "tiny" is the shortest of them. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 56rem));
+@custom-variant tiny (@media (min-width: 64rem) and (max-height: 45rem));
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
   @media (prefers-color-scheme: dark) {
@@ -814,16 +817,23 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
   body { background: #fff; color: #0f1117; }
 }
 
-/* Plain palette: flat neutrals, no accent colour, shadows only on things that float.
-   Used by home, the landing page and the app's chrome. Declared last so it wins over the rules above. */
+/* Plain palette: flat cream, white cards with one soft shadow, warm near-black for actions, orange only for progress and the AI button.
+   No gradients. Used by home, the landing page and the app's chrome. Declared last so it wins over the rules above. */
 .plain {
-  --bg: #ffffff; --side: #f7f7f5; --surface: #ffffff; --surface-2: #f5f5f3; --surface-3: #ebebe8;
-  --border: #e9e9e6; --border-strong: #d6d6d2; --border-glow: transparent;
-  --ink: #1f1f1e; --text: #1f1f1e; --text-2: #5f5e5b; --muted: #6f6e6a;
-  --primary: #1f1f1e; --primary-hover: #3a3a38; --on-primary: #ffffff;
-  --tile: #f5f5f3; --pick: #1f1f1e; --pick-soft: #f5f5f3;
-  --duo-text: #24663f; --duo-soft: #eef6f0; --miss-text: #a3312b; --miss-soft: #fbefee;
-  --shadow: none; --shadow-lift: 0 8px 28px rgba(0, 0, 0, 0.12);
+  --bg: #f6f1e8; --side: #f6f1e8; --surface: #ffffff; --surface-2: #f3ede2; --surface-3: #e9e2d5;
+  --border: #e8e0d2; --border-strong: #cfc5b4; --border-glow: transparent;
+  --ink: #1d1a16; --text: #1d1a16; --text-2: #5d564c; --muted: #6c6458;
+  --primary: #1d1a16; --primary-hover: #3b362f; --on-primary: #ffffff;
+  --orange: #e36a26;
+  --tint-0: #cfe2ee; --tint-1: #cfe5c9; --tint-2: #f6e0a4; --tint-3: #dcd4f0; --tint-4: #f7d3bf; --tint-5: #f3d2d4;
+  --deep: #1f3a2e; --deep-2: #2b4b3d; --cream: #f8f3ea; --cream-2: #c3d0c6; --badge: #fbe3d4; --badge-text: #8f3a0c;
+  --tile: #f3ede2; --pick: #1d1a16; --pick-soft: #f3ede2;
+  --duo-text: #24663f; --duo-soft: #eaf5ec; --miss-text: #a3312b; --miss-soft: #fbeeec;
+  --pop-0: #a9d3ef; --pop-1: #a9dcb4; --pop-2: #f8d57e; --pop-3: #c8b9f2; --pop-4: #f8ab80; --pop-5: #f2b3ba;
+  --glass: rgba(255, 255, 255, 0.5); --glass-edge: rgba(255, 255, 255, 0.85); --glass-cast: 0 24px 48px -20px rgba(70, 50, 20, 0.22), 0 0 0 1px rgba(70, 50, 20, 0.05);
+  --track: rgba(40, 28, 10, 0.08); --bar: #3f7f9f;
+  --shadow: 0 0 0 1px rgba(70, 50, 20, 0.05), 0 1px 2px rgba(70, 50, 20, 0.05), 0 14px 32px -14px rgba(70, 50, 20, 0.16);
+  --shadow-lift: 0 1px 2px rgba(70, 50, 20, 0.05), 0 24px 56px -16px rgba(70, 50, 20, 0.2);
   --accent: var(--primary); --accent-hover: var(--primary-hover); --accent-text: var(--text);
   --accent-soft: var(--surface-2); --accent-glow: transparent; --on-accent: var(--on-primary);
   --on-ink: var(--on-primary); --focus: var(--text); --highlight: var(--surface-3);
@@ -831,21 +841,54 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
   letter-spacing: -0.006em;
 
   @variant dark {
-    --bg: #191919; --side: #202020; --surface: #191919; --surface-2: #232323; --surface-3: #2d2d2d;
-    --border: #2d2d2d; --border-strong: #444444;
-    --ink: #ededeb; --text: #ededeb; --text-2: #a9a9a5; --muted: #92918d;
-    --primary: #ededeb; --primary-hover: #ffffff; --on-primary: #191919;
-    --tile: #232323; --pick: #ededeb; --pick-soft: #232323;
-    --duo-text: #86c9a0; --duo-soft: #1f2a23; --miss-text: #eb9a94; --miss-soft: #2e2120;
-    --shadow-lift: 0 8px 28px rgba(0, 0, 0, 0.5);
+    --bg: #0a0a0b; --side: #0a0a0b; --surface: #161618; --surface-2: #212124; --surface-3: #2c2c30;
+    --border: #262629; --border-strong: #48484e;
+    --ink: #f5f5f6; --text: #f5f5f6; --text-2: #b4b4bb; --muted: #94949c;
+    --primary: #f5f5f6; --primary-hover: #ffffff; --on-primary: #0a0a0b;
+    --orange: #ff7a35;
+    --tint-0: #1f1f22; --tint-1: #1f1f22; --tint-2: #1f1f22; --tint-3: #1f1f22; --tint-4: #1f1f22; --tint-5: #1f1f22;
+    --deep: #0f3527; --deep-2: #174a37; --cream: #f5f5f6; --cream-2: #b3c9bf; --badge: #2c2c30; --badge-text: #ff9a63;
+    --tile: #212124; --pick: #f5f5f6; --pick-soft: #212124;
+    --duo-text: #7fd6a3; --duo-soft: #14261c; --miss-text: #ff9c98; --miss-soft: #2b1719;
+    --pop-0: #1c5f94; --pop-1: #17704a; --pop-2: #127f86; --pop-3: #5b41b8; --pop-4: #a8285f; --pop-5: #a8304f;
+    --glass: rgba(24, 24, 28, 0.55); --glass-edge: rgba(255, 255, 255, 0.16); --glass-cast: 0 24px 48px -20px rgba(0, 0, 0, 0.8);
+    --track: rgba(255, 255, 255, 0.1); --bar: #6fb3d6;
+    --shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-lift: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 56px -16px rgba(0, 0, 0, 0.8);
   }
 }
 .plain :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
-.plain h1 { letter-spacing: -0.028em; line-height: 1.12; }
+.plain :is(h1, .serif) { font-family: var(--font-newsreader), Georgia, serif; font-weight: 400; font-variant-numeric: lining-nums; letter-spacing: -0.03em; }
+.plain h1 { line-height: 1.05; }
+.plain h2.serif { line-height: 1.08; }
 .plain .btn-accent { background: var(--primary); border-color: transparent; box-shadow: none; }
 .plain .btn-accent:hover:not(:disabled) { background: var(--primary-hover); box-shadow: none; }
 .plain :is(a, button):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.plain :is(.glass, .card-hue, .sheet) { background: var(--surface); backdrop-filter: none; }
+.plain :is(.glass) { background: var(--surface); backdrop-filter: none; }
 .plain .emblem-hue { background: var(--surface-2); border-color: var(--border); box-shadow: none; color: var(--text-2); }
-body:has(> .plain) { background: #ffffff; @variant dark { background: #191919; } }
-.plain [data-testid="command-palette"] { background: var(--surface); box-shadow: var(--shadow-lift); border-radius: 12px; }
+.plain [data-testid="command-palette"] { background: var(--surface); box-shadow: var(--shadow-lift); border-radius: 20px; }
+html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant dark { background: #0a0a0b; } }
+/* Frosted panels: what shows through is the solid discs and objects placed behind them. */
+.plain .frost, .plain.frost { background: var(--glass); backdrop-filter: blur(36px) saturate(1.35); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 55%, transparent), var(--glass-cast); }
+.plain .frost-in { background: var(--glass); backdrop-filter: blur(36px) saturate(1.35); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 55%, transparent); }
+.plain .disc { position: absolute; border-radius: 9999px; pointer-events: none; }
+@media (prefers-reduced-transparency: reduce) { .plain :is(.frost, .frost-in), .plain.frost { background: var(--surface); backdrop-filter: none; } }
+.plain.frost.bar { box-shadow: inset 0 -1px 0 var(--border); background: color-mix(in srgb, var(--bg) 72%, transparent); }
+.plain .bar { box-shadow: inset 0 -1px 0 var(--border); background: color-mix(in srgb, var(--bg) 72%, transparent); }
+.plain .dock { background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.plain .glow { border-radius: 2rem; overflow: hidden; }
+/* Every panel is the same sheet of glass: a solid disc (--c, placed by --x/--y/--d) under frost, with a bright rim. */
+.plain :is(.lens, .card-hue, .sheet) { --c: var(--pop-0); --x: 100%; --y: 100%; --d: 15rem; position: relative; isolation: isolate; overflow: hidden; background: color-mix(in srgb, var(--surface) 62%, transparent); border: 0; box-shadow: var(--glass-cast); }
+.plain :is(.lens, .card-hue, .sheet)::before { content: ""; position: absolute; z-index: -2; left: var(--x); top: var(--y); width: var(--d); height: var(--d); translate: -50% -50%; border-radius: 9999px; background: var(--c); filter: blur(36px) saturate(1.35); }
+.plain :is(.lens, .card-hue, .sheet)::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--glass); box-shadow: inset 0 1.5px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 60%, transparent), inset 0 -10px 24px -14px var(--glass-edge); pointer-events: none; }
+.plain :is(.lens, .card-hue, .sheet)[data-hue="1"] { --c: var(--pop-1); } .plain :is(.lens, .card-hue, .sheet)[data-hue="2"] { --c: var(--pop-2); } .plain :is(.lens, .card-hue, .sheet)[data-hue="3"] { --c: var(--pop-3); } .plain :is(.lens, .card-hue, .sheet)[data-hue="4"] { --c: var(--pop-4); } .plain :is(.lens, .card-hue, .sheet)[data-hue="5"] { --c: var(--pop-5); }
+@media (prefers-reduced-transparency: reduce) { .plain :is(.lens, .card-hue, .sheet)::after { background: var(--surface); } }
+
+/* A long page to read: the glow stays up in one corner, well clear of the words. */
+.plain .lens.page { --x: 100%; --y: 0%; --d: 11rem; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+@media (max-width: 40rem) { .plain .lens.page { --d: 8rem; } }
+/* Rows of controls stay clear glass, so colour never sits behind a button. */
+.plain .lens.quiet::before { display: none; }
+/* A dropdown drawn like the other pills, not like the browser's. */
+.pick { appearance: none; height: 2.5rem; border: 0; border-radius: 9999px; padding: 0 2.25rem 0 1rem; color: var(--text); font-size: 0.875rem; background: var(--track) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 0.875rem center; }
+.pick option { background: var(--surface); color: var(--text); }

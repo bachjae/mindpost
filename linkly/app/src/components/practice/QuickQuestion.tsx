@@ -1,6 +1,7 @@
 "use client";
 // Inline & full-card quick question: marked on the spot (no AI call), scheduled via FSRS,
 // with Raycast keycap badges and crisp emerald/rose feedback.
+import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { fx } from "@/lib/fx";
@@ -23,7 +24,7 @@ export function useRecordAnswer() {
           : { ...cur, updatedAt: now.toISOString(), flashcards: (cur.flashcards ?? []).map((x) => (x.id === q.id ? { ...x, card: schedule(x.card, rating, now) } : x)) },
       );
       const bonus = right ? Math.min(5, Math.max(0, run - 1)) : 0;
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp: bonus }));
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp: bonus }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
       fx(right ? "right" : "wrong");
       return xpFor(right, run);
     },

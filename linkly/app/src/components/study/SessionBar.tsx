@@ -33,7 +33,7 @@ export function SessionBar({ back, title, value, count, children }: { back: stri
                   className="h-full rounded-pill transition-[width] duration-500 ease-out"
                   style={{
                     width: `${Math.max(pct, 3)}%`,
-                    background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #38bdf8))",
+                    background: "var(--primary)",
                     boxShadow: "0 0 12px var(--accent-glow)",
                   }}
                 />

@@ -1,10 +1,12 @@
 "use client";
 // Practice exam: a timed paper written from the notes. Multiple choice and written answers, marked at the end.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Timer, X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { Timer } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskOut } from "@/lib/ai/schemas";
+import { learnerFor, weakIdeas } from "@/lib/learner";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
@@ -27,7 +29,7 @@ export function ExamSession({ nbId, count }: { nbId: string; count: number }) {
 }
 
 function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain: () => void }) {
-  const { getNotebook, updateNotebook, updateProfile } = useLinkly();
+  const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const [phase, setPhase] = useState<"loading" | "taking" | "marking" | "done" | "error">("loading");
   const [error, setError] = useState("");
@@ -52,8 +54,9 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       setPhase("error");
       return;
     }
-    const weak = [...(nb.exams?.at(-1)?.weak ?? []), ...nb.myths.filter((m) => m.status === "active").map((m) => m.title)].slice(0, 10);
-    callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak })
+    // What lost marks last time, open mix-ups, then the ideas that aren't holding.
+    const weak = [...new Set([...(nb.exams?.at(-1)?.weak ?? []), ...nb.myths.filter((m) => m.status === "active").map((m) => m.title), ...weakIdeas(nb, 8)])].slice(0, 10);
+    callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak, ...learnerFor(nb, profile) })
       .then((out) => {
         const qs = out.questions.slice(0, count).map((q) => (q.type === "choice" && q.options.filter((o) => o.trim()).length < 4 ? { ...q, type: "short" as const, options: [] } : q));
         setQuestions(qs);
@@ -66,7 +69,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         setError(e instanceof Error ? e.message : "Couldn't write the paper. Try again.");
         setPhase("error");
       });
-  }, [nb, count]);
+  }, [nb, count, profile]);
 
   const submit = useCallback(async () => {
     if (!nb) return;

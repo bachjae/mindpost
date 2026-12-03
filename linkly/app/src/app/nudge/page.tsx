@@ -1,7 +1,8 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Flame, Layers, Repeat, ShieldAlert } from "lucide-react";
+import { Check, Repeat } from "lucide-react";
+import { Flame, Layers, ShieldAlert } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
 import { ButtonLink, Spinner } from "@/components/ui";
 import { appName } from "@/lib/guard";

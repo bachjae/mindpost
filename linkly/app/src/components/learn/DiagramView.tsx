@@ -4,7 +4,8 @@
 // and a diagram built from a template where every idea is a small drawing. Layout is computed here, never by the AI,
 // so nothing overlaps on any screen. Three ways to use it: tap to explore, play it step by step, or test yourself.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, GraduationCap, Image as ImageIcon, Pause, Play, RefreshCw, Shapes, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Pause, Play, RefreshCw, X } from "lucide-react";
+import { Sparkles } from "@/components/Icon3D";
 import { Glyph } from "@/components/art/glyphs";
 import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
@@ -964,7 +965,7 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
       <summary className="ui flex h-9 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-semibold text-text-2 transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 text-muted transition-transform duration-150 group-open:rotate-90" strokeWidth={2} aria-hidden />
         <span>{title}</span>
-        <span className="mono rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.6875rem] text-muted">{list.length}</span>
+        <span className="font-normal tabular-nums text-muted">{list.length}</span>
       </summary>
       <div className="mt-1.5 grid gap-2 pb-1 sm:grid-cols-2">
         {list.map((i) => {
@@ -978,16 +979,16 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
               aria-pressed={selected === i}
               onClick={() => select(i)}
               className={cn(
-                "flex w-full items-start gap-3 rounded-xl border p-2.5 text-left transition-all",
+                "flex w-full items-start gap-3 rounded-2xl p-2.5 text-left transition-colors",
                 selected === i
-                  ? "border-[var(--accent,var(--border-strong))] bg-[var(--accent-soft,var(--surface-2))]"
-                  : "border-border bg-surface-2/30 hover:border-border-strong/60 hover:bg-surface-2/70",
+                  ? "bg-[var(--track)]"
+                  : "hover:bg-[var(--track)]",
               )}
             >
               <span className="relative shrink-0">
                 <EntryArt entry={e} size={40} />
                 {numbered && (
-                  <span className="mono absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-md border border-border bg-ink text-[0.625rem] font-bold text-on-ink">
+                  <span className="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[0.6875rem] font-semibold tabular-nums text-on-primary">
                     {i + 1}
                   </span>
                 )}
@@ -1021,7 +1022,7 @@ function Connections({ edges, picked, onPick }: { edges: Edge[]; picked: number 
       <summary className="ui flex h-9 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-semibold text-text-2 transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 text-muted transition-transform duration-150 group-open:rotate-90" strokeWidth={2} aria-hidden />
         <span>How they connect</span>
-        <span className="mono rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.6875rem] text-muted">{edges.length}</span>
+        <span className="font-normal tabular-nums text-muted">{edges.length}</span>
       </summary>
       <ol className="mt-1.5 grid gap-2 pb-1 sm:grid-cols-2">
         {edges.map((e, k) => (
@@ -1031,10 +1032,10 @@ function Connections({ edges, picked, onPick }: { edges: Edge[]; picked: number 
               onClick={() => onPick(k)}
               aria-pressed={picked === k}
               className={cn(
-                "w-full rounded-xl border p-3 text-left transition-all",
+                "w-full rounded-2xl p-3 text-left transition-colors",
                 picked === k
-                  ? "border-[var(--accent,var(--primary))] bg-[var(--accent-soft,var(--primary-soft))]"
-                  : "border-border bg-surface-2/30 hover:border-border-strong",
+                  ? "bg-[var(--track)]"
+                  : "hover:bg-[var(--track)]",
               )}
             >
               <span className="ui flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.8125rem] font-semibold text-text">
@@ -1067,7 +1068,8 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "ui inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[0.8125rem] font-medium transition-all";
+const toolBtn = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.875rem] transition-colors";
+const toolOff = "text-text-2 hover:bg-[var(--track)] hover:text-text";
 
 /**
  * A whole figure: the picture (illustration or template diagram), what the tapped part means,
@@ -1252,13 +1254,13 @@ export function DiagramView({
       {!compact && (
         <div className="mb-3.5 flex flex-wrap items-center gap-2">
           {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="ui inline-flex rounded-xl border border-border bg-surface-2/70 p-1">
+            <div role="tablist" aria-label="View" className="inline-flex rounded-full bg-[var(--track)] p-1">
               {(
                 [
-                  ["picture", "Picture", ImageIcon],
-                  ["diagram", "Diagram", Shapes],
+                  ["picture", "Picture"],
+                  ["diagram", "Diagram"],
                 ] as const
-              ).map(([v, text, Icon]) => {
+              ).map(([v, text]) => {
                 const active = shown === v;
                 return (
                   <button
@@ -1268,20 +1270,19 @@ export function DiagramView({
                     aria-selected={active}
                     onClick={() => switchTo(v)}
                     className={cn(
-                      "flex h-7.5 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-all",
+                      "flex h-8 items-center rounded-full px-3.5 text-[0.875rem] transition-colors",
                       active
-                        ? "bg-surface text-text shadow-xs ring-1 ring-border-strong/60 font-semibold"
+                        ? "bg-surface font-semibold text-text shadow-[var(--shadow)]"
                         : "text-text-2 hover:text-text",
                     )}
                   >
-                    <Icon className={cn("size-3.5", active ? "text-[var(--accent-text,currentColor)]" : "text-muted")} strokeWidth={2} aria-hidden />
                     {text}
                   </button>
                 );
               })}
             </div>
           )}
-          <div className="ml-auto flex shrink-0 gap-1.5">
+          <div className="ml-auto flex shrink-0 gap-0.5">
             {canPlay && !quiz && (
               <button
                 type="button"
@@ -1290,8 +1291,8 @@ export function DiagramView({
                 className={cn(
                   toolBtn,
                   playing
-                    ? "btn-accent border-transparent font-semibold"
-                    : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
+                    ? "bg-primary text-on-primary"
+                    : toolOff,
                 )}
               >
                 {playing ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
@@ -1307,12 +1308,12 @@ export function DiagramView({
                 className={cn(
                   toolBtn,
                   quiz
-                    ? "btn-accent border-transparent font-semibold"
-                    : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
+                    ? "bg-primary text-on-primary"
+                    : toolOff,
                 )}
               >
-                {quiz ? <X className="size-3.5" strokeWidth={2.25} aria-hidden /> : <GraduationCap className="size-3.5" strokeWidth={2} aria-hidden />}
-                {quiz ? "Stop test" : "Test me"}
+                {quiz && <X className="size-3.5" strokeWidth={2.25} aria-hidden />}
+                {quiz ? "Stop test" : narrow ? "Test" : "Test me"}
               </button>
             )}
           </div>
@@ -1323,10 +1324,10 @@ export function DiagramView({
       {quiz && (
         <div
           className={cn(
-            "mb-3.5 flex items-center gap-3 rounded-xl border px-4 py-3 text-text",
+            "mb-3.5 flex items-center gap-3 rounded-2xl px-4 py-3 text-text",
             quizDone && firstTry === quiz.order.length
-              ? "border-good/40 bg-good-soft"
-              : "border-[var(--accent,var(--border-strong))] bg-surface-2/85",
+              ? "bg-good-soft"
+              : "bg-[var(--track)]",
           )}
           role="status"
           aria-live="polite"
@@ -1345,7 +1346,7 @@ export function DiagramView({
               <button
                 type="button"
                 onClick={startQuiz}
-                className="ui btn-accent h-9 shrink-0 rounded-lg px-3.5 text-[0.8125rem] font-semibold"
+                className="h-9 shrink-0 rounded-full bg-primary px-4 text-[0.875rem] font-medium text-on-primary"
               >
                 Again
               </button>
@@ -1353,15 +1354,15 @@ export function DiagramView({
           ) : (
             <>
               <div className="min-w-0 flex-1">
-                <div className="ui text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
+                <div className="text-[0.8125rem] text-text-2">
                   {shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}
                 </div>
                 <div className="font-display text-lg font-bold leading-tight text-text sm:text-xl" data-quiz-target={quizTarget?.label}>
                   {quizTarget?.label}
                 </div>
               </div>
-              <div className="mono shrink-0 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.75rem] font-semibold text-text-2">
-                {quiz.at + 1} / {quiz.order.length}
+              <div className="shrink-0 text-[0.875rem] tabular-nums text-text-2">
+                {quiz.at + 1} of {quiz.order.length}
               </div>
             </>
           )}
@@ -1379,18 +1380,15 @@ export function DiagramView({
             ) : sketch ? (
               <SketchView sketch={sketch} selected={selected} onSelect={select} />
             ) : (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface-2/40 px-5 py-9 text-center">
+              <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
                 <Glyph name="art" size={68} />
                 <p className="ui max-w-xs text-[0.9375rem] font-semibold text-text">No ready-made picture for this topic yet.</p>
-                <p className="max-w-xs text-[0.8125rem] leading-relaxed text-text-2">
-                  The tutor can compose an interactive visual scene from your notes.
-                </p>
                 {onSketch && (
                   <button
                     type="button"
                     onClick={onSketch}
                     disabled={sketching}
-                    className="ui btn-accent mt-1 inline-flex h-9 items-center gap-2 rounded-lg px-4 text-[0.8125rem] font-semibold disabled:opacity-60"
+                    className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary disabled:opacity-60"
                   >
                     <Sparkles className="size-3.5" aria-hidden />
                     {sketching ? "Drawing…" : "Draw it for me"}
@@ -1417,7 +1415,7 @@ export function DiagramView({
         {/* What the tapped thing means */}
         {!quiz && (entries.length > 0 || edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length) && (
           <div
-            className="mt-3.5 flex min-h-[4.25rem] items-center gap-3 rounded-xl border border-border bg-surface-2/55 px-3.5 py-2.5"
+            className="mt-3 flex min-h-[3.5rem] items-center gap-3 px-1 py-1.5"
             aria-live="polite"
             data-detail
           >
@@ -1437,7 +1435,7 @@ export function DiagramView({
                     type="button"
                     onClick={() => (setPlaying(false), stepTo(playAt - 1))}
                     aria-label="Previous"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-text-2 transition-colors hover:text-text"
                   >
                     <ChevronLeft className="size-4" strokeWidth={2} aria-hidden />
                   </button>
@@ -1446,9 +1444,9 @@ export function DiagramView({
                 <div className="min-w-0 flex-1">
                   <div className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-semibold leading-snug text-text">
                     {sel.symbol && <span className="font-display italic text-[var(--accent-text,var(--primary-text))]">{sel.symbol}</span>}
-                    <span className="hl rounded-[5px] px-1 py-px text-text">{sel.label}</span>
+                    <span className="text-text">{sel.label}</span>
                     {canPlay && playAt >= 0 && (
-                      <span className="mono rounded bg-surface px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted">
+                      <span className="text-[0.8125rem] font-normal tabular-nums text-muted">
                         {playAt + 1}/{order.length}
                       </span>
                     )}
@@ -1462,15 +1460,15 @@ export function DiagramView({
                     type="button"
                     onClick={() => (setPlaying(false), stepTo(playAt + 1))}
                     aria-label="Next"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-text-2 transition-colors hover:text-text"
                   >
                     <ChevronRight className="size-4" strokeWidth={2} aria-hidden />
                   </button>
                 )}
               </>
             ) : (
-              <p className="ui px-1 text-[0.8125rem] text-text-2">
-                Tap any part to inspect what it means{canPlay ? ", or press Play to step through in sequence." : "."}
+              <p className="text-[0.9375rem] text-text-2">
+                Tap any part to see what it means.
               </p>
             )}
           </div>
@@ -1487,8 +1485,7 @@ export function DiagramView({
       </DCtx.Provider>
 
       {d.caption && !quiz && (
-        <figcaption className="mt-3.5 flex items-start gap-2.5 rounded-lg bg-surface-2/40 px-3 py-2 text-[0.875rem] leading-relaxed text-text-2">
-          <span aria-hidden className="mt-1 h-3.5 w-1 shrink-0 rounded-pill bg-[var(--accent,var(--ink))]" />
+        <figcaption className="mt-3 px-1 text-[0.9375rem] leading-relaxed text-text-2">
           <span>{shown === "picture" && sketch && !fit ? sketch.caption || d.caption : d.caption}</span>
         </figcaption>
       )}

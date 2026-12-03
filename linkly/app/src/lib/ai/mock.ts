@@ -360,7 +360,96 @@ function cloze(evidence: string[], idea: string): string {
   return quote(line).replace(new RegExp(`\\b${pattern}\\w*`, "i"), "___").replace(/[.!?]+$/, "");
 }
 
+const STUCK = /^(i\s*(don'?t|do not)\s*know|idk|dunno|no idea|not sure|pass|skip|just tell me|tell me|\?+)/i;
+
+type Say = Pick<TaskOut<"chat">, "message" | "kind"> & Partial<TaskOut<"chat">>;
+const say = (r: Say): TaskOut<"chat"> => ({ assessment: NO_ASSESSMENT, countsAsAttempt: false, sources: [], outsideNotes: false, saveable: null, ...r });
+
+/** Demo "Drill me": lines from the notes with their key idea left out, marked by word matching. */
+function drill(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const last = input.messages[input.messages.length - 1]?.text ?? "";
+  const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text);
+  const weak = (input.learner ?? "").match(/Weak: ([^.]+)\./)?.[1]?.split(";").map((w) => w.trim()) ?? [];
+  const facts = sentences(input.notes)
+    .filter((f) => f.split(/\s+/).length >= 6 && f.length < 220)
+    .map((f) => ({ f, idea: keyIdeas([f], "").sort((a, b) => b.length - a.length)[0] ?? "" }))
+    .filter((x) => x.idea)
+    .map((x) => ({ ...x, gap: cloze([x.f], x.idea) }))
+    .filter((x) => x.gap.includes("___"))
+    .sort((a, b) => Number(weak.some((w) => b.f.toLowerCase().includes(w.toLowerCase()))) - Number(weak.some((w) => a.f.toLowerCase().includes(w.toLowerCase()))));
+  if (!facts.length) return say({ message: "There isn't enough in these notes to ask about yet. Add some more first.", kind: "question", outsideNotes: true });
+  const asked = facts.filter((x) => tutor.some((t) => t.includes(x.gap)));
+  const ask = (x: (typeof facts)[number]) => `Here is a line from your notes: "${x.gap}". What fills the gap, and why?`;
+  const at = [...tutor].reverse().map((t) => facts.find((x) => t.includes(x.gap))).find(Boolean);
+  if (!at) return say({ message: ask(facts[0]), kind: "question", sources: [] });
+  const next = facts.find((x) => !asked.includes(x)) ?? facts[(facts.indexOf(at) + 1) % facts.length];
+  const sources = [quote(at.f)];
+  const followedUp = !tutor[tutor.length - 1]?.includes(at.gap);
+  if (STUCK.test(last.trim()) || last.trim().length < 2) {
+    if (input.allowReveal) return say({ message: `It's ${at.idea}: ${at.f} Next. ${ask(next)}`, kind: "reveal", sources });
+    return say({ message: `Let's narrow it. It starts with "${at.idea[0]}". ${ask(at)}`, kind: "hint", sources, assessment: { right: [], missing: at.idea, wrong: "" } });
+  }
+  const right = mentions(last, at.idea) || overlap(last, at.f) >= 0.5;
+  const reason = /\b(because|since|so that|so |therefore|which|means|due to)\b/i.test(last) || last.trim().split(/\s+/).length >= 8;
+  if (right && (reason || followedUp)) return say({ message: `Right: "${at.idea}" is what the line turns on. Now a different one. ${ask(next)}`, kind: "praise", countsAsAttempt: true, sources, assessment: { right: [at.idea], missing: "", wrong: "" } });
+  if (right) return say({ message: `"${at.idea}" is right, but you haven't said why. What makes it that and not something else?`, kind: "question", countsAsAttempt: true, sources, assessment: { right: [at.idea], missing: "the reason", wrong: "" } });
+  if (input.allowReveal) return say({ message: `It's ${at.idea}: ${at.f} Next. ${ask(next)}`, kind: "reveal", countsAsAttempt: true, sources, assessment: { right: [], missing: at.idea, wrong: quote(last) } });
+  return say({
+    message: /^(maybe|i think|i guess|perhaps|probably)\b/i.test(last.trim()) ? `That reads like a guess. What in your notes would you base it on? ${ask(at)}` : `If that were so, how would this line read? ${ask(at)}`,
+    kind: "question",
+    countsAsAttempt: true,
+    sources,
+    assessment: { right: [], missing: at.idea, wrong: quote(last) },
+  });
+}
+
+/** Demo "Challenge me": the usual weak points of an argument, one at a time. */
+function challengeTalk(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const students = input.messages.filter((m) => m.role === "student");
+  const last = students[students.length - 1]?.text ?? "";
+  if (students.length === 1 && last.split(/\s+/).length < 5) return say({ message: "State it in one sentence first: what are you claiming, or what is your plan?", kind: "question" });
+  const line = bestSentences(input.notes, last, 1)[0];
+  const turns = students.length - 1;
+  if (turns >= 5) return say({ message: `Here is where it stands. You have defended it ${turns} times. Still open: the evidence that would prove it wrong. Fix that first.`, kind: "check", countsAsAttempt: true });
+  const asks = [
+    line ? `Your notes say: "${quote(line)}". How does that fit with what you are claiming?` : "What is the strongest piece of evidence for that?",
+    "What are you assuming there that you haven't said?",
+    "What would you expect to see if you were wrong?",
+    "What other explanation fits the same facts just as well?",
+    "Is your conclusion wider than your evidence? Where would you draw the line?",
+  ];
+  return say({ message: asks[turns % asks.length], kind: "question", countsAsAttempt: turns > 0, sources: line ? [quote(line)] : [] });
+}
+
+/** Demo "Say it another way". */
+function another(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const reply = [...input.messages].reverse().find((m) => m.role === "lin")?.text ?? "";
+  const line = bestSentences(input.notes, reply, 1)[0] ?? reply;
+  const head = { simpler: "In plainer words", compare: "Think of it as a recipe, where each step needs the one before it", example: "One case from your notes", steps: "Step by step" }[input.rephrase || "simpler"];
+  return say({ message: `${head}: ${line} Does that version make sense, and what would you add?`, kind: "reveal", sources: [quote(line)] });
+}
+
+function recap(input: TaskIn<"recap">): TaskOut<"recap"> {
+  const avoid = new Set((input.avoid ?? []).map((a) => a.trim().toLowerCase()));
+  const said = input.messages.filter((m) => m.role === "student").map((m) => m.text);
+  const all = input.messages.map((m) => m.text).join(" ");
+  const about = bestSentences(input.notes, all, 5);
+  const learned = about.filter((f) => said.some((t) => overlap(t, f) >= 0.5)).slice(0, 4);
+  const shaky = about.filter((f) => !learned.includes(f)).slice(0, 3);
+  const cards: TaskOut<"recap">["cards"] = [];
+  for (const f of [...shaky, ...learned]) {
+    const idea = keyIdeas([f], "").sort((a, b) => b.length - a.length)[0];
+    const front = idea ? `${cloze([f], idea).replace("___", "____")}.` : "";
+    if (idea && front.includes("____") && !avoid.has(front.toLowerCase())) cards.push({ front, back: idea });
+  }
+  const first = keyIdeas(shaky.length ? shaky : about, "")[0] ?? input.title ?? "this";
+  return { learned, shaky, cards: cards.slice(0, 6), ask: shaky[0] ? [`What else explains this: "${quote(shaky[0])}"?`] : [], next: `Drill me on ${first}` };
+}
+
 function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
+  if (input.rephrase && input.messages.some((m) => m.role === "lin")) return another(input);
+  if (input.mode === "drill") return drill(input);
+  if (input.mode === "challenge") return challengeTalk(input);
   const students = input.messages.filter((m) => m.role === "student");
   const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text.toLowerCase());
   const last = students[students.length - 1]?.text ?? "";
@@ -1144,6 +1233,7 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     mark,
     generate,
     flashcards,
+    recap,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },

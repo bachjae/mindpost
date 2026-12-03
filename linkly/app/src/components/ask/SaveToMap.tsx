@@ -31,7 +31,7 @@ export function SaveToMap({
         value={mapId}
         onChange={(e) => setMapId(e.target.value)}
         disabled={saved}
-        className="h-8 rounded-lg border border-border bg-surface px-2.5 text-[0.8125rem] text-text transition-colors focus:border-accent focus:outline-none! disabled:opacity-60"
+        className="pick disabled:opacity-60"
       >
         {maps.map((m) => (
           <option key={m.id} value={m.id}>
