@@ -39,7 +39,7 @@ export function NotebookHeader({ nb, aside, practise = true }: { nb: Notebook; a
     <header className="mb-4 lg:mb-6">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:gap-x-4">
         <Art3D name={artFor(nb)} eager className="row-span-2 -ml-1 size-14 sm:size-16" />
-        <h1 title={nb.title} className={cn("-mb-[0.15em] line-clamp-2 self-end break-words pb-[0.15em]", !side && "col-span-2", size)}>
+        <h1 title={nb.title} className={cn("-mb-[0.15em] line-clamp-2 self-end [overflow-wrap:anywhere] pb-[0.15em]", !side && "col-span-2", size)}>
           {nb.title}
         </h1>
         {side && (

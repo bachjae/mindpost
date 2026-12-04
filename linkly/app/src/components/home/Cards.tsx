@@ -97,7 +97,7 @@ export function NotebookCard({ art, hue, title, sub, ready, className, compact =
       <div data-hue={hue} className={cn("lens flex h-full items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-4 text-left [--d:10rem]! [--x:3rem]! [--y:50%]! sm:gap-3.5", roomy && "sm:min-h-38 xl:min-h-[max(9.5rem,17svh)] sm:gap-5 sm:pl-5 sm:[--d:14rem]! sm:[--x:5.5rem]!", className)}>
         <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-30")} />
         <span className="relative min-w-0 flex-1">
-          <span className={cn("serif line-clamp-2 text-[1.1875rem] leading-[1.15] tracking-[-0.02em]", roomy && "sm:text-[1.5rem]")}>{title}</span>
+          <span className={cn("serif line-clamp-2 [overflow-wrap:anywhere] text-[1.1875rem] leading-[1.15] tracking-[-0.02em]", roomy && "sm:text-[1.5rem]")}>{title}</span>
           <span className={cn("mt-0.5 line-clamp-1 text-[0.8125rem] text-text-2", roomy && "sm:text-[0.875rem]")}>{sub}</span>
           <span className={cn("mt-1 block", roomy && "sm:mt-2.5")}>
             {/^\d/.test(ready) ? <span className="inline-flex rounded-full bg-[var(--badge)] px-2.5 py-0.5 text-[0.8125rem] font-medium tabular-nums text-[var(--badge-text)]">{ready}</span> : <span className="text-[0.8125rem] text-text-2">{ready}</span>}
@@ -112,7 +112,7 @@ export function NotebookCard({ art, hue, title, sub, ready, className, compact =
         <Art3D name={art} className="relative h-full w-auto transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105" />
       </span>
       <span className="flex flex-1 flex-col px-3 pb-3 pt-3.5">
-        <span className="serif block text-[1.1875rem] leading-snug tracking-[-0.02em] sm:text-[1.375rem]">{title}</span>
+        <span className="serif block [overflow-wrap:anywhere] text-[1.1875rem] leading-snug tracking-[-0.02em] sm:text-[1.375rem]">{title}</span>
         <span className="mt-0.5 block text-[0.875rem] text-text-2">{sub}</span>
         <span className="mt-auto pt-3">
           <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[0.75rem] font-medium tabular-nums", /^\d/.test(ready) ? "bg-[var(--badge)] text-[var(--badge-text)]" : "bg-surface-2 text-text-2")}>{ready}</span>
@@ -128,13 +128,13 @@ export function ArtTile({ art, hue, title, sub, compact = false }: { art: Art3DN
     return (
       <span data-hue={hue} className="lens flex h-full flex-col items-center justify-center gap-1 rounded-[1.25rem] px-1 py-2.5 [--d:7rem]! [--x:50%]! [--y:30%]! sm:items-stretch sm:justify-between sm:rounded-[1.5rem] sm:p-4 sm:[--d:12rem]! sm:[--x:100%]! sm:[--y:100%]!">
         <Art3D name={art} eager className="relative size-11 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:absolute sm:-bottom-1.5 sm:-right-1.5 sm:size-auto sm:h-[68%]" />
-        <span className="relative text-[0.8125rem] font-medium tracking-[-0.01em] sm:text-[0.9375rem] sm:font-semibold">{title}</span>
+        <span className="relative line-clamp-2 [overflow-wrap:anywhere] text-[0.8125rem] font-medium tracking-[-0.01em] sm:text-[0.9375rem] sm:font-semibold">{title}</span>
       </span>
     );
 
   return (
     <span data-hue={hue} className="lens flex h-44 flex-col rounded-[1.5rem] p-4 sm:p-5">
-      <span className="relative text-[1rem] font-semibold tracking-[-0.01em]">{title}</span>
+      <span className="relative line-clamp-3 [overflow-wrap:anywhere] text-[1rem] font-semibold tracking-[-0.01em]">{title}</span>
       {sub && <span className="relative mt-0.5 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
       <Art3D name={art} className="absolute -bottom-2 -right-2 size-28 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:size-30" />
     </span>

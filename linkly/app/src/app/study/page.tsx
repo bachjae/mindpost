@@ -133,7 +133,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
             <li key={nb.id} className="flex items-center gap-3">
               <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
               <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
-                <h3 className="line-clamp-2 text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
+                <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
                 <span
                   className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--track)]"
                   role="progressbar"

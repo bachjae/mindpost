@@ -63,7 +63,9 @@ export function LessonQuestion({
     const onKey = (e: KeyboardEvent) => {
       const inField = (e.target as HTMLElement).closest("input, textarea");
       if (e.key === "Enter" && !e.shiftKey) {
-        if ((e.target as HTMLElement).closest("button")) return;
+        // A focused button answers Enter itself, except an answer tile: after a click on an answer, Enter checks it.
+        const button = (e.target as HTMLElement).closest("button");
+        if (button && !(button.hasAttribute("data-option") && !result)) return;
         e.preventDefault();
         if (result) onContinue();
         else if (ready) mark();
@@ -106,6 +108,7 @@ export function LessonQuestion({
                   <li key={i} className={cn(state === "dim" && (full ? "max-sm:hidden" : "max-sm:[@media(max-height:50rem)]:hidden"))}>
                     <button
                       type="button"
+                      data-option={i}
                       disabled={!!result}
                       aria-pressed={picked === i}
                       data-state={state}
