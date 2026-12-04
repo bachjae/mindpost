@@ -73,8 +73,8 @@ function linkCard(nb: Notebook, map: ConceptMap, link: LinkRecord, rand: () => n
 function factCard(nb: Notebook, rand: () => number, n: number): FeedCard | null {
   const lines = studyText(nb)
     .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 40 && s.length < 220);
+    .map((s) => s.trim().replace(/^(?:\d+\.\s+|[-*>#]+\s*)+/, "").replace(/\*\*|__/g, "").trim())
+    .filter((s) => s.length > 40 && s.length < 220 && !/^(in short:\s*)?these notes cover/i.test(s));
   if (!lines.length) return null;
   return { kind: "fact", key: `fa-${nb.id}-${n}`, nbId: nb.id, topic: nb.title, text: lines[Math.floor(rand() * lines.length)] };
 }

@@ -159,7 +159,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
 
   return (
     <Stage hue={itemNb ? hueFor(itemNb) : 0}>
-      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} / ${queue.length}`}>
+      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} of ${queue.length}`}>
         {stats.done > 0 && (
           <button
             type="button"

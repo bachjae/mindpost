@@ -206,7 +206,7 @@ function Feed() {
         )
       ) : (
         <div className="relative h-full">
-          <h1 className="sr-only">Practice</h1>
+          <h1 className="sr-only">Flashcards</h1>
           {/* How to use it, until the first answer; then the score so far. */}
           <div className="ui pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4 low:top-1.5">
             {coach ? (

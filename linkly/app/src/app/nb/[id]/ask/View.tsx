@@ -323,7 +323,7 @@ function TalkInner() {
                 </ul>
               </div>
             ) : (
-              <AiModeNote className="text-center" />
+              <AiModeNote className="text-center" about="answers quote your notes" />
             )}
 
             {messages.map((m, i) =>
@@ -564,7 +564,7 @@ function TalkInner() {
           </div>
           {messages.length === 0 && (
             <div className="min-h-5 pt-2.5">
-              <AiModeNote className="text-center" />
+              <AiModeNote className="text-center" about="answers quote your notes" />
             </div>
           )}
           <div ref={endRef} className="scroll-mb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:scroll-mb-4" />

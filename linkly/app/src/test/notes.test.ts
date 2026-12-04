@@ -323,6 +323,17 @@ describe("quick questions", () => {
     expect(small.filter((q) => q.fresh)).toHaveLength(2);
     expect(reviewSet([emptyNotebook("empty")])).toEqual([]);
   });
+
+  it("a round doesn't ask which term a meaning is, then ask to type that same term", async () => {
+    const { reviewSet } = await import("@/lib/pop");
+    const nb = emptyNotebook("Water");
+    const terms = ["Evaporation", "Condensation", "Precipitation", "Runoff"];
+    nb.flashcards = studyCards(terms.map((t) => ({ front: t, back: `${t} is one stage of the water cycle.` })));
+    nb.quiz = quizCards(terms.map((t, i) => ({ question: `Which term means “stage ${i}”?`, options: terms, answer: i, why: "" })));
+    const set = reviewSet([nb], 12);
+    expect(set).toHaveLength(4);
+    expect(new Set(set.map((q) => (q.kind === "type" ? q.answer : q.options[q.answer]))).size).toBe(4);
+  });
 });
 
 describe("cards, counts and points", () => {
@@ -484,7 +495,7 @@ describe("a lecture with no AI connected", () => {
     expect(sure.length).toBeGreaterThanOrEqual(4);
     // A term's short name doesn't give its own answer away ("ATP (adenosine triphosphate)": "ATP" is hidden too).
     const atp = sure.find((q) => q.question.includes("“ATP ("));
-    expect(atp?.options[0]).toMatch(/^a molecule/);
+    expect(atp?.options[0]).toMatch(/^a molecule/i);
     expect(atp?.options[0]).not.toMatch(/\bATP\b/);
     const quiz = await runMock("quiz", TASKS.quiz.in.parse({ notes: guideSource(out.guide), title: out.title, count: 8 }));
     for (const q of quiz.questions) {

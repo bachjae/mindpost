@@ -446,7 +446,7 @@ function Flashcards({ nb }: { nb: Notebook }) {
   };
 
   return (
-    <Fold icon="cards" title="Flashcards" note={!cards.length ? "None yet" : due ? `${due} of ${cards.length} due` : fresh ? `${fresh} new` : String(cards.length)}>
+    <Fold icon="cards" title="All flashcards" note={!cards.length ? "None yet" : due ? `${due} of ${cards.length} due` : fresh ? `${fresh} new` : String(cards.length)}>
       <MakeMore busy={busy} off={studyText(nb).trim().length < 20} onClick={() => void make()} label={busy ? "Writing cards…" : cards.length ? "More cards from notes" : "Make flashcards from notes"} />
       <Made items={cards.map((c) => ({ id: c.id, q: c.front, a: c.back, when: c.card?.due ? dueText(c.card.due) : "new" }))} />
     </Fold>
@@ -481,7 +481,7 @@ function Quiz({ nb }: { nb: Notebook }) {
   };
 
   return (
-    <Fold icon="bulb" title="Quiz questions" note={!qs.length ? "None yet" : due ? `${due} of ${qs.length} due` : fresh ? `${fresh} new` : String(qs.length)}>
+    <Fold icon="bulb" title="All quiz questions" note={!qs.length ? "None yet" : due ? `${due} of ${qs.length} due` : fresh ? `${fresh} new` : String(qs.length)}>
       <MakeMore busy={busy} off={studyText(nb).trim().length < 20} onClick={() => void make()} label={busy ? "Writing questions…" : qs.length ? "More questions from notes" : "Write quiz questions"} />
       <Made items={qs.map((q) => ({ id: q.id, q: q.question, a: q.options[q.answer], when: q.card?.due ? dueText(q.card.due) : "new" }))} />
     </Fold>

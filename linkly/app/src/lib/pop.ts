@@ -103,7 +103,10 @@ export function pickPop(notebooks: Notebook[], rand: () => number = Math.random,
 function aboutKey(q: PopQuestion): string {
   if (q.kind === "type") return `${q.nbId}:${norm(q.answer)}`;
   const m = q.question.match(/^What does “(.+)” mean\?$/);
-  return m ? `${q.nbId}:${norm(m[1])}` : q.key;
+  if (m) return `${q.nbId}:${norm(m[1])}`;
+  // "Which term means …?": the answer is the term.
+  if (/^Which term means\b/.test(q.question) && q.options[q.answer]) return `${q.nbId}:${norm(q.options[q.answer])}`;
+  return q.key;
 }
 
 /**

@@ -7,7 +7,8 @@ import { localAiEnabled } from "@/lib/ai/local/engine";
 import { cn } from "@/lib/util";
 
 /** When no real AI is connected (the notes are only tidied, not rewritten), say so and point to the two free ones. */
-export function AiModeNote({ className }: { className?: string }) {
+/** `about` says what the simple built-in AI does on this screen. */
+export function AiModeNote({ className, about = "notes are only tidied" }: { className?: string; about?: string }) {
   const [demo, setDemo] = useState(false);
   useEffect(() => {
     if (localAiEnabled() || geminiKey()) return;
@@ -24,7 +25,7 @@ export function AiModeNote({ className }: { className?: string }) {
   if (!demo) return null;
   return (
     <p className={cn("text-[0.8125rem] text-text-2", className)} role="note" data-testid="ai-mode-note">
-      No AI yet<span className="hidden sm:inline">, so notes are only tidied</span>.{" "}
+      No AI yet<span className="hidden sm:inline">, so {about}</span>.{" "}
       <Link href="/settings#gemini" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
         Add a free Gemini key
       </Link>{" "}

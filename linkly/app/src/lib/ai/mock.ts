@@ -35,12 +35,18 @@ function overlap(a: string, b: string): number {
   return n / Math.min(A.size, B.size);
 }
 
-function bestSentences(notes: string, query: string, k = 2): string[] {
+/** `tight` breaks ties toward the sentence most about the query, so a definition beats a line that lists everything. */
+function bestSentences(notes: string, query: string, k = 2, tight = false): string[] {
   return sentences(notes)
     .filter((s) => s.split(/\s+/).length >= 4) // headings aren't evidence
-    .map((s) => ({ s, score: overlap(s, query) }))
+    .filter((s) => !/^(>\s*)?(\*\*in short:\*\*\s*)?these notes cover/i.test(s.trim())) // nor the line that only lists topics
+    .map((s) => {
+      const score = overlap(s, query);
+      const density = score ? (score * Math.min(words(query).length, words(s).length)) / words(s).length : 0;
+      return { s, score, density };
+    })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || (tight ? b.density - a.density : 0))
     .slice(0, k)
     .map((x) => x.s);
 }
@@ -457,9 +463,12 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   // Guide mode carries the question being worked on (the app sends it; older callers fall back to the first message).
   // It's a new question when the goal is the message just sent.
   const norm = (t: string) => t.trim().toLowerCase();
-  const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (students[0]?.text ?? "");
-  const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1;
-  const evidence = bestSentences(input.notes, goal, 3);
+  // Explain mode: the goal is the latest message that asks something, so a second question isn't marked as an answer.
+  const asks = (t: string) => /\?\s*$/.test(t.trim()) || /^(what|why|how|when|where|who|which|explain|describe|define|tell me|is|are|does|do|can|could)\b/i.test(t.trim());
+  const lastAsk = [...students].reverse().find((m) => asks(m.text))?.text;
+  const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (lastAsk ?? students[0]?.text ?? "");
+  const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1 || asks(last);
+  const evidence = bestSentences(input.notes, goal, 3, !guide);
   const sources = evidence.map(quote);
   const lowEffort = /^(i\s*don'?t\s*know|idk|dunno|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
   if (!evidence.length) {
@@ -473,7 +482,9 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
       saveable: null,
     };
   }
-  const saveable = { label: titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea"), description: evidence[0].slice(0, 200) };
+  // Name the idea after the term a line defines ("Runoff: water that..."), else its first two words.
+  const term = evidence[0].match(/^[-*\s]*\**([A-Za-z][^:.*]{1,38})\**:/)?.[1];
+  const saveable = { label: titleCase(term ?? (words(evidence[0]).slice(0, 2).join(" ") || "New idea")), description: evidence[0].slice(0, 200) };
 
   // Explain mode: answer, or say what landed in an explanation and what to add.
   if (!guide) {
@@ -1097,7 +1108,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   if (input.part?.n === 0) return { title: input.title || "My notes", subject: "General", guide: firstSentence };
   if (input.want === "terms") {
     const found = definitions(text).slice(0, 10);
-    return { title: "", subject: "", guide: found.length ? `## Key terms\n${found.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "" };
+    return { title: "", subject: "", guide: found.length ? `## Key terms\n${found.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "" };
   }
   const isHeading = (l: string) => /^#+\s/.test(l) || (l.length <= 60 && l.split(/\s+/).length <= 8 && !/[.!?,;:]$/.test(l) && !/^[-*•\d]/.test(l) && /^[A-Z0-9]/.test(l));
   const sections: { heading: string; lines: string[] }[] = [];
@@ -1162,7 +1173,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   const guide = [
     terms.length >= 3 ? `> **In short:** These notes cover ${terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())).join(", ")}${terms.length > 6 ? " and more" : ""}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
     body,
-    terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "",
+    terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "",
     checks.length ? `## Check yourself\n${checks.join("\n\n")}` : "",
   ]
     .filter(Boolean)
@@ -1192,7 +1203,7 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
     options.splice(at, 0, right);
     out.push({ question, options, answer: at, why });
   };
-  defs.forEach((d, i) => add(`Which term means: "${maskTerm(d.def.replace(/[.!?]+$/, ""), d.term)}"?`, d.term, [...defs.slice(i + 1), ...defs.slice(0, i)].map((x) => x.term), `${d.term}: ${d.def}`));
+  defs.forEach((d, i) => add(`Which term means “${maskTerm(d.def.replace(/[.!?]+$/, ""), d.term)}”?`, d.term, [...defs.slice(i + 1), ...defs.slice(0, i)].map((x) => x.term), `${d.term}: ${d.def}`));
   // Then a missing word: only in a sentence short enough to read at a glance, and only a subject word
   // (one the notes use more than once), with other subject words as the wrong answers.
   const uses = new Map<string, number>();

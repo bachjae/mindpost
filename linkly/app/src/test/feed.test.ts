@@ -50,4 +50,15 @@ describe("feed", () => {
   it("is empty without notebooks", () => {
     expect(buildFeed([], profile, { seed: 1, count: 5, offset: 0, seen: new Set() })).toEqual([]);
   });
+
+  it("quotes note lines as plain sentences, without list marks or bold", () => {
+    const notes = "> **In short:** these notes cover the water cycle and why rain falls.\n- **Runoff:** water that flows over the ground into rivers and lakes.\n1. Condensation is water vapour cooling into tiny droplets that form clouds.";
+    const plain = { ...nb, notes, guide: undefined };
+    const facts = Array.from({ length: 30 }, (_, i) => buildFeed([plain], profile, { seed: i + 1, count: 12, offset: 0, seen: new Set() })).flat().filter((c) => c.kind === "fact");
+    expect(facts.length).toBeGreaterThan(0);
+    for (const f of facts) if (f.kind === "fact") {
+      expect(f.text).not.toMatch(/^[-*>\d]|\*\*/);
+      expect(f.text).not.toMatch(/these notes cover/i);
+    }
+  });
 });

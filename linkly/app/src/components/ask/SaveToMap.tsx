@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import type { ConceptMap } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -16,6 +16,7 @@ export function SaveToMap({
 }) {
   const [mapId, setMapId] = useState(maps[0]?.id ?? "");
   const [saved, setSaved] = useState(false);
+  const id = useId(); // one per reply, so each picker keeps its own label
   if (!maps.length) return null;
 
   return (
@@ -23,10 +24,10 @@ export function SaveToMap({
       <span className="px-1 text-text-2">
         Save <strong className="font-semibold text-text">{saveable.label}</strong> to
       </span>
-      <label className="sr-only" htmlFor="save-map">
+      <label className="sr-only" htmlFor={id}>
         Map to save into
       </label>
-      <select id="save-map" value={mapId} onChange={(e) => setMapId(e.target.value)} disabled={saved} className="pick max-w-56 truncate disabled:opacity-60">
+      <select id={id} value={mapId} onChange={(e) => setMapId(e.target.value)} disabled={saved} className="pick max-w-56 truncate disabled:opacity-60">
         {maps.map((m) => (
           <option key={m.id} value={m.id}>
             {m.title}
