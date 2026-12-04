@@ -23,14 +23,14 @@ export function AiModeNote({ className }: { className?: string }) {
   }, []);
   if (!demo) return null;
   return (
-    <p className={cn("text-[0.875rem] leading-relaxed text-text-2", className)} role="note" data-testid="ai-mode-note">
-      No AI is connected, so notes are tidied rather than rewritten.{" "}
+    <p className={cn("text-[0.8125rem] text-text-2", className)} role="note" data-testid="ai-mode-note">
+      No AI yet<span className="hidden sm:inline">, so notes are only tidied</span>.{" "}
       <Link href="/settings#gemini" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
         Add a free Gemini key
       </Link>{" "}
       or{" "}
       <Link href="/settings#local-ai" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
-        download an AI that runs on this device
+        download an AI<span className="sr-only"> that runs on this device</span>
       </Link>
       .
     </p>

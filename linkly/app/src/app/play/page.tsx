@@ -1,17 +1,17 @@
 "use client";
-// Match Speed Grid: pair each key term with its masked definition against a precision stopwatch.
+// Match: pair each key term with its meaning, against the clock. All twelve tiles fit the window.
 import Link from "next/link";
 import { noteStudy } from "@/lib/methods";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RotateCcw, X } from "lucide-react";
-import { Puzzle, Timer, Trophy } from "@/components/Icon3D";
+import { X } from "lucide-react";
+import { Icon3D } from "@/components/Icon3D";
 import { AppShell } from "@/components/AppShell";
-import { Confetti } from "@/components/feed/FeedCards";
-import { ButtonLink } from "@/components/ui";
+import { Finish, pill, quietPill, Stage } from "@/components/practice/Stage";
 import { rng } from "@/lib/feed";
 import { fx } from "@/lib/fx";
 import { maskTerm, typable } from "@/lib/pop";
+import { SessionBar } from "@/components/study/SessionBar";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy } from "@/lib/util";
 
@@ -26,6 +26,8 @@ interface Tile {
   pair: string;
   side: "term" | "meaning";
   text: string;
+  /** The whole meaning, when the tile shows the start of it. */
+  full: string;
 }
 
 const shuffled = <T,>(xs: T[], rand: () => number) => {
@@ -50,7 +52,7 @@ function Game() {
     () =>
       notebooks
         .filter((n) => !only || n.id === only)
-        .flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: short(maskTerm(c.back, c.front)) }))),
+        .flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, only, notebooks.length],
   );
@@ -59,8 +61,8 @@ function Game() {
     const picked = shuffled(pool, rand).slice(0, PAIRS);
     return shuffled(
       picked.flatMap((p) => [
-        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: p.term },
-        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: p.meaning },
+        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: p.term, full: p.term },
+        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: short(p.meaning), full: p.meaning },
       ]),
       rand,
     );
@@ -147,112 +149,101 @@ function Game() {
 
   if (pool.length < 3) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-20 text-center">
-        <div data-hue="3" className="emblem-hue flex size-14 items-center justify-center rounded-2xl">
-          <Puzzle className="size-6" strokeWidth={1.85} aria-hidden="true" />
-        </div>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Match needs a few key terms.</h1>
-        <p className="text-[0.9375rem] text-text-2">Add notes and Stickwell extracts their key terms automatically. Then come back and race the clock.</p>
-        <ButtonLink href="/new" size="lg" className="btn-accent mt-2 rounded-xl">
-          Add notes
-        </ButtonLink>
-      </div>
+      <Stage disc={false}>
+        <SessionBar back={exit} title="" />
+        <Finish
+          icon="puzzle"
+          hue={2}
+          title="Match needs a few key terms"
+          line="Add notes and their key terms turn up here."
+          actions={
+            <Link href="/new" className={pill}>
+              Add notes
+            </Link>
+          }
+        />
+      </Stage>
     );
   }
 
+  const record = best !== null && elapsed <= best;
   return (
-    <div className="mx-auto max-w-3xl pb-12">
-      <header className="ui mb-5 flex items-center gap-3 border-b border-border/70 pb-3.5">
-        <Link
-          href={exit}
-          aria-label="Close"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
-        >
-          <X className="size-4" strokeWidth={2} aria-hidden="true" />
+    <Stage wide hue={3} disc={!done}>
+      <header className="ui flex shrink-0 items-center gap-3 py-2">
+        <Link href={exit} aria-label="Close" className="frost flex size-10 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:text-text">
+          <X className="size-4.5" strokeWidth={1.85} aria-hidden="true" />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[1.25rem] font-semibold tracking-tight sm:text-[1.375rem]">Match</h1>
-        </div>
-        {best !== null && !done && (
-          <span className="mono hidden items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-2.5 py-1 text-[0.75rem] text-text-2 sm:inline-flex">
-            <Trophy className="size-3.5 text-warn" aria-hidden="true" />
-            Best {secs(best)}
-          </span>
+        <h1 className="mr-auto text-[1.5rem] sm:text-[1.75rem]">Match</h1>
+        {!done && (
+          <>
+            <span className={cn("shrink-0 text-[0.875rem] tabular-nums text-text-2", start === null && "max-sm:hidden")}>
+              {start === null ? "Starts on your first tap" : `${matched.size} of ${pairs} paired`}
+            </span>
+            {best !== null && <span className="hidden shrink-0 text-[0.875rem] tabular-nums text-text-2 sm:inline">Best {secs(best)}</span>}
+            <span className="inline-flex min-w-20 shrink-0 items-center justify-end gap-1.5 text-[1.0625rem] font-medium tabular-nums" role="timer" aria-live="off">
+              <Icon3D name="clock" className="size-6" />
+              {secs(elapsed)}
+            </span>
+          </>
         )}
-        <span
-          className="mono inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[0.875rem] font-semibold text-text"
-          role="timer"
-          aria-live="off"
-        >
-          <Timer className="size-3.5 text-accent" aria-hidden="true" /> {secs(elapsed)}
-        </span>
       </header>
 
       {done ? (
-        <div className="card-hue relative flex flex-col items-center gap-3 px-6 py-12 text-center" data-hue={1} role="status">
-          <Confetti />
-          <p className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2/80 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-2">
-            {best !== null && elapsed <= best && <Trophy className="size-3.5 text-warn" aria-hidden="true" />}
-            {best !== null && elapsed <= best ? "Personal Best" : "Grid Cleared"}
-          </p>
-          <p className="mono mt-1 text-[3.5rem] font-semibold leading-none tracking-tight text-duo-text sm:text-[4rem]">
-            <span>{secs(elapsed)}</span>
-          </p>
-          <p className="ui text-[0.875rem] text-text-2">
-            {misses ? `${misses} ${misses === 1 ? "miss" : "misses"} (+2s penalty each)` : "Flawless run · zero misses"}
-            {best !== null ? ` · best ${secs(best)}` : ""}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={again}
-              className="btn-accent ui inline-flex h-11 items-center gap-2 rounded-xl px-6 text-[0.875rem] font-semibold transition-all active:scale-[0.98]"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" /> Play again
-            </button>
-            <ButtonLink href={only ? `/feed?nb=${only}` : "/feed"} variant="secondary" className="rounded-xl">
-              Practise
-            </ButtonLink>
-          </div>
-        </div>
+        <Finish
+          role="status"
+          className="mx-auto max-w-2xl"
+          icon={record ? "trophy" : "puzzle"}
+          hue={2}
+          celebrate
+          title={secs(elapsed)}
+          line={`${record ? "Your best yet. " : ""}${misses ? `${misses} ${misses === 1 ? "miss" : "misses"}, two seconds each.` : "No misses."}${!record && best !== null ? ` Best ${secs(best)}.` : ""}`}
+          actions={
+            <>
+              <Link href={only ? `/feed?nb=${only}` : "/feed"} className={quietPill}>
+                Practise
+              </Link>
+              <button type="button" onClick={again} className={pill}>
+                Play again
+              </button>
+            </>
+          }
+        />
       ) : (
-        <>
-          <div className="ui mb-3.5 flex items-center justify-between gap-2 px-0.5 text-[0.8125rem] text-text-2">
-            <span>Tap a term and its matching definition. {start === null ? "Timer starts on first tap." : ""}</span>
-            <span className="mono shrink-0 font-medium text-text">
-              {matched.size}/{pairs}
-            </span>
-          </div>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3" aria-label="Tiles">
+        <div className="flex min-h-0 flex-1 flex-col justify-center pt-2">
+          <ul
+            className="grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:max-h-[40rem] lg:grid-cols-4"
+            aria-label="Tiles"
+          >
             {tiles.map((t) => {
               const gone = matched.has(t.pair);
               const isPicked = picked === t.id;
               const isWrong = wrong.includes(t.id);
               // Keep button textContent strictly equal to {t.text} for E2E exact regex matching
               return (
-                <li key={t.id}>
+                <li key={t.id} className="min-h-0">
                   <button
                     type="button"
                     onClick={() => tap(t)}
                     disabled={gone}
                     aria-pressed={isPicked}
+                    title={t.full === t.text ? undefined : t.full}
                     data-state={gone ? "right" : isWrong ? "wrong" : isPicked ? "picked" : undefined}
                     className={cn(
-                      "tile-duo ui relative flex min-h-[6.75rem] w-full items-center justify-center p-3.5 text-center leading-snug transition-[background-color,border-color,opacity,transform,box-shadow] duration-200 sm:min-h-32",
-                      t.side === "term" ? "font-display text-[1rem] font-semibold tracking-tight text-text" : "text-[0.84375rem] font-normal text-text-2",
+                      "tile-duo ui flex size-full items-center justify-center overflow-hidden px-3 py-2 text-center duration-200 sm:px-5",
+                      t.side === "term" ? "serif text-[1.1875rem] leading-[1.15] sm:text-[1.5rem]" : "text-[0.8125rem] leading-[1.3] sm:text-[0.9375rem] sm:leading-snug",
                       gone && "pointer-events-none scale-95 opacity-0",
                       isWrong && "animate-shake",
                     )}
                   >
-                    {t.text}
+                    <span className={cn(t.side === "meaning" && "line-clamp-4 sm:line-clamp-5")}>{t.text}</span>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </>
+        </div>
       )}
-    </div>
+    </Stage>
   );
 }
 

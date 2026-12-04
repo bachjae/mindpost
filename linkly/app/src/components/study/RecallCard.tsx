@@ -1,19 +1,21 @@
 "use client";
-// Written recall card: answer from memory, get marked by AI, see source evidence & FSRS next interval.
+// A written question: answer from memory, get it marked, see what the notes say and when it comes back.
 import { noteStudy } from "@/lib/methods";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Minus, X } from "lucide-react";
-import { Clock, Lightbulb } from "@/components/Icon3D";
+import { ArrowRight } from "@phosphor-icons/react";
+import { Art3D } from "@/components/Art3D";
+import { Icon3D } from "@/components/Icon3D";
+import { artFor } from "@/components/NotebookArt";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskIn, TaskOut } from "@/lib/ai/schemas";
 import { addMyth, addWrongAnswer, applyLinkReview, applyMythReview, conceptById, recordAsked, relatedStatements, removeLink, studyText } from "@/lib/notebook";
 import { learnerFor } from "@/lib/learner";
 import { questionDepth, ratingFromAttempt } from "@/lib/srs";
-import { isGhost, linkVerb, whyQuestion, type QuestionDepth, type Rating } from "@/lib/types";
+import { isGhost, linkVerb, whyQuestion, type Notebook, type QuestionDepth, type Rating } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { IdeaIcon } from "../learn/icons";
-import { Label, Spinner } from "../ui";
+import { pill, textButton } from "../practice/Stage";
+import { Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 
 export interface TutorResult {
@@ -28,7 +30,6 @@ export interface TutorResult {
 
 type Verdict = TaskOut<"grade">["verdict"];
 const VERDICT: Record<Verdict, string> = { correct: "Correct", partial: "Partly right", incorrect: "Not yet", low_effort: "Not yet" };
-const DEPTH: Record<QuestionDepth, string> = { explain: "Explain", apply: "Apply", transfer: "What if" };
 
 export function dueText(iso?: string) {
   if (!iso) return "";
@@ -50,8 +51,8 @@ interface Marked {
 }
 
 function Shell({
+  nb,
   kicker,
-  cue,
   question,
   busy,
   marked,
@@ -65,8 +66,8 @@ function Shell({
   nextDue,
   myAnswer,
 }: {
+  nb?: Notebook;
   kicker: string;
-  cue?: React.ReactNode;
   question: string;
   busy: boolean;
   marked: Marked | null;
@@ -83,170 +84,111 @@ function Shell({
   const [text, setText] = useState("");
   const contRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (marked) contRef.current?.focus();
+    if (marked) contRef.current?.focus({ preventScroll: true });
   }, [marked]);
   const submit = () => {
     if (text.trim() && !busy) onCheck(text.trim());
   };
+  // Evidence that says the same as the answer above it adds nothing.
+  const sources = marked ? [...new Set(marked.sources)].filter((x) => !marked.answer.includes(x.trim().replace(/[.\s]+$/, ""))).slice(0, 3) : [];
+  const tone = !marked || marked.verdict === "correct" ? "text-duo-text" : marked.verdict === "partial" ? "text-text" : "text-miss-text";
 
   return (
-    <article className="flex flex-col gap-4">
-      <header className="card-hue animate-rise space-y-4 p-6" data-hue={5}>
-        <div className="flex items-center justify-between gap-2">
-          <Label className="mono text-[0.75rem] font-medium uppercase tracking-wider">{kicker}</Label>
-          {!marked && (
-            <span aria-hidden="true" className="hidden items-center gap-1 text-[0.75rem] text-muted sm:inline-flex">
-              <kbd className="kbd">↵</kbd> check
-            </span>
+    <article className="flex flex-1 flex-col">
+      <div className="animate-rise my-auto py-4 low:py-1">
+        <p className="ui flex min-w-0 items-center gap-2.5 text-[0.875rem] text-text-2">
+          {nb && <Art3D name={artFor(nb)} eager className="size-9 shrink-0" />}
+          <span className="truncate">{kicker}</span>
+        </p>
+        <h2
+          className={cn(
+            "serif mt-2 leading-[1.2]!",
+            marked || question.length > 220 ? "text-[1.375rem] sm:text-[1.5rem] low:text-[1.25rem]" : question.length > 130 ? "text-[1.375rem] sm:text-[1.625rem]" : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]",
           )}
-        </div>
-        {cue}
-        <h2 className="text-[1.4375rem] font-semibold leading-snug tracking-tight sm:text-[1.625rem]" aria-live="polite">
+          aria-live="polite"
+        >
           {question || <span className="animate-blink text-muted">Writing a question…</span>}
         </h2>
-      </header>
 
-      {!marked ? (
-        <>
-          <AnswerField value={text} onChange={setText} onSubmit={submit} autoFocus disabled={busy || !question} placeholder="Answer from memory…" rows={3} />
-          {hint && (
-            <p className="flex gap-2.5 rounded-xl border border-[#f59e0b]/25 bg-[#f59e0b]/10 p-3.5 text-[0.875rem] leading-relaxed text-text">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-warn" strokeWidth={1.85} aria-hidden="true" />
-              <span>{hint}</span>
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy || !text.trim() || !question}
-            className="btn-accent ui flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[0.9375rem] font-semibold transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
-          >
-            {busy ? <Spinner /> : null} Check
-          </button>
-          <div className="ui flex flex-wrap justify-center gap-2 text-[0.8125rem]">
-            <button type="button" onClick={onDontKnow} disabled={busy || !question} className={pill}>
-              I don&apos;t know
-            </button>
-            {onHint && !hint && (
-              <button type="button" onClick={onHint} disabled={busy} className={pill}>
-                Hint
-              </button>
-            )}
-            {onSkip && (
-              <button type="button" onClick={onSkip} disabled={busy} className={pill}>
-                Skip
-              </button>
-            )}
-            {onRemove && (
-              <button
-                type="button"
-                onClick={onRemove}
-                disabled={busy}
-                className={cn(pill, "border-dashed text-muted hover:border-[#f43f5e]/40 hover:text-miss-text")}
-                title="Remove this connection from the notebook"
-              >
-                Wrong, remove it
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="animate-pop space-y-4" data-verdict={marked.verdict}>
-          {myAnswer && (
-            <div className="flex justify-end">
-              <p className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-border bg-surface-2 px-4 py-3 text-[0.9375rem] text-text">
-                {myAnswer}
+        {!marked ? (
+          <>
+            <AnswerField value={text} onChange={setText} onSubmit={submit} autoFocus disabled={busy || !question} placeholder="Answer from memory" rows={3} className="mt-6 low:mt-4" />
+            {hint && (
+              <p className="frost animate-pop-in mt-4 flex items-start gap-3 rounded-[1.25rem] px-5 py-4 text-[0.9375rem] leading-relaxed text-text low:mt-3 low:py-3">
+                <Icon3D name="bulb" className="size-7" />
+                <span className="min-w-0 pt-0.5">{hint}</span>
               </p>
-            </div>
-          )}
-
-          <div
-            className={cn(
-              "rounded-2xl border p-5",
-              marked.verdict === "correct"
-                ? "border-[#10b981]/35 bg-[#10b981]/10"
-                : marked.verdict === "partial"
-                  ? "border-[#f59e0b]/35 bg-[#f59e0b]/10"
-                  : "border-[#f43f5e]/35 bg-[#f43f5e]/10",
             )}
-          >
-            <div className="ui flex flex-wrap items-center justify-between gap-2">
-              <div
-                className={cn(
-                  "flex items-center gap-2.5 text-[1.125rem] font-semibold",
-                  marked.verdict === "correct"
-                    ? "text-duo-text"
-                    : marked.verdict === "partial"
-                      ? "text-warn"
-                      : "text-miss-text",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "animate-check flex size-7 items-center justify-center rounded-lg text-white",
-                    marked.verdict === "correct"
-                      ? "bg-[#10b981]"
-                      : marked.verdict === "partial"
-                        ? "bg-[#f59e0b]"
-                        : "bg-[#f43f5e]",
-                  )}
-                >
-                  {marked.verdict === "correct" ? (
-                    <Check className="size-4" strokeWidth={2.75} />
-                  ) : marked.verdict === "partial" ? (
-                    <Minus className="size-4" strokeWidth={2.5} />
-                  ) : (
-                    <X className="size-4" strokeWidth={2.75} />
-                  )}
-                </span>
-                {marked.result.removed ? "Removed" : VERDICT[marked.verdict]}
+          </>
+        ) : (
+          <div className="animate-pop" data-verdict={marked.verdict}>
+            {myAnswer && <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-[0.9375rem] text-text-2">You wrote: {myAnswer}</p>}
+            <div className="frost mt-5 rounded-[1.75rem] p-5 sm:p-7 low:mt-3 low:p-5">
+              <div className="flex items-center gap-3.5">
+                <Icon3D name={marked.verdict === "correct" ? "spark" : marked.verdict === "partial" ? "target" : "bulb"} className="animate-check size-11" />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
+                  <p className={cn("serif text-[1.5rem] leading-tight", tone)}>{marked.result.removed ? "Removed" : VERDICT[marked.verdict]}</p>
+                  {nextDue && !marked.result.removed && <p className="ui text-[0.875rem] text-text-2">Comes back {nextDue}</p>}
+                </div>
               </div>
-              {nextDue && !marked.result.removed && (
-                <span className="mono inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
-                  <Clock className="size-3" aria-hidden="true" />
-                  Comes back {nextDue}
-                </span>
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-text">{marked.feedback}</p>
+              {marked.answer && (
+                <div className="mt-4 border-t border-border pt-4">
+                  <p className="ui text-[0.875rem] text-text-2">{marked.verdict === "correct" ? "From your notes" : "The answer"}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-[1rem] leading-relaxed text-text">{marked.answer}</p>
+                  {sources.length > 0 && marked.verdict !== "correct" && (
+                    <ul className="mt-3 space-y-1 text-[0.875rem] text-text-2 max-sm:low:hidden">
+                      {sources.map((s, i) => (
+                        <li key={i}>&ldquo;{s}&rdquo;</li>
+                      ))}
+                    </ul>
+                  )}
+                  {marked.outsideNotes && <p className="ui mt-3 text-[0.8125rem] text-text-2">Partly beyond your notes, so check it.</p>}
+                </div>
               )}
             </div>
-            <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-text">{marked.feedback}</p>
           </div>
+        )}
+      </div>
 
-          {marked.answer && (
-            <div className="sheet p-5">
-              <Label>{marked.verdict === "correct" ? "From your notes" : "The answer"}</Label>
-              <p className="read mt-1.5 whitespace-pre-wrap text-[1.03125rem] text-text">{marked.answer}</p>
-              {marked.sources.length > 0 && marked.verdict !== "correct" && (
-                <ul className="read mt-3.5 space-y-1.5 border-t border-border pt-3 text-[0.875rem] italic text-text-2">
-                  {marked.sources.map((s, i) => (
-                    <li key={i} className="border-l-2 border-accent/50 pl-3">
-                      &ldquo;{s}&rdquo;
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {marked.outsideNotes && <p className="ui mt-3 text-[0.75rem] text-muted">Partly beyond your notes: double-check.</p>}
-            </div>
-          )}
-
-          {onContinue && (
-            <button
-              ref={contRef}
-              type="button"
-              onClick={onContinue}
-              className="btn-accent ui flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[0.9375rem] font-semibold transition-all active:scale-[0.98]"
-            >
-              Continue <ArrowRight className="size-4" strokeWidth={2.25} aria-hidden="true" />
+      <div className="shrink-0 pt-2">
+        {!marked ? (
+          <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <button type="button" onClick={submit} disabled={busy || !text.trim() || !question} title="Press Enter" className={cn(pill, "max-sm:w-full sm:min-w-36")}>
+              {busy ? <Spinner /> : null} Check
             </button>
-          )}
-        </div>
-      )}
+            <div className="flex flex-wrap items-center max-sm:w-full max-sm:justify-center sm:-ml-3.5">
+              <button type="button" onClick={onDontKnow} disabled={busy || !question} className={textButton}>
+                I don&apos;t know
+              </button>
+              {onHint && !hint && (
+                <button type="button" onClick={onHint} disabled={busy} className={textButton}>
+                  Hint
+                </button>
+              )}
+              {onSkip && (
+                <button type="button" onClick={onSkip} disabled={busy} className={textButton}>
+                  Skip
+                </button>
+              )}
+              {onRemove && (
+                <button type="button" onClick={onRemove} disabled={busy} className={cn(textButton, "text-[0.8125rem] text-muted hover:text-miss-text")} title="Remove this connection from the notebook">
+                  Wrong, remove it
+                </button>
+              )}
+            </div>
+          </div>
+        ) : onContinue ? (
+          <div className="flex justify-end">
+            <button ref={contRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "max-sm:w-full sm:min-w-36")}>
+              Continue <ArrowRight className="size-4" weight="bold" aria-hidden />
+            </button>
+          </div>
+        ) : null}
+      </div>
     </article>
   );
 }
-
-const pill =
-  "h-9 rounded-lg border border-border bg-surface px-3.5 font-medium text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text active:scale-[0.98] disabled:opacity-40";
 
 /** Recall one connection between two ideas. */
 export function RecallCard({
@@ -352,24 +294,14 @@ export function RecallCard({
     setMarked({ verdict: "correct", feedback: "Taken out of this notebook. It won't be asked again.", answer: "", sources: [], outsideNotes: false, result: { rating: 3, starsLit: 0, correct: true, removed: true } });
   };
 
+  // The two ideas are named above the question only when the question itself doesn't name them.
+  const asksBoth = !question || [frozen.a, frozen.b].every((x) => question.toLowerCase().includes(x.toLowerCase()));
   const updated = getNotebook(nbId)?.maps.find((m) => m.id === mapId)?.links.find((l) => l.id === linkId);
 
   return (
     <Shell
-      kicker={`${frozen.topic} · ${fresh ? "New" : DEPTH[depth]}`}
-      cue={
-        <div className="ui flex flex-wrap items-center gap-2 text-[0.8125rem] font-medium">
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-3 text-text">
-            <IdeaIcon item={{ label: frozen.a }} className="size-3.5 text-accent" />
-            {frozen.a}
-          </span>
-          <ArrowRight className="size-3.5 text-muted" strokeWidth={2} aria-hidden="true" />
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2/80 px-3 text-text">
-            <IdeaIcon item={{ label: frozen.b }} className="size-3.5 text-accent" />
-            {frozen.b}
-          </span>
-        </div>
-      }
+      nb={nb}
+      kicker={asksBoth ? frozen.topic : `${frozen.topic}: ${frozen.a} and ${frozen.b}`}
       question={question}
       busy={busy}
       marked={marked}
@@ -427,7 +359,8 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
 
   return (
     <Shell
-      kicker="Misconception"
+      nb={nb}
+      kicker="A mix-up to clear up"
       question={question}
       busy={busy}
       marked={marked}

@@ -2,12 +2,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { Mail } from "@/components/Icon3D";
+import { ArrowLeft } from "lucide-react";
+import { Art3D } from "@/components/Art3D";
+import { Icon3D } from "@/components/Icon3D";
 import { Logo } from "@/components/AppShell";
-import { Button, ButtonLink, Card, Input, Spinner } from "@/components/ui";
+import { pillButton } from "@/components/SettingRow";
+import { Button, ButtonLink, Spinner } from "@/components/ui";
 import { cloudEnabled, getSupabase, googleSignInEnabled } from "@/lib/supabase";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { cn } from "@/lib/util";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -57,116 +60,96 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className="plain bg-bg relative flex min-h-dvh flex-col items-center justify-center px-5 py-12"
-    >
-      <div className="w-full max-w-[25rem]">
-        <div className="mb-6 flex items-center justify-between">
-          <Link href="/" aria-label="Stickwell home">
-            <Logo />
-          </Link>
-        </div>
+    <main className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5">
+      <div className="mx-auto grid w-full max-w-[26rem] items-center sm:max-w-[32rem] lg:max-w-[64rem] lg:grid-cols-[1fr_1fr] lg:gap-14 xl:gap-20">
+        <Art3D name="books" eager className="hidden w-full lg:block lg:max-h-[min(32rem,74dvh)]" />
 
-        <Card
-          className="w-full space-y-5 p-6 sm:p-7"
-        >
-          <div>
-            <h1 className="text-[2rem]">Welcome to Stickwell</h1>
-            {enabled && !sent && (
-              <p className="mt-1.5 text-[0.875rem] leading-relaxed text-text-2">
-                Keep your notebooks on every device. Notes you already made here come with you.
-              </p>
-            )}
+        <div className="min-w-0">
+          <div className="flex items-center justify-between">
+            <Link href="/" aria-label="Stickwell home" className="inline-flex h-10 items-center">
+              <Logo />
+            </Link>
+            <Link href="/" className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
+              <ArrowLeft className="size-4" strokeWidth={2} aria-hidden />
+              Back to Stickwell
+            </Link>
           </div>
+          <Art3D name="books" eager className={cn("-ml-2 mt-2 h-32 w-auto sm:-mb-4 sm:h-72 lg:hidden", enabled && "max-sm:[@media(max-height:46rem)]:hidden")} />
 
-          {!enabled ? (
-            <div className="space-y-4">
-              <p className="text-[0.9375rem] leading-relaxed text-text-2">
-                Cloud accounts aren&apos;t configured on this server yet. Your notes and progress are saved locally on this device.
-              </p>
-              <ButtonLink href="/home"  className="h-12 w-full rounded-full">
-                Go to my notebooks
-              </ButtonLink>
-            </div>
-          ) : sent ? (
-            <div role="status" className="space-y-4 rounded-xl border border-border bg-surface-2/70 p-4">
-              <div className="flex items-center gap-2.5 text-text">
-                <CheckCircle2 className="size-5 shrink-0 text-good" strokeWidth={2} aria-hidden />
-                <h2 className="text-[1.0625rem] font-semibold">Check your inbox</h2>
+          <div data-hue="0" className="lens page mt-3 rounded-[1.75rem] p-6 sm:p-8 lg:mt-5">
+            <h1 className="text-[2.125rem] sm:text-[2.5rem]">Welcome to Stickwell</h1>
+
+            {!enabled ? (
+              <>
+                <p className="mt-2 text-pretty text-text-2">Accounts aren&apos;t set up on this server yet. Your notes and progress are saved on this device.</p>
+                <ButtonLink href="/home" className="mt-6 h-12! w-full rounded-full">
+                  Go to my notebooks
+                </ButtonLink>
+              </>
+            ) : sent ? (
+              <div role="status" className="mt-4">
+                <Icon3D name="mail" className="-ml-1 size-16" />
+                <h2 className="serif mt-2 text-[1.5rem]">Check your inbox</h2>
+                <p className="mt-1 text-text-2 [overflow-wrap:anywhere]">
+                  We sent a sign-in link to <strong className="font-semibold text-text">{email}</strong>. Open it on this device.
+                </p>
+                <button type="button" onClick={() => setSent(false)} className={cn(pillButton, "mt-5 h-12! w-full")}>
+                  Use a different email
+                </button>
               </div>
-              <p className="text-[0.875rem] leading-relaxed text-text-2">
-                We sent a sign-in link to <strong className="font-semibold text-text">{email}</strong>. Open it on this device to continue.
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => setSent(false)} className="w-full rounded-lg">
-                Use a different email
-              </Button>
-            </div>
-          ) : (
-            <>
-              {googleOn && (
-                <>
-                  <Button variant="secondary" size="lg" className="w-full rounded-full" onClick={google} disabled={busy !== null}>
-                    {busy === "google" ? <Spinner /> : null} Continue with Google
-                  </Button>
-                  <div className="flex items-center gap-3 text-[0.875rem] text-muted" aria-hidden>
-                    <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-                  </div>
-                </>
-              )}
+            ) : (
+              <>
+                <p className="mt-2 text-pretty text-text-2">Keep your notebooks on every device. Notes you made here come with you.</p>
+                {googleOn && (
+                  <>
+                    <button type="button" className={cn(pillButton, "mt-5 h-12! w-full")} onClick={google} disabled={busy !== null}>
+                      {busy === "google" ? <Spinner /> : null} Continue with Google
+                    </button>
+                    <p className="mt-2 text-center text-[0.875rem] text-text-2" aria-hidden>
+                      or
+                    </p>
+                  </>
+                )}
 
-              <form onSubmit={magic} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <label className="ui block text-[0.8125rem] font-medium text-text" htmlFor="email">
+                <form onSubmit={magic} className={googleOn ? "mt-2" : "mt-5"}>
+                  <label className="sr-only" htmlFor="email">
                     Email
                   </label>
-                  <Input
+                  <input
                     id="email"
                     type="email"
                     required
                     autoComplete="email"
-                    placeholder="you@university.edu"
+                    placeholder="Your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-12 rounded-full border-0 bg-[var(--track)] px-5"
+                    className="h-12 w-full rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted"
                   />
-                </div>
-                <Button
-                  type="submit"
-                  
-                  className="h-12 w-full rounded-full"
-                  disabled={busy !== null || !email.trim()}
-                >
-                  {busy === "email" ? <Spinner /> : <Mail className="size-4" strokeWidth={1.9} aria-hidden />}
-                  Email me a sign-in link
-                </Button>
-              </form>
+                  <Button type="submit" className="mt-3 h-12! w-full rounded-full" disabled={busy !== null || !email.trim()}>
+                    {busy === "email" ? <Spinner /> : null} Email me a sign-in link
+                  </Button>
+                </form>
 
-              {error && (
-                <p role="alert" className="ui rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-2.5 text-[0.8125rem] font-medium text-bad">
-                  {error}
+                {error && (
+                  <p role="alert" className="mt-3 text-[0.875rem] text-bad">
+                    {error}
+                  </p>
+                )}
+
+                <p className="mt-4 text-[0.8125rem] text-text-2">
+                  By continuing you confirm you&apos;re 18 or over and agree to the{" "}
+                  <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+                    Terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
-              )}
-
-              <p className="ui border-t border-border pt-4 text-[0.75rem] leading-relaxed text-muted">
-                By continuing you confirm you&apos;re 18+ and agree to the{" "}
-                <Link href="/terms" className="text-text-2 underline underline-offset-3 hover:text-text">
-                  Terms
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy" className="text-text-2 underline underline-offset-3 hover:text-text">
-                  Privacy Policy
-                </Link>
-                .
-              </p>
-            </>
-          )}
-        </Card>
-
-        <div className="mt-5 text-center">
-          <Link href="/" className="ui inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-text-2 transition-colors hover:text-text">
-            <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden />
-            Back to Stickwell
-          </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </main>

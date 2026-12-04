@@ -9,9 +9,9 @@ function List({ title, items }: { title: string; items: string[] }) {
   return (
     <section>
       <h3 className="font-semibold">{title}</h3>
-      <ul className="mt-1.5 space-y-1.5 text-text-2">
+      <ul className="mt-1 space-y-1 text-text-2">
         {items.map((x) => (
-          <li key={x} className="leading-relaxed">
+          <li key={x} className="leading-snug">
             {x}
           </li>
         ))}
@@ -36,40 +36,51 @@ function Front({ text }: { text: string }) {
 }
 
 export function RecapCard({ recap, onKeep, onNext, last, title = "What to keep" }: { recap: Recap; last?: boolean; onKeep?: () => void; onNext?: () => void; title?: string }) {
+  const lists = [
+    { title: "You showed you know", items: recap.learned },
+    { title: "Still shaky", items: recap.shaky },
+    { title: "Worth asking a teacher", items: recap.ask },
+  ].filter((l) => l.items.length);
   return (
-    <article aria-label={title} data-hue={2} data-recap={last ? "last" : undefined} className="lens page quiet scroll-mt-20 rounded-[1.75rem] px-6 py-6 text-[0.9375rem] sm:px-8 sm:py-7">
-      <header className="flex items-center gap-4">
-        <Art3D name="books" className="-ml-1 size-14 shrink-0" />
-        <div>
-          <h2 className="serif text-[1.625rem]">{title}</h2>
-          <p className="text-[0.875rem] text-text-2">{new Date(recap.at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>
-        </div>
+    <article aria-label={title} data-hue={2} data-recap={last ? "last" : undefined} className="lens page quiet scroll-mt-20 rounded-[1.75rem] px-5 py-5 text-[0.9375rem] sm:px-7 sm:py-6 lg:scroll-mt-8">
+      <header className="flex items-center gap-3">
+        <Art3D name="books" className="-ml-1 size-12 shrink-0" />
+        <h2 className="serif flex-1 text-[1.5rem]">{title}</h2>
+        <p className="text-[0.875rem] text-text-2">{new Date(recap.at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>
       </header>
-      <div className="mt-5 grid gap-6 sm:grid-cols-2">
-        <List title="You showed you know" items={recap.learned} />
-        <List title="Still shaky" items={recap.shaky} />
-        <List title="Worth asking a teacher" items={recap.ask} />
-      </div>
+      {lists.length > 0 && (
+        // The first list on the left, the others on the right of it.
+        <div className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <List {...lists[0]} />
+          {lists.length > 1 && (
+            <div className="space-y-4">
+              {lists.slice(1).map((l) => (
+                <List key={l.title} {...l} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {recap.cards.length > 0 && (
-        <section className="mt-6">
+        <section className="mt-5">
           <h3 className="font-semibold">{recap.cards.length === 1 ? "A card from this" : `${recap.cards.length} cards from this`}</h3>
           <ul className="mt-1 divide-y divide-border">
             {recap.cards.map((c) => (
-              <li key={c.front} className="py-3">
+              <li key={c.front} className="grid gap-x-8 py-2 leading-snug sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <p>
                   <Front text={c.front} />
                 </p>
-                <p className="mt-0.5 text-text-2">{c.back}</p>
+                <p className="text-text-2">{c.back}</p>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {recap.cards.length > 0 &&
           onKeep &&
           (recap.kept ? (
-            <p className="inline-flex h-11 items-center gap-2 text-text-2" role="status">
+            <p className="inline-flex h-11 items-center gap-2 pr-3 text-text-2" role="status">
               <Check className="size-4" aria-hidden /> In your flashcards
             </p>
           ) : (
@@ -78,7 +89,7 @@ export function RecapCard({ recap, onKeep, onNext, last, title = "What to keep" 
             </button>
           ))}
         {recap.next && onNext && (
-          <button type="button" onClick={onNext} className="inline-flex min-h-11 items-center rounded-full bg-[var(--track)] px-5 py-2 text-left font-medium transition-colors hover:bg-surface-3">
+          <button type="button" onClick={onNext} className="inline-flex min-h-11 items-center rounded-full bg-[var(--track)] px-5 py-2 text-left font-medium leading-snug transition-colors hover:bg-surface-3">
             Next: {recap.next}
           </button>
         )}

@@ -4,6 +4,8 @@
 /* A laptop window: wide, but not tall. "tiny" is the shortest of them. */
 @custom-variant short (@media (min-width: 64rem) and (max-height: 56rem));
 @custom-variant tiny (@media (min-width: 64rem) and (max-height: 45rem));
+/* Any window that is short, phones included. */
+@custom-variant low (@media (max-height: 45rem));
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
   @media (prefers-color-scheme: dark) {
@@ -478,7 +480,7 @@ p { text-wrap: pretty; }
 .confetti-bit { position: absolute; width: 0.55rem; height: 0.8rem; border-radius: 2px; animation: confetti 1.1s cubic-bezier(.15,.7,.3,1) both; }
 
 @keyframes pop-in { 0% { opacity: 0; transform: translateY(10px) scale(0.97); } 100% { opacity: 1; transform: none; } }
-.animate-pop-in { animation: pop-in 0.24s cubic-bezier(.16, 1, .3, 1) both; }
+.animate-pop-in { animation: pop-in 0.24s cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes shake-x { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
 .animate-shake { animation: shake-x 0.32s ease-in-out both; }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
@@ -495,7 +497,7 @@ p { text-wrap: pretty; }
 
   /* Subject-illuminated surface card */
   .card-hue {
-    background: radial-gradient(120% 90% at 100% 0%, var(--hue-glow, var(--accent-soft)), transparent 65%), var(--surface);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
     box-shadow: inset 0 1px 0 var(--border-glow), var(--shadow);
@@ -510,11 +512,7 @@ p { text-wrap: pretty; }
 
   /* Squircle icon badge */
   .emblem-hue {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--hue-accent, var(--accent)) 22%, var(--surface-2)),
-      color-mix(in srgb, var(--hue-accent, var(--accent)) 8%, var(--surface))
-    );
+    background: color-mix(in srgb, var(--hue-accent, var(--accent)) 14%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--hue-accent, var(--accent)) 30%, var(--border));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     color: var(--hue-accent, var(--accent));
@@ -548,7 +546,7 @@ p { text-wrap: pretty; }
 
   /* Flagship Electric Indigo CTA */
   .btn-accent {
-    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 90%, black));
+    background: var(--accent);
     color: var(--on-accent);
     border: 1px solid color-mix(in srgb, var(--accent) 60%, white 20%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px -4px var(--accent-glow);
@@ -557,7 +555,7 @@ p { text-wrap: pretty; }
   }
   @media (hover: hover) {
     .btn-accent:hover:not(:disabled) {
-      background: linear-gradient(180deg, var(--accent), var(--accent));
+      background: var(--accent-hover);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px -4px var(--accent-glow);
     }
   }
@@ -608,13 +606,13 @@ p { text-wrap: pretty; }
     transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, filter 150ms ease;
   }
   .btn-duo {
-    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 90%, black));
+    background: var(--accent);
     color: var(--on-accent);
     border: 1px solid color-mix(in srgb, var(--accent) 60%, white 20%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px -4px var(--accent-glow);
   }
   .btn-duo-red {
-    background: linear-gradient(180deg, #e11d48, #be123c);
+    background: #be123c;
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px -4px rgba(244, 63, 94, 0.32);
@@ -694,15 +692,12 @@ p { text-wrap: pretty; }
 @media (hover: hover) { .press:hover { background-color: var(--surface-2); border-color: var(--border-strong); } }
 .press:active { transform: scale(0.988); }
 
-.hatch {
-  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
-}
-
+/* These end "backwards" on purpose: an opacity animation that holds its last frame stops glass inside it from seeing the page. */
 @keyframes rise {
   0% { opacity: 0; transform: translateY(8px); }
   100% { opacity: 1; transform: translateY(0); }
 }
-.animate-rise { animation: rise 0.36s cubic-bezier(.16, 1, .3, 1) both; }
+.animate-rise { animation: rise 0.36s cubic-bezier(.16, 1, .3, 1) backwards; }
 .delay-1 { animation-delay: 50ms; } .delay-2 { animation-delay: 100ms; } .delay-3 { animation-delay: 150ms; } .delay-4 { animation-delay: 200ms; } .delay-5 { animation-delay: 250ms; }
 
 @keyframes ring-fill { from { stroke-dashoffset: var(--ring-len); } }
@@ -742,7 +737,7 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
   0% { opacity: 0; }
   100% { opacity: 1; }
 }
-.animate-pop { animation: pop 0.2s ease-out both; }
+.animate-pop { animation: pop 0.2s ease-out backwards; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .animate-blink { animation: blink 1.2s ease-in-out infinite; }
 
@@ -861,8 +856,15 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
 .plain :is(h1, .serif) { font-family: var(--font-newsreader), Georgia, serif; font-weight: 400; font-variant-numeric: lining-nums; letter-spacing: -0.03em; }
 .plain h1 { line-height: 1.05; }
 .plain h2.serif { line-height: 1.08; }
-.plain .btn-accent { background: var(--primary); border-color: transparent; box-shadow: none; }
-.plain .btn-accent:hover:not(:disabled) { background: var(--primary-hover); box-shadow: none; }
+/* Buttons: near-black pills. One that is waiting for an answer keeps its shape and its words, without the weight. */
+.plain :is(.btn-accent, .btn-duo, .btn-duo-red) { background: var(--primary); color: var(--on-primary); border-color: transparent; box-shadow: none; }
+.plain :is(.btn-accent, .btn-duo, .btn-duo-red):hover:not(:disabled) { background: var(--primary-hover); box-shadow: none; filter: none; }
+.plain :is(.btn-accent, .btn-duo, .btn-duo-red):disabled { background: var(--track); color: var(--text-2); opacity: 1; }
+.plain :is(.btn-duo, .btn-duo-red, .btn-duo-quiet) { border-radius: 9999px; font-weight: 500; }
+.plain .btn-duo-quiet { background: var(--track); color: var(--text); border-color: transparent; box-shadow: none; }
+.plain .btn-duo-quiet:hover:not(:disabled) { background: var(--surface-3); }
+.plain .kbd { font-family: var(--font-sans); border: 0; box-shadow: none; background: var(--track); color: var(--text-2); }
+.plain .mono:not(code) { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
 .plain :is(a, button):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .plain :is(.glass) { background: var(--surface); backdrop-filter: none; }
 .plain .emblem-hue { background: var(--surface-2); border-color: var(--border); box-shadow: none; color: var(--text-2); }
@@ -892,3 +894,30 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 /* A dropdown drawn like the other pills, not like the browser's. */
 .pick { appearance: none; height: 2.5rem; border: 0; border-radius: 9999px; padding: 0 2.25rem 0 1rem; color: var(--text); font-size: 0.875rem; background: var(--track) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 0.875rem center; }
 .pick option { background: var(--surface); color: var(--text); }
+
+/* An answer to choose: a pane of clear glass. What became of it is a soft fill and an icon, never a slab of colour. */
+.plain .tile-duo { border: 0; border-radius: 1.125rem; color: var(--text); background: color-mix(in srgb, var(--surface) 64%, transparent); backdrop-filter: blur(28px) saturate(1.3); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 55%, transparent), var(--tile-cast); }
+.plain { --tile-cast: 0 0 0 1px rgba(70, 50, 20, 0.07), 0 10px 22px -14px rgba(70, 50, 20, 0.26); @variant dark { --tile-cast: 0 10px 22px -14px rgba(0, 0, 0, 0.7); } }
+@media (hover: hover) { .plain .tile-duo:hover:not(:disabled):not([data-state]), .plain .tile-duo:hover:not(:disabled)[data-state="idle"] { background: var(--surface); } }
+.plain .tile-duo[data-state="picked"] { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--text), var(--tile-cast); }
+.plain .tile-duo[data-state="right"] { background: color-mix(in srgb, var(--duo-text) 8%, var(--duo-soft)); color: var(--duo-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--duo-text) 45%, transparent); }
+.plain .tile-duo[data-state="wrong"] { background: color-mix(in srgb, var(--miss-text) 6%, var(--miss-soft)); color: var(--miss-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--miss-text) 45%, transparent); }
+.plain .tile-duo[data-state="dim"] { background: color-mix(in srgb, var(--surface) 76%, transparent); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+@media (prefers-reduced-transparency: reduce) { .plain .tile-duo { background: var(--surface); backdrop-filter: none; } }
+/* A field to answer in, cut from the same glass. */
+.plain .field { border: 0; border-radius: 1.125rem; color: var(--text); background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(28px) saturate(1.3); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--border-strong), var(--tile-cast); transition: box-shadow 150ms ease, background-color 150ms ease; }
+.plain .field:focus-within, .plain .field:focus { background: var(--surface); box-shadow: inset 0 0 0 2px var(--text), var(--tile-cast); outline: none; }
+.plain .field.field-right { background: color-mix(in srgb, var(--duo-text) 8%, var(--duo-soft)); color: var(--duo-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--duo-text) 45%, transparent); }
+.plain .field.field-wrong { background: color-mix(in srgb, var(--miss-text) 6%, var(--miss-soft)); color: var(--miss-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--miss-text) 45%, transparent); }
+
+/* A screen that fills its window: a bar at the top, one thing in the middle, its buttons at the bottom. */
+.plain main:has(> .stage) { display: flex; flex-direction: column; padding-block: 0.75rem max(1rem, env(safe-area-inset-bottom)); }
+.plain main:has(> .stage-wide) { max-width: 66rem; }
+@media (min-width: 64rem) { .plain main:has(> .stage) { padding-block: 1.25rem 1.5rem; } }
+@media (min-width: 64rem) and (max-height: 45rem) { .plain main:has(> .stage) { padding-block: 0.75rem 1rem; } }
+/* With the app's chrome around it: clear of the floating dock on phones. */
+.plain main:has(> .stage-chrome) { padding-bottom: 7rem; }
+@media (min-width: 40rem) { .plain main:has(> .stage-chrome) { padding-bottom: 2.5rem; } }
+.plain .stage { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; }
+.plain .stage > .disc { z-index: -1; background: var(--c, var(--pop-0)); }
+.plain .stage[data-hue="1"] { --c: var(--pop-1); } .plain .stage[data-hue="2"] { --c: var(--pop-2); } .plain .stage[data-hue="3"] { --c: var(--pop-3); } .plain .stage[data-hue="4"] { --c: var(--pop-4); } .plain .stage[data-hue="5"] { --c: var(--pop-5); }

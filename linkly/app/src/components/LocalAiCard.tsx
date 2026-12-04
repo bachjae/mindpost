@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { pillButton, SettingGroup } from "@/components/SettingRow";
+import { Choice, pillButton } from "@/components/SettingRow";
 import { Button, ProgressBar } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { availableModels, checkDevice, downloadGB, freeSpaceGB, localAiEnabled, recommendedModel, removeLocalAi, startLocalAi, useLocalAi } from "@/lib/ai/local/engine";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/util";
 const gb = (n: number) => `${n.toFixed(1)} GB`;
 
 /** Settings: free AI (Gemma or Qwen) that runs on this device. No account, no key. */
-export function LocalAiCard() {
+export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const toast = useToast();
   const s = useLocalAi();
   const [pick, setPick] = useState<string | null>(null);
@@ -48,16 +48,15 @@ export function LocalAiCard() {
   };
 
   return (
-    <SettingGroup id="local-ai" title="Free AI on this device" note="Your notes never leave it.">
-      <div className="space-y-4 py-5">
+    <Choice id="local-ai" icon="lock" title="Free AI on this device" note="Your notes never leave it." open={open} onToggle={onToggle} className="md:pl-7">
       {s.supported === false ? (
-        <p className="text-[0.9375rem] text-text-2" role="note">
+        <p className="text-[0.875rem] text-text-2" role="note">
           {s.unsupportedReason}
         </p>
       ) : active && s.status !== "error" ? (
-        <div className="space-y-2">
+        <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="ui flex items-center gap-2 text-[0.875rem] font-semibold text-text" data-testid="local-ai-on">
+            <span className="flex items-center gap-2 font-medium" data-testid="local-ai-on">
               <Check className="size-4 shrink-0 text-good" strokeWidth={2.25} aria-hidden />
               <span>
                 On: {active.name}
@@ -69,14 +68,14 @@ export function LocalAiCard() {
             </button>
           </div>
           {s.notKept && (
-            <p className="ui text-[0.8125rem] text-text-2" role="note">
+            <p className="text-[0.875rem] text-text-2" role="note">
               This browser didn&apos;t keep the download (a private window, or not enough space), so it will download again next time.
             </p>
           )}
-        </div>
+        </>
       ) : (
         <>
-          <div className="space-y-2" role="radiogroup" aria-label="Model">
+          <div className="-mx-3 space-y-0.5" role="radiogroup" aria-label="Model">
             {models.map((m) => {
               const selected = chosen === m.key;
               return (
@@ -87,57 +86,49 @@ export function LocalAiCard() {
                   aria-checked={selected}
                   disabled={working}
                   onClick={() => setPick(m.key)}
-                  className={cn(
-                    "flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left transition-colors",
-                    selected ? "bg-surface shadow-[var(--shadow)]" : "hover:bg-[var(--track)]",
-                  )}
+                  className={cn("block min-h-10 w-full rounded-2xl px-3 py-2 text-left text-[0.875rem] transition-colors", selected ? "bg-surface shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)]")}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-[0.875rem] font-semibold text-text">
-                      <span>{m.name}</span>
-                      {m.key === recommendedModel()?.key ? (
-                        <span className="text-[0.8125rem] font-normal text-text-2">
-                          Suggested here
-                        </span>
-                      ) : null}
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className={cn(selected && "font-semibold text-text")}>{m.name}</span>
+                    <span className="shrink-0 tabular-nums text-text-2">{gb(downloadGB(m))}</span>
+                  </span>
+                  {selected && (
+                    <span className="mt-0.5 block text-[0.8125rem] text-text-2">
+                      {m.key === recommendedModel()?.key && "Suggested here. "}
+                      {m.blurb}
                     </span>
-                    <span className="mt-0.5 block text-[0.8125rem] text-text-2">{m.blurb}</span>
-                  </span>
-                  <span className="shrink-0 text-[0.875rem] tabular-nums text-text-2">
-                    {gb(downloadGB(m))}
-                  </span>
+                  )}
                 </button>
               );
             })}
-            {s.supported === null && <p className="ui text-[0.8125rem] text-text-2">Checking this device…</p>}
+            {s.supported === null && <p className="px-3 text-[0.875rem] text-text-2">Checking this device…</p>}
           </div>
 
           {working ? (
             <div className="space-y-2" role="status">
-              <ProgressBar value={s.progress} label={s.status === "downloading" ? "Downloading" : "Loading"} />
-              <p className="ui text-[0.8125rem] text-text-2">
+              <ProgressBar value={s.progress} label={s.status === "downloading" ? "Downloading" : "Loading"} color="var(--orange)" />
+              <p className="text-[0.8125rem] text-text-2">
                 {s.status === "downloading"
-                  ? `Downloading once: ${gb(s.loadedBytes / 1e9)} of ${gb(s.totalBytes / 1e9)}. You can keep using Stickwell; it picks up where it stopped if interrupted.`
+                  ? `Downloading once: ${gb(s.loadedBytes / 1e9)} of ${gb(s.totalBytes / 1e9)}. Keep using Stickwell; it picks up where it stopped if interrupted.`
                   : "Loading the model into memory…"}
               </p>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button onClick={turnOn} disabled={!chosen || !models.length} className="h-12 rounded-full px-7">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <Button onClick={turnOn} disabled={!chosen || !models.length} className="h-11! rounded-full px-5!">
                 Download and turn on
               </Button>
-              {free !== undefined && <span className="text-[0.875rem] text-muted">{gb(free)} free</span>}
+              {free !== undefined && <span className="text-[0.8125rem] text-muted">{gb(free)} free</span>}
             </div>
           )}
 
           {s.status === "error" && s.error && (
-            <p className="ui rounded-xl border border-bad/30 bg-bad-soft px-3.5 py-2.5 text-[0.8125rem] text-bad" role="alert">
+            <p className="text-[0.875rem] text-bad" role="alert">
               {s.error}
             </p>
           )}
         </>
       )}
-      </div>
-    </SettingGroup>
+    </Choice>
   );
 }

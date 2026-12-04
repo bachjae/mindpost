@@ -87,7 +87,7 @@ export function LevelLink({ className }: { className?: string }) {
 }
 
 function Count({ n }: { n: number }) {
-  return <span className="ml-auto rounded-full bg-[var(--badge)] px-2 py-0.5 text-[0.75rem] font-semibold tabular-nums text-[var(--badge-text)]">{n > 99 ? "99+" : n}</span>;
+  return <span className="ml-auto rounded-full bg-[var(--badge)] px-2 py-0.5 text-[0.8125rem] font-semibold leading-[1.15rem] tabular-nums text-[var(--badge-text)]">{n > 99 ? "99+" : n}</span>;
 }
 
 const TABS: { href: string; label: string; icon: Icon3DName; match: (p: string) => boolean }[] = [
@@ -184,14 +184,14 @@ export function AppShell({
       {/* Wide screens: sidebar */}
       {!focus && (
         <aside className="plain ui fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-[1.5rem] frost p-3 lg:flex">
-          <div className="flex h-11 items-center px-2">
+          <div className="flex h-11 shrink-0 items-center px-2">
             <Link href="/home" aria-label="Stickwell home" className="inline-flex items-center">
               <Logo className="text-[1.125rem]" />
             </Link>
-            <span className="ml-auto rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">Beta</span>
+            <span className="ml-auto text-[0.8125rem] text-muted">Beta</span>
           </div>
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex shrink-0 gap-2 tiny:mt-1.5">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -200,7 +200,7 @@ export function AppShell({
             >
               <Icon3D name="search" className="size-5" />
               Search
-              <kbd className="ml-auto font-sans text-[0.75rem] text-muted">⌘K</kbd>
+              <kbd className="ml-auto font-sans text-[0.8125rem] text-muted">⌘K</kbd>
             </button>
             <Link
               href="/new"
@@ -213,7 +213,7 @@ export function AppShell({
             </Link>
           </div>
 
-          <nav aria-label="Main" className="mt-4 flex flex-col gap-1">
+          <nav aria-label="Main" className="mt-4 flex shrink-0 flex-col gap-1 tiny:mt-2.5 tiny:gap-0">
             {TABS.filter((t) => t.href !== "/new").map(({ href, label, icon, match }) => {
               // Inside a notebook it's the notebook's own row that is lit, not Home.
               // On a notebook, its own row below is the one that lights up.
@@ -229,8 +229,8 @@ export function AppShell({
           </nav>
 
           {shown && notebooks.length > 0 && (
-            <nav aria-label="Notebooks" className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto border-t border-border pt-4">
-              <p className="px-3 pb-1 text-[0.75rem] font-medium text-muted">Notebooks</p>
+            <nav aria-label="Notebooks" className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto border-t border-border pt-4 tiny:mt-2.5 tiny:gap-0.5 tiny:pt-2.5">
+              <p className="px-3 pb-1 text-[0.8125rem] font-medium text-muted tiny:pb-0.5">Notebooks</p>
               {notebooks.slice(0, 12).map((nb) => {
                 const active = pathname.startsWith(`/nb/${nb.id}`);
                 return (
@@ -246,13 +246,13 @@ export function AppShell({
           )}
 
           {shown && (
-            <div className="mt-auto pt-3">
+            <div className="mt-auto shrink-0 pt-3 tiny:pt-2">
               <div className="rounded-2xl bg-surface p-2.5 shadow-[var(--shadow)]">
                 <div className="flex items-center gap-2">
                   <Avatar className="size-9 bg-[var(--deep)]! text-[0.875rem] text-[var(--cream)]! hover:bg-[var(--deep-2)]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate px-1.5 text-[0.875rem] font-semibold leading-tight">{profile.displayName?.trim() || "You"}</span>
-                    <LevelLink className="block py-0 text-[0.75rem]" />
+                    <LevelLink className="block py-0" />
                   </span>
                   <StreakChip />
                   {settingsLink}
@@ -309,8 +309,8 @@ export function AppShell({
             ? "min-h-0 max-w-none pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-0"
             : wide
               ? "max-w-none"
-              : cn("px-5 pt-6 sm:px-6 lg:px-12", "lg:pt-12", narrow || focus ? "max-w-3xl" : "max-w-3xl lg:max-w-[64rem]"),
-          !wide && !immersive && (focus ? "pb-8" : "pb-32 sm:pb-16"),
+              : cn("px-5 pt-4 sm:px-6 lg:px-12 lg:pt-8", narrow || focus ? "max-w-3xl" : "max-w-3xl lg:max-w-[64rem]"),
+          !wide && !immersive && (focus ? "pb-8" : "pb-28 sm:pb-10"),
         )}
       >
         {shown ? (

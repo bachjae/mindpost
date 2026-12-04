@@ -1,3 +1,35 @@
+# START HERE (2026-12-04): round 2, "fit to screen", is mid-way
+
+> The rest of this document describes round 1 (Nov/Dec 2026). The design direction in its sections 4 and 5
+> is **superseded**: read BOARD.md entry **#28** for the current style (Stickwell, plain cream, glass, 3D art) and rules.
+
+**User request (round 2):** (1) the landing hero must take over the entire screen; (2) app screens that are crowded or make
+you scroll for no reason must fit. Rule from #28: a screen that is not a document fits its window (1440x900 and 1366x768 at
+most 100%; phones at most 100% for a tool or question, 130% for a list).
+
+**Done** (commit after 6dfb209; details in BOARD #29-#34): all six author slices: landing (hero is exactly one screen at all
+30 test sizes, 320x568 to 3840x2160), home + progress, app shell + notebook header + notes + Practice tab, diagrams + learn
+stepper + talk, review/session/feed/match/nudge restyle, settings + new notes + onboarding/login.
+Partial verification (BOARD #36): tsc, lint, 202 unit tests, build and **Playwright 39 passed / 5 skipped / 0 failed** all green.
+
+**To do, in order:**
+1. Fix the 3 MUST-FIX items in BOARD #36 (talk composer covers last message; Enter after clicking an answer; 60-letter one-word title on phones).
+2. Run the 3 behaviour checks that did not run (#36: "On this page" jumps, `#weak/#plan/#explain` folds, sidebar with 14 notebooks at 1280x600).
+3. Re-run the full suite (code-verifier), then the **visual-verifier**: never ran this round. Measure every screen with the
+   fit audit (below) at 1440x900, 1366x768, 390x844 in light and dark, read the PNGs, route issues by owner (Roster in BOARD.md).
+   Also look at the hero at 600x960, 768x1024, 912x1368, 1024x1366, 844x390, 2560x1440, 3440x1440, 3840x2160 (landing #29: measured, not re-looked at).
+4. Open judgement calls: busy student's Progress Overview is 146% on a 390 phone (target 130); notebook with no guide 141% at 360x740;
+   exam plan / takeaways folds scroll when open; cause-and-effect diagrams 161% on phones; `cloud.spec.ts:65` expects
+   "Edit ideas and connections" on the Notes page though it lives on the Diagrams tab (pre-existing; spec skipped without cloud env).
+5. Commit to `wip/flagship-ui-overhaul`, tell the user (they asked for a phone notification when done). Ask before merging into main.
+
+**Tools:** `HANDOFF/visual/fit.mjs` (every app screen: height %, words, controls, PNGs; usage in its first line) and
+`HANDOFF/visual/hero.mjs` (landing hero OK/CUT/PEEK at 30 sizes). Both default to `BASE=http://localhost:3200` (`npx next dev -p 3200`
+from linkly/app); use `BASE=http://localhost:3123` with `npm run build; npx next start -p 3123`. Keep their PNG output out of git.
+Subagents in the last session hit the 5-hour usage limit when six ran at once: run fewer in parallel.
+
+---
+
 # Linkly flagship UI overhaul — handoff to Claude Code
 
 Last updated: 2026-12-02 11:51 (America/Chicago). Prepared by the Antigravity swarm

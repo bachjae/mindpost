@@ -1,15 +1,15 @@
 "use client";
-// Inline & full-card quick question: marked on the spot (no AI call), scheduled via FSRS,
-// with Raycast keycap badges and crisp emerald/rose feedback.
+// A quick question, in a lesson, a feed card or the pop quiz: marked on the spot (no AI call) and scheduled.
 import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
 import { sameAnswer, type PopQuestion } from "@/lib/pop";
 import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
+import { OptionBody, optionClass, pill, textButton, type OptionState } from "./Stage";
 
 /** Record an answer: the item is scheduled, the day counts it, and points are added. Returns the points earned. */
 export function useRecordAnswer() {
@@ -94,105 +94,68 @@ export function QuickQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, result, autoFocus]);
 
-  const verdict = result && (
-    <div
-      className={cn(
-        "ui animate-pop-in flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-[0.9375rem] font-semibold",
-        result.right
-          ? "border-[#10b981]/30 bg-[#10b981]/10 text-duo-text"
-          : "border-[#f43f5e]/30 bg-[#f43f5e]/10 text-miss-text",
+  const why = q.kind === "choice" ? q.why : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
+  // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
+  const after = (
+    <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>
+      {result && (
+        <div className="animate-pop-in flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <div className={cn("min-w-0 flex-1", why ? "basis-52" : "basis-36")}>
+            <p role="status" className={cn("flex items-center gap-2 text-[1rem] font-medium", result.right ? "text-duo-text" : "text-miss-text")}>
+              {result.right ? <CheckCircle weight="fill" aria-hidden className="size-5 shrink-0" /> : <XCircle weight="fill" aria-hidden className="size-5 shrink-0" />}
+              {result.right ? "Right" : result.gaveUp ? "Here it is" : "Not quite"}
+              <span className="text-[0.8125rem] font-normal text-text-2">+{result.xp} XP</span>
+            </p>
+            {why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{why}</p>}
+          </div>
+          {onNext && (
+            <button ref={nextRef} type="button" onClick={onNext} className={cn(pill, "ml-auto h-11 px-6")}>
+              {nextLabel} <ArrowRight className="size-4" weight="bold" aria-hidden />
+            </button>
+          )}
+        </div>
       )}
-      role="status"
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-md text-white",
-          result.right ? "bg-[#10b981]" : "bg-[#f43f5e]",
-        )}
-      >
-        {result.right ? <Check className="size-3.5" strokeWidth={2.75} /> : <X className="size-3.5" strokeWidth={2.75} />}
-      </span>
-      <span>{result.right ? "Right" : result.gaveUp ? "Here it is" : "Not quite"}</span>
-      <span className="mono ml-auto rounded-md border border-border bg-surface px-2 py-0.5 text-[0.75rem] font-semibold text-text">
-        +{result.xp} XP
-      </span>
     </div>
   );
 
-  const next = result && onNext && (
-    <button
-      ref={nextRef}
-      type="button"
-      onClick={onNext}
-      className={cn(
-        "ui flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[0.875rem] font-semibold text-white transition-all active:scale-[0.98]",
-        result && !result.right
-          ? "bg-[#be123c] shadow-[0_4px_14px_-4px_rgba(244,63,94,0.4)] hover:brightness-105"
-          : "btn-accent",
-      )}
-    >
-      {nextLabel} <ArrowRight className="size-4" strokeWidth={2.25} aria-hidden="true" />
-    </button>
-  );
-
   if (q.kind === "choice") {
+    const long = q.question.length > 130;
     return (
-      <div className="flex flex-col gap-3.5" data-testid="quick-question" data-kind="choice">
+      <div className="flex flex-col gap-4 low:gap-3" data-testid="quick-question" data-kind="choice">
         {/* Keep <p> first inside quick-question for E2E question lookup */}
-        <p className={cn("font-display font-semibold leading-snug tracking-tight", big ? "text-[1.4375rem] sm:text-[1.5625rem]" : "text-[1.0625rem]")}>
-          {q.question}
-        </p>
+        <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>{q.question}</p>
         <ul className="flex flex-col gap-2">
           {q.options.map((o, i) => {
             const isAnswer = i === q.answer;
-            const state = !result ? "idle" : isAnswer ? "right" : i === picked ? "wrong" : "dim";
+            const state: OptionState = !result ? "idle" : isAnswer ? "right" : i === picked ? "wrong" : "dim";
             return (
-              <li key={i}>
+              <li key={i} className={cn(state === "dim" && (big ? "low:hidden" : "hidden"))}>
                 <button
                   type="button"
                   disabled={!!result}
                   aria-pressed={picked === i}
+                  title={autoFocus ? `Press ${i + 1}` : undefined}
                   onClick={() => {
                     setPicked(i);
                     mark(isAnswer);
                   }}
-                  data-state={state === "dim" || state === "idle" ? undefined : state}
-                  className={cn(
-                    "tile-duo ui flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left text-[0.9375rem] font-medium leading-snug",
-                    state === "wrong" && "animate-shake",
-                    state === "dim" && "opacity-45",
-                  )}
+                  data-state={state}
+                  className={optionClass(state, cn("min-h-12 px-4 py-2.5", !big && "text-[0.9375rem]"))}
                 >
-                  {state === "right" ? (
-                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-white">
-                      <Check className="size-3.5" strokeWidth={2.75} />
-                    </span>
-                  ) : state === "wrong" ? (
-                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f43f5e] text-white">
-                      <X className="size-3.5" strokeWidth={2.75} />
-                    </span>
-                  ) : (
-                    <kbd aria-hidden="true" className="kbd flex size-6 shrink-0 items-center justify-center p-0 text-[0.75rem] font-semibold">
-                      {i + 1}
-                    </kbd>
-                  )}
-                  <span className="min-w-0 flex-1">{o}</span>
+                  <OptionBody state={state}>{o}</OptionBody>
                 </button>
               </li>
             );
           })}
         </ul>
-        {verdict}
-        {result && q.why && <p className="read animate-pop-in text-[0.875rem] leading-relaxed text-text-2">{q.why}</p>}
-        {next}
+        {after}
       </div>
     );
   }
 
   return (
     <form
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-4 low:gap-3"
       data-testid="quick-question"
       data-kind="type"
       onSubmit={(e) => {
@@ -200,15 +163,10 @@ export function QuickQuestion({
         if (typed.trim()) mark(sameAnswer(typed, q.answer));
       }}
     >
-      <div className="ui flex items-center justify-between gap-2 text-[0.75rem] font-medium text-text-2">
-        <span>Which term is this?</span>
-        {!result && (
-          <kbd aria-hidden="true" className="kbd hidden sm:inline-block">
-            ↵
-          </kbd>
-        )}
+      <div>
+        <p className="text-[0.875rem] text-text-2">Which term is this?</p>
+        <p className={cn("serif mt-1.5 leading-[1.3]", big ? "text-[1.5rem] sm:text-[1.625rem]" : "text-[1.1875rem]")}>{q.prompt}</p>
       </div>
-      <p className={cn("read leading-relaxed text-text", big ? "text-[1.25rem]" : "text-[1rem]")}>{q.prompt}</p>
       {!result ? (
         <>
           <input
@@ -219,41 +177,22 @@ export function QuickQuestion({
             autoCapitalize="none"
             spellCheck={false}
             aria-label="Your answer"
-            placeholder="Type the term…"
-            className="ui h-12 w-full rounded-xl border border-border bg-surface px-4 text-[1rem] font-medium transition-all placeholder:text-muted hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent-soft focus:outline-none!"
+            placeholder="Type the term"
+            className="field ui h-13 w-full px-5 text-[1rem] placeholder:text-muted"
           />
-          <div className="ui flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={!typed.trim()}
-              className="btn-accent flex h-11 flex-1 items-center justify-center rounded-xl text-[0.875rem] font-semibold transition-all disabled:pointer-events-none disabled:opacity-40"
-            >
-              Check
-            </button>
-            <button
-              type="button"
-              onClick={() => mark(false, true)}
-              className="btn-soft h-11 rounded-xl px-4 text-[0.8125rem] font-medium text-text-2 hover:text-text"
-            >
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" onClick={() => mark(false, true)} className={cn(textButton, "-ml-3.5 h-11")}>
               Don&apos;t know
+            </button>
+            <button type="submit" disabled={!typed.trim()} title="Press Enter" className={cn(pill, "h-11 min-w-32")}>
+              Check
             </button>
           </div>
         </>
       ) : (
         <>
-          <p
-            className={cn(
-              "animate-pop-in rounded-xl border px-4 py-3 font-display text-[1.25rem] font-semibold leading-snug",
-              result.right
-                ? "border-[#10b981]/35 bg-[#10b981]/10 text-duo-text"
-                : "border-border bg-surface-2 text-text",
-            )}
-          >
-            {q.answer}
-          </p>
-          {!result.right && typed.trim() && <p className="ui text-[0.8125rem] text-text-2">You wrote &ldquo;{typed.trim()}&rdquo;.</p>}
-          {verdict}
-          {next}
+          <p className={cn("field animate-pop-in flex min-h-13 items-center px-5 py-2 text-[1.125rem]", result.right ? "field-right" : "")}>{q.answer}</p>
+          {after}
         </>
       )}
     </form>

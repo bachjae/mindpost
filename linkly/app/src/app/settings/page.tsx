@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Icon3D, type Icon3DName } from "@/components/Icon3D";
-import { pillButton, Segmented, SettingGroup, SettingRow, Switch } from "@/components/SettingRow";
+import { NoteAction, pillButton, Segmented, SettingGroup, SettingRow, Switch } from "@/components/SettingRow";
 import { AppShell } from "@/components/AppShell";
-import { Button, Input } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
@@ -22,9 +22,9 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn } from "@/lib/util";
 
 const LEVEL_NOTE = {
-  simple: "Everyday words, short sentences. About ages 11 to 13.",
-  standard: "High school and college courses.",
-  advanced: "Precise terms, conditions and limits. Senior or graduate.",
+  simple: "Everyday words, about ages 11 to 13.",
+  standard: "High school and college.",
+  advanced: "Precise terms, senior or graduate.",
 } as const;
 
 type Tab = "general" | "ai" | "voice" | "scroll-guard" | "data";
@@ -42,6 +42,7 @@ const tabOf = (hash: string): Tab => {
   return TABS.find((t) => t.id === id)?.id ?? ON[id] ?? "general";
 };
 
+const hashNow = () => window.location.hash.replace(/^#/, "");
 const onHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
   return () => window.removeEventListener("hashchange", cb);
@@ -55,12 +56,17 @@ export default function SettingsPage() {
   const { mode, email, notebooks, profile, updateProfile, signOut, deleteAllData } = useLinkly();
   const guest = mode === "guest";
   // The address says which page of settings is open, so links and Back work.
-  const tab = useSyncExternalStore(onHash, () => tabOf(window.location.hash), () => "general" as Tab);
+  const hash = useSyncExternalStore(onHash, hashNow, () => "");
+  const tab = tabOf(hash);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [ai, setAi] = useState<{ mode: string; model: string | null } | null>(null);
   const [ownKey, setOwnKey] = useState(false);
+  // Phones show one AI at a time: the one the address names, else the one in use, until another is picked.
+  const [unfolded, setUnfolded] = useState<{ hash: string; id: string | null } | null>(null);
+  const openAi = unfolded?.hash === hash ? unfolded.id : hash === "local-ai" || (hash !== "gemini" && local && !ownKey) ? "local-ai" : "gemini";
+  const fold = (id: string) => ({ open: openAi === id, onToggle: () => setUnfolded({ hash, id: openAi === id ? null : id }) });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a per-device setting after mount
@@ -107,30 +113,31 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <h1 className="text-[2.5rem] sm:text-[3.5rem]">Settings</h1>
+      <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className="lg:sticky lg:top-8">
+          <h1 className="text-[2.125rem] sm:text-[2.75rem]">Settings</h1>
+          <nav aria-label="Settings" className="mb-3 mt-2.5 grid grid-cols-5 gap-0.5 sm:mb-5 sm:mt-5 sm:gap-1 lg:mb-0 lg:mt-6 lg:flex lg:flex-col">
+            {TABS.map((t) => (
+              <a
+                key={t.id}
+                href={`#${t.id}`}
+                aria-current={tab === t.id ? "page" : undefined}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-2xl py-1.5 text-[0.8125rem] tracking-[-0.02em] transition-colors sm:h-12 sm:flex-row sm:gap-2 sm:rounded-full sm:py-0 sm:text-[0.9375rem] sm:tracking-normal lg:h-11 lg:justify-start lg:gap-2.5 lg:pl-2.5 lg:pr-4",
+                  tab === t.id ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
+                )}
+              >
+                <Icon3D name={t.icon} className="size-7" />
+                {t.label}
+              </a>
+            ))}
+          </nav>
+        </div>
 
-      <div className="mt-6 sm:mt-9 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <nav aria-label="Settings" className="mb-5 grid grid-cols-5 gap-1 lg:sticky lg:top-8 lg:mb-0 lg:flex lg:flex-col">
-          {TABS.map((t) => (
-            <a
-              key={t.id}
-              href={`#${t.id}`}
-              aria-current={tab === t.id ? "page" : undefined}
-              className={cn(
-                "flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[0.75rem] transition-colors sm:text-[0.875rem] lg:h-11 lg:flex-row lg:gap-2.5 lg:rounded-full lg:py-0 lg:pl-2.5 lg:pr-4 lg:text-[0.9375rem]",
-                tab === t.id ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
-              )}
-            >
-              <Icon3D name={t.icon} className="size-8 lg:size-7" />
-              {t.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="min-w-0 max-w-2xl space-y-5">
+        <div className="min-w-0 space-y-3 sm:space-y-4">
           {tab === "general" && (
-            <SettingGroup>
-              <SettingRow label={guest ? "Not signed in" : "Signed in"} note={guest ? (APP_BUILD ? "Your notebooks are saved on this phone." : "Your notebooks are saved on this device.") : email}>
+            <SettingGroup hue={3}>
+              <SettingRow icon="person" label={guest ? "Not signed in" : "Signed in"} note={guest ? (APP_BUILD ? "Saved on this phone" : "Saved on this device") : email}>
                 {guest ? (
                   !APP_BUILD && (
                     <Link href="/login" className={pillButton}>
@@ -143,21 +150,10 @@ export default function SettingsPage() {
                   </button>
                 )}
               </SettingRow>
-              <SettingRow label="Appearance">
+              <SettingRow icon="palette" label="Appearance">
                 <ThemePicker />
               </SettingRow>
-              <SettingRow
-                label="Pop quiz"
-                labelId="pop-label"
-                note={
-                  <>
-                    A question pops up while you use Stickwell.{" "}
-                    <button type="button" onClick={popNow} className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
-                      Try one now
-                    </button>
-                  </>
-                }
-              >
+              <SettingRow icon="cards" label="Pop quiz" labelId="pop-label" note={<NoteAction onClick={popNow}>Try one now</NoteAction>}>
                 <Segmented
                   labelledBy="pop-label"
                   value={profile.popQuiz ?? "some"}
@@ -169,11 +165,11 @@ export default function SettingsPage() {
                   onChange={(v) => updateProfile((p) => ({ ...p, popQuiz: v }))}
                 />
               </SettingRow>
-              <SettingRow label="Sounds and vibration" labelId="fx-label">
+              <SettingRow icon="bell" label="Sounds and vibration" labelId="fx-label">
                 <Switch labelledBy="fx-label" on={profile.effects ?? true} onChange={(v) => updateProfile((p) => ({ ...p, effects: v }))} />
               </SettingRow>
               {!APP_BUILD && (
-                <SettingRow label="Email me when reviews are due" labelId="nudge-label" note={guest ? "Sign in to get email reminders." : "At most once a day."}>
+                <SettingRow icon="mail" label="Email me when reviews are due" labelId="nudge-label" note={guest ? "Sign in to turn this on." : "At most once a day."}>
                   <Switch labelledBy="nudge-label" disabled={guest} on={profile.emailNudges} onChange={() => updateProfile((p) => ({ ...p, emailNudges: !p.emailNudges }))} />
                 </SettingRow>
               )}
@@ -182,24 +178,35 @@ export default function SettingsPage() {
 
           {tab === "ai" && (
             <>
-              {ai && (
-                <p className="px-1 text-text-2" data-testid="ai-status">
-                  Now using:{" "}
-                  <strong className="font-semibold text-text">
-                    {ownKey
-                      ? "Google Gemini (your key)"
-                      : local
-                        ? `On this device (${local.name})`
-                        : ai.mode === "ollama"
-                          ? `Local (Ollama, ${ai.model})`
-                          : ai.mode === "gemini"
-                            ? `Google (${ai.model})`
-                            : "no AI yet, just simple word matching"}
-                  </strong>
-                </p>
-              )}
-              <SettingGroup title="How it teaches">
-                <SettingRow label="Reading level" labelId="level-label" note={LEVEL_NOTE[profile.level ?? "standard"]}>
+              <section aria-label="Your AI" data-hue={4} className="lens page rounded-[1.75rem] px-4 sm:px-7">
+                <div className="pb-3 pt-4 sm:pb-4 sm:pt-6">
+                  <h2 className="serif text-[1.5rem]">Your AI</h2>
+                  <p className="mt-0.5 min-h-5.5 text-[0.9375rem] text-text-2" data-testid="ai-status">
+                    {(ai || ownKey || local) && (
+                      <>
+                        Now using{" "}
+                        <strong className="font-semibold text-text">
+                          {ownKey
+                            ? "Google Gemini (your key)"
+                            : local
+                              ? `On this device (${local.name})`
+                              : ai?.mode === "ollama"
+                                ? `Local (Ollama, ${ai.model})`
+                                : ai?.mode === "gemini"
+                                  ? `Google (${ai.model})`
+                                  : "simple word matching, no AI"}
+                        </strong>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="divide-y divide-border border-t border-border md:grid md:grid-cols-2 md:divide-x md:divide-y-0">
+                  <GeminiKeyCard onChange={setOwnKey} {...fold("gemini")} />
+                  <LocalAiCard {...fold("local-ai")} />
+                </div>
+              </section>
+              <SettingGroup>
+                <SettingRow icon="cap" label="Reading level" labelId="level-label" note={LEVEL_NOTE[profile.level ?? "standard"]}>
                   <Segmented
                     labelledBy="level-label"
                     value={profile.level ?? "standard"}
@@ -211,7 +218,7 @@ export default function SettingsPage() {
                     onChange={(v) => updateProfile((p) => ({ ...p, level: v }))}
                   />
                 </SettingRow>
-                <SettingRow label="Explanations lean on" labelId="style-label" note="When you keep asking for one kind, the tutor picks it up by itself.">
+                <SettingRow icon="bulb" label="Explanations lean on" labelId="style-label" note="It also follows what you ask for.">
                   <Segmented
                     labelledBy="style-label"
                     value={profile.style ?? "mixed"}
@@ -225,15 +232,13 @@ export default function SettingsPage() {
                   />
                 </SettingRow>
               </SettingGroup>
-              <GeminiKeyCard onChange={setOwnKey} />
-              <LocalAiCard />
             </>
           )}
 
           {tab === "voice" && (
             <>
-              <SettingGroup title="Dictation">
-                <SettingRow label="Turn speech into text" note={(profile.dictation ?? "whisper") === "whisper" ? "Nothing you say is uploaded." : "Your browser may send audio to its maker."}>
+              <SettingGroup hue={5}>
+                <SettingRow icon="mic" label="Dictation" note={(profile.dictation ?? "whisper") === "whisper" ? "Nothing you say is uploaded." : "Your browser may send audio to its maker."}>
                   <Segmented
                     label="Dictation engine"
                     value={profile.dictation ?? "whisper"}
@@ -246,9 +251,9 @@ export default function SettingsPage() {
                 </SettingRow>
                 {(profile.dictation ?? "whisper") === "whisper" && <SpeechModelPicker />}
               </SettingGroup>
-              <SettingGroup title="Reading aloud">
+              <SettingGroup>
                 <ReadVoicePicker />
-                <SettingRow label="Read replies aloud when talking" labelId="speak-label">
+                <SettingRow icon="bubble" label="Read replies aloud" labelId="speak-label">
                   <Switch labelledBy="speak-label" on={profile.speakReplies ?? true} onChange={(v) => updateProfile((p) => ({ ...p, speakReplies: v }))} />
                 </SettingRow>
               </SettingGroup>
@@ -259,25 +264,32 @@ export default function SettingsPage() {
 
           {tab === "data" && (
             <>
-              <SettingGroup>
-                <SettingRow label="Export everything" note="All your notebooks and progress, as one file.">
+              <SettingGroup hue={1}>
+                <SettingRow icon="folder" label="Export everything" note="All your notebooks and progress, as one file.">
                   <button type="button" onClick={exportData} className={pillButton}>
                     Export
                   </button>
                 </SettingRow>
-                <SettingRow label="Delete all my data" note={guest ? "Removes everything from this device." : "Deletes your account and everything in it."}>
+                <SettingRow icon="lock" label="Delete all my data" note={guest ? "Removes everything from this device." : "Deletes your account and everything in it."}>
                   {!confirming && (
-                    <button type="button" onClick={() => setConfirming(true)} className={cn(pillButton, "text-bad")} aria-label="Delete all my data">
+                    <button type="button" onClick={() => setConfirming(true)} className={cn(pillButton, "text-bad!")} aria-label="Delete all my data">
                       Delete
                     </button>
                   )}
                   {confirming && (
-                    <div role="alertdialog" aria-labelledby="del-title" className="basis-full space-y-3">
+                    <div role="alertdialog" aria-labelledby="del-title" className="basis-full space-y-3 pt-1">
                       <h3 id="del-title">Delete everything?</h3>
                       <p className="text-[0.9375rem] text-text-2">
                         This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type <strong className="text-text">DELETE</strong> to confirm.
                       </p>
-                      <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+                      <input
+                        aria-label="Type DELETE to confirm"
+                        value={typed}
+                        onChange={(e) => setTyped(e.target.value)}
+                        placeholder="DELETE"
+                        autoComplete="off"
+                        className="h-12 w-full rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted sm:max-w-xs"
+                      />
                       <div className="flex flex-wrap gap-2">
                         <Button variant="danger" disabled={typed !== "DELETE" || deleting} onClick={wipe} className="rounded-full">
                           {deleting ? "Deleting…" : "Delete forever"}
@@ -298,16 +310,16 @@ export default function SettingsPage() {
                   )}
                 </SettingRow>
               </SettingGroup>
-              <p className="px-1 text-[0.875rem] text-text-2">
-                We never sell your data.{" "}
+              <p className="px-4 text-[0.875rem] text-text-2 sm:px-7">
+                We never sell your data. Read our{" "}
                 <Link href="/privacy" className="underline underline-offset-4 hover:text-text">
-                  Privacy
+                  privacy policy
                 </Link>{" "}
                 and{" "}
                 <Link href="/terms" className="underline underline-offset-4 hover:text-text">
                   terms
                 </Link>
-                . Stickwell beta, 18+ only.
+                . The beta is for 18 and over.
               </p>
             </>
           )}

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BookmarkPlus, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ConceptMap } from "@/lib/types";
 import { cn } from "@/lib/util";
 
@@ -19,20 +19,14 @@ export function SaveToMap({
   if (!maps.length) return null;
 
   return (
-    <div className="ui mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-2/70 px-3 py-2 text-[0.8125rem]">
-      <span className="font-medium text-text">
-        Save <strong className="font-semibold text-accent">&ldquo;{saveable.label}&rdquo;</strong> as a concept?
+    <div className="flex flex-wrap items-center gap-2 text-[0.875rem]">
+      <span className="px-1 text-text-2">
+        Save <strong className="font-semibold text-text">{saveable.label}</strong> to
       </span>
       <label className="sr-only" htmlFor="save-map">
         Map to save into
       </label>
-      <select
-        id="save-map"
-        value={mapId}
-        onChange={(e) => setMapId(e.target.value)}
-        disabled={saved}
-        className="pick disabled:opacity-60"
-      >
+      <select id="save-map" value={mapId} onChange={(e) => setMapId(e.target.value)} disabled={saved} className="pick max-w-56 truncate disabled:opacity-60">
         {maps.map((m) => (
           <option key={m.id} value={m.id}>
             {m.title}
@@ -46,14 +40,9 @@ export function SaveToMap({
           onSave(mapId);
           setSaved(true);
         }}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[0.75rem] font-semibold transition-all active:scale-[0.98] disabled:pointer-events-none",
-          saved
-            ? "border-[#10b981]/35 bg-[#10b981]/12 text-duo-text"
-            : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
-        )}
+        className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium transition-colors", saved ? "text-text-2" : "bg-[var(--track)] text-text hover:bg-surface-3")}
       >
-        {saved ? <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" /> : <BookmarkPlus className="size-3.5 text-accent" aria-hidden="true" />}
+        {saved && <Check className="size-4" aria-hidden />}
         {saved ? "Saved" : "Save to map"}
       </button>
     </div>

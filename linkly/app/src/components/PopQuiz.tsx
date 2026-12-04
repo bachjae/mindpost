@@ -1,13 +1,14 @@
 "use client";
 // Pop quiz: every few minutes, while the student is looking around the app, one question from their own
-// notes slides in as a frosted-glass Raycast card. Answering counts as a review and earns XP; "Later" dismisses.
+// notes slides in on a small sheet of glass. Answering counts as a review and earns XP; "Later" dismisses.
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
-import { Zap } from "@/components/Icon3D";
+import { Icon3D } from "@/components/Icon3D";
 import { pickPop, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { cn } from "@/lib/util";
 import { QuickQuestion } from "./practice/QuickQuestion";
+import { textButton } from "./practice/Stage";
 
 const GAP = { some: 4 * 60_000, often: 90_000 } as const;
 const FIRST = 40_000;
@@ -84,23 +85,17 @@ export function PopQuiz() {
       role="dialog"
       aria-label="Pop quiz"
       data-testid="pop-quiz"
-      data-hue={5}
-      className="glass card-hue animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md overflow-hidden rounded-2xl border border-border-strong p-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.45)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24.5rem]"
+      className="frost dock animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.75rem] p-5 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[25rem]"
     >
-      <div className="ui mb-3.5 flex items-center gap-2 border-b border-border pb-3 text-[0.8125rem]">
-        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-[var(--accent-soft,var(--surface-2))] px-2.5 py-1 text-[0.75rem] font-semibold text-[color:var(--accent-text,var(--text))]">
-          <Zap className="size-3.5 fill-current" strokeWidth={2} aria-hidden />
-          Pop quiz
-        </span>
-        <span className="min-w-0 flex-1 truncate text-text-2">{q.topic}</span>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={done ? "Close" : "Later"}
-          className="flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-surface-2 px-2.5 text-[0.75rem] font-medium text-text-2 transition-colors hover:border-border-strong hover:text-text"
-        >
-          {done ? <X className="size-3.5" strokeWidth={2} aria-hidden /> : "Later"}
-        </button>
+      <div className="mb-3 flex items-center gap-2.5">
+        <Icon3D name="bolt" className="size-8" />
+        <span className="min-w-0 flex-1 truncate text-[0.875rem] text-text-2">Pop quiz, {q.topic}</span>
+        {/* Once it is answered, the button under the verdict closes it. */}
+        {!done && (
+          <button type="button" onClick={close} className={cn(textButton, "-mr-2")}>
+            Later
+          </button>
+        )}
       </div>
 
       <QuickQuestion key={q.key} q={q} onAnswered={() => setDone(true)} onNext={close} nextLabel="Got it" />

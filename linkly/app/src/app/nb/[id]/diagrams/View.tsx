@@ -20,11 +20,19 @@ import { Art3D, hueFor } from "@/components/Art3D";
 
 const REDRAW: DiagramKind[] = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "graph", "formula"];
 
+/** Rem of a wide window that isn't the drawing: the notebook's header, the panel's edges and toolbar, the actions, the page's foot. */
+const CHROME = 23;
+const TOPICS_ROW = 3.25;
+
+/** A few short names go in a row above the figure; more than that, and on phones, they are a menu in its toolbar. */
+const topicsRow = (nb: Notebook) => nb.maps.length > 1 && nb.maps.reduce((w, m) => w + m.title.length + 5, 0) <= 100;
+
 function Figure({
   nb,
   map,
   drawing,
   sketching,
+  onTopic,
   onDraw,
   onSketch,
 }: {
@@ -32,59 +40,20 @@ function Figure({
   map: ConceptMap;
   drawing: boolean;
   sketching: boolean;
+  onTopic: (mapId: string) => void;
   onDraw: (prefer: DiagramKind | "auto") => void;
   onSketch: () => void;
 }) {
   const diagram = topicDiagram(map);
   const [nonce, setNonce] = useState(0);
   const due = map.links.filter((l) => !isGhost(l) && isDue(l.card)).length;
+  const several = nb.maps.length > 1;
+  const row = topicsRow(nb);
+  const quiet = "inline-flex h-10 items-center rounded-full px-3.5 text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text";
 
   return (
-    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`} className="scroll-mt-20">
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-[9rem] flex-1">
-          <h2 id={`fig-h-${map.id}`} className="serif break-words text-[1.75rem] sm:text-[2.125rem]">
-            {map.title}
-          </h2>
-          <p className="mt-1 text-[0.9375rem] text-text-2" role="status">
-            {drawing ? (
-              <span className="inline-flex items-center gap-1.5 text-[var(--accent-text,var(--text-2))]">
-                <Spinner className="size-3" /> Redrawing…
-              </span>
-            ) : (
-              <>
-                {KIND_LABEL[diagram.kind]}
-                {due > 0 && `, ${due} due`}
-              </>
-            )}
-          </p>
-        </div>
-
-        <label className="ui shrink-0">
-          <span className="sr-only">Draw {map.title} as</span>
-          <select
-            value=""
-            disabled={drawing}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              setNonce((x) => x + 1);
-              onDraw(e.target.value as DiagramKind | "auto");
-            }}
-            className="pick disabled:opacity-50"
-            aria-label={`Draw ${map.title} as`}
-          >
-            <option value="">Redraw</option>
-            <option value="auto">Best fit</option>
-            {REDRAW.filter((k) => k !== diagram.kind).map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div data-hue={hueFor(nb)} className={cn("lens page rounded-[1.75rem] p-4 transition-opacity sm:p-6", drawing && "opacity-50")}>
+    <section id={`fig-${map.id}`} aria-labelledby={`fig-h-${map.id}`}>
+      <div data-hue={hueFor(nb)} className={cn("lens page rounded-[1.75rem] p-4 transition-opacity sm:p-5", drawing && "opacity-50")}>
         <DiagramView
           diagram={diagram}
           titled={false}
@@ -92,21 +61,75 @@ function Figure({
           onSketch={onSketch}
           sketching={sketching}
           diagramNonce={nonce}
+          chrome={row ? CHROME + TOPICS_ROW : CHROME}
+          heading={
+            <div className={cn("flex sm:pl-1", several && !row ? "flex-col sm:flex-row sm:items-center sm:gap-3 sm:pl-0" : "flex-col")}>
+              {/* With several topics the row above (a menu on a phone) already says which one this is. */}
+              <h2 id={`fig-h-${map.id}`} className={cn("serif break-words text-[1.375rem] leading-tight", several && "sr-only")}>
+                {map.title}
+              </h2>
+              {several && (
+                <select value={map.id} onChange={(e) => onTopic(e.target.value)} aria-label="Topic" className={cn("pick w-full max-w-64 truncate max-sm:mb-1", row && "sm:hidden")}>
+                  {nb.maps.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p className="shrink-0 text-[0.875rem] leading-tight text-text-2" role="status">
+                {drawing ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Spinner className="size-3" /> Redrawing…
+                  </span>
+                ) : (
+                  <>
+                    {KIND_LABEL[diagram.kind]}
+                    {due > 0 && `, ${due} due`}
+                  </>
+                )}
+              </p>
+            </div>
+          }
+          tools={
+            <label className="ui">
+              <span className="sr-only">Draw {map.title} as</span>
+              <select
+                value=""
+                disabled={drawing}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setNonce((x) => x + 1);
+                  onDraw(e.target.value as DiagramKind | "auto");
+                }}
+                className="pick w-28 disabled:opacity-50"
+                aria-label={`Draw ${map.title} as`}
+              >
+                <option value="">Redraw</option>
+                <option value="auto">Best fit</option>
+                {REDRAW.filter((k) => k !== diagram.kind).map((k) => (
+                  <option key={k} value={k}>
+                    {KIND_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-1 text-[0.9375rem]">
-        <Link href={`/session?nb=${nb.id}&map=${map.id}`} className="inline-flex h-10 items-center rounded-full bg-primary px-5 font-medium text-on-primary hover:bg-primary-hover">
+      <div className="mt-3 flex items-center gap-1 text-[0.9375rem]">
+        <Link href={`/session?nb=${nb.id}&map=${map.id}`} className="mr-2 inline-flex h-10 items-center rounded-full bg-primary px-6 font-medium text-on-primary hover:bg-primary-hover">
           Quiz
         </Link>
-        <Link href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`} className="text-text-2 hover:text-text">
+        <Link href={`/session?mode=explain&nb=${nb.id}&map=${map.id}`} className={quiet}>
           Explain
         </Link>
-        <Link href={`/nb/${nb.id}/learn/${map.id}`} className="text-text-2 hover:text-text">
+        <Link href={`/nb/${nb.id}/learn/${map.id}`} className={quiet}>
           Listen
         </Link>
-        <Link href={`/nb/${nb.id}/map/${map.id}`} className="text-text-2 hover:text-text sm:ml-auto">
-          Edit ideas and connections
+        <Link href={`/nb/${nb.id}/map/${map.id}`} aria-label="Edit ideas and connections" title="Edit ideas and connections" className={cn(quiet, "ml-auto")}>
+          Edit
         </Link>
       </div>
     </section>
@@ -155,6 +178,7 @@ export default function NotebookPage() {
   const nb = getNotebook(id);
   const [drawing, setDrawing] = useState<string | null>(null);
   const [sketching, setSketching] = useState<string | null>(null);
+  const [topic, setTopic] = useState<string | null>(null);
   const asked = useRef(new Set<string>());
   const toast = useToast();
 
@@ -234,6 +258,19 @@ export default function NotebookPage() {
     void draw(next, "auto");
   }, [nb, drawing, draw]);
 
+  // One topic at a time; the address remembers which.
+  useEffect(() => {
+    const read = () => setTopic(window.location.hash.replace(/^#fig-/, "") || null);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const show = (mapId: string) => {
+    setTopic(mapId);
+    window.history.replaceState(window.history.state, "", `#fig-${mapId}`);
+  };
+  const map = nb?.maps.find((m) => m.id === topic) ?? nb?.maps[0];
+
   return (
     <AppShell>
       {ready && !nb ? (
@@ -244,32 +281,38 @@ export default function NotebookPage() {
           {nb.maps.length === 0 ? (
             <DiagramsEmpty nb={nb} />
           ) : (
-            <div className="space-y-16">
-              {nb.maps.length > 1 && (
-                <nav aria-label="Topics" className="flex flex-wrap gap-2">
+            <>
+              {topicsRow(nb) && (
+                <nav aria-label="Topics" className="-mt-2 mb-3 hidden flex-wrap gap-1 sm:flex">
                   {nb.maps.map((m) => (
-                    <a
+                    <button
                       key={m.id}
-                      href={`#fig-${m.id}`}
-                      className="inline-flex h-10 max-w-full items-center rounded-full bg-[var(--track)] px-4 text-[0.875rem] text-text-2 transition-colors hover:text-text"
+                      type="button"
+                      aria-current={m.id === map?.id ? "true" : undefined}
+                      onClick={() => show(m.id)}
+                      className={cn(
+                        "inline-flex h-10 max-w-full items-center rounded-full px-4 text-[0.9375rem] transition-colors",
+                        m.id === map?.id ? "bg-[var(--track)] font-semibold text-text" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
+                      )}
                     >
                       <span className="truncate">{m.title}</span>
-                    </a>
+                    </button>
                   ))}
                 </nav>
               )}
-              {nb.maps.map((m) => (
+              {map && (
                 <Figure
-                  key={m.id}
+                  key={map.id}
                   nb={nb}
-                  map={m}
-                  drawing={drawing === m.id}
-                  sketching={sketching === m.id}
-                  onDraw={(k) => void draw(m, k)}
-                  onSketch={() => void drawPicture(m)}
+                  map={map}
+                  drawing={drawing === map.id}
+                  sketching={sketching === map.id}
+                  onTopic={show}
+                  onDraw={(k) => void draw(map, k)}
+                  onSketch={() => void drawPicture(map)}
                 />
-              ))}
-            </div>
+              )}
+            </>
           )}
         </>
       ) : null}

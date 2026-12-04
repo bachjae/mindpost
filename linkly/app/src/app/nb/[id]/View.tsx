@@ -2,12 +2,13 @@
 // Notes: one page to read, with the ways to study it beside it and everything else out of the way.
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Headphones, Share2, Square, Trash2 } from "lucide-react";
+import { ChevronDown, Share2, Square, Trash2 } from "lucide-react";
 import { hueFor } from "@/components/Art3D";
 import { AppShell } from "@/components/AppShell";
+import { Icon3D } from "@/components/Icon3D";
 import { Modal } from "@/components/Modal";
 import { NotebookHeader, NotebookMissing, quietButton } from "@/components/NotebookHeader";
-import { GuideView, sectionId } from "@/components/notes/GuideView";
+import { GuideOutline, GuideView } from "@/components/notes/GuideView";
 import { ShareDialog } from "@/components/ShareDialog";
 import { StudyPanel } from "@/components/StudyPanel";
 import { AnswerField } from "@/components/study/AnswerField";
@@ -144,11 +145,6 @@ export default function NotebookPage() {
 
   const actions = (
     <>
-      {guide && (
-        <button type="button" aria-label={reading ? "Stop reading" : "Listen to these notes"} title={reading ? "Stop reading" : "Listen"} aria-pressed={reading} className={quietButton} onClick={() => void listen()}>
-          {reading ? <Square className="size-4 fill-current" aria-hidden /> : <Headphones className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />}
-        </button>
-      )}
       {!APP_BUILD && (
         <button type="button" aria-label="Share" title="Share" className={quietButton} onClick={() => setShare(true)}>
           <Share2 className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
@@ -160,6 +156,12 @@ export default function NotebookPage() {
     </>
   );
 
+  const addButton = (
+    <button type="button" onClick={() => setAdding(true)} className="h-10 text-[0.9375rem] font-medium text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+      Add more notes
+    </button>
+  );
+
   const wordCount = nb.notes.trim().split(/\s+/).filter(Boolean).length;
   const sourceLabels = [...new Set(nb.sources.map((s) => KIND[s.kind] ?? "Source"))];
 
@@ -167,46 +169,47 @@ export default function NotebookPage() {
     <AppShell>
       <NotebookHeader nb={nb} aside={actions} />
 
-      <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_12.5rem] lg:items-start lg:gap-12">
-        <aside className="lg:sticky lg:top-8 lg:order-2">
+      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_13.5rem] lg:items-start lg:gap-8">
+        <aside className="min-w-0 lg:sticky lg:top-8 lg:order-2">
           <StudyPanel nb={nb} />
-          {guide && guide.sections.filter((s) => s.heading).length > 2 && (
-            <nav aria-label="In these notes" className="mt-6 hidden border-t border-border px-3 pt-6 lg:block">
-              <ol className="space-y-2 text-[0.875rem]">
-                {guide.sections.map((s, i) =>
-                  s.heading ? (
-                    <li key={i}>
-                      <a href={`#${sectionId(i)}`} className="line-clamp-2 leading-snug text-text-2 transition-colors hover:text-text">
-                        {s.heading}
-                      </a>
-                    </li>
-                  ) : null,
-                )}
-              </ol>
-            </nav>
-          )}
+          {guide && <GuideOutline guide={guide} className="mt-5 hidden lg:block" />}
         </aside>
 
         <div className="min-w-0 lg:order-1">
           {guide ? (
-            <GuideView guide={guide} hue={hueFor(nb)} />
+            <GuideView
+              guide={guide}
+              hue={hueFor(nb)}
+              title={nb.title}
+              corner={
+                <button
+                  type="button"
+                  aria-label={reading ? "Stop reading" : "Listen to these notes"}
+                  title={reading ? "Stop reading" : "Listen"}
+                  aria-pressed={reading}
+                  onClick={() => void listen()}
+                  className="flex size-11 items-center justify-center rounded-full bg-surface shadow-[var(--shadow)] transition-transform hover:scale-105"
+                >
+                  {reading ? <Square className="size-4 fill-current" aria-hidden /> : <Icon3D name="speaker" className="size-7" />}
+                </button>
+              }
+            />
           ) : (
-            <section className="lens rounded-[1.75rem] p-6 sm:p-10" data-hue={hueFor(nb)}>
-              <h2 className="serif text-[1.75rem]">Turn these into study notes</h2>
-              <p className="mb-5 mt-2 max-w-lg text-text-2">Rewritten with clear headings and key terms. Your original text is kept below.</p>
-              <Button
-                onClick={() => void write()}
-                disabled={busy !== null || nb.notes.trim().length < 20}
-                className="h-12 w-full rounded-full px-7 sm:w-auto"
-              >
-                {busy === "write" ? <Spinner /> : null}{" "}
-                {busy === "write" ? `Writing${part ? `, ${part}` : ""}…` : "Write my study notes"}
-              </Button>
+            <section className="lens rounded-[1.5rem] p-3 max-sm:[--d:9rem]! sm:rounded-[1.75rem] sm:px-7 sm:py-6 tiny:py-4" data-hue={hueFor(nb)}>
+              <h2 className="serif text-[1.75rem] max-sm:sr-only">Turn these into study notes</h2>
+              <p className="mt-1 text-text-2 max-sm:hidden tiny:hidden">Clear headings and key terms. Your own words stay below.</p>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0 sm:mt-4 sm:justify-start sm:gap-x-5">
+                <Button onClick={() => void write()} disabled={busy !== null || nb.notes.trim().length < 20} className="h-11 flex-1 rounded-full px-2.5! sm:flex-none sm:px-6!">
+                  {busy === "write" ? <Spinner /> : null}
+                  {busy === "write" ? `Writing${part ? `, ${part}` : ""}…` : "Write my study notes"}
+                </Button>
+                {!adding && addButton}
+              </div>
             </section>
           )}
 
-          {adding ? (
-            <section aria-labelledby="add-h" className="mt-8">
+          {adding && (
+            <section aria-labelledby="add-h" className="lens quiet mt-3.5 rounded-[1.5rem] p-5 sm:px-7 sm:py-6">
               <h2 id="add-h" className="text-[1.0625rem]">
                 Add to these notes
               </h2>
@@ -220,30 +223,31 @@ export default function NotebookPage() {
                 </Button>
               </div>
             </section>
-          ) : (
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 px-1 text-[0.9375rem]">
-              <button type="button" onClick={() => setAdding(true)} className="h-9 font-medium text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
-                Add more notes
+          )}
+
+          {guide && !adding && (
+            <div className="mt-3.5 flex flex-wrap gap-x-6 px-1 sm:px-2">
+              {addButton}
+              <button type="button" onClick={() => void write()} disabled={busy !== null} className="inline-flex h-10 items-center gap-2 text-[0.9375rem] text-text-2 hover:text-text disabled:opacity-60">
+                {busy === "write" && <Spinner className="size-3.5" />}
+                {busy === "write" ? `Rewriting${part ? `, ${part}` : ""}…` : "Rewrite notes"}
               </button>
-              {guide && (
-                <button type="button" onClick={() => void write()} disabled={busy !== null} className="inline-flex h-9 items-center gap-2 text-text-2 hover:text-text disabled:opacity-60">
-                  {busy === "write" && <Spinner className="size-3.5" />}
-                  {busy === "write" ? `Rewriting${part ? `, ${part}` : ""}…` : "Rewrite notes"}
-                </button>
-              )}
             </div>
           )}
 
           {nb.notes.trim() && nb.notes.trim() !== nb.guide?.trim() && (
-            <details className="group mt-6 border-t border-border px-1" open={!guide}>
-              <summary className="flex cursor-pointer list-none items-center gap-3 py-5 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 flex-1">
-                  <span className="font-medium">What you brought in</span>
-                  <span className="ml-3 text-[0.875rem] text-muted">{[...sourceLabels, `${wordCount.toLocaleString()} words`].join(" \u00b7 ")}</span>
+            <details className={cn("lens quiet group rounded-[1.5rem]", guide ? "mt-2" : "mt-3.5")} open={!guide}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-5 py-2 sm:px-7 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 flex-1 items-baseline gap-3">
+                  <span className="shrink-0 font-medium">What you brought in</span>
+                  <span className="truncate text-[0.875rem] text-muted">
+                    {sourceLabels.length > 0 && <span className="max-[24rem]:hidden">{`${sourceLabels.join(" \u00b7 ")} \u00b7 `}</span>}
+                    {wordCount.toLocaleString()} words
+                  </span>
                 </span>
                 <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
               </summary>
-              <div className="whitespace-pre-wrap pb-6 text-[0.9375rem] leading-relaxed text-text-2 [overflow-wrap:anywhere]">{nb.notes.trim()}</div>
+              <div className="whitespace-pre-wrap px-5 pb-5 text-[0.9375rem] leading-[1.55] text-text-2 [overflow-wrap:anywhere] sm:px-7 sm:pb-6 tiny:pb-3 tiny:leading-[1.4]">{nb.notes.trim()}</div>
             </details>
           )}
         </div>

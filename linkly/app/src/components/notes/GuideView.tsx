@@ -1,7 +1,7 @@
 "use client";
 // The study guide as one readable page: the gist, sections, key terms, and questions to check yourself.
 // Renders the Markdown dialect from lib/studyGuide.ts.
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { linkTerms, parseGuide, type Guide } from "@/lib/studyGuide";
 import { cn } from "@/lib/util";
@@ -93,31 +93,25 @@ export function blocksOf(body: string): Block[] {
 function Body({ body }: { body: string }) {
   const blocks = useMemo(() => blocksOf(body), [body]);
   return (
-    <div className="space-y-3.5 text-[1.0625rem] leading-[1.7] text-text">
+    <div className="space-y-3 text-[1rem] leading-[1.62] text-text sm:text-[1.0625rem]">
       {blocks.map((b, i) => {
         if (b.type === "list") {
           const List = b.ordered ? "ol" : "ul";
           let n = 0;
           return (
-            <List key={i} className="space-y-2.5">
+            <List key={i} className="space-y-2">
               {b.items.map((it, k) => {
                 if (it.depth === 0) n++;
                 return (
-                  <li key={k} className={cn("flex gap-3", it.depth > 0 && "ml-7 text-[0.96875rem] text-text-2")}>
+                  <li key={k} className={cn("flex gap-3", it.depth > 0 && "ml-5 text-[0.9375rem] text-text-2 sm:ml-7")}>
                     {b.ordered && it.depth === 0 ? (
-                      <span
-                        aria-hidden
-                        className="w-5 shrink-0 tabular-nums text-text-2"
-                      >
+                      <span aria-hidden className="w-5 shrink-0 tabular-nums text-text-2">
                         {n}.
                       </span>
                     ) : (
                       <span
                         aria-hidden
-                        className={cn(
-                          "mt-[0.7rem] shrink-0 rounded-full",
-                          "size-1.5 bg-border-strong",
-                        )}
+                        className="mt-[0.62em] size-1.5 shrink-0 rounded-full bg-border-strong"
                       />
                     )}
                     <span className="min-w-0 flex-1">
@@ -131,7 +125,7 @@ function Body({ body }: { body: string }) {
         }
         if (b.type === "table")
           return (
-            <div key={i} className="my-4 overflow-hidden">
+            <div key={i} className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[20rem] border-collapse text-left text-[0.875rem]">
                   <thead>
@@ -160,7 +154,7 @@ function Body({ body }: { body: string }) {
           );
         if (b.type === "h3")
           return (
-            <h3 key={i} className="pt-2 font-sans text-[1rem] font-semibold tracking-[-0.015em] text-text">
+            <h3 key={i} className="pt-1.5 font-sans text-[1rem] font-semibold tracking-[-0.015em] text-text">
               <Inline text={b.text} />
             </h3>
           );
@@ -183,16 +177,92 @@ function Body({ body }: { body: string }) {
 
 export const sectionId = (i: number) => `sec-${i + 1}`;
 
+/** Clear of the window's edge, or of the glass that floats over the top of a phone. */
+const JUMP = "scroll-mt-20 lg:scroll-mt-8";
+
+const SHOWN = 6;
+
+/** Where you are in the notes. A long guide shows the few sections around you, so the list always fits beside the page. */
+export function GuideOutline({ guide, className }: { guide: Guide; className?: string }) {
+  const sections = useMemo(() => guide.sections.map((s, i) => ({ id: sectionId(i), label: s.heading })).filter((s) => s.label), [guide]);
+  const ends = useMemo(
+    () => [...(guide.terms.length ? [{ id: "key-terms", label: "Key terms" }] : []), ...(guide.checks.length ? [{ id: "check-yourself", label: "Check yourself" }] : [])],
+    [guide],
+  );
+  const [here, setHere] = useState("");
+  const jumped = useRef(0);
+
+  useEffect(() => {
+    const ids = [...sections, ...ends].map((x) => x.id);
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      if (Date.now() < jumped.current) return;
+      const line = Math.min(260, window.innerHeight * 0.3);
+      let at = ids[0] ?? "";
+      for (const id of ids) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line) at = id;
+      setHere(at);
+    };
+    const queue = () => (frame ||= requestAnimationFrame(look));
+    queue();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
+  }, [sections, ends]);
+
+  if (sections.length + ends.length < 3) return null;
+  const at = sections.findIndex((s) => s.id === here);
+  const last = at < 0 ? (ends.some((e) => e.id === here) ? sections.length - 1 : 0) : at;
+  const from = Math.max(0, Math.min(last - 2, sections.length - SHOWN));
+  return (
+    <nav aria-label="On this page" className={className}>
+      <p className="flex items-baseline justify-between px-3 pb-1 text-[0.8125rem] text-muted">
+        On this page
+        {sections.length > SHOWN && at >= 0 && (
+          <span className="tabular-nums">
+            {at + 1} of {sections.length}
+          </span>
+        )}
+      </p>
+      <ol>
+        {[...sections.slice(from, from + SHOWN), ...ends].map(({ id, label }) => (
+          <li key={id}>
+            <a
+              href={`#${id}`}
+              aria-current={here === id ? "location" : undefined}
+              onClick={() => {
+                // What was asked for stays marked, even when the page is too short to bring it to the top.
+                jumped.current = Date.now() + 700;
+                setHere(id);
+              }}
+              className={cn(
+                "relative flex h-9 items-center rounded-xl px-3 text-[0.875rem] transition-colors",
+                here === id ? "font-semibold text-text before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-full before:bg-[var(--orange)]" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
+              )}
+            >
+              <span className="truncate">{label}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
 /** A question to think about, then open for the answer. */
 function Check({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
     <li>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-4 py-4 text-left">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center gap-4 py-2.5 text-left">
         <span className="min-w-0 flex-1 font-medium leading-snug">{q}</span>
-        <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
       </button>
-      {open && <p className="animate-pop pb-5 pr-8 leading-relaxed text-text-2">{a}</p>}
+      {open && <p className="animate-pop pb-4 pr-8 leading-relaxed text-text-2">{a}</p>}
     </li>
   );
 }
@@ -215,24 +285,33 @@ function Linked({ text, self, terms }: { text: string; self: number; terms: Guid
   );
 }
 
-/** The whole guide, on one page. `guide` may be passed already parsed (the page also uses it for the outline). */
-export function GuideView({ md, guide, hue, className }: { md?: string; guide?: Guide; hue?: number; className?: string }) {
+const H2 = "serif text-[1.5rem] sm:text-[1.75rem]";
+
+/**
+ * The whole guide, on one page. `guide` may be passed already parsed (the page also uses it for the outline).
+ * `title` is what the page is already called, so a first heading that only repeats it is not shown twice. `corner` sits in the top corner.
+ */
+export function GuideView({ md, guide, hue, title, corner, className }: { md?: string; guide?: Guide; hue?: number; title?: string; corner?: React.ReactNode; className?: string }) {
   const g = useMemo(() => guide ?? parseGuide(md ?? ""), [guide, md]);
+  const repeats = (h: string, i: number) => i === 0 && !!g.short && h.trim().toLowerCase() === title?.trim().toLowerCase();
+  const top = corner && <div className="float-right -mr-2 -mt-2 ml-3 sm:-mr-4 sm:-mt-3 sm:ml-5">{corner}</div>;
   return (
-    <div data-hue={hue} className={cn("lens page rounded-[1.75rem] px-6 py-8 sm:px-12 sm:py-12", className)}>
-      <div className="mx-auto max-w-[42rem] space-y-10">
+    <div data-hue={hue} className={cn("lens page rounded-[1.75rem] px-5 py-6 sm:px-10 sm:py-9", className)}>
+      <div className="mx-auto max-w-[42rem] space-y-7 sm:space-y-8">
         {g.short && (
           <section aria-label="In short">
-            <p className="serif text-[1.375rem] leading-[1.45] tracking-[-0.015em] sm:text-[1.5rem]">
+            {top}
+            <p className="serif text-[1.25rem] leading-[1.4] tracking-[-0.015em] sm:text-[1.5rem]">
               <Inline text={g.short} />
             </p>
           </section>
         )}
 
         {g.sections.map((s, i) => (
-          <section key={i} id={sectionId(i)} aria-labelledby={s.heading ? `${sectionId(i)}-h` : undefined} className="scroll-mt-24">
+          <section key={i} id={sectionId(i)} aria-labelledby={s.heading ? `${sectionId(i)}-h` : undefined} className={JUMP}>
+            {i === 0 && !g.short && top}
             {s.heading && (
-              <h2 id={`${sectionId(i)}-h`} className="serif mb-4 text-[1.75rem]">
+              <h2 id={`${sectionId(i)}-h`} className={repeats(s.heading, i) ? "sr-only" : cn(H2, "mb-3")}>
                 {s.heading}
               </h2>
             )}
@@ -241,15 +320,18 @@ export function GuideView({ md, guide, hue, className }: { md?: string; guide?: 
         ))}
 
         {g.terms.length > 0 && (
-          <section id="key-terms" aria-labelledby="terms-h" className="scroll-mt-24">
-            <h2 id="terms-h" className="serif mb-2 text-[1.75rem]">
+          <section id="key-terms" aria-labelledby="terms-h" className={JUMP}>
+            <h2 id="terms-h" className={cn(H2, "mb-3")}>
               Key terms
             </h2>
-            <dl className="divide-y divide-border">
+            {/* Read down one column, then the next. */}
+            <dl className={cn("gap-x-10", g.terms.length > 2 && "sm:columns-2")}>
               {g.terms.map((t, i) => (
-                <div key={i} id={`term-${i}`} className="grid scroll-mt-24 gap-x-6 gap-y-1 rounded-xl py-3.5 target:bg-[var(--track)] target:px-3 sm:grid-cols-[11rem_1fr]">
-                  <dt className="font-semibold [overflow-wrap:anywhere]">{t.term}</dt>
-                  <dd className="leading-relaxed text-text-2">
+                <div key={i} id={`term-${i}`} className={cn("group/term break-inside-avoid border-t border-border py-3", JUMP)}>
+                  <dt className="font-semibold leading-snug [overflow-wrap:anywhere]">
+                    <span className="group-target/term:bg-[var(--badge)] group-target/term:text-[var(--badge-text)] -mx-1 rounded-md px-1 transition-colors">{t.term}</span>
+                  </dt>
+                  <dd className="mt-0.5 text-[0.9375rem] leading-normal text-text-2">
                     <Linked text={t.def} self={i} terms={g.terms} />
                   </dd>
                 </div>
@@ -259,8 +341,8 @@ export function GuideView({ md, guide, hue, className }: { md?: string; guide?: 
         )}
 
         {g.checks.length > 0 && (
-          <section id="check-yourself" aria-labelledby="checks-h" className="scroll-mt-24">
-            <h2 id="checks-h" className="serif mb-2 text-[1.75rem]">
+          <section id="check-yourself" aria-labelledby="checks-h" className={JUMP}>
+            <h2 id="checks-h" className={cn(H2, "mb-1")}>
               Check yourself
             </h2>
             <ol className="divide-y divide-border">

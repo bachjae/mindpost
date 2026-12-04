@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { pillButton, SettingGroup } from "@/components/SettingRow";
+import { Choice, pillButton } from "@/components/SettingRow";
 import { Button, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { AiError, callAi } from "@/lib/ai/client";
@@ -11,7 +11,7 @@ import { geminiKey, looksLikeKey, setGeminiKey } from "@/lib/ai/key";
  * Settings: use Google's Gemini with the student's own free key. It writes much better notes, cards and
  * questions than a model small enough to run on a phone, and needs no download.
  */
-export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }) {
+export function GeminiKeyCard({ onChange, open, onToggle }: { onChange?: (on: boolean) => void; open: boolean; onToggle: () => void }) {
   const toast = useToast();
   const [saved, setSaved] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -60,21 +60,21 @@ export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }
   };
 
   return (
-    <SettingGroup id="gemini" title="Google Gemini" note="Writes the best notes, and reads YouTube links. Free with your own key.">
+    <Choice id="gemini" icon="globe" title="Google Gemini" note="Best notes, free with your own key." open={open} onToggle={onToggle} className="md:pr-7">
       {saved ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-medium" data-testid="gemini-on">
             <Check className="size-4 shrink-0 text-good" strokeWidth={2.25} aria-hidden />
-            On, with your key ending {saved.slice(-4)}
+            On, key ending {saved.slice(-4)}
           </span>
           <button type="button" onClick={remove} className={pillButton}>
             Remove key
           </button>
         </div>
       ) : (
-        <div className="py-5">
+        <>
           <form
-            className="flex flex-col gap-2 sm:flex-row"
+            className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void save();
@@ -88,29 +88,26 @@ export function GeminiKeyCard({ onChange }: { onChange?: (on: boolean) => void }
               spellCheck={false}
               aria-label="Gemini API key"
               placeholder="Paste your key"
-              className="h-12 w-full min-w-0 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted sm:flex-1"
+              className="h-11 w-full min-w-0 flex-1 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted"
             />
-            <Button type="submit" disabled={!draft.trim() || busy} className="h-12 shrink-0 rounded-full px-7">
+            <Button type="submit" disabled={!draft.trim() || busy} className="h-11! shrink-0 rounded-full px-5!">
               {busy ? <Spinner /> : null} {busy ? "Checking…" : "Turn on"}
             </Button>
           </form>
           {error && (
-            <p className="mt-3 text-[0.9375rem] text-bad" role="alert">
+            <p className="text-[0.875rem] text-bad" role="alert">
               {error}
             </p>
           )}
-          <p className="mt-3 text-[0.9375rem] text-text-2">
+          <p className="text-[0.875rem] text-text-2">
             No key yet?{" "}
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
               Make one at Google AI Studio
             </a>
-            , then copy it here.
           </p>
-        </div>
+        </>
       )}
-      <p className="py-4 text-[0.8125rem] leading-relaxed text-muted">
-        Your key stays on this device and requests go straight to Google. On its free tier, Google may use what you send to improve its models.
-      </p>
-    </SettingGroup>
+      <p className="text-[0.8125rem] leading-relaxed text-muted">Your key stays on this device. Google may use what you send on its free tier to improve its models.</p>
+    </Choice>
   );
 }

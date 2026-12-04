@@ -1,15 +1,16 @@
 "use client";
-// Learn: a guided step-by-step lesson through the notes. Read one section, answer its questions, move on.
+// Learn: the notes a section at a time. Read one, answer its questions, move on.
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { BookOpen } from "@/components/Icon3D";
-import { Confetti } from "@/components/feed/FeedCards";
+import Link from "next/link";
+import { ArrowRight } from "@phosphor-icons/react";
 import { GuideView } from "@/components/notes/GuideView";
 import { QuickQuestion } from "@/components/practice/QuickQuestion";
+import { Finish, pill, quietPill, Stage, Tally } from "@/components/practice/Stage";
 import { fx } from "@/lib/fx";
 import { lessonLength, lessonPlan } from "@/lib/lessonPlan";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { ButtonLink } from "../ui";
+import { Art3D, hueFor } from "../Art3D";
+import { artFor } from "../NotebookArt";
 import { SessionBar } from "./SessionBar";
 
 export function LessonSession({ nbId }: { nbId: string }) {
@@ -25,47 +26,54 @@ export function LessonSession({ nbId }: { nbId: string }) {
 
   if (!nb || !steps.length) {
     return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <SessionBar back={back} title="Learn" />
-        <div className="sheet p-6">
-          <h1 className="text-[1.625rem] font-semibold tracking-tight">Nothing to learn from yet.</h1>
-          <p className="mt-2 text-text-2">Once this notebook has its study notes, they can be learned here a section at a time.</p>
-          <ButtonLink href={back} className="mt-5 rounded-xl">
-            Back to the notebook
-          </ButtonLink>
-        </div>
-      </div>
+      <Stage disc={false}>
+        <SessionBar back={back} title="" />
+        <Finish
+          icon="books"
+          hue={0}
+          title="Nothing to learn from yet"
+          line="Once this notebook has its study notes, you can learn them here a section at a time."
+          actions={
+            <Link href={back} className={pill}>
+              Back to the notebook
+            </Link>
+          }
+        />
+      </Stage>
     );
   }
 
   if (at >= steps.length) {
-    const pct = score.answered ? Math.round((score.right / score.answered) * 100) : 100;
+    const pct = score.answered ? score.right / score.answered : 1;
     return (
-      <div className="mx-auto max-w-xl space-y-5" data-testid="lesson-done">
-        <SessionBar back={back} title={`Learn · ${nb.title}`} />
-        <div className="card-hue relative px-6 py-10 text-center" data-hue={pct >= 70 ? 1 : 0} role="status">
-          {pct >= 70 && <Confetti />}
-          <p className="mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-text-2">Lesson Complete</p>
-          <h1 className="mt-2 text-[2rem] font-semibold leading-tight tracking-tight">
-            {pct >= 90 ? "Learned." : pct >= 70 ? "Nearly all of it." : "A first pass done."}
-          </h1>
-          <p className="ui mt-2 text-[0.9375rem] font-medium text-text-2">
-            {steps.length} {steps.length === 1 ? "section" : "sections"} read
-            {score.answered ? ` · ${score.right} of ${score.answered} right · +${score.xp} XP` : ""}
-          </p>
-          <p className="ui mt-1.5 text-[0.875rem] text-text-2">
-            {score.answered > score.right ? "What you missed comes back in Practice soon." : "It all comes back in Practice before you forget it."}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <ButtonLink href={`/feed?nb=${nbId}`} className="btn-accent rounded-xl">
-            Practise
-          </ButtonLink>
-          <ButtonLink href={back} variant="secondary" className="rounded-xl">
-            Back to the notes
-          </ButtonLink>
-        </div>
-      </div>
+      <Stage disc={false} data-testid="lesson-done">
+        <SessionBar back={back} title="" />
+        <Finish
+          role="status"
+          icon={pct >= 0.7 ? "cap" : "books"}
+          hue={pct >= 0.7 ? 3 : 0}
+          celebrate={pct >= 0.7}
+          title={pct >= 0.9 ? "Learned" : pct >= 0.7 ? "Nearly all of it" : "A first pass done"}
+          line={`${steps.length} ${steps.length === 1 ? "section" : "sections"} read${score.answered ? `, ${score.right} of ${score.answered} right` : ""}. ${score.answered > score.right ? "What you missed comes back soon." : "It all comes back before you forget it."}`}
+          actions={
+            <>
+              <Link href={back} className={quietPill}>
+                Back to the notes
+              </Link>
+              <Link href={`/feed?nb=${nbId}`} className={pill}>
+                Practise
+                <ArrowRight className="size-4" weight="bold" aria-hidden />
+              </Link>
+            </>
+          }
+        >
+          {score.answered > 0 && (
+            <p className="mt-4 flex justify-center">
+              <Tally icon="bolt">+{score.xp} XP</Tally>
+            </p>
+          )}
+        </Finish>
+      </Stage>
     );
   }
 
@@ -83,43 +91,44 @@ export function LessonSession({ nbId }: { nbId: string }) {
   const question = q >= 0 ? step.questions[q] : null;
 
   return (
-    <div className="mx-auto max-w-2xl pb-12" data-testid="lesson">
+    <Stage disc={false} data-testid="lesson">
       <SessionBar back={back} title="Learn" value={done / all} count={`${at + 1} / ${steps.length}`} />
       {question ? (
-        <section aria-label="Question" className="sheet p-5 sm:p-6">
-          <div className="ui mb-4 flex items-center justify-between gap-2 text-[0.8125rem] font-medium text-text-2">
-            <span className="truncate">{step.heading}</span>
-            <span className="mono shrink-0 text-[0.75rem] text-muted">
-              Q{q + 1}/{step.questions.length}
-            </span>
+        <section aria-label="Question" className="relative my-auto py-4 low:py-1">
+          <span aria-hidden className="disc -right-8 -top-2 -z-10 size-40 sm:-right-16 sm:-top-10 sm:size-64" style={{ background: `var(--pop-${hueFor(nb)})` }} />
+          <div className="frost rounded-[2rem] px-5 py-5 sm:px-9 sm:py-8 low:py-4">
+            <p className="ui mb-2 flex min-w-0 items-center gap-2.5 text-[0.875rem] text-text-2">
+              <Art3D name={artFor(nb)} eager className="size-9 shrink-0" />
+              <span className="truncate">{step.heading}</span>
+              <span className="ml-auto shrink-0 tabular-nums">
+                Question {q + 1} of {step.questions.length}
+              </span>
+            </p>
+            <QuickQuestion
+              key={question.key}
+              q={question}
+              big
+              autoFocus
+              run={score.run}
+              onAnswered={(right, xp) => setScore((s) => ({ answered: s.answered + 1, right: s.right + (right ? 1 : 0), xp: s.xp + xp, run: right ? s.run + 1 : 0 }))}
+              onNext={next}
+              nextLabel={q + 1 < step.questions.length ? "Next question" : at + 1 < steps.length ? "Next section" : "Finish"}
+            />
           </div>
-          <QuickQuestion
-            key={question.key}
-            q={question}
-            big
-            autoFocus
-            run={score.run}
-            onAnswered={(right, xp) => setScore((s) => ({ answered: s.answered + 1, right: s.right + (right ? 1 : 0), xp: s.xp + xp, run: right ? s.run + 1 : 0 }))}
-            onNext={next}
-            nextLabel={q + 1 < step.questions.length ? "Next question" : at + 1 < steps.length ? "Next section" : "Finish"}
-          />
         </section>
       ) : (
         <>
-          <div className="ui mb-3.5 inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-[0.8125rem] font-medium text-text-2">
-            <BookOpen className="size-3.5 text-accent" aria-hidden="true" /> Read carefully, then recall from memory.
+          <div className="my-auto py-4">
+            <GuideView guide={{ short: "", sections: [{ heading: step.heading, body: step.body }], terms: [], checks: [] }} />
           </div>
-          <GuideView guide={{ short: "", sections: [{ heading: step.heading, body: step.body }], terms: [], checks: [] }} />
-          <button
-            type="button"
-            onClick={next}
-            className="btn-accent ui mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[0.9375rem] font-semibold transition-all active:scale-[0.98]"
-          >
-            {step.questions.length ? `I've read it: ask me ${step.questions.length === 1 ? "the question" : `${step.questions.length} questions`}` : at + 1 < steps.length ? "Next section" : "Finish"}
-            <ArrowRight className="size-4" strokeWidth={2.25} aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 justify-end pt-2">
+            <button type="button" onClick={next} className={`${pill} max-sm:w-full`}>
+              {step.questions.length ? `I've read it, ask me ${step.questions.length === 1 ? "one question" : `${step.questions.length} questions`}` : at + 1 < steps.length ? "Next section" : "Finish"}
+              <ArrowRight className="size-4" weight="bold" aria-hidden />
+            </button>
+          </div>
         </>
       )}
-    </div>
+    </Stage>
   );
 }

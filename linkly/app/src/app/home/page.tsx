@@ -13,28 +13,29 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { standing } from "@/lib/learner";
 import { daysUntilExam, practiceCounts } from "@/lib/srs";
 import type { Notebook, Profile } from "@/lib/types";
+import { cn } from "@/lib/util";
 
-function NotebookLink({ nb, profile }: { nb: Notebook; profile: Profile }) {
+function NotebookLink({ nb, profile, roomy }: { nb: Notebook; profile: Profile; roomy: boolean }) {
   const waiting = practiceCounts([nb], profile).waiting;
   const days = daysUntilExam(nb);
   const making = nb.pending?.[0];
   const exam = days === null || days < 0 ? null : days === 0 ? "Exam today" : days === 1 ? "Exam tomorrow" : `Exam in ${days} days`;
-  const sub = [exam, making ? `${PENDING_LABEL[making]}\u2026` : standing(nb) || contents(nb) || "Notes"].filter(Boolean).join(" \u00b7 ");
+  // One quiet line: the first of what's being made, the exam, where you stand, what's inside.
+  const sub = (making ? `${PENDING_LABEL[making]}\u2026` : exam || standing(nb) || contents(nb).split(", ").slice(0, 2).join(", ")) || "Notes";
 
   return (
     <Link href={`/nb/${nb.id}`} className="group block h-full rounded-[1.5rem]">
-      <NotebookCard art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={sub} ready={waiting > 0 ? `${waiting} ready` : "Up to date"} />
+      <NotebookCard compact roomy={roomy} art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={sub} ready={waiting > 0 ? `${waiting} ready` : "Up to date"} />
     </Link>
   );
 }
 
-function Tile({ href, ...tile }: { href: string; art: Art3DName; title: string; sub: string; hue: number }) {
-  return (
-    <Link href={href} aria-label={tile.title} className="group block rounded-[1.5rem]">
-      <ArtTile {...tile} />
-    </Link>
-  );
-}
+const QUICK: { href: string; art: Art3DName; title: string; hue: number }[] = [
+  { href: "/new", art: "notes", title: "Add notes", hue: 0 },
+  { href: "/feed", art: "cards", title: "Flashcards", hue: 1 },
+  { href: "/play", art: "puzzle", title: "Match", hue: 3 },
+  { href: "/study", art: "chart", title: "Progress", hue: 2 },
+];
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -42,10 +43,10 @@ function greeting(d = new Date()) {
 }
 
 const WAYS: { hue: number; art: Art3DName; title: string; body: string; href: string }[] = [
-  { hue: 0, art: "notes", title: "Paste your notes", body: "Messy is fine. They come back clear, with key terms marked.", href: "/new" },
+  { hue: 0, art: "notes", title: "Paste your notes", body: "Messy is fine. They come back clear.", href: "/new" },
   { hue: 3, art: "video", title: "Paste a YouTube link", body: "The video becomes notes you can study.", href: "/new?tab=youtube" },
   { hue: 4, art: "mic", title: "Record a lecture", body: "It\u2019s written down, then written up.", href: "/new" },
-  { hue: 2, art: "books", title: "Name a topic", body: "No notes yet? Start from a topic instead.", href: "/new?tab=topic" },
+  { hue: 2, art: "books", title: "Name a topic", body: "No notes yet? Start here.", href: "/new?tab=topic" },
 ];
 
 export default function HomePage() {
@@ -55,23 +56,23 @@ export default function HomePage() {
   if (notebooks.length === 0) {
     return (
       <AppShell>
-        <div className="py-4 sm:py-10">
-          <h1 className="text-[2.75rem] sm:text-[3.75rem]">What are you studying?</h1>
-          <p className="mt-4 max-w-lg text-[1.0625rem] leading-relaxed text-text-2">Bring it in any way you have it. Stickwell writes the study notes, then quizzes you on them until they stick.</p>
-          <ul className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+        <div className="sm:py-8">
+          <h1 className="text-[clamp(1.875rem,8.3vw,2.5rem)] sm:text-[3.75rem]">What are you studying?</h1>
+          <p className="mt-2.5 max-w-lg text-[0.9375rem] leading-relaxed text-text-2 sm:mt-4 sm:text-[1.0625rem]">Stickwell writes the study notes, then quizzes you on them until they stick.</p>
+          <ul className="mt-5 grid gap-2.5 sm:mt-9 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {WAYS.map(({ art, title, body, href, hue }) => (
               <li key={title}>
-                <Link href={href} data-hue={hue} className="lens group flex h-full items-center gap-4 rounded-[1.5rem] p-5 [--x:50%]! [--y:30%]! sm:min-h-48 sm:flex-col sm:items-start sm:justify-between">
-                  <Art3D name={art} eager className="relative size-24 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:mx-auto sm:size-44" />
-                  <span className="relative sm:min-h-[4.25rem]">
+                <Link href={href} data-hue={hue} className="lens group flex h-full items-center gap-4 rounded-[1.5rem] px-4 py-1.5 [--d:10rem]! [--x:3.5rem]! [--y:50%]! sm:min-h-48 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:[--d:15rem]! sm:[--x:50%]! sm:[--y:30%]!">
+                  <Art3D name={art} eager className="relative size-18 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:mx-auto sm:size-44" />
+                  <span className="relative sm:min-h-[3.75rem]">
                     <span className="block font-medium">{title}</span>
-                    <span className="mt-0.5 block text-[0.875rem] text-text-2">{body}</span>
+                    <span className="mt-0.5 block text-balance text-[0.875rem] text-text-2">{body}</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href="/new" className="mt-8 flex h-12 w-full items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex sm:w-auto">
+          <Link href="/new" className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:mt-8 sm:inline-flex sm:w-auto">
             Add notes
           </Link>
         </div>
@@ -79,60 +80,71 @@ export default function HomePage() {
     );
   }
 
+  // Two or four sit in pairs, so no row ends in a hole. A short shelf gets bigger cards.
+  const pairs = notebooks.length <= 2 || notebooks.length === 4;
+  const roomy = notebooks.length <= 2;
+
   return (
     <AppShell>
-      <header className="mb-7 flex items-start justify-between gap-6 sm:mb-9">
-        <h1 className="text-[2.5rem] sm:text-[3.5rem]">
-          <span className="block text-muted">
-            {greeting()}
-            {name ? `, ${name}` : ""}.
-          </span>{" "}
-          Ready to study?
-        </h1>
-        <Link href="/talk" aria-label="Ask Stickwell about your notes" title="Ask about your notes" className="hidden h-12 shrink-0 items-center gap-2 rounded-full frost pl-3.5 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
-          <Icon3D name="spark" className="size-7" />
-          Ask Stickwell
-        </Link>
-      </header>
+      {/* On wide screens the page is as tall as the window, and the Today row takes up the slack (4.5rem is the shell's padding). */}
+      <div className="flex flex-col xl:min-h-[calc(100svh-4.5rem)]">
+        <header className="mb-4 flex items-center justify-between gap-4 sm:mb-6">
+          <h1 className={cn("text-[clamp(1.75rem,8.2vw,2.125rem)] sm:text-[2.5rem]", (name?.length ?? 0) < 6 && "xl:text-[2.75rem]")}>
+            <span className="inline-block sm:text-muted">
+              {greeting()}
+              {name ? `, ${name}` : ""}.
+            </span>{" "}
+            <span className="hidden sm:inline-block">Ready to study?</span>
+          </h1>
+          <Link href="/talk" aria-label="Ask Stickwell about your notes" title="Ask about your notes" className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
+            <Icon3D name="spark" className="size-7" />
+            Ask Stickwell
+          </Link>
+        </header>
 
-      <TodayCard notebooks={notebooks} />
+        <div className="grid gap-3 sm:gap-4 xl:max-h-[max(26rem,46svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
+          <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
+          <ul className="grid grid-cols-4 gap-2 sm:gap-4 xl:grid-cols-2 xl:grid-rows-2 xl:gap-3">
+            {QUICK.map(({ href, ...tile }) => (
+              <li key={href} className="sm:h-32 xl:h-auto">
+                <Link href={href} aria-label={tile.title} className="group block h-full rounded-[1.25rem] sm:rounded-[1.5rem]">
+                  <ArtTile compact {...tile} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-4 sm:gap-4">
-        <Tile href="/new" art="notes" title="Add notes" sub="Paste, upload, record or a YouTube link" hue={0} />
-        <Tile href="/feed" art="cards" title="Flashcards" sub="A quick flip through" hue={1} />
-        <Tile href="/play" art="puzzle" title="Match" sub="Pair terms and meanings" hue={3} />
-        <Tile href="/study" art="chart" title="Progress" sub="See what’s sticking" hue={2} />
+        {syncError && (
+          <p role="alert" className="mt-4 rounded-2xl bg-bad-soft px-4 py-3 text-[0.875rem] text-bad">
+            Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
+          </p>
+        )}
+
+        <section className="relative mt-5 sm:mt-8" aria-labelledby="notebooks-heading">
+          <h2 id="notebooks-heading" className="serif text-[1.5rem] sm:text-[1.75rem]">
+            Your notebooks
+          </h2>
+          <ul className={cn("mt-3 grid gap-2.5 sm:mt-3.5 sm:grid-cols-2 sm:gap-3", !pairs && "xl:grid-cols-3")}>
+            {notebooks.map((nb) => (
+              <li key={nb.id}>
+                <NotebookLink nb={nb} profile={profile} roomy={roomy} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {mode === "guest" && (
+          <p className="ui mt-5 text-[0.8125rem] text-muted">
+            Saved locally on this device.{" "}
+            {!APP_BUILD && (
+              <Link href="/login" className="font-medium text-text-2 underline underline-offset-4 hover:text-text">
+                Sign in to sync
+              </Link>
+            )}
+          </p>
+        )}
       </div>
-
-      {syncError && (
-        <p role="alert" className="mt-5 rounded-md bg-bad-soft px-4 py-3 text-[0.875rem] text-bad">
-          Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
-        </p>
-      )}
-
-      <section className="relative mt-11 sm:mt-14" aria-labelledby="notebooks-heading">
-        <h2 id="notebooks-heading" className="serif text-[1.75rem]">
-          Your notebooks
-        </h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {notebooks.map((nb) => (
-            <li key={nb.id}>
-              <NotebookLink nb={nb} profile={profile} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {mode === "guest" && (
-        <p className="ui mt-10 text-[0.8125rem] text-muted">
-          Saved locally on this device.{" "}
-          {!APP_BUILD && (
-            <Link href="/login" className="font-medium text-text-2 underline underline-offset-4 hover:text-text">
-              Sign in to sync
-            </Link>
-          )}
-        </p>
-      )}
     </AppShell>
   );
 }

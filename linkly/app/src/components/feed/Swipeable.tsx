@@ -5,10 +5,7 @@ import { cn } from "@/lib/util";
 
 export type SwipeDir = "left" | "right";
 
-/**
- * Tactile swipeable card surface. Vertical gestures pass through to the feed scroller;
- * horizontal drag tilts the card with specular emerald/rose verdict stamps.
- */
+/** A card you can swipe. Up and down go to the feed's own scrolling; sideways tilts the card and says what letting go means. */
 export function Swipeable({
   enabled,
   onSwipe,
@@ -98,7 +95,7 @@ export function Swipeable({
       {children}
       <span
         aria-hidden="true"
-        className="ui pointer-events-none absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-lg border border-[#10b981]/50 bg-[#10b981]/15 px-3 py-1 text-[0.8125rem] font-semibold text-duo-text backdrop-blur-md"
+        className="ui pointer-events-none absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-duo-soft px-4 py-2 text-[0.9375rem] font-medium text-duo-text shadow-[var(--shadow)]"
         style={{ opacity: Math.max(0, Math.min(1, shown / threshold)), transform: "rotate(-6deg)" }}
       >
         <Check className="size-3.5" strokeWidth={2.75} />
@@ -106,7 +103,7 @@ export function Swipeable({
       </span>
       <span
         aria-hidden="true"
-        className="ui pointer-events-none absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-lg border border-[#f43f5e]/50 bg-[#f43f5e]/15 px-3 py-1 text-[0.8125rem] font-semibold text-miss-text backdrop-blur-md"
+        className="ui pointer-events-none absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-miss-soft px-4 py-2 text-[0.9375rem] font-medium text-miss-text shadow-[var(--shadow)]"
         style={{ opacity: Math.max(0, Math.min(1, -shown / threshold)), transform: "rotate(6deg)" }}
       >
         <X className="size-3.5" strokeWidth={2.75} />

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Play, Square } from "lucide-react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { NATURAL_VOICES, defaultReadVoice, loadNaturalVoice, naturalCached, naturalSizeMB, naturalSupported, naturalVoiceState, onNaturalVoice, previewVoice, stopSpeaking, type NaturalVoiceId } from "@/lib/voice/speak";
-import { pillButton, Segmented, SettingRow } from "./SettingRow";
+import { NoteAction, Segmented, SettingRow } from "./SettingRow";
 import { Spinner } from "./ui";
 
 /** How replies and lessons are read aloud: a natural voice on this device, or the device's own. */
@@ -44,32 +44,35 @@ export function ReadVoicePicker() {
 
   return (
     <>
-      <SettingRow label="Voice" note={engine === "natural" && supported ? (state.phase === "failed" ? "Couldn't be loaded here, so the device voice will read." : `Runs on this device.${!ready && size ? ` ${size} MB, downloaded once.` : ""}`) : undefined}>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            label="Reading voice"
-            value={engine}
-            options={[
-              ["natural", "Natural", !supported],
-              ["device", "Device"],
-            ]}
-            onChange={(v) => updateProfile((p) => ({ ...p, readVoice: v }))}
-          />
-          {engine === "natural" && supported && !ready && (
-            <button type="button" disabled={state.phase === "loading"} onClick={() => void loadNaturalVoice().catch(() => {})} className={pillButton}>
-              {state.phase === "loading" ? (
-                <span role="status" className="inline-flex items-center gap-2 tabular-nums">
-                  <Spinner className="size-3.5" /> {Math.round(state.progress * 100)}%
-                </span>
-              ) : (
-                "Download now"
-              )}
-            </button>
-          )}
-        </div>
+      <SettingRow
+        icon="speaker"
+        label="Reading voice"
+        note={
+          engine !== "natural" || !supported ? undefined : state.phase === "failed" ? (
+            "Couldn't be loaded here, so the device voice will read."
+          ) : ready ? (
+            "Runs on this device."
+          ) : state.phase === "loading" ? (
+            <span role="status" className="tabular-nums">
+              Downloading, {Math.round(state.progress * 100)}%
+            </span>
+          ) : (
+            <NoteAction onClick={() => void loadNaturalVoice().catch(() => {})}>Download now{size ? ` (${size} MB)` : ""}</NoteAction>
+          )
+        }
+      >
+        <Segmented
+          label="Reading voice"
+          value={engine}
+          options={[
+            ["natural", "Natural", !supported],
+            ["device", "Device"],
+          ]}
+          onChange={(v) => updateProfile((p) => ({ ...p, readVoice: v }))}
+        />
       </SettingRow>
       {engine === "natural" && supported && (
-        <SettingRow label="Speaker" labelId="speaker-label">
+        <SettingRow icon="person" label="Speaker" labelId="speaker-label">
           <div className="flex items-center gap-2">
             <select
               aria-labelledby="speaker-label"

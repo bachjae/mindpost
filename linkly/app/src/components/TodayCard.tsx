@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react";
-import { onGlass, ProgressCard } from "@/components/home/Cards";
+import { ProgressCard } from "@/components/home/Cards";
 import { dueText } from "@/components/study/RecallCard";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { nextDue, practiceCounts } from "@/lib/srs";
@@ -9,7 +9,7 @@ import type { Notebook } from "@/lib/types";
 import { dayKey } from "@/lib/util";
 
 /** Today: how many are waiting before you start, how far you've got once you have. */
-export function TodayCard({ notebooks, href = "/review" }: { notebooks: Notebook[]; href?: string }) {
+export function TodayCard({ notebooks, href = "/review", className }: { notebooks: Notebook[]; href?: string; className?: string }) {
   const { profile } = useLinkly();
   const { waiting } = practiceCounts(notebooks, profile);
   const doneToday = profile.days[dayKey()]?.reviews ?? 0;
@@ -25,12 +25,12 @@ export function TodayCard({ notebooks, href = "/review" }: { notebooks: Notebook
       : { figure: String(waiting), unit: "to practise", note: `About ${mins} min` };
 
   return (
-    <section aria-label="Today" data-testid="today">
-      <ProgressCard value={value} {...text}>
+    <section aria-label="Today" data-testid="today" className={className}>
+      <ProgressCard compact value={value} {...text}>
         <Link
           href={href}
           aria-label={done ? undefined : `Start review: ${waiting} waiting`}
-          className={onGlass}
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4.5 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:mt-4 sm:h-12 sm:px-7"
         >
           {done ? "Practise anyway" : doneToday ? "Keep going" : "Start review"}
           <ArrowRight className="size-4" weight="bold" aria-hidden />

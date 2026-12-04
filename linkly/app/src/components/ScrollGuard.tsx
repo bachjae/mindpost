@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BellOff, Check, Copy, Plus, X } from "lucide-react";
-import { Bell } from "@/components/Icon3D";
-import { SettingGroup } from "@/components/SettingRow";
+import { Check, Copy, Plus, X } from "lucide-react";
+import { pillButton, SettingGroup, SettingRow } from "@/components/SettingRow";
 import { Button } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { AndroidGuard } from "@/components/AndroidGuard";
 import { hasNativeGuard } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { DEFAULT_SCROLL_TIMES, GUARD_APPS, MAX_CUSTOM_APP, MAX_SCROLL_TIMES, appList, appName, isTime, nudgePath } from "@/lib/guard";
+import { cn } from "@/lib/util";
 import { disablePush, enablePush, pushSupport, pushToken, testPush, type PushSupport } from "@/lib/push/client";
 
 const MAX_APPS = 12;
@@ -21,8 +21,14 @@ const SUPPORT_TEXT: Record<Exclude<PushSupport, "ok">, string> = {
   "android-app": "Timed reminders don't work inside the Android app yet. Open Stickwell in Chrome on this phone to turn them on there.",
 };
 
-const chip = "inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--track)] px-4 text-[0.875rem] transition-colors hover:bg-surface-3 aria-pressed:bg-primary aria-pressed:text-on-primary";
-const box = "space-y-4 py-6";
+const chip = "h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--track)] px-3.5 text-[0.875rem] transition-colors hover:bg-surface-3 aria-pressed:bg-primary aria-pressed:text-on-primary sm:px-4";
+const PHONES = [
+  ["iphone", "iPhone"],
+  ["samsung", "Samsung"],
+  ["android", "Other Android"],
+] as const;
+/** On phones the rest of the apps wait behind "More". */
+const COMMON = 4;
 
 /** Settings card: pick distracting apps, get reminders at scroll time, and set up an "app opened" automation. */
 export function ScrollGuard() {
@@ -34,7 +40,8 @@ export function ScrollGuard() {
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [phone, setPhone] = useState<"iphone" | "samsung" | "android">("iphone");
+  const [phone, setPhone] = useState<(typeof PHONES)[number][0] | null>(null);
+  const [more, setMore] = useState(false);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   // In the Android app the phone itself watches for the apps (see AndroidGuard).
@@ -47,7 +54,6 @@ export function ScrollGuard() {
     setSupport(s);
     setOrigin(window.location.origin);
     setNative(hasNativeGuard());
-    if (/Android/i.test(navigator.userAgent)) setPhone(/SM-|Samsung/i.test(navigator.userAgent) ? "samsung" : "android");
     /* eslint-enable react-hooks/set-state-in-effect */
     if (s === "ok" && Notification.permission === "granted") pushToken().then((t) => setOn(!!t));
   }, []);
@@ -121,15 +127,16 @@ export function ScrollGuard() {
       toast("Couldn't copy. Press and hold the link to copy it.", "bad");
     }
   };
-  const named = apps.length ? appList(apps) : "TikTok, YouTube or Instagram";
 
   return (
-    <SettingGroup title="Scroll guard" note={`A reminder about unfinished reviews, before you lose an hour to ${named}.`}>
-      <section aria-labelledby="sg-apps" className={box}>
-        <h3 id="sg-apps" className="text-[1rem] font-medium">Your distracting apps</h3>
+    <SettingGroup title="Scroll guard" hue={1} note="Reviews first, then scroll.">
+      <section aria-labelledby="sg-apps" className="space-y-2.5 pb-4 pt-3 sm:space-y-3 sm:pb-6 sm:pt-5">
+        <h3 id="sg-apps" className="text-[1rem] font-medium!">
+          Your distracting apps
+        </h3>
         <div className="flex flex-wrap gap-2">
-          {GUARD_APPS.map((a) => (
-            <button type="button" key={a.id} aria-pressed={apps.includes(a.id)} onClick={() => toggleApp(a.id)} className={chip}>
+          {GUARD_APPS.map((a, i) => (
+            <button type="button" key={a.id} aria-pressed={apps.includes(a.id)} onClick={() => toggleApp(a.id)} className={cn(chip, more || i < COMMON || apps.includes(a.id) ? "inline-flex" : "hidden sm:inline-flex")}>
               {apps.includes(a.id) && <Check className="size-4" aria-hidden />}
               {a.name}
             </button>
@@ -137,157 +144,153 @@ export function ScrollGuard() {
           {apps
             .filter((id) => !GUARD_APPS.some((a) => a.id === id))
             .map((id) => (
-              <button type="button" key={id} aria-pressed onClick={() => toggleApp(id)} className={chip} aria-label={`Remove ${id}`}>
+              <button type="button" key={id} aria-pressed onClick={() => toggleApp(id)} className={cn(chip, "inline-flex")} aria-label={`Remove ${id}`}>
                 {appName(id)} <X className="size-4" aria-hidden />
               </button>
             ))}
+          {!more && (
+            <button type="button" aria-expanded={false} onClick={() => setMore(true)} className={cn(chip, "inline-flex sm:hidden")}>
+              More
+            </button>
+          )}
+          <form
+            className="flex h-10 min-w-32 max-w-60 flex-1 items-center rounded-full bg-[var(--track)] pl-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-text"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addCustom();
+            }}
+          >
+            <input className="h-full w-full min-w-0 bg-transparent text-[0.875rem] text-text placeholder:text-muted focus:outline-none!" aria-label="Add another app" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={MAX_CUSTOM_APP} placeholder="Another app" disabled={apps.length >= MAX_APPS} />
+            <button type="submit" className="flex size-10 shrink-0 items-center justify-center rounded-full text-text transition-opacity disabled:opacity-40" aria-label="Add app" disabled={!custom.trim() || apps.length >= MAX_APPS}>
+              <Plus className="size-4" aria-hidden />
+            </button>
+          </form>
         </div>
-        <form
-          className="flex max-w-sm gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addCustom();
-          }}
-        >
-          <input className="h-11 w-full min-w-0 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] text-text placeholder:text-muted" aria-label="Add another app" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={MAX_CUSTOM_APP} placeholder="Another app…" disabled={apps.length >= MAX_APPS} />
-          <Button type="submit" variant="secondary" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Add app" disabled={!custom.trim() || apps.length >= MAX_APPS}>
-            <Plus className="size-5" aria-hidden />
-          </Button>
-        </form>
       </section>
 
       {native ? (
         <AndroidGuard />
       ) : (
         <>
-          <section aria-labelledby="sg-times" className={box}>
-            <div>
-              <h3 id="sg-times" className="text-[1rem] font-medium">Reminders at scroll time</h3>
-              <p className="mt-0.5 text-[0.875rem] text-text-2">When do you usually start scrolling?</p>
-            </div>
-            <ul className="flex flex-wrap gap-2">
-              {times.map((t, i) => (
-                <li key={i} className="ui flex h-10 items-center gap-1 rounded-pill bg-[var(--track)] pl-4 pr-1">
-                  <input
-                    type="time"
-                    aria-label={`Reminder time ${i + 1}`}
-                    value={t}
-                    onChange={(e) => isTime(e.target.value) && setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
-                    className="bg-transparent text-[0.875rem] font-medium tabular-nums outline-none"
-                  />
-                  <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-7 items-center justify-center rounded-pill text-text-2 hover:bg-surface-2" aria-label={`Remove ${t}`}>
-                    <X className="size-4" aria-hidden />
-                  </button>
-                </li>
-              ))}
-              {times.length < MAX_SCROLL_TIMES && (
-                <li>
-                  <button type="button"
-                    className={chip}
-                    onClick={() => {
-                      const free = ["12:00", "16:00", "19:00", "21:00", "22:30", "08:00"].find((x) => !times.includes(x)) ?? "20:00";
-                      setTimes([...times, free]);
-                    }}
-                  >
-                    <Plus className="size-4" aria-hidden /> Add time
-                  </button>
-                </li>
-              )}
-            </ul>
-            {support && support !== "ok" ? (
-              <p className="ui text-[0.875rem] text-text-2" role="note">
-                {SUPPORT_TEXT[support]}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {on ? (
-                  <>
-                    <span className="ui flex h-10 items-center gap-1.5 text-[0.875rem] font-semibold">
-                      <Bell className="size-4" aria-hidden /> On for this device
-                    </span>
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={sendTest}>
-                      Send a test
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={turnOff}>
-                      <BellOff className="size-4" aria-hidden /> Turn off
-                    </Button>
-                  </>
-                ) : (
-                  <Button size="sm" disabled={busy || !support || !times.length} onClick={turnOn}>
-                    Turn on for this device
-                  </Button>
+          <section aria-labelledby="sg-times">
+            <SettingRow icon="bell" label={<h3 id="sg-times" className="text-[1rem] font-medium!">Reminders at scroll time</h3>} note={support && support !== "ok" ? <span role="note">{SUPPORT_TEXT[support]}</span> : "When do you usually start scrolling?"}>
+              <ul className="flex flex-wrap gap-2 sm:max-w-[19.5rem] sm:justify-end">
+                {times.map((t, i) => (
+                  <li key={i} className="flex h-10 items-center rounded-full bg-[var(--track)] pl-3">
+                    <input
+                      type="time"
+                      aria-label={`Reminder time ${i + 1}`}
+                      value={t}
+                      onChange={(e) => isTime(e.target.value) && setTimes(times.map((x, j) => (j === i ? e.target.value : x)))}
+                      className="h-10 bg-transparent text-[0.875rem] font-medium tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden"
+                    />
+                    <button type="button" onClick={() => setTimes(times.filter((_, j) => j !== i))} className="flex size-10 items-center justify-center rounded-full text-text-2 hover:text-text" aria-label={`Remove ${t}`}>
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+                {times.length < MAX_SCROLL_TIMES && (
+                  <li>
+                    <button
+                      type="button"
+                      aria-label="Add time"
+                      title="Add time"
+                      className="flex size-10 items-center justify-center rounded-full bg-[var(--track)] transition-colors hover:bg-surface-3"
+                      onClick={() => {
+                        const free = ["12:00", "16:00", "19:00", "21:00", "22:30", "08:00"].find((x) => !times.includes(x)) ?? "20:00";
+                        setTimes([...times, free]);
+                      }}
+                    >
+                      <Plus className="size-4" aria-hidden />
+                    </button>
+                  </li>
                 )}
-              </div>
-            )}
+              </ul>
+              {(!support || support === "ok") && (
+                <div className="flex basis-full flex-wrap items-center gap-2 sm:pl-13">
+                  {on ? (
+                    <>
+                      <span className="mr-2 text-[0.875rem] font-semibold">On for this device</span>
+                      <button type="button" className={pillButton} disabled={busy} onClick={sendTest}>
+                        Send a test
+                      </button>
+                      <button type="button" className={pillButton} disabled={busy} onClick={turnOff}>
+                        Turn off
+                      </button>
+                    </>
+                  ) : (
+                    <Button className="rounded-full px-5!" disabled={busy || !support || !times.length} onClick={turnOn}>
+                      Turn on for this device
+                    </Button>
+                  )}
+                </div>
+              )}
+            </SettingRow>
           </section>
 
-          <section aria-labelledby="sg-open" className={box}>
-            <div>
-              <h3 id="sg-open" className="text-[1rem] font-medium">Catch me when I open them</h3>
-              <p className="mt-0.5 text-[0.875rem] text-text-2">
-                Websites can&apos;t see other apps, but your phone can. Set it up once; nothing to download.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Your phone">
-              {(
-                [
-                  ["iphone", "iPhone"],
-                  ["samsung", "Samsung"],
-                  ["android", "Other Android"],
-                ] as const
-              ).map(([id, label]) => (
-                <button type="button" key={id} aria-pressed={phone === id} onClick={() => setPhone(id)} className={chip}>
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {phone === "iphone" && (
-              <ol className="list-decimal space-y-2 pl-5 text-[0.9375rem]">
-                <li>
-                  Open the <strong>Shortcuts</strong> app, go to <strong>Automation</strong>, and tap <strong>+</strong> (New Automation).
-                </li>
-                <li>
-                  Pick <strong>App</strong>, choose {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}, keep <strong>Is Opened</strong> ticked, choose{" "}
-                  <strong>Run Immediately</strong>, then tap <strong>Next</strong>.
-                </li>
-                <li>
-                  Tap <strong>New Blank Automation</strong> and add the action <strong>Show Alert</strong>. Type: <em>Reviews first? 5 minutes, then you&apos;re free.</em>
-                </li>
-                <li>
-                  Add the action <strong>Open URLs</strong> and paste this link:
+          <section aria-labelledby="sg-open">
+            <SettingRow icon="shield" label={<h3 id="sg-open" className="text-[1rem] font-medium!">Catch me when I open them</h3>} note="Your phone can ask first. Which one?">
+              <div className="flex max-w-full grow rounded-full bg-[var(--track)] p-0.5 sm:grow-0 sm:p-1" role="group" aria-label="Your phone">
+                {PHONES.map(([id, label]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={phone === id}
+                    aria-expanded={phone === id}
+                    aria-controls="sg-steps"
+                    onClick={() => setPhone(phone === id ? null : id)}
+                    className={cn("h-10 grow whitespace-nowrap rounded-full px-2.5 text-[0.875rem] transition-colors sm:px-4", phone === id ? "bg-surface font-semibold text-text shadow-[var(--shadow)] dark:bg-border-strong" : "text-text-2 hover:text-text")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </SettingRow>
+            <div id="sg-steps" hidden={!phone} className="pb-5">
+              {phone === "iphone" && (
+                <ol className="list-decimal space-y-1.5 pl-5 text-[0.9375rem]">
+                  <li>
+                    In the <strong>Shortcuts</strong> app, open <strong>Automation</strong> and tap <strong>+</strong>.
+                  </li>
+                  <li>
+                    Pick <strong>App</strong>, choose {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}, keep <strong>Is Opened</strong> ticked, choose <strong>Run Immediately</strong>, then <strong>Next</strong>.
+                  </li>
+                  <li>
+                    Tap <strong>New Blank Automation</strong>, add <strong>Show Alert</strong>, and type: <em>Reviews first? 5 minutes, then you&apos;re free.</em>
+                  </li>
+                  <li>
+                    Add <strong>Open URLs</strong> and paste this link:
+                    <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
+                  </li>
+                  <li>
+                    Tap <strong>Done</strong>. When you open one of those apps, <strong>OK</strong> opens your reviews and <strong>Cancel</strong> lets you scroll.
+                  </li>
+                </ol>
+              )}
+              {phone === "samsung" && (
+                <ol className="list-decimal space-y-1.5 pl-5 text-[0.9375rem]">
+                  <li>
+                    Have the Stickwell app, or add Stickwell to your Home screen from the menu in Chrome or Samsung Internet (<strong>Add to Home screen</strong> or <strong>Install app</strong>).
+                  </li>
+                  <li>
+                    In <strong>Settings</strong>, open <strong>Modes and Routines</strong>, then <strong>Routines</strong>, and tap <strong>+</strong>.
+                  </li>
+                  <li>
+                    Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
+                  </li>
+                  <li>
+                    Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Stickwell</strong>. Save the routine.
+                  </li>
+                  <li>Opening one of those apps now brings up your reviews. Menu names differ a little between phones.</li>
+                </ol>
+              )}
+              {phone === "android" && (
+                <div className="space-y-1 text-[0.9375rem]">
+                  <p className="text-text-2">Other Android phones can&apos;t tell when an app opens, so use the reminders above. This link shows what&apos;s due at any time:</p>
                   <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
-                </li>
-                <li>
-                  Tap <strong>Done</strong>. Now when you open one of those apps, you get asked first. <strong>OK</strong> opens your reviews, <strong>Cancel</strong> lets you scroll.
-                </li>
-              </ol>
-            )}
-            {phone === "samsung" && (
-              <ol className="list-decimal space-y-2 pl-5 text-[0.9375rem]">
-                <li>
-                  Have the Stickwell app, or add Stickwell to your Home screen: in Chrome or Samsung Internet, open the menu and tap <strong>Add to Home screen</strong> (or{" "}
-                  <strong>Install app</strong>).
-                </li>
-                <li>
-                  Open <strong>Settings</strong>, then <strong>Modes and Routines</strong>, then <strong>Routines</strong>, and tap <strong>+</strong>.
-                </li>
-                <li>
-                  Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
-                </li>
-                <li>
-                  Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Stickwell</strong>. Save the routine.
-                </li>
-                <li>Now opening one of those apps brings up Stickwell with your reviews first. Menu names can differ a little between phones.</li>
-              </ol>
-            )}
-            {phone === "android" && (
-              <p className="text-[0.9375rem] text-text-2">
-                Most Android phones other than Samsung don&apos;t have a built-in &quot;app opened&quot; trigger. Use the scroll-time reminders above instead: they work on any Android phone in
-                Chrome. You can also open this link anytime to check what&apos;s due:
-                <CopyLink url={nudgeUrl} copied={copied} onCopy={copy} />
-              </p>
-            )}
+                </div>
+              )}
+            </div>
           </section>
         </>
       )}
@@ -297,11 +300,11 @@ export function ScrollGuard() {
 
 function CopyLink({ url, copied, onCopy }: { url: string; copied: boolean; onCopy: () => void }) {
   return (
-    <span className="mt-1.5 flex max-w-md items-center gap-2 rounded-pill bg-surface py-1 pl-4 pr-1">
-      <code className="min-w-0 flex-1 truncate text-sm" data-testid="nudge-url">
+    <span className="mt-1.5 flex max-w-md items-center gap-2 rounded-full bg-[var(--track)] py-1 pl-4 pr-1">
+      <span className="min-w-0 flex-1 truncate text-[0.875rem]" data-testid="nudge-url">
         {url}
-      </code>
-      <Button size="sm" variant="ink" onClick={onCopy} aria-label="Copy link">
+      </span>
+      <Button onClick={onCopy} aria-label="Copy link" className="rounded-full">
         {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         {copied ? "Copied" : "Copy"}
       </Button>

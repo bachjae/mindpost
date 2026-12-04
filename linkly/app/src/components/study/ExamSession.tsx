@@ -1,8 +1,8 @@
 "use client";
 // Practice exam: a timed paper written from the notes. Multiple choice and written answers, marked at the end.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
-import { Timer } from "@/components/Icon3D";
+import Link from "next/link";
+import { Icon3D } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import type { TaskOut } from "@/lib/ai/schemas";
@@ -10,7 +10,8 @@ import { learnerFor, weakIdeas } from "@/lib/learner";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { ButtonLink, EmptyState, Ring, Spinner } from "../ui";
+import { Confetti, Finish, OptionBody, optionClass, pill, quietPill, Stage, type OptionState } from "../practice/Stage";
+import { Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { studyText } from "@/lib/notebook";
 import { SessionBar } from "./SessionBar";
@@ -21,7 +22,6 @@ type Mark = { score: number; feedback: string };
 
 const SECONDS_PER_QUESTION = 75;
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
-const LETTER = ["A", "B", "C", "D"];
 
 export function ExamSession({ nbId, count }: { nbId: string; count: number }) {
   const [round, setRound] = useState(0);
@@ -116,33 +116,56 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
 
   if (!nb) {
     return (
-      <EmptyState title="Notebook not found" body="It may have been deleted.">
-        <ButtonLink href="/home">Back to the library</ButtonLink>
-      </EmptyState>
+      <Stage disc={false}>
+        <SessionBar back="/home" title="" />
+        <Finish
+          icon="folder"
+          title="Notebook not found"
+          line="It may have been deleted."
+          actions={
+            <Link href="/home" className={pill}>
+              Back to the library
+            </Link>
+          }
+        />
+      </Stage>
     );
   }
   const back = `/nb/${nb.id}/study`;
 
   if (phase === "loading" || phase === "marking") {
     return (
-      <div className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center gap-3.5 text-center" role="status">
-        <Spinner className="size-5 text-accent" />
-        <p className="ui text-[0.9375rem] font-medium text-text-2">{phase === "loading" ? `Writing your ${count}-question paper…` : "Marking your paper…"}</p>
-      </div>
+      <Stage disc={false}>
+        <SessionBar back={back} title="" />
+        <div className="my-auto flex flex-col items-center gap-4 pb-12 text-center" role="status">
+          <Icon3D name="notes" className="size-28" />
+          <p className="serif text-[1.75rem]">{phase === "loading" ? `Writing your ${count} questions` : "Marking your paper"}</p>
+          <Spinner className="size-5 text-text-2" />
+        </div>
+      </Stage>
     );
   }
   if (phase === "error") {
     return (
-      <EmptyState title="No paper this time" body={error}>
-        <div className="flex gap-3">
-          <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
-            Try again
-          </button>
-          <ButtonLink href={back} variant="secondary" className="rounded-xl">
-            Back
-          </ButtonLink>
-        </div>
-      </EmptyState>
+      <Stage disc={false}>
+        <SessionBar back={back} title="" />
+        <Finish
+          icon="notes"
+          hue={0}
+          title="No paper this time"
+          line={error}
+          actions={
+            <>
+              <Link href={back} className={quietPill}>
+                Back
+              </Link>
+              <button type="button" onClick={onAgain} className={pill}>
+                Try again
+              </button>
+            </>
+          }
+        />
+      </Stage>
     );
   }
 
@@ -159,105 +182,93 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     : [];
 
   return (
-    <div className="mx-auto max-w-2xl pb-12">
+    <Stage disc={false}>
       {done ? (
-        <header className="space-y-4 pb-8">
-          <SessionBar back={back} title={`Practice exam · ${nb.title}`} />
-          <div className="card-hue px-6 pb-7 pt-8 text-center" data-hue={pct >= 70 ? 1 : 2}>
-            <div className="flex justify-center">
-              <Ring value={pct / 100} size={148} stroke={9} color={pct >= 70 ? "#10b981" : "var(--accent)"} label={`${pct}%`}>
-                <span className="mono text-[2.5rem] font-semibold leading-none tracking-tight">{pct}%</span>
-                <span className="ui mt-1 text-[0.75rem] font-medium text-text-2">Your score</span>
-              </Ring>
+        <>
+          <SessionBar back={back} title="" />
+          {/* The score fills the first screen; the marked answers are below it to read. */}
+          <header className="relative flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-4">
+            <span aria-hidden className="disc -right-10 top-6 -z-10 size-44 sm:-right-20 sm:size-72" style={{ background: `var(--pop-${pct >= 70 ? 2 : 3})` }} />
+            <div className="frost animate-pop-in relative rounded-[2rem] px-6 py-8 sm:px-10 low:py-5">
+              {pct >= 70 && <Confetti />}
+              <div className="flex flex-col items-center gap-x-8 gap-y-3 text-center sm:flex-row sm:text-left">
+                <Ring value={pct / 100} size={132} stroke={9} track="var(--track)" color="var(--orange)" label={`${pct}%`}>
+                  <span className="serif text-[2.25rem] leading-none">{pct}%</span>
+                </Ring>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-[2.25rem] tabular-nums sm:text-[2.75rem] low:text-[2rem]">
+                    {Number.isInteger(score) ? score : score.toFixed(1)} of {questions.length}
+                  </h1>
+                  <p className="mt-2 text-[1rem] text-text-2">
+                    {pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. The answers are below."}{" "}
+                    <span className="whitespace-nowrap">Finished in {fmt(spent)}.</span>
+                  </p>
+                </div>
+                <Icon3D name={pct >= 70 ? "trophy" : "medal"} className="hidden size-28 sm:block" />
+              </div>
+              {byTopic.length > 1 && (
+                <table className="ui mt-5 w-full border-t border-border text-left text-[0.9375rem] low:mt-3">
+                  <tbody className="divide-y divide-border">
+                    {byTopic
+                      .sort((a, b) => a.got / a.of - b.got / b.of)
+                      .slice(0, 5)
+                      .map((t) => (
+                        <tr key={t.topic}>
+                          <th scope="row" className="py-2 pr-4 font-normal low:py-1.5">
+                            {t.topic}
+                          </th>
+                          <td className="w-28 py-2 pr-4 sm:w-40">
+                            <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--track)]">
+                              <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${(t.got / t.of) * 100}%` }} />
+                            </span>
+                          </td>
+                          <td className="w-14 py-2 text-right tabular-nums text-text-2">
+                            {Number.isInteger(t.got) ? t.got : t.got.toFixed(1)} of {t.of}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              )}
+              <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center low:mt-4">
+                <Link href={back} className={quietPill}>
+                  Done
+                </Link>
+                <button type="button" onClick={onAgain} className={pill}>
+                  New paper
+                </button>
+                <a href="#answers" className="ui self-center px-3 py-2 text-[0.875rem] text-text-2 underline-offset-4 hover:underline sm:ml-auto">
+                  See the answers
+                </a>
+              </div>
             </div>
-            <h1 className="mono mt-6 text-[1.75rem] font-semibold tracking-tight">
-              {Number.isInteger(score) ? score : score.toFixed(1)} / {questions.length}
-            </h1>
-            <p className="ui mt-1 text-[0.9375rem] text-text-2">
-              {pct >= 90 ? "Top marks." : pct >= 70 ? "A pass, with room to grow." : pct >= 50 ? "Getting there." : "A practice run. Read the answers below."}
-            </p>
-            <p className="mono mt-3 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-2/80 px-2.5 py-1 text-[0.75rem] text-text-2">
-              <Timer className="size-3.5" aria-hidden="true" />
-              Finished in {fmt(spent)}
-            </p>
-          </div>
-          {byTopic.length > 1 && (
-            <div className="sheet overflow-hidden px-5 py-3">
-              <table className="ui w-full text-left text-[0.875rem]">
-                <tbody className="divide-y divide-border">
-                  {byTopic
-                    .sort((a, b) => a.got / a.of - b.got / b.of)
-                    .map((t) => (
-                      <tr key={t.topic}>
-                        <th scope="row" className="py-2.5 pr-4 font-medium text-text">
-                          {t.topic}
-                        </th>
-                        <td className="w-32 py-2.5 pr-4">
-                          <span className="block h-1.5 overflow-hidden rounded-pill bg-surface-3">
-                            <span
-                              className="block h-full rounded-pill transition-all"
-                              style={{
-                                width: `${(t.got / t.of) * 100}%`,
-                                background: t.got / t.of >= 0.7 ? "#10b981" : "var(--accent)",
-                              }}
-                            />
-                          </span>
-                        </td>
-                        <td className="mono w-14 py-2.5 text-right text-[0.8125rem] font-medium text-text-2">
-                          {Number.isInteger(t.got) ? t.got : t.got.toFixed(1)}/{t.of}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
-            <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
-              New paper
-            </button>
-            <ButtonLink href={back} variant="secondary" className="rounded-xl">
-              Done
-            </ButtonLink>
-          </div>
-        </header>
+          </header>
+        </>
       ) : (
-        <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered}/${questions.length}`}>
-          <span
-            role="timer"
-            aria-label="Time left"
-            className={cn(
-              "mono inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-semibold",
-              left <= 30
-                ? "animate-blink border-[#f43f5e]/40 bg-[#f43f5e]/15 text-miss-text"
-                : "border-border bg-surface text-text",
-            )}
-          >
-            <Timer className="size-3.5 text-text-2" aria-hidden="true" />
+        <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered} of ${questions.length}`}>
+          <span role="timer" aria-label="Time left" className={cn("ui inline-flex shrink-0 items-center gap-1.5 text-[0.9375rem] font-medium tabular-nums", left <= 30 ? "text-miss-text" : "text-text")}>
+            <Icon3D name="clock" className="size-6" />
             {fmt(left)}
           </span>
         </SessionBar>
       )}
 
-      <ol className="space-y-4">
+      <ol id="answers" className="mt-2 scroll-mt-16 space-y-4">
         {questions.map((q, i) => {
           const a = answers[i];
           const m = marks[i];
           return (
-            <li key={i} data-question={q.type} className="sheet p-5">
-              <div className="min-w-0 space-y-3.5">
-                <div className="flex items-start gap-3">
-                  <span className="mono mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-[0.75rem] font-semibold text-text-2">
-                    {i + 1}
-                  </span>
-                  <p className="min-w-0 flex-1 text-[1rem] font-medium leading-snug text-text">{q.prompt}</p>
-                </div>
+            <li key={i} data-question={q.type} className="lens page quiet rounded-[1.75rem] p-5 sm:p-7">
+              <p className="serif text-[1.375rem] leading-[1.25]">
+                <span className="mr-2 text-text-2">{i + 1}.</span>
+                {q.prompt}
+              </p>
+              <div className="mt-4">
                 {q.type === "choice" ? (
-                  <div role="radiogroup" aria-label={`Question ${i + 1}`} className="space-y-2">
+                  <div role="radiogroup" aria-label={`Question ${i + 1}`} className="grid gap-2">
                     {q.options.map((o, k) => {
                       const picked = a.choice === k;
-                      const right = done && k === q.answer;
-                      const wrong = done && picked && k !== q.answer;
+                      const state: OptionState = done ? (k === q.answer ? "right" : picked ? "wrong" : "dim") : picked ? "picked" : "idle";
                       return (
                         <button
                           key={k}
@@ -266,99 +277,45 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                           aria-checked={picked}
                           disabled={done}
                           onClick={() => set(i, { choice: k })}
-                          data-state={done ? (right ? "right" : wrong ? "wrong" : undefined) : picked ? "picked" : undefined}
-                          className={cn(
-                            "tile-duo ui flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left text-[0.9375rem] font-medium",
-                            done && !right && !wrong && "opacity-45",
-                          )}
+                          data-state={state}
+                          className={optionClass(state, "min-h-12 animate-none! px-4 py-2.5 text-[0.9375rem]")}
                         >
-                          {right ? (
-                            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-white">
-                              <Check className="size-3.5" strokeWidth={2.75} />
-                            </span>
-                          ) : wrong ? (
-                            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f43f5e] text-white">
-                              <X className="size-3.5" strokeWidth={2.75} />
-                            </span>
-                          ) : (
-                            <kbd
-                              aria-hidden="true"
-                              className={cn(
-                                "kbd flex size-6 shrink-0 items-center justify-center p-0 text-[0.6875rem] font-semibold",
-                                picked && "border-accent! bg-accent! text-on-accent!",
-                              )}
-                            >
-                              {LETTER[k]}
-                            </kbd>
-                          )}
-                          <span className={cn("min-w-0 flex-1", wrong && "line-through decoration-1")}>{o}</span>
-                          {done && right && <span className="mono shrink-0 text-[0.75rem] font-semibold text-duo-text">Correct</span>}
-                          {wrong && <span className="mono shrink-0 text-[0.75rem] font-semibold text-miss-text">Your answer</span>}
+                          <OptionBody state={state}>{o}</OptionBody>
                         </button>
                       );
                     })}
                   </div>
                 ) : done ? (
-                  <p className="whitespace-pre-wrap rounded-xl border border-border bg-surface-2/70 px-3.5 py-2.5 text-[0.9375rem] text-text-2">
-                    {a.text.trim() || "No answer."}
-                  </p>
+                  <p className="whitespace-pre-wrap text-[0.9375rem] text-text-2">{a.text.trim() ? `You wrote: ${a.text.trim()}` : "No answer."}</p>
                 ) : (
-                  <AnswerField value={a.text} onChange={(t) => set(i, { text: t })} rows={2} label={`Answer to question ${i + 1}`} placeholder="One to three sentences…" />
-                )}
-                {done && m && (
-                  <div className="space-y-2 border-t border-border pt-3.5 text-[0.9375rem]">
-                    <div className="ui flex flex-wrap items-center gap-2.5 text-[0.8125rem]">
-                      <span
-                        className={cn(
-                          "mono shrink-0 rounded-md border px-2 py-0.5 text-[0.75rem] font-semibold",
-                          m.score === 1
-                            ? "border-[#10b981]/35 bg-[#10b981]/10 text-duo-text"
-                            : m.score === 0.5
-                              ? "border-[#f59e0b]/35 bg-[#f59e0b]/10 text-warn"
-                              : "border-[#f43f5e]/35 bg-[#f43f5e]/10 text-miss-text",
-                        )}
-                      >
-                        {m.score === 1 ? "1 mark" : m.score === 0.5 ? "½ mark" : "0 marks"}
-                      </span>
-                      {m.feedback && <span className="text-text-2">{m.feedback}</span>}
-                    </div>
-                    <p className="leading-relaxed text-text">
-                      <span className="label mr-2">Answer</span>
-                      {q.model}
-                    </p>
-                  </div>
+                  <AnswerField value={a.text} onChange={(t) => set(i, { text: t })} rows={2} label={`Answer to question ${i + 1}`} placeholder="One to three sentences" />
                 )}
               </div>
+              {done && m && (
+                <div className="mt-4 border-t border-border pt-4 text-[0.9375rem]">
+                  <p>
+                    <span className={cn("font-medium", m.score === 1 ? "text-duo-text" : m.score === 0.5 ? "text-text" : "text-miss-text")}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "Half a mark" : "No marks"}</span>
+                    {m.feedback && <span className="ml-2 text-text-2">{m.feedback}</span>}
+                  </p>
+                  <p className="mt-1.5 leading-relaxed">
+                    <span className="mr-2 text-text-2">Answer</span>
+                    {q.model}
+                  </p>
+                </div>
+              )}
             </li>
           );
         })}
       </ol>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        {done ? (
-          <>
-            <button type="button" onClick={onAgain} className="btn-accent ui h-11 rounded-xl px-6 text-[0.875rem] font-semibold">
-              New paper
-            </button>
-            <ButtonLink href={back} variant="secondary" className="rounded-xl">
-              Done
-            </ButtonLink>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => void submit()}
-              className="btn-accent ui h-12 w-full rounded-xl px-8 text-[0.9375rem] font-semibold transition-all active:scale-[0.98] sm:w-auto"
-            >
-              Hand in
-            </button>
-            <span className="mono text-center text-[0.8125rem] text-text-2">
-              {answered < questions.length ? `${questions.length - answered} unanswered` : "All answered"}
-            </span>
-          </>
-        )}
-      </div>
-    </div>
+      {!done && (
+        <div className="mt-6 flex flex-row-reverse flex-wrap items-center justify-between gap-3">
+          <button type="button" onClick={() => void submit()} className={cn(pill, "max-sm:w-full")}>
+            Hand in
+          </button>
+          <span className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">{answered < questions.length ? `${questions.length - answered} left to answer` : "All answered"}</span>
+        </div>
+      )}
+    </Stage>
   );
 }

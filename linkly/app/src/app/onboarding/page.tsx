@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ShieldAlert } from "@/components/Icon3D";
+import { Icon3D } from "@/components/Icon3D";
 import { Logo } from "@/components/AppShell";
 import { Art3D } from "@/components/Art3D";
 import { Button, Spinner } from "@/components/ui";
@@ -30,16 +30,11 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
   if (blocked) {
     return (
-      <div className="sheet mx-auto w-full max-w-md p-7 text-center">
-        <span className="mx-auto mb-4 flex size-12 items-center justify-center">
-          <ShieldAlert className="size-12" strokeWidth={1.85} aria-hidden />
-        </span>
-        <h1 className="text-[1.375rem] tracking-[-0.025em]">Stickwell is for adults during the beta</h1>
-        <p className="mt-2 text-[0.9375rem] text-text-2">You need to be 18 or older to use Stickwell right now.</p>
-        <Link
-          href="/"
-          className="ui mt-6 inline-flex h-9.5 items-center justify-center rounded-full bg-[var(--track)] px-5 text-[0.9375rem] font-medium text-text"
-        >
+      <div data-hue="1" className="lens page mx-auto flex w-full max-w-md flex-col items-center rounded-[1.75rem] px-6 pb-8 pt-7 text-center sm:px-10">
+        <Icon3D name="shield" className="size-24" />
+        <h1 className="mt-3 text-balance text-[2rem]">Stickwell is for adults during the beta</h1>
+        <p className="mt-2 text-text-2">You need to be 18 or older to use it right now.</p>
+        <Link href="/" className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
           Back to the home page
         </Link>
       </div>
@@ -48,7 +43,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
   return (
     <form
-      className="mx-auto w-full max-w-[27rem]"
+      className="mx-auto grid w-full max-w-[27rem] items-center sm:max-w-[32rem] lg:max-w-[70rem] lg:grid-cols-[1.15fr_1fr] lg:gap-14 xl:gap-20"
       onSubmit={(e) => {
         e.preventDefault();
         const y = Number(year);
@@ -68,87 +63,84 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         }
       }}
     >
-      <div className="flex items-center justify-between">
-        <Link href="/" aria-label="Stickwell home">
-          <Logo />
-        </Link>
-      </div>
+      <Art3D name="hero" eager className="hidden w-full lg:block lg:max-h-[min(34rem,78dvh)]" />
 
-      <Art3D name="hero" eager className="-ml-3 mt-6 size-40" />
+      <div className="min-w-0">
+        <div className="flex items-center justify-between">
+          <Link href="/" aria-label="Stickwell home" className="inline-flex h-10 items-center">
+            <Logo />
+          </Link>
+          <Art3D name="hero" eager className="-my-5 h-24 w-auto min-[24rem]:hidden" />
+        </div>
+        <Art3D name="hero" eager className="-ml-2 mt-3 hidden h-36 w-auto min-[24rem]:block sm:mt-4 sm:h-72 lg:hidden!" />
 
-      <h1 className="mt-2 text-[2.5rem] sm:text-[3rem]">
-        Study from your own notes.
-      </h1>
-      <p className="mt-2 text-text-2">
-        Bring notes, a PDF, a recording or a YouTube link. Stickwell writes the study notes and quizzes you on them.
-      </p>
+        <h1 className="mt-3 text-balance text-[2.25rem] sm:text-[3rem] lg:mt-5 xl:text-[3.25rem] tiny:mt-2 tiny:text-[2.5rem]">Study from your own notes.</h1>
+        <p className="mt-2 text-balance text-text-2 lg:text-[1.0625rem] tiny:text-[1rem]">Stickwell turns notes, files and lectures into study notes and quizzes.</p>
 
-      <div
-        data-hue={3}
-        className="lens page mt-6 rounded-[1.75rem] p-6"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="birth-year" className="ui text-[0.875rem] font-semibold text-text">
+        <div
+          data-hue={3}
+          className="lens page mt-5 rounded-[1.75rem] p-5 sm:p-7 lg:mt-7 tiny:mt-5 tiny:p-6"
+        >
+          <label htmlFor="birth-year" className="serif text-[1.375rem]">
             When were you born?
           </label>
+          <p className="mt-0.5 text-[0.875rem] text-text-2">
+            The beta is for 18 and over. Your birth date is never saved.
+          </p>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <select
+              aria-label="Birth month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
+              <option value="">Month</option>
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" })}
+                </option>
+              ))}
+            </select>
+
+            <select
+              id="birth-year"
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              aria-label="Birth year"
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
+              <option value="">Year</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            className="mt-3 h-12! w-full rounded-full"
+            disabled={!year || !month}
+          >
+            Continue
+          </Button>
         </div>
-        <p className="ui mt-1 text-[0.8125rem] text-text-2">
-          The beta is for 18 and over. Your birth date is checked here and never saved.
+
+        <p className="mt-3.5 text-center text-[0.8125rem] text-text-2">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+            Privacy Policy
+          </Link>
+          .
         </p>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <select
-            aria-label="Birth month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="pick w-full min-w-0"
-          >
-            <option value="">Month</option>
-            {Array.from({ length: 12 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" })}
-              </option>
-            ))}
-          </select>
-
-          <select
-            id="birth-year"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            aria-label="Birth year"
-            className="pick w-full min-w-0"
-          >
-            <option value="">Year</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <Button
-          type="submit"
-          size="lg"
-          className="mt-5 h-12 w-full rounded-full"
-          disabled={!year || !month}
-        >
-          Continue
-        </Button>
-
       </div>
-
-      <p className="ui mt-4 text-center text-[0.75rem] text-muted">
-        By continuing you agree to our{" "}
-        <Link href="/terms" className="text-text-2 underline underline-offset-3 hover:text-text">
-          Terms
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="text-text-2 underline underline-offset-3 hover:text-text">
-          Privacy Policy
-        </Link>
-        .
-      </p>
     </form>
   );
 }
@@ -180,7 +172,7 @@ function Onboarding() {
 
   return (
     <main
-      className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10"
+      className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5"
     >
       <AgeGate onPass={() => updateProfile((p) => ({ ...p, ageConfirmed: true }))} />
     </main>

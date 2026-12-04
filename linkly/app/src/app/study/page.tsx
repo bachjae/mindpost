@@ -1,363 +1,242 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Flame, Sparkles, Target, TrendingUp, Zap } from "@/components/Icon3D";
+import { useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { MethodChart } from "@/components/MethodChart";
-import { Badges } from "@/components/Badges";
-import { contents } from "@/components/NotebookHeader";
 import { Art3D } from "@/components/Art3D";
+import { Badges } from "@/components/Badges";
+import { Icon3D, type Icon3DName } from "@/components/Icon3D";
+import { MethodChart } from "@/components/MethodChart";
 import { artFor } from "@/components/NotebookArt";
-import { ButtonLink } from "@/components/ui";
-import { useLinkly } from "@/lib/store/StoreProvider";
+import { Ring } from "@/components/ui";
 import { standing } from "@/lib/learner";
 import { knownShare, practiceCounts } from "@/lib/srs";
-import type { Profile } from "@/lib/types";
-import { addDays, cn, currentStreak, dayKey, hueOf } from "@/lib/util";
+import { useLinkly } from "@/lib/store/StoreProvider";
+import type { Notebook, Profile } from "@/lib/types";
+import { addDays, cn, currentStreak, dayKey } from "@/lib/util";
 import { levelInfo } from "@/lib/xp";
 
-/** Answers per day this week: precision bar chart with horizontal gridlines and hover tooltips, in flat colour. */
-function WeekChart({ profile }: { profile: Profile }) {
-  const today = dayKey();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const counts = days.map((k) => profile.days[k]?.reviews ?? 0);
-  const accuracies = days.map((k) => {
-    const d = profile.days[k];
-    return d && d.reviews > 0 ? Math.round((d.correct / d.reviews) * 100) : null;
-  });
-  const max = Math.max(8, ...counts);
-  const total = counts.reduce((a, b) => a + b, 0);
-  const active = counts.filter(Boolean).length;
-  const avg = Math.round(total / 7);
+const lastWeek = (today = dayKey()) => Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+const H2 = "serif text-[1.375rem] sm:text-[1.5rem]";
+
+function Stat({ icon, value, label }: { icon: Icon3DName; value: string; label: React.ReactNode }) {
+  return (
+    <li className="relative flex min-w-0 items-center gap-3">
+      <Icon3D name={icon} className="hidden size-10 sm:block" />
+      <span className="min-w-0">
+        <span className="serif block text-[1.625rem] leading-none tabular-nums">{value}</span>
+        <span className="mt-1 block text-[0.8125rem] leading-tight text-text-2">{label}</span>
+      </span>
+    </li>
+  );
+}
+
+/** The numbers, once each: level, run of days, how the week went. */
+function Numbers({ profile }: { profile: Profile }) {
+  const week = lastWeek().map((k) => profile.days[k]);
+  const sum = (f: "reviews" | "correct" | "xp") => week.reduce((n, d) => n + (d?.[f] ?? 0), 0);
+  const reviews = sum("reviews");
+  const lv = levelInfo(profile.xp);
+  const streak = currentStreak(profile);
+  const best = Math.max(profile.longestStreak ?? 0, streak);
 
   return (
-    <section aria-labelledby="chart-h" className="sheet p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="chart-h" className="text-[1.0625rem] font-semibold tracking-[-0.02em]">
-            {total ? "Weekly activity" : "Your week starts here"}
-          </h2>
-          <p className="ui mt-0.5 text-[0.8125rem] text-text-2">
-            {active ? `${total} answered across ${active} of 7 days` : "Each answered question illuminates today\u2019s bar."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="mono rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
-            {avg}/day avg
+    <ul aria-label="So far" data-hue={4} className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:justify-between sm:gap-x-6 sm:px-6 sm:pr-10">
+      <li className="relative col-span-full flex items-center gap-3.5">
+        <span role="progressbar" aria-label="Progress to the next level" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="flex">
+          <Ring value={lv.progress} size={58} stroke={5} color="var(--orange)" track="var(--track)">
+            <Icon3D name="medal" className="size-9" />
+          </Ring>
+        </span>
+        <span>
+          <span className="serif block text-[1.625rem] leading-none">Level {lv.level}</span>
+          <span className="mt-1 block text-[0.8125rem] leading-tight text-text-2 tabular-nums">
+            {(lv.need - lv.into).toLocaleString()} XP to level {lv.level + 1}
           </span>
-        </div>
+        </span>
+      </li>
+      <Stat
+        icon="flame"
+        value={String(streak)}
+        label={
+          <>
+            {streak === 1 ? "day" : "days"} in a row
+            {best > streak && <span className="hidden lg:inline">, best {best}</span>}
+          </>
+        }
+      />
+      {reviews > 0 && <Stat icon="target" value={`${Math.round((sum("correct") / reviews) * 100)}%`} label="right this week" />}
+      <Stat icon="bolt" value={sum("xp").toLocaleString()} label="XP this week" />
+    </ul>
+  );
+}
+
+/** Answers per day this week. */
+function WeekChart({ profile, className }: { profile: Profile; className?: string }) {
+  const today = dayKey();
+  const days = lastWeek(today).map((k) => ({ k, n: profile.days[k]?.reviews ?? 0, date: new Date(`${k}T12:00`) }));
+  const max = Math.max(8, ...days.map((d) => d.n));
+  const total = days.reduce((a, d) => a + d.n, 0);
+
+  return (
+    <section aria-labelledby="week-h" data-hue={0} className={cn("lens flex flex-col rounded-[1.5rem] px-5 pb-4 pt-4.5 sm:px-6", className)}>
+      <div className="relative flex items-baseline justify-between gap-3">
+        <h2 id="week-h" className={H2}>
+          This week
+        </h2>
+        {total > 0 && <p className="text-[0.875rem] text-text-2">{total === 1 ? "1 answer" : `${total} answers`}</p>}
       </div>
-
-      {/* Chart Canvas with Horizontal Reference Gridlines */}
-      <div className="relative mt-6 pt-2">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-2 bottom-7 flex flex-col justify-between">
-          <div className="border-t border-dashed border-border" />
-          <div className="border-t border-dashed border-border" />
-          <div className="border-t border-border" />
-        </div>
-
-        <ol className="ui relative grid h-40 grid-cols-7 items-end gap-2.5 sm:gap-3.5" aria-label="Answers per day">
-          {days.map((k, i) => {
-            const isToday = k === today;
-            const count = counts[i];
-            const acc = accuracies[i];
-            const h = count > 0 ? Math.max(14, (count / max) * 100) : isToday ? 10 : 6;
-            const d = new Date(`${k}T12:00`);
-            const fullDay = d.toLocaleDateString(undefined, { weekday: "long" });
-            const shortDay = d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2);
-
-            return (
-              <li key={k} className="group relative flex h-full flex-col items-center justify-end gap-2">
-                {/* Hover Tooltip */}
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-border-strong bg-surface px-2 py-1 text-[0.6875rem] shadow-md group-hover:block"
-                >
-                  <span className="font-medium text-text">{fullDay}:</span>{" "}
-                  <span className="mono font-semibold text-text">{count}</span>
-                  {acc !== null && <span className="mono text-muted"> &middot; {acc}%</span>}
-                </div>
-
-                {/* Count Readout */}
-                <span
-                  className={cn(
-                    "mono text-[0.6875rem] font-medium transition-opacity",
-                    count > 0 ? (isToday ? "font-semibold text-text" : "text-text-2") : "opacity-0 group-hover:opacity-60 text-muted",
-                  )}
-                >
-                  {count}
-                </span>
-
-                {/* Bar Track Wrapper */}
-                <div className="flex w-full flex-1 items-end justify-center">
-                  <span
-                    className={cn(
-                      "relative w-full max-w-11 rounded-t-lg rounded-b-sm transition-all duration-200",
-                      count > 0
-                        ? "border border-white/10 shadow-xs group-hover:brightness-110"
-                        : isToday
-                          ? "border border-dashed border-border-strong bg-surface-2/60"
-                          : "bg-surface-2/80",
-                    )}
-                    style={{
-                      height: `${h}%`,
-                      animationDelay: `${i * 35}ms`,
-                      ...(count > 0
-                        ? {
-                            background: isToday ? "var(--orange)" : "var(--bar)",
-                          }
-                        : undefined),
-                    }}
-                    aria-label={`${fullDay}: ${count} answered`}
-                  />
-                </div>
-
-                {/* Weekday Label */}
-                <span
-                  className={cn(
-                    "mono flex h-5 items-center gap-1 text-[0.75rem]",
-                    isToday ? "font-semibold text-text" : "text-muted group-hover:text-text-2",
-                  )}
-                >
-                  {shortDay}
-                  {isToday && <span className="size-1 rounded-full bg-[var(--accent,var(--ink))]" aria-hidden />}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <ol aria-label="Answers per day" className="relative mt-3 grid min-h-34 flex-1 grid-cols-7 gap-2">
+        {days.map(({ k, n, date }) => (
+          <li key={k} className="flex min-h-0 flex-col items-center gap-1.5 text-[0.8125rem]">
+            <span className="sr-only">
+              {date.toLocaleDateString(undefined, { weekday: "long" })}: {n}
+            </span>
+            <span aria-hidden className={cn("h-4 leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}>
+              {n > 0 && n}
+            </span>
+            <span aria-hidden className="relative w-full max-w-7 flex-1 overflow-hidden rounded-full bg-[var(--track)]">
+              {n > 0 && <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />}
+            </span>
+            <span aria-hidden className={cn(k === today ? "font-semibold text-text" : "text-text-2")}>
+              {date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-/** Progress & Analytics Hub: Fey/Linear telemetry cards, Level & XP progression, weekly bar chart, and mastery breakdown. */
+const FIRST = 4;
+
+function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; profile: Profile; className?: string }) {
+  const [all, setAll] = useState(false);
+  const rows = notebooks.map((nb) => ({ nb, waiting: practiceCounts([nb], profile).waiting })).sort((a, b) => b.waiting - a.waiting);
+  const few = rows.length < 3;
+
+  return (
+    <section aria-labelledby="by-notebook-h" data-hue={1} className={cn("lens flex flex-col rounded-[1.5rem] px-5 pb-4 pt-4.5 sm:px-6", className)}>
+      <div className="relative flex items-center justify-between gap-3">
+        <h2 id="by-notebook-h" className={H2}>
+          By notebook
+        </h2>
+        {rows.length > FIRST && (
+          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
+            {all ? "Show fewer" : `Show all ${rows.length}`}
+          </button>
+        )}
+      </div>
+      <ul className={cn("relative mt-3 grid flex-1 content-evenly", few ? "gap-5" : "gap-3", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
+        {(all ? rows : rows.slice(0, FIRST)).map(({ nb, waiting }) => {
+          const pct = Math.round(knownShare(nb) * 100);
+          return (
+            <li key={nb.id} className="flex items-center gap-3">
+              <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
+              <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
+                <h3 className="line-clamp-2 text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
+                <span
+                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--track)]"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuetext={standing(nb) || "Not started"}
+                  aria-label="How well this is known"
+                >
+                  <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
+                </span>
+              </Link>
+              <Link
+                href={`/review?nb=${nb.id}`}
+                aria-label={`Practise${waiting ? ` ${waiting}` : ""}: ${nb.title}`}
+                className="inline-flex h-10 shrink-0 items-center rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
+              >
+                {waiting ? `Practise ${waiting}` : "Practise"}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const VIEWS = [
+  ["overview", "Overview"],
+  ["badges", "Badges"],
+] as const;
+type View = (typeof VIEWS)[number][0];
+
+/** How the studying is going: the numbers, the week and each notebook on one screen, badges on the other. */
 export default function StudyHub() {
   const { notebooks, profile } = useLinkly();
-  const today = dayKey();
-  const week = Array.from({ length: 7 }, (_, i) => profile.days[addDays(today, i - 6)]);
-  const reviews = week.reduce((n, d) => n + (d?.reviews ?? 0), 0);
-  const correct = week.reduce((n, d) => n + (d?.correct ?? 0), 0);
-  const weekXp = week.reduce((n, d) => n + (d?.xp ?? 0), 0);
-  const lv = levelInfo(profile.xp);
-  const streak = currentStreak(profile);
-  const bestStreak = Math.max(profile.longestStreak ?? 0, streak);
-  const totalWaiting = practiceCounts(notebooks, profile).waiting;
-  const lvPct = Math.max(3, Math.round(lv.progress * 100));
-  const accuracyPct = reviews ? Math.round((correct / reviews) * 100) : 0;
+  const [view, setView] = useState<View>("overview");
+  const tabs = useRef<HTMLDivElement>(null);
+  const waiting = practiceCounts(notebooks, profile).waiting;
+
+  function onKey(e: React.KeyboardEvent) {
+    const i = VIEWS.findIndex(([v]) => v === view);
+    const to = { ArrowRight: (i + 1) % VIEWS.length, ArrowLeft: (i + VIEWS.length - 1) % VIEWS.length, Home: 0, End: VIEWS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setView(VIEWS[to][0]);
+    tabs.current?.querySelectorAll<HTMLElement>("[role=tab]")[to]?.focus();
+  }
 
   return (
     <AppShell>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
-        <div>
-          <p className="text-[0.875rem] text-muted">
-            {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          <h1 className="mt-1 text-[2.5rem] sm:text-[3.5rem]">Your progress</h1>
-        </div>
-        {totalWaiting > 0 && (
-          <Link
-            href="/review"
-            className="btn-accent ui inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[0.8125rem] font-semibold"
-          >
-            <Zap className="size-3.5 fill-current" strokeWidth={2} aria-hidden />
-            Review {totalWaiting}
-          </Link>
-        )}
-      </header>
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-6">
-        <div className="min-w-0 space-y-5">
-          <MethodChart profile={profile} />
-
-          {/* Level & XP Hero Card */}
-          <section aria-label="Level" data-hue={5} className="card-hue relative overflow-hidden p-6 sm:p-7">
-            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-4">
-                <div className="emblem-hue flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl">
-                  <span className="mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]">LVL</span>
-                  <span className="mono text-[1.75rem] font-bold leading-none text-text">{lv.level}</span>
-                </div>
-                <div className="sm:hidden">
-                  <p className="mono text-[1.25rem] font-bold text-text">{(profile.xp ?? 0).toLocaleString()} XP</p>
-                  <p className="mono text-[0.75rem] text-text-2">
-                    {lv.need - lv.into} XP to Level {lv.level + 1}
-                  </p>
-                </div>
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="hidden items-baseline justify-between gap-3 sm:flex">
-                  <div className="flex items-center gap-2">
-                    <span className="mono text-[1.375rem] font-bold tracking-[-0.02em] text-text">
-                      {(profile.xp ?? 0).toLocaleString()} XP
-                    </span>
-                    <span className="rounded-pill border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-medium text-text-2">
-                      Tier {lv.level}
-                    </span>
-                  </div>
-                  <span className="mono text-[0.8125rem] text-text-2">
-                    <span className="font-semibold text-text">{lv.into}</span>/{lv.need} &middot; {lv.need - lv.into} to level {lv.level + 1}
-                  </span>
-                </div>
-
-                <div
-                  className="mt-2.5 h-2.5 overflow-hidden rounded-pill bg-surface-3 p-0.5"
-                  role="progressbar"
-                  aria-valuenow={Math.round(lv.progress * 100)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Progress to the next level"
-                >
-                  <div
-                    className="h-full rounded-pill transition-[width] duration-500 ease-out"
-                    style={{
-                      width: `${lvPct}%`,
-                      background: "var(--orange)",
-                    }}
-                  />
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between text-[0.75rem] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Sparkles className="size-3.5 text-[color:var(--accent-text,var(--text-2))]" strokeWidth={2} aria-hidden />
-                    Earn XP with every active recall &amp; quiz session
-                  </span>
-                  <span className="mono">{Math.round(lv.progress * 100)}%</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 3 Precision KPI Telemetry Cards */}
-          <section aria-label="This week in numbers">
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {/* Day Streak */}
-              <div data-hue={4} className="card-hue flex flex-col justify-between p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="ui text-[0.75rem] font-medium text-text-2">Day streak</dt>
-                  <span className="emblem-hue flex size-7 items-center justify-center rounded-lg">
-                    <Flame className={cn("size-3.5", streak > 0 && "fill-current")} strokeWidth={2} aria-hidden />
-                  </span>
-                </div>
-                <dd className="mono mt-3 text-[1.875rem] font-bold leading-none tracking-[-0.03em] text-text">
-                  {streak}
-                  <span className="ml-1 text-[0.875rem] font-medium text-muted">d</span>
-                </dd>
-                <p className="mono mt-2 text-[0.6875rem] text-muted">Best: {bestStreak}d</p>
-              </div>
-
-              {/* Accuracy This Week */}
-              <div data-hue={1} className="card-hue flex flex-col justify-between p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="ui text-[0.75rem] font-medium text-text-2">Accuracy this week</dt>
-                  <span className="emblem-hue flex size-7 items-center justify-center rounded-lg">
-                    <Target className="size-3.5" strokeWidth={2} aria-hidden />
-                  </span>
-                </div>
-                <dd className="mono mt-3 text-[1.875rem] font-bold leading-none tracking-[-0.03em] text-text">
-                  {accuracyPct}%
-                </dd>
-                <p className="mono mt-2 text-[0.6875rem] text-muted">
-                  {reviews ? `${correct}/${reviews} correct` : "No reviews yet"}
-                </p>
-              </div>
-
-              {/* XP This Week */}
-              <div data-hue={0} className="card-hue flex flex-col justify-between p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="ui text-[0.75rem] font-medium text-text-2">XP this week</dt>
-                  <span className="emblem-hue flex size-7 items-center justify-center rounded-lg">
-                    <TrendingUp className="size-3.5" strokeWidth={2} aria-hidden />
-                  </span>
-                </div>
-                <dd className="mono mt-3 text-[1.875rem] font-bold leading-none tracking-[-0.03em] text-text">
-                  +{weekXp.toLocaleString()}
-                </dd>
-                <p className="mono mt-2 text-[0.6875rem] text-muted">{reviews} answers logged</p>
-              </div>
-            </dl>
-          </section>
-
-          <WeekChart profile={profile} />
-
-          {/* Mastery By Notebook */}
-          {notebooks.length === 0 ? (
-            <ButtonLink href="/new" size="lg" className="btn-accent w-full rounded-xl">
-              Add notes to start
-            </ButtonLink>
-          ) : (
-            <section aria-labelledby="by-notebook-h">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 id="by-notebook-h" className="text-[1.125rem] font-semibold tracking-[-0.02em]">
-                  By notebook
-                </h2>
-                <span className="mono text-[0.75rem] text-muted">{notebooks.length} total</span>
-              </div>
-              <ul className="space-y-2.5">
-                {notebooks.map((nb) => {
-                  const waiting = practiceCounts([nb], profile).waiting;
-                  const pct = Math.round(knownShare(nb) * 100);
-                  return (
-                    <li
-                      key={nb.id}
-                      data-hue={hueOf(nb.id)}
-                      className="card-hue flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5"
-                    >
-                      <span className="emblem-hue flex size-11 shrink-0 items-center justify-center rounded-xl">
-                        <Art3D name={artFor(nb)} className="size-10" />
-                      </span>
-
-                      <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 basis-48">
-                        <div className="flex items-center gap-2">
-                          <h3 className="truncate text-[1rem] font-semibold leading-snug text-text group-hover:text-[color:var(--hue-text,var(--text))]">
-                            {nb.title}
-                          </h3>
-                          <ArrowRight className="size-3.5 shrink-0 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-70" strokeWidth={2} aria-hidden />
-                        </div>
-                        <p className="ui mt-0.5 truncate text-[0.8125rem] text-text-2">{contents(nb) || "Notes"}</p>
-                        <div className="mt-2.5 flex items-center gap-3">
-                          <div
-                            className="h-1.5 flex-1 overflow-hidden rounded-pill bg-surface-3"
-                            role="progressbar"
-                            aria-valuenow={pct}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label="How well this is known"
-                          >
-                            <div
-                              className="h-full rounded-pill transition-[width] duration-500 ease-out"
-                              style={{
-                                width: `${Math.max(pct, 3)}%`,
-                                background: "var(--bar)",
-                              }}
-                            />
-                          </div>
-                          <span className="shrink-0 text-[0.8125rem] text-text-2">{standing(nb) || "Not started"}</span>
-                        </div>
-                      </Link>
-
-                      <Link
-                        href={`/review?nb=${nb.id}`}
-                        className={cn(
-                          "ui inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[0.8125rem] font-semibold transition-all active:scale-[0.98]",
-                          waiting > 0 ? "btn-accent" : "btn-soft text-text-2 hover:text-text",
-                        )}
-                      >
-                        <Zap className={cn("size-3.5", waiting > 0 && "fill-current")} strokeWidth={2} aria-hidden />
-                        {waiting ? `Practise ${waiting}` : "Practise"}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+      {/* On wide screens the page is as tall as the window (4.5rem is the shell's padding). */}
+      <div className="flex flex-col xl:min-h-[calc(100svh-4.5rem)]">
+        <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3.5 sm:mb-6">
+          <h1 className="mr-auto text-[2.125rem] sm:text-[2.75rem]">Your progress</h1>
+          <div ref={tabs} role="tablist" aria-label="View" onKeyDown={onKey} className="frost order-last flex w-full rounded-full p-1 sm:order-none sm:w-auto">
+            {VIEWS.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                id={`tab-${v}`}
+                aria-controls={`panel-${v}`}
+                aria-selected={view === v}
+                tabIndex={view === v ? 0 : -1}
+                onClick={() => setView(v)}
+                className={cn(
+                  "flex h-10 flex-1 items-center justify-center rounded-full px-5 text-[0.9375rem] transition-colors",
+                  view === v ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "font-medium text-text-2 hover:text-text",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {waiting > 0 && (
+            <Link href="/review" className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6">
+              Review {waiting}
+            </Link>
           )}
+        </header>
+
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={view !== "overview"} className="flex flex-1 flex-col gap-3 sm:gap-4">
+          <Numbers profile={profile} />
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:has-[[aria-expanded=true]]:items-start">
+            <WeekChart profile={profile} className="xl:min-h-[clamp(15rem,43svh,28rem)]" />
+            {notebooks.length > 0 ? (
+              <ByNotebook notebooks={notebooks} profile={profile} />
+            ) : (
+              <div data-hue={1} className="lens flex flex-col items-center justify-center gap-4 rounded-[1.5rem] px-5 py-5 [--x:50%]! [--y:30%]!">
+                <Art3D name="notes" className="relative size-24 lg:size-40" />
+                <Link href="/new" className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+                  Add notes to start
+                </Link>
+              </div>
+            )}
+          </div>
+          <MethodChart profile={profile} />
         </div>
 
-        <aside className="space-y-5">
+        <div role="tabpanel" id="panel-badges" aria-labelledby="tab-badges" hidden={view !== "badges"} className="flex flex-1 flex-col">
           <Badges />
-        </aside>
+        </div>
       </div>
     </AppShell>
   );

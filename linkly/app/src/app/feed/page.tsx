@@ -2,17 +2,19 @@
 import { noteStudy } from "@/lib/methods";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Layers, Zap } from "@/components/Icon3D";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Checkpoint, FactCard, FlipCard, MythCard, QACard, QuickCard, TrueFalseCard, WhichCard, type CardProps, type Grade } from "@/components/feed/FeedCards";
-import { ButtonLink, Spinner } from "@/components/ui";
+import { Icon3D } from "@/components/Icon3D";
+import { Finish, pill, Tally } from "@/components/practice/Stage";
+import { Spinner } from "@/components/ui";
 import { buildFeed, feedItemId, type FeedCard } from "@/lib/feed";
 import { fx } from "@/lib/fx";
 import { applyLinkReview, applyMythReview } from "@/lib/notebook";
 import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { Rating } from "@/lib/types";
-import { cn, currentStreak, recordStudy } from "@/lib/util";
+import { currentStreak, recordStudy } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
 
 type Item = { type: "card"; card: FeedCard } | { type: "checkpoint"; key: string };
@@ -20,7 +22,7 @@ const BATCH = 12;
 const CHECK_EVERY = 10;
 const RATING: Record<Grade, Rating> = { again: 1, good: 3, easy: 4 };
 
-/** Practice Feed: full-screen keyboard & swipe cards, one at a time. */
+/** Practice: one card at a time, swiped, tapped or answered from the keyboard. */
 export default function FeedPage() {
   return (
     <Suspense
@@ -180,64 +182,49 @@ function Feed() {
   return (
     <AppShell immersive>
       {empty ? (
-        <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-          {making ? (
-            <>
-              <Spinner className="size-6 text-accent" />
-              <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Writing your cards…</h1>
-              <p className="max-w-xs text-[0.9375rem] text-text-2">Practice starts automatically as soon as the first cards arrive.</p>
-            </>
-          ) : (
-            <>
-              <div data-hue="5" className="emblem-hue flex size-14 items-center justify-center rounded-2xl">
-                <Layers className="size-6" strokeWidth={1.85} aria-hidden="true" />
-              </div>
-              <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Practice starts with your notes.</h1>
-              <p className="max-w-xs text-[0.9375rem] text-text-2">Add notes and Stickwell turns them into spaced flashcards and rapid-fire quizzes.</p>
-              <ButtonLink href="/new" size="lg" className="btn-accent mt-2 rounded-xl">
-                Add notes
-              </ButtonLink>
-            </>
-          )}
-        </div>
+        making ? (
+          <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+            <Icon3D name="cards" className="size-28" />
+            <h1 className="text-[2.25rem]">Writing your cards</h1>
+            <p className="max-w-xs text-[1rem] text-text-2">Practice starts as soon as the first ones arrive.</p>
+            <Spinner className="size-5 text-text-2" />
+          </div>
+        ) : (
+          <div className="plain mx-auto flex h-full max-w-2xl flex-col px-5">
+            <Finish
+              icon="cards"
+              hue={4}
+              title="Practice starts with your notes"
+              line="Add some and Stickwell turns them into cards and questions."
+              actions={
+                <Link href="/new" className={pill}>
+                  Add notes
+                </Link>
+              }
+            />
+          </div>
+        )
       ) : (
         <div className="relative h-full">
           <h1 className="sr-only">Practice</h1>
-          {/* Live sitting HUD */}
-          <div className={cn("ui pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center", coach && "hidden")}>
-            <span
-              className="glass flex items-center gap-3 rounded-pill px-3.5 py-1.5 text-[0.75rem] font-medium shadow-xs"
-              role="status"
-              aria-label={`${score.xp} points this sitting`}
-            >
-              <span className="mono flex items-center gap-1 font-semibold text-text">
-                <Zap className="size-3.5 fill-[#f59e0b] text-warn" strokeWidth={2} aria-hidden="true" /> {score.xp} XP
-              </span>
-              {score.run >= 2 && (
-                <>
-                  <span className="h-3 w-px bg-border" aria-hidden="true" />
-                  <span key={score.run} className="mono animate-bump font-semibold text-duo-text">
-                    {score.run} in a row
-                  </span>
-                </>
-              )}
-              <span className="h-3 w-px bg-border" aria-hidden="true" />
-              <span className="mono flex items-center gap-1 font-semibold text-text-2">
-                <Flame className={cn("size-3.5", streak > 0 && "fill-[#f97316] text-[#f97316]")} strokeWidth={2} aria-hidden="true" /> {streak}
-              </span>
-            </span>
-          </div>
-
-          {coach && (
-            <div className="ui pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center px-4">
-              <p className="glass animate-rise max-w-full whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-[0.6875rem] sm:px-3.5 sm:py-2 sm:text-[0.75rem] leading-snug text-text-2 shadow-sm sm:max-w-none">
-                <span className="sm:hidden">Swipe up: next · right: knew it · left: again</span>
-                <span className="hidden items-center gap-1.5 sm:inline-flex">
-                  <kbd className="kbd">Space</kbd> flip · <kbd className="kbd">←</kbd> again · <kbd className="kbd">→</kbd> knew it · <kbd className="kbd">↓</kbd> next
-                </span>
+          {/* How to use it, until the first answer; then the score so far. */}
+          <div className="ui pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4 low:top-1.5">
+            {coach ? (
+              <p className="frost dock animate-rise max-w-full rounded-full px-4 py-2 text-center text-[0.8125rem] text-text-2">
+                <span className="sm:hidden">Swipe right if you knew it, left if not</span>
+                <span className="hidden sm:inline">Space turns a card, left and right grade it, down is next</span>
               </p>
-            </div>
-          )}
+            ) : score.answered > 0 ? (
+              <span className="frost dock flex items-center gap-5 rounded-full px-4 py-1 low:py-0.5" role="status" aria-label={`${score.xp} points this sitting`}>
+                <Tally icon="bolt">{score.xp} XP</Tally>
+                {score.run >= 2 && (
+                  <span key={score.run} className="animate-bump">
+                    <Tally icon="flame">{score.run} in a row</Tally>
+                  </span>
+                )}
+              </span>
+            ) : null}
+          </div>
 
           <div
             id="feed-scroller"
@@ -249,14 +236,14 @@ function Feed() {
             {items.map((it, i) => (
               <section
                 key={it.type === "card" ? it.card.key : it.key}
-                className="flex h-full snap-start snap-always items-stretch justify-center px-4 pb-6 pt-14"
+                className="flex h-full snap-start snap-always items-stretch justify-center px-4 pb-4 pt-14 low:pt-11"
                 aria-posinset={i + 1}
                 aria-setsize={-1}
                 role="article"
               >
-                <div className="flex w-full max-w-md flex-col lg:max-w-lg">
+                <div className="relative isolate flex min-h-0 w-full max-w-2xl flex-col">
                   {it.type === "checkpoint" ? (
-                    <Checkpoint answered={score.answered} right={score.right} streak={streak} xp={score.xp} active={i === active} />
+                    <Checkpoint answered={score.answered} right={score.right} streak={streak} xp={score.xp} active={i === active} onNext={next} />
                   ) : (
                     renderCard(it.card, { active: i === active, onGrade, onAnswer, onQuick, onNext: next, run: score.run })
                   )}
