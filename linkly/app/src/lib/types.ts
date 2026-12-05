@@ -1,7 +1,7 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
-import type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough } from "./ai/schemas";
+import type { Diagram, Level, Rephrase, Sketch, Style, Visual, Walkthrough } from "./ai/schemas";
 import type { EarnDay, EarnSettings } from "./earn";
-export type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough };
+export type { Diagram, Level, Rephrase, Sketch, Style, Visual, Walkthrough };
 
 export type LinkType =
   | "causes"

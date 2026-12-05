@@ -243,6 +243,45 @@ FILL WHAT YOUR TEMPLATE NEEDS. A template without its data is drawn as a plain l
 Item labels must be written exactly the same wherever they are used (edges, parent).
 draw: true when a picture of the real thing (a cell, a leaf, the heart, a circuit, a map: parts shown where they really are)
 would teach this better than any template; the app will then also draw that picture. Otherwise false. Still fill the template.
+visual: the detailed picture the app draws above the template. Any subject can have one. Pick the type that shows the topic most exactly:
+- "plot": maths and science with a function or formula (calculus, functions, trigonometry, kinematics, decay, growth, waves, economics curves with an equation).
+  fns = 1-4 functions of x written as maths ("x^3 - 3x", "sin(x)", "2^x", "e^(-x/2)", "sqrt(x)", "ln(x)", "|x|"), each with a short label and detail.
+  x = [min, max] of x, y = [min, max] of y (or [] to fit). marks = key points (maxima, roots, intercepts, intersections), with their exact x and y.
+  lines: "asymptote" (range = [x] for a vertical one, through = [] and label "y = 2" style for a horizontal one is fine as a fn instead),
+  "area" (through = [function label], range = [a, b]) for an integral or area under a curve.
+  axes = [x axis title, y axis title] when the axes mean something ("Time (s)", "Velocity (m/s)"), else [].
+  Differential equations: formula = the slope, "dy/dx = x - y", draws a slope field; fns can add solution curves.
+- "geometry": shapes, angles, proofs, vectors, trigonometry on a triangle or circle, forces on a body (free-body diagrams), optics ray diagrams.
+  marks = named points on a 0-10 grid (x right, y up), e.g. A (1, 1). lines use those point labels in "through":
+  "segment" [A, B], "line" [A, B], "ray" [A, B], "polygon" [A, B, C], "circle" [centre, a point on it] or [centre] with range = [radius],
+  "angle" [arm, vertex, arm] with label = the angle (θ, 35°), "right_angle" [arm, vertex, arm]. Give a line a label and detail when it matters (hypotenuse, radius).
+  "vector" [tail, head] is an arrow (a force, velocity, field or displacement: free-body diagrams), with label and detail; "dashed" [A, B] is a construction or component line.
+  A point that only marks where an arrow ends can have an empty detail; it won't be shown as a point.
+  Free-body diagrams: draw the body itself as a "polygon" with through = [] and points = its corners [x, y, x, y, ...] (a box resting flat on the slope or floor), with label and detail, and start every force at one point inside it with an empty detail.
+- "map": history, geography, politics, trade, migration, wars, empires, climate zones.
+  region = the area to show: world, europe, mediterranean, middle east, asia, east asia, south asia, africa, americas, north america, south america or oceania.
+  marks = places with x = longitude and y = latitude (real coordinates, east and north positive), detail = why it matters, when = the year or date.
+  areas = countries to shade, by their modern English names (e.g. "France", "Iran"), each with detail.
+  lines: "route" through 2-10 mark labels in order (a trade route, a campaign, a journey); "territory" with points = [lon, lat, lon, lat, ...] around an empire or front, with a label.
+- "chart": data (statistics, surveys, economics, lab results, populations, elections). style = "bar", "histogram", "line", "scatter" or "pie".
+  marks = one per bar, slice or point: label = category (bar, pie) or point name, x = the x value (line, scatter), y = the value, series = which group when comparing groups (else "").
+  axes = [x axis title, y axis title]. fns can add a fitted line on a scatter ("52 + 6.1x"). Use real, sourced numbers from the notes.
+- "network": nodes and links (graph theory, algorithms, trees, heaps, state machines, Markov chains, neural networks, food webs, family trees, org charts, citation or social networks).
+  marks = nodes (label, detail; x and y are ignored). lines: "edge" [A, B] undirected or "arrow" [A, B] directed, with label = a weight or probability; [A, A] is a self-loop.
+  style = "graph" (laid out automatically), "tree" (the root is the node nothing points to; use arrows parent → child), "layers" (series = each node's layer, left to right) or "cycle" (nodes round a circle).
+- "circuit": electric circuits (series, parallel, Ohm's law, RC and RL circuits, diodes). marks = junction points on a grid (x right, y up, spaced 1-2 apart).
+  lines = parts between two points: battery, cell, ac_source, resistor, bulb, switch, capacitor, inductor, diode, led, ammeter, voltmeter, wire; "ground" [point]. label = its value ("6 V", "R₁ = 4 Ω").
+- "molecule": organic chemistry and biochemistry. formula = SMILES ("CCO" ethanol, "c1ccccc1" benzene, "CC(=O)O" acetic acid, "NCC(=O)O" glycine).
+  The app draws the skeletal formula and works out the molecular formula and mass. marks name parts: x = the atom's number in the SMILES (1 = first atom written), label and detail. With no marks it names the functional groups itself.
+- "atom": atomic structure and the periodic table. formula = the element ("Na" or "sodium", up to xenon). The app draws the Bohr model with protons, neutrons and electrons per shell.
+- "punnett": genetics crosses. formula = the cross, "Aa x Aa" or "AaBb x AaBb" (capital = dominant). marks in order name the traits: dominant then recessive for gene 1, then for gene 2.
+  The app works out every offspring and the genotype and phenotype ratios.
+- "plate": a ready-made textbook drawing. plate = one of: body, plant-cell, animal-cell, heart, digestive, lungs, eye, ear, brain, skin, tooth, bacterium, mitochondrion, neuron, mitosis, dna, virus, nephron, meiosis, phage, villi, optic-pathway, translation, muscle-fibre, liver-lobule.
+  Use it when the topic is that thing; the app labels its parts from the items.
+- "none": no picture would add anything (a list of definitions, an argument, a moral theory). Then leave the other visual fields empty.
+Pitch the visual at the notes' level, from a first-year high school class to a master's seminar: a graduate topic gets the full detail (every node, weight, part and value), not a simplified one.
+Every number in a visual must be correct: check each mark really lies on its function or at its real place. Use the notes' own names for labels.
+Visual fields that don't apply: "" or [].
 Rules: 3-8 items. Labels 1-4 words.
 detail = one concrete sentence: what the item IS and what it DOES in this topic, with a number, example or condition from the notes when there is one. Never just restate the label.
 icon = ONE plain everyday word for a picture of the item (e.g. sun, cloud, heart, coin, factory, crown, magnet). Use "" if nothing fits.

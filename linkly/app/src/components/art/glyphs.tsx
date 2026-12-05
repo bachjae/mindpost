@@ -11,7 +11,7 @@ export function ChemBall({ text, fill = C.sky }: { text: string; fill?: string }
   return (
     <>
       <circle cx="32" cy="32" r="24" fill={fill} />
-      <path d="M17 24a17 17 0 0 1 11-9" stroke={C.white} strokeWidth="3" />
+      <path d="M17 24a17 17 0 0 1 11-9" stroke={C.white} strokeWidth="2.25" />
       <text x="32" y="33" textAnchor="middle" dominantBaseline="central" fontSize={size} fontWeight="900" fill={C.ink} stroke="none" style={{ fontFamily: "inherit" }}>
         {text}
       </text>
@@ -25,7 +25,7 @@ export function Monogram({ text, fill = C.sky }: { text: string; fill?: string }
   return (
     <>
       <path d="M32 7c12 0 24 7 25 22s-9 28-25 28S6 46 7 30 20 7 32 7z" fill={fill} />
-      <path d="M17 22a17 17 0 0 1 10-8" stroke={C.white} strokeWidth="3" />
+      <path d="M17 22a17 17 0 0 1 10-8" stroke={C.white} strokeWidth="2.25" />
       <text x="32" y="34" textAnchor="middle" dominantBaseline="central" fontSize="26" fontWeight="900" fill={C.ink} stroke="none" style={{ fontFamily: "inherit" }}>
         {letter}
       </text>
@@ -40,10 +40,10 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   sun: () => (
     <>
       {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-        <path key={a} d="M32 6v7" stroke={C.sunDeep} strokeWidth="3.5" transform={`rotate(${a} 32 32)`} />
+        <path key={a} d="M32 6v7" stroke={C.sunDeep} strokeWidth="2.5" transform={`rotate(${a} 32 32)`} />
       ))}
       <circle cx="32" cy="32" r="14" fill={C.sun} />
-      <path d="M24 28a9 9 0 0 1 6-5" stroke={C.white} strokeWidth="2.5" />
+      <path d="M24 28a9 9 0 0 1 6-5" stroke={C.white} strokeWidth="1.75" />
     </>
   ),
   cloud: () => (
@@ -55,7 +55,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   rain: () => (
     <>
       <path d={cloudPath} fill={C.white} transform="translate(0 -12)" />
-      <path d="M22 42l-3 8M33 42l-3 8M44 42l-3 8M27 52l-2 6M38 52l-2 6" stroke={C.deep} strokeWidth="3" />
+      <path d="M22 42l-3 8M33 42l-3 8M44 42l-3 8M27 52l-2 6M38 52l-2 6" stroke={C.deep} strokeWidth="2.25" />
     </>
   ),
   snow: () => (
@@ -73,7 +73,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   drop: () => (
     <>
       <path d="M32 7C25 20 15 29 15 40a17 17 0 0 0 34 0C49 29 39 20 32 7z" fill={C.water} />
-      <path d="M22 40a10 10 0 0 0 7 9" stroke={C.white} strokeWidth="3" />
+      <path d="M22 40a10 10 0 0 0 7 9" stroke={C.white} strokeWidth="2.25" />
     </>
   ),
   vapor: () => (
@@ -112,7 +112,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     </>
   ),
   wind: () => (
-    <path d="M6 24h30a7 7 0 1 0-7-8M6 36h44a7 7 0 1 1-7 8M6 48h20a6 6 0 1 1-6 7" stroke={C.deep} strokeWidth="3" />
+    <path d="M6 24h30a7 7 0 1 0-7-8M6 36h44a7 7 0 1 1-7 8M6 48h20a6 6 0 1 1-6 7" stroke={C.deep} strokeWidth="2.25" />
   ),
   soil: () => (
     <>
@@ -129,7 +129,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <path d="M6 22l30 16 22 4v14H6z" fill={C.leaf} />
       <path d="M12 23c8 6 18 10 26 15s14 6 20 6v8c-8 0-16-2-24-7S20 34 8 28z" fill={C.water} />
-      <path d="M40 12l-2 6M48 10l-2 6M32 8l-2 6" stroke={C.deep} strokeWidth="3" />
+      <path d="M40 12l-2 6M48 10l-2 6M32 8l-2 6" stroke={C.deep} strokeWidth="2.25" />
     </>
   ),
   tree: () => (
@@ -148,21 +148,21 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   plant: () => (
     <>
       <path d="M20 44h24l-3 14H23z" fill={C.orange} />
-      <path d="M32 44V22" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M32 44V22" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M32 30C22 30 16 24 16 14c10 0 16 6 16 16zM32 24c0-9 6-15 16-15 0 10-6 15-16 15z" fill={C.leaf} />
     </>
   ),
   roots: () => (
     <>
       <path d="M6 28h52v28H6z" fill={C.soil} />
-      <path d="M32 28V12" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M32 28V12" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M32 18c-8 0-12-4-12-10 8 0 12 4 12 10zM32 14c0-6 4-9 11-9 0 6-4 9-11 9z" fill={C.leaf} />
       <path d="M32 28v24M32 34c-6 2-10 6-12 12M32 34c6 2 10 6 12 12M32 44c-3 2-5 5-6 8M32 44c3 2 5 5 6 8" stroke={C.cream} />
     </>
   ),
   flower: () => (
     <>
-      <path d="M32 36v22M32 50c-6 0-10-3-12-8M32 46c5 0 9-2 11-6" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M32 36v22M32 50c-6 0-10-3-12-8M32 46c5 0 9-2 11-6" stroke={C.dleaf} strokeWidth="2.25" />
       {[0, 72, 144, 216, 288].map((a) => (
         <ellipse key={a} cx="32" cy="12" rx="6.500" ry="9" fill={C.pink} transform={`rotate(${a} 32 24)`} />
       ))}
@@ -173,13 +173,13 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <path d="M6 42h52v14H6z" fill={C.soil} />
       <ellipse cx="32" cy="46" rx="7" ry="5" fill={C.sand} />
-      <path d="M32 42V26" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M32 42V26" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M32 30c-7 0-11-4-11-10 7 0 11 4 11 10zM32 26c0-6 4-9 10-9 0 6-4 9-10 9z" fill={C.leaf} />
     </>
   ),
   wheat: () => (
     <>
-      <path d="M32 58V20" stroke={C.sunDeep} strokeWidth="3" />
+      <path d="M32 58V20" stroke={C.sunDeep} strokeWidth="2.25" />
       {[16, 26, 36].map((y) => (
         <g key={y}>
           <ellipse cx="25" cy={y} rx="4" ry="7" fill={C.sun} transform={`rotate(-30 25 ${y})`} />
@@ -199,7 +199,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <path d="M4 56l20-30h16l20 30z" fill={C.dsoil} />
       <path d="M24 26h16l4 6c-4 3-6-1-9 2s-5 0-7 3-6-1-8-5z" fill={C.red} />
-      <path d="M26 18c-3-4 1-6-1-10M34 16c-2-4 2-6 0-10M41 19c-2-3 2-5 1-8" stroke={C.dgrey} strokeWidth="3" />
+      <path d="M26 18c-3-4 1-6-1-10M34 16c-2-4 2-6 0-10M41 19c-2-3 2-5 1-8" stroke={C.dgrey} strokeWidth="2.25" />
     </>
   ),
   rock: () => (
@@ -253,7 +253,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   plantcell: () => (
     <>
       <rect x="6" y="8" width="52" height="48" rx="8" fill={C.dleaf} />
-      <rect x="11" y="13" width="42" height="38" rx="5" fill="#CFF3DC" />
+      <rect x="11" y="13" width="42" height="38" rx="5" fill="#D7E8CF" />
       <rect x="26" y="22" width="22" height="22" rx="6" fill={C.sky} />
       <circle cx="19" cy="24" r="5" fill={C.purple} />
       <ellipse cx="19" cy="41" rx="5" ry="3" fill={C.leaf} />
@@ -300,7 +300,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   ribosome: () => (
     <>
-      <path d="M6 30c8-6 12 6 20 0s12 6 20 0 8 2 12 0" stroke={C.red} strokeWidth="3" />
+      <path d="M6 30c8-6 12 6 20 0s12 6 20 0 8 2 12 0" stroke={C.red} strokeWidth="2.25" />
       <ellipse cx="32" cy="38" rx="16" ry="10" fill={C.sand} />
       <ellipse cx="32" cy="22" rx="12" ry="9" fill={C.soil} />
     </>
@@ -308,18 +308,18 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   dna: () => (
     <>
       <path d="M20 6c0 13 24 13 24 26S20 45 20 58M44 6c0 13-24 13-24 26s24 13 24 26" stroke={C.deep} strokeWidth="3.500" />
-      <path d="M24 13h16M23 26h18M23 38h18M24 51h16" stroke={C.red} strokeWidth="3" />
+      <path d="M24 13h16M23 26h18M23 38h18M24 51h16" stroke={C.red} strokeWidth="2.25" />
     </>
   ),
   rna: () => (
     <>
       <path d="M8 40c8-14 12 8 20-6s12 8 20-6 6 2 10-2" stroke={C.red} strokeWidth="3.500" />
-      <path d="M14 34v10M22 36v10M30 30v10M38 32v10M46 26v10M54 28v9" stroke={C.orange} strokeWidth="3" />
+      <path d="M14 34v10M22 36v10M30 30v10M38 32v10M46 26v10M54 28v9" stroke={C.orange} strokeWidth="2.25" />
     </>
   ),
   protein: () => (
     <>
-      <path d="M12 14c12-4 16 10 6 14s0 16 12 12 4-18 14-16 8 18-2 24" stroke={C.dgrey} strokeWidth="3" />
+      <path d="M12 14c12-4 16 10 6 14s0 16 12 12 4-18 14-16 8 18-2 24" stroke={C.dgrey} strokeWidth="2.25" />
       {[
         [12, 14, C.red],
         [26, 16, C.sun],
@@ -343,12 +343,12 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   heart: () => (
     <>
       <path d="M32 56C14 44 6 34 6 23a13 13 0 0 1 26-3 13 13 0 0 1 26 3c0 11-8 21-26 33z" fill={C.red} />
-      <path d="M14 22a7 7 0 0 1 7-6" stroke={C.white} strokeWidth="3" />
+      <path d="M14 22a7 7 0 0 1 7-6" stroke={C.white} strokeWidth="2.25" />
     </>
   ),
   organ_heart: () => (
     <>
-      <path d="M26 8v10M36 6v12M44 12l-4 8" stroke={C.dred} strokeWidth="5" />
+      <path d="M26 8v10M36 6v12M44 12l-4 8" stroke={C.dred} strokeWidth="3.5" />
       <path d="M32 58C16 52 8 40 12 28c2-7 10-10 18-8 8-4 18-2 20 8 3 14-6 24-18 30z" fill={C.red} />
       <path d="M30 22c2 12 0 24-2 34" stroke={C.dred} />
       <path d="M18 30c2-3 5-4 8-3" stroke={C.white} strokeWidth="2.500" />
@@ -356,7 +356,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   lungs: () => (
     <>
-      <path d="M32 6v20M32 26l-8 6M32 26l8 6" stroke={C.dgrey} strokeWidth="4" />
+      <path d="M32 6v20M32 26l-8 6M32 26l8 6" stroke={C.dgrey} strokeWidth="3" />
       <path d="M24 22C12 24 6 38 6 50c0 6 6 8 12 6s8-6 8-12V26c0-2-1-4-2-4zM40 22c12 2 18 16 18 28 0 6-6 8-12 6s-8-6-8-12V26c0-2 1-4 2-4z" fill={C.pink} />
     </>
   ),
@@ -368,7 +368,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   neuron: () => (
     <>
-      <path d="M22 26L10 14M22 26L8 26M22 28L12 40M24 24l-2-14M26 30l30 22M56 52l4-6M56 52l-2 8M56 52l6 2" stroke={C.dpurple} strokeWidth="3" />
+      <path d="M22 26L10 14M22 26L8 26M22 28L12 40M24 24l-2-14M26 30l30 22M56 52l4-6M56 52l-2 8M56 52l6 2" stroke={C.dpurple} strokeWidth="2.25" />
       <circle cx="24" cy="26" r="10" fill={C.purple} />
       <circle cx="24" cy="26" r="4" fill={C.dpurple} {...N} />
       <path d="M36 37l6 5M44 43l6 5" stroke={C.sun} strokeWidth="7" />
@@ -472,7 +472,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <ellipse cx="30" cy="42" rx="18" ry="16" fill={C.cream} />
       <circle cx="24" cy="38" r="2" fill={C.ink} {...N} />
       <circle cx="36" cy="38" r="2" fill={C.ink} {...N} />
-      <path d="M28 46h4" stroke={C.pink} strokeWidth="4" />
+      <path d="M28 46h4" stroke={C.pink} strokeWidth="3" />
     </>
   ),
   fox: () => (
@@ -527,13 +527,13 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   proton: () => (
     <>
       <circle cx="26" cy="28" r="14" fill={C.red} />
-      <path d="M20 28h12M26 22v12" stroke={C.white} strokeWidth="3" />
+      <path d="M20 28h12M26 22v12" stroke={C.white} strokeWidth="2.25" />
       <circle cx="42" cy="40" r="12" fill={C.grey} />
     </>
   ),
   molecule: () => (
     <>
-      <path d="M32 26L16 44M32 26l16 18" strokeWidth="5" />
+      <path d="M32 26L16 44M32 26l16 18" strokeWidth="3.5" />
       <circle cx="32" cy="24" r="13" fill={C.red} />
       <circle cx="15" cy="45" r="9" fill={C.white} />
       <circle cx="49" cy="45" r="9" fill={C.white} />
@@ -598,14 +598,14 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <path d="M26 10a6 6 0 0 1 12 0v26a12 12 0 1 1-12 0z" fill={C.white} />
       <circle cx="32" cy="46" r="7" fill={C.red} {...N} />
-      <path d="M32 46V22" stroke={C.red} strokeWidth="5" />
+      <path d="M32 46V22" stroke={C.red} strokeWidth="3.5" />
       <path d="M44 14h6M44 22h6M44 30h6" strokeWidth="2" />
     </>
   ),
   ice: () => (
     <>
       <rect x="10" y="14" width="44" height="40" rx="8" fill={C.sky} />
-      <path d="M18 24l10-4M18 34l16-6M40 46l8-3" stroke={C.white} strokeWidth="3" />
+      <path d="M18 24l10-4M18 34l16-6M40 46l8-3" stroke={C.white} strokeWidth="2.25" />
     </>
   ),
   magnet: () => (
@@ -627,12 +627,12 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <rect x="6" y="20" width="46" height="26" rx="5" fill={C.white} />
       <path d="M52 28h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4" fill={C.grey} />
       <rect x="10" y="24" width="24" height="18" rx="2" fill={C.leaf} {...N} />
-      <path d="M18 33h8M22 29v8" stroke={C.white} strokeWidth="3" />
+      <path d="M18 33h8M22 29v8" stroke={C.white} strokeWidth="2.25" />
     </>
   ),
   plug: () => (
     <>
-      <path d="M24 6v12M40 6v12" strokeWidth="4" />
+      <path d="M24 6v12M40 6v12" strokeWidth="3" />
       <path d="M16 18h32v10a16 16 0 0 1-32 0z" fill={C.grey} />
       <path d="M32 44v6c0 6-10 4-12 10" strokeWidth="3.500" />
     </>
@@ -649,7 +649,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   wave: () => (
     <>
       <path d="M6 32h52" stroke={C.dgrey} strokeDasharray="2 5" strokeWidth="2" />
-      <path d="M6 32c6-22 12-22 18 0s12 22 18 0 10-18 16-4" stroke={C.purple} strokeWidth="4" />
+      <path d="M6 32c6-22 12-22 18 0s12 22 18 0 10-18 16-4" stroke={C.purple} strokeWidth="3" />
     </>
   ),
   sound: () => (
@@ -660,46 +660,46 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   light: () => (
     <>
-      <path d="M6 30l22 4" stroke={C.dgrey} strokeWidth="4" />
+      <path d="M6 30l22 4" stroke={C.dgrey} strokeWidth="3" />
       <path d="M32 10l22 40H10z" fill={C.sky} />
-      <path d="M40 30l20-8" stroke={C.red} strokeWidth="3" />
-      <path d="M41 34l19-2" stroke={C.sun} strokeWidth="3" />
-      <path d="M42 38l18 4" stroke={C.leaf} strokeWidth="3" />
-      <path d="M43 42l17 10" stroke={C.deep} strokeWidth="3" />
+      <path d="M40 30l20-8" stroke={C.red} strokeWidth="2.25" />
+      <path d="M41 34l19-2" stroke={C.sun} strokeWidth="2.25" />
+      <path d="M42 38l18 4" stroke={C.leaf} strokeWidth="2.25" />
+      <path d="M43 42l17 10" stroke={C.deep} strokeWidth="2.25" />
     </>
   ),
   force: () => (
     <>
       <rect x="8" y="26" width="24" height="24" rx="4" fill={C.orange} />
       <path d="M4 52h56" stroke={C.dgrey} />
-      <path d="M36 38h20M48 30l8 8-8 8" stroke={C.red} strokeWidth="4" />
+      <path d="M36 38h20M48 30l8 8-8 8" stroke={C.red} strokeWidth="3" />
     </>
   ),
   gravity: () => (
     <>
       <circle cx="32" cy="14" r="9" fill={C.red} />
-      <path d="M32 28v16M24 38l8 8 8-8" stroke={C.deep} strokeWidth="4" />
+      <path d="M32 28v16M24 38l8 8 8-8" stroke={C.deep} strokeWidth="3" />
       <path d="M6 56c14-6 38-6 52 0" fill={C.leaf} />
     </>
   ),
   speed: () => (
     <>
       <path d="M8 44a24 24 0 0 1 48 0z" fill={C.white} />
-      <path d="M16 44a16 16 0 0 1 8-13M48 44a16 16 0 0 0-3-9" stroke={C.grey} strokeWidth="4" />
-      <path d="M32 44l12-16" stroke={C.red} strokeWidth="4" />
+      <path d="M16 44a16 16 0 0 1 8-13M48 44a16 16 0 0 0-3-9" stroke={C.grey} strokeWidth="3" />
+      <path d="M32 44l12-16" stroke={C.red} strokeWidth="3" />
       <circle cx="32" cy="44" r="4" fill={C.ink} {...N} />
     </>
   ),
   pressure: () => (
     <>
-      <path d="M32 6v12M24 12l8 8 8-8M32 58V46M24 52l8-8 8 8M6 32h12M12 24l8 8-8 8M58 32H46M52 24l-8 8 8 8" stroke={C.red} strokeWidth="3" />
+      <path d="M32 6v12M24 12l8 8 8-8M32 58V46M24 52l8-8 8 8M6 32h12M12 24l8 8-8 8M58 32H46M52 24l-8 8 8 8" stroke={C.red} strokeWidth="2.25" />
       <circle cx="32" cy="32" r="8" fill={C.sky} />
     </>
   ),
   spring: () => (
     <>
-      <path d="M12 8h40M12 56h40" strokeWidth="4" />
-      <path d="M32 8v4l-14 4 28 6-28 6 28 6-28 6 28 6-14 4v6" stroke={C.deep} strokeWidth="3" />
+      <path d="M12 8h40M12 56h40" strokeWidth="3" />
+      <path d="M32 8v4l-14 4 28 6-28 6 28 6-28 6 28 6-14 4v6" stroke={C.deep} strokeWidth="2.25" />
     </>
   ),
   energy: () => (
@@ -710,7 +710,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   heat: () => (
     <>
-      <path d="M18 54c-8-10 8-14 0-24s8-14 0-22M32 54c-8-10 8-14 0-24s8-14 0-22M46 54c-8-10 8-14 0-24s8-14 0-22" stroke={C.red} strokeWidth="4" />
+      <path d="M18 54c-8-10 8-14 0-24s8-14 0-22M32 54c-8-10 8-14 0-24s8-14 0-22M46 54c-8-10 8-14 0-24s8-14 0-22" stroke={C.red} strokeWidth="3" />
     </>
   ),
   nuclear: () => (
@@ -728,14 +728,14 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <circle cx="32" cy="32" r="24" fill={C.sun} />
       <circle cx="32" cy="32" r="17" stroke={C.sunDeep} />
-      <path d="M38 25c-2-3-12-4-12 2s12 3 12 9-10 5-13 2M32 18v4M32 42v4" strokeWidth="3" />
+      <path d="M38 25c-2-3-12-4-12 2s12 3 12 9-10 5-13 2M32 18v4M32 42v4" strokeWidth="2.25" />
     </>
   ),
   cash: () => (
     <>
       <rect x="10" y="12" width="48" height="28" rx="4" fill={C.dleaf} />
       <rect x="4" y="22" width="48" height="28" rx="4" fill={C.leaf} />
-      <circle cx="28" cy="36" r="8" fill="#CFF3DC" />
+      <circle cx="28" cy="36" r="8" fill="#D7E8CF" />
       <path d="M28 32v8" strokeWidth="2" />
     </>
   ),
@@ -753,7 +753,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <rect x="16" y="38" width="8" height="18" fill={C.water} />
       <rect x="29" y="28" width="8" height="28" fill={C.water} />
       <rect x="42" y="16" width="8" height="40" fill={C.leaf} />
-      <path d="M14 30l14-10 10 4 14-14M44 10h8v8" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M14 30l14-10 10 4 14-14M44 10h8v8" stroke={C.dleaf} strokeWidth="2.25" />
     </>
   ),
   chartdown: () => (
@@ -762,7 +762,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <rect x="16" y="18" width="8" height="38" fill={C.water} />
       <rect x="29" y="30" width="8" height="26" fill={C.water} />
       <rect x="42" y="42" width="8" height="14" fill={C.red} />
-      <path d="M14 12l14 10 10-2 14 16M44 36h8v-8" stroke={C.dred} strokeWidth="3" />
+      <path d="M14 12l14 10 10-2 14 16M44 36h8v-8" stroke={C.dred} strokeWidth="2.25" />
     </>
   ),
   graph: () => (
@@ -775,7 +775,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   scale: () => (
     <>
-      <path d="M32 10v44M20 56h24M10 18l22-6 22 6" strokeWidth="3" />
+      <path d="M32 10v44M20 56h24M10 18l22-6 22 6" strokeWidth="2.25" />
       <path d="M10 18L3 36a8 8 0 0 0 14 0zM54 18l-7 18a8 8 0 0 0 14 0z" fill={C.sun} />
       <circle cx="32" cy="10" r="4" fill={C.grey} />
     </>
@@ -783,7 +783,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ledger: () => (
     <>
       <rect x="10" y="6" width="44" height="52" rx="5" fill={C.white} />
-      <path d="M32 16v36M16 16h32" strokeWidth="3" />
+      <path d="M32 16v36M16 16h32" strokeWidth="2.25" />
       <path d="M16 25h11M16 33h11M16 41h8M37 25h11M37 33h8" stroke={C.dgrey} strokeWidth="2.500" />
     </>
   ),
@@ -798,7 +798,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <path d="M6 58V30l16 10V30l16 10V30l16 10v18z" fill={C.grey} />
       <path d="M42 34V8h10v32" fill={C.red} />
       <path d="M48 4c2-4 8-2 8 2" stroke={C.dgrey} />
-      <path d="M14 48h6M28 48h6M42 48h6" stroke={C.sun} strokeWidth="5" />
+      <path d="M14 48h6M28 48h6M42 48h6" stroke={C.sun} strokeWidth="3.5" />
     </>
   ),
   store: () => (
@@ -810,7 +810,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   cart: () => (
     <>
-      <path d="M4 10h8l6 30h30l6-22H16" fill="none" strokeWidth="3" />
+      <path d="M4 10h8l6 30h30l6-22H16" fill="none" strokeWidth="2.25" />
       <path d="M16 18h38l-6 22H18z" fill={C.sky} />
       <circle cx="22" cy="50" r="5" fill={C.grey} />
       <circle cx="44" cy="50" r="5" fill={C.grey} />
@@ -821,7 +821,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <path d="M20 46v10h8v-6h10v6h8V46" fill={C.pink} />
       <path d="M8 34c0-12 10-20 24-20 6 0 10 1 14 4l8-4-2 10c4 4 4 8 4 10l-6 2c-2 8-10 12-20 12-14 0-22-6-22-14z" fill={C.pink} />
       <circle cx="44" cy="30" r="2" fill={C.ink} {...N} />
-      <path d="M26 14h10" strokeWidth="4" />
+      <path d="M26 14h10" strokeWidth="3" />
       <path d="M8 34c-4-2-4-6-2-8" />
     </>
   ),
@@ -840,7 +840,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   briefcase: () => (
     <>
-      <path d="M24 16v-6h16v6" strokeWidth="3" />
+      <path d="M24 16v-6h16v6" strokeWidth="2.25" />
       <rect x="6" y="16" width="52" height="38" rx="6" fill={C.soil} />
       <path d="M6 32h52" />
       <rect x="27" y="28" width="10" height="8" rx="2" fill={C.sun} />
@@ -894,7 +894,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   flag: () => (
     <>
-      <path d="M12 6v52" strokeWidth="4" />
+      <path d="M12 6v52" strokeWidth="3" />
       <path d="M12 10c10-6 16 6 26 0s14 0 18 2v24c-4-2-8-8-18-2s-16-6-26 0z" fill={C.red} />
     </>
   ),
@@ -903,36 +903,36 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <path d="M22 26a10 10 0 0 1 20 0z" fill={C.sky} />
       <path d="M32 16V6M32 6l8 3-8 3" stroke={C.red} />
       <path d="M8 26h48v8H8z" fill={C.cream} />
-      <path d="M14 34v16M26 34v16M38 34v16M50 34v16" stroke={C.dgrey} strokeWidth="5" />
+      <path d="M14 34v16M26 34v16M38 34v16M50 34v16" stroke={C.dgrey} strokeWidth="3.5" />
       <path d="M4 50h56v8H4z" fill={C.cream} />
     </>
   ),
   vote: () => (
     <>
       <path d="M22 6h20v22H22z" fill={C.white} />
-      <path d="M27 16l4 4 7-8" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M27 16l4 4 7-8" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M6 28h52v28H6z" fill={C.water} />
-      <path d="M18 28h28" strokeWidth="5" />
+      <path d="M18 28h28" strokeWidth="3.5" />
     </>
   ),
   sword: () => (
     <>
       <path d="M48 4l8 2 2 8-28 28-10-10z" fill={C.grey} />
-      <path d="M14 30l20 20M24 40L8 56" strokeWidth="5" stroke={C.soil} />
+      <path d="M14 30l20 20M24 40L8 56" strokeWidth="3.5" stroke={C.soil} />
       <circle cx="8" cy="56" r="3" fill={C.sun} />
     </>
   ),
   shield: () => (
     <>
       <path d="M32 4l24 8v18c0 14-10 24-24 30C18 54 8 44 8 30V12z" fill={C.water} />
-      <path d="M22 30l8 8 14-16" stroke={C.white} strokeWidth="4" />
+      <path d="M22 30l8 8 14-16" stroke={C.white} strokeWidth="3" />
     </>
   ),
   castle: () => (
     <>
       <path d="M8 58V14h8v8h8v-8h8v8h8v-8h8v8h8v36z" fill={C.grey} />
       <path d="M26 58V44a6 6 0 0 1 12 0v14" fill={C.dsoil} />
-      <path d="M16 32h6M42 32h6" strokeWidth="4" />
+      <path d="M16 32h6M42 32h6" strokeWidth="3" />
     </>
   ),
   house: () => (
@@ -947,14 +947,14 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <rect x="6" y="26" width="16" height="32" fill={C.sky} />
       <rect x="22" y="8" width="20" height="50" fill={C.water} />
       <rect x="42" y="20" width="16" height="38" fill={C.grey} />
-      <path d="M28 16h8M28 26h8M28 36h8M28 46h8M11 34h6M11 44h6M47 30h6M47 40h6" stroke={C.white} strokeWidth="3" />
+      <path d="M28 16h8M28 26h8M28 36h8M28 46h8M11 34h6M11 44h6M47 30h6M47 40h6" stroke={C.white} strokeWidth="2.25" />
     </>
   ),
   globe: () => (
     <>
       <circle cx="32" cy="28" r="22" fill={C.sky} />
       <path d="M10 28h44M32 6c-10 8-10 36 0 44M32 6c10 8 10 36 0 44M14 16c10 4 26 4 36 0M14 40c10-4 26-4 36 0" stroke={C.deep} strokeWidth="2" />
-      <path d="M32 50v8M20 58h24" strokeWidth="3" />
+      <path d="M32 50v8M20 58h24" strokeWidth="2.25" />
     </>
   ),
   map: () => (
@@ -976,13 +976,13 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <rect x="6" y="12" width="52" height="46" rx="6" fill={C.white} />
       <path d="M6 18a6 6 0 0 1 6-6h40a6 6 0 0 1 6 6v8H6z" fill={C.red} />
-      <path d="M20 6v10M44 6v10" strokeWidth="4" />
-      <path d="M16 36h6M29 36h6M42 36h6M16 46h6M29 46h6" stroke={C.dgrey} strokeWidth="4" />
+      <path d="M20 6v10M44 6v10" strokeWidth="3" />
+      <path d="M16 36h6M29 36h6M42 36h6M16 46h6M29 46h6" stroke={C.dgrey} strokeWidth="3" />
     </>
   ),
   hourglass: () => (
     <>
-      <path d="M14 6h36M14 58h36" strokeWidth="4" />
+      <path d="M14 6h36M14 58h36" strokeWidth="3" />
       <path d="M18 6c0 16 14 18 14 26S18 42 18 58h28c0-16-14-18-14-26S46 22 46 6z" fill={C.white} />
       <path d="M24 16h16c-2 6-8 8-8 12-0-4-6-6-8-12zM22 56c2-8 8-8 10-12 2 4 8 4 10 12z" fill={C.sun} {...N} />
     </>
@@ -990,7 +990,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   speech: () => (
     <>
       <path d="M8 10h48a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H30L16 56V44H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill={C.white} />
-      <path d="M16 22h32M16 32h20" stroke={C.dgrey} strokeWidth="3" />
+      <path d="M16 22h32M16 32h20" stroke={C.dgrey} strokeWidth="2.25" />
     </>
   ),
   news: () => (
@@ -1004,13 +1004,13 @@ export const GLYPHS: Record<string, () => ReactNode> = {
     <>
       <path d="M4 24l28-14 28 14-28 14z" fill={C.ink} />
       <path d="M16 31v14c8 8 24 8 32 0V31" fill={C.deep} />
-      <path d="M58 25v18" stroke={C.sun} strokeWidth="3" />
+      <path d="M58 25v18" stroke={C.sun} strokeWidth="2.25" />
     </>
   ),
   music: () => (
     <>
-      <path d="M22 46V12l30-6v34" strokeWidth="3" />
-      <path d="M22 22l30-6" strokeWidth="5" />
+      <path d="M22 46V12l30-6v34" strokeWidth="2.25" />
+      <path d="M22 22l30-6" strokeWidth="3.5" />
       <ellipse cx="15" cy="47" rx="8" ry="6" fill={C.purple} />
       <ellipse cx="45" cy="41" rx="8" ry="6" fill={C.purple} />
     </>
@@ -1042,13 +1042,13 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   computer: () => (
     <>
       <rect x="6" y="8" width="52" height="36" rx="5" fill={C.sky} />
-      <path d="M24 56h16M32 44v12" strokeWidth="4" />
-      <path d="M16 20l6 6-6 6M28 32h10" stroke={C.deep} strokeWidth="3" />
+      <path d="M24 56h16M32 44v12" strokeWidth="3" />
+      <path d="M16 20l6 6-6 6M28 32h10" stroke={C.deep} strokeWidth="2.25" />
     </>
   ),
   chip: () => (
     <>
-      <path d="M22 4v10M32 4v10M42 4v10M22 50v10M32 50v10M42 50v10M4 22h10M4 32h10M4 42h10M50 22h10M50 32h10M50 42h10" strokeWidth="3" />
+      <path d="M22 4v10M32 4v10M42 4v10M22 50v10M32 50v10M42 50v10M4 22h10M4 32h10M4 42h10M50 22h10M50 32h10M50 42h10" strokeWidth="2.25" />
       <rect x="14" y="14" width="36" height="36" rx="5" fill={C.dleaf} />
       <rect x="24" y="24" width="16" height="16" rx="2" fill={C.sun} />
     </>
@@ -1072,27 +1072,27 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   code: () => (
     <>
       <rect x="4" y="10" width="56" height="44" rx="6" fill={C.ink} />
-      <path d="M22 24l-8 8 8 8M42 24l8 8-8 8M36 20l-8 24" stroke={C.leaf} strokeWidth="3" />
+      <path d="M22 24l-8 8 8 8M42 24l8 8-8 8M36 20l-8 24" stroke={C.leaf} strokeWidth="2.25" />
     </>
   ),
   lock: () => (
     <>
-      <path d="M20 28V18a12 12 0 0 1 24 0v10" strokeWidth="4" />
+      <path d="M20 28V18a12 12 0 0 1 24 0v10" strokeWidth="3" />
       <rect x="10" y="28" width="44" height="30" rx="6" fill={C.sun} />
       <circle cx="32" cy="40" r="4" fill={C.ink} {...N} />
-      <path d="M32 42v8" strokeWidth="3" />
+      <path d="M32 42v8" strokeWidth="2.25" />
     </>
   ),
   key: () => (
     <>
       <circle cx="20" cy="22" r="14" fill={C.sun} />
       <circle cx="17" cy="19" r="4" fill={C.white} />
-      <path d="M30 32l24 24M46 48l6-6M40 42l5-5" strokeWidth="4" stroke={C.sunDeep} />
+      <path d="M30 32l24 24M46 48l6-6M40 42l5-5" strokeWidth="3" stroke={C.sunDeep} />
     </>
   ),
   robot: () => (
     <>
-      <path d="M32 4v8" strokeWidth="3" />
+      <path d="M32 4v8" strokeWidth="2.25" />
       <circle cx="32" cy="5" r="3" fill={C.red} />
       <rect x="10" y="12" width="44" height="34" rx="8" fill={C.grey} />
       <circle cx="23" cy="27" r="5" fill={C.water} />
@@ -1110,7 +1110,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   cloudnet: () => (
     <>
       <path d={cloudPath} fill={C.sky} transform="translate(0 -10)" />
-      <path d="M22 42v8M32 42v14M42 42v8" stroke={C.deep} strokeWidth="3" />
+      <path d="M22 42v8M32 42v14M42 42v8" stroke={C.deep} strokeWidth="2.25" />
       <circle cx="22" cy="52" r="3" fill={C.water} />
       <circle cx="32" cy="58" r="3" fill={C.water} />
       <circle cx="42" cy="52" r="3" fill={C.water} />
@@ -1160,7 +1160,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   sigma: () => (
     <>
       <rect x="6" y="6" width="52" height="52" rx="12" fill={C.cream} />
-      <path d="M44 20v-4H20l14 16-14 16h24v-4" strokeWidth="4" />
+      <path d="M44 20v-4H20l14 16-14 16h24v-4" strokeWidth="3" />
     </>
   ),
   function: () => (
@@ -1175,26 +1175,26 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   // ---------- ideas ----------
   cycle: () => (
     <>
-      <path d="M50 22A20 20 0 0 0 14 24M14 42a20 20 0 0 0 36-2" stroke={C.dleaf} strokeWidth="5" />
+      <path d="M50 22A20 20 0 0 0 14 24M14 42a20 20 0 0 0 36-2" stroke={C.dleaf} strokeWidth="3.5" />
       <path d="M8 14l5 12 12-4zM56 50l-5-12-12 4z" fill={C.dleaf} stroke={C.dleaf} />
     </>
   ),
   arrowup: () => (
     <>
-      <circle cx="32" cy="32" r="26" fill="#CFF3DC" />
+      <circle cx="32" cy="32" r="26" fill="#D7E8CF" />
       <path d="M32 48V18M20 30l12-12 12 12" stroke={C.dleaf} strokeWidth="6" />
     </>
   ),
   arrowdown: () => (
     <>
-      <circle cx="32" cy="32" r="26" fill="#FFD9D8" />
+      <circle cx="32" cy="32" r="26" fill="#F4DAD5" />
       <path d="M32 16v30M20 34l12 12 12-12" stroke={C.dred} strokeWidth="6" />
     </>
   ),
   question: () => (
     <>
       <circle cx="32" cy="32" r="26" fill={C.purple} />
-      <path d="M24 24c0-10 16-10 16 0 0 6-8 6-8 14" stroke={C.white} strokeWidth="5" />
+      <path d="M24 24c0-10 16-10 16 0 0 6-8 6-8 14" stroke={C.white} strokeWidth="3.5" />
       <circle cx="32" cy="47" r="3" fill={C.white} {...N} />
     </>
   ),
@@ -1203,7 +1203,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
       <circle cx="30" cy="34" r="24" fill={C.white} />
       <circle cx="30" cy="34" r="16" fill={C.red} />
       <circle cx="30" cy="34" r="8" fill={C.white} />
-      <path d="M30 34L54 10M54 10v8M54 10h-8" strokeWidth="3" />
+      <path d="M30 34L54 10M54 10v8M54 10h-8" strokeWidth="2.25" />
     </>
   ),
   puzzle: () => (
@@ -1218,7 +1218,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   warning: () => (
     <>
       <path d="M32 6l28 50H4z" fill={C.sun} />
-      <path d="M32 24v16" strokeWidth="5" />
+      <path d="M32 24v16" strokeWidth="3.5" />
       <circle cx="32" cy="48" r="3" fill={C.ink} {...N} />
     </>
   ),
@@ -1250,7 +1250,7 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   food: () => (
     <>
       <path d="M32 18c-10-8-24-2-24 14 0 14 10 26 16 26 4 0 4-2 8-2s4 2 8 2c6 0 16-12 16-26 0-16-14-22-24-14z" fill={C.red} />
-      <path d="M32 18c0-6 2-10 6-12" strokeWidth="3" />
+      <path d="M32 18c0-6 2-10 6-12" strokeWidth="2.25" />
       <path d="M36 12c6-6 12-4 14-2-2 6-8 8-14 2z" fill={C.leaf} />
     </>
   ),
@@ -1272,14 +1272,14 @@ export const GLYPHS: Record<string, () => ReactNode> = {
   ),
   recycle: () => (
     <>
-      <path d="M26 12l6-8 12 18M50 30l6 12H36M14 30L6 44h18" stroke={C.dleaf} strokeWidth="5" />
+      <path d="M26 12l6-8 12 18M50 30l6 12H36M14 30L6 44h18" stroke={C.dleaf} strokeWidth="3.5" />
       <path d="M40 16l6 8-10 2zM40 36l-6 6 6 6zM18 22l-8 4 8 8z" fill={C.dleaf} stroke={C.dleaf} />
     </>
   ),
   trash: () => (
     <>
       <path d="M12 16h40l-4 40a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill={C.grey} />
-      <path d="M8 16h48M24 16V8h16v8M26 26v24M38 26v24" strokeWidth="3" />
+      <path d="M8 16h48M24 16V8h16v8M26 26v24M38 26v24" strokeWidth="2.25" />
     </>
   ),
 };

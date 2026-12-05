@@ -1,7 +1,10 @@
 // Helpers shared by every model provider: JSON schemas for prompts, pulling JSON out of
 // free text, and nudging slightly-off model output (common with small models) into shape.
 import { z } from "zod";
-import { TASKS, type Task, type TaskOut } from "./schemas";
+import { compile, compile2 } from "@/lib/visual/expr";
+import { parseSmiles } from "@/lib/visual/smiles";
+import { ELEMENTS, NAMES, punnett } from "@/lib/visual/chem";
+import { CIRCUIT_PARTS, TASKS, type Task, type TaskOut } from "./schemas";
 
 type Json = Record<string, unknown>;
 
@@ -329,6 +332,72 @@ export function usableQuestion(q: { question: string; options: string[]; answer:
   return !!q.question.trim() && opts.length >= 2 && opts.length === q.options.length && new Set(opts).size === opts.length && q.answer < opts.length && !/^(all|none) of the above/.test(opts[q.answer] ?? "");
 }
 
+const PLATE_IDS = ["body", "plant-cell", "animal-cell", "heart", "digestive", "lungs", "eye", "ear", "brain", "skin", "tooth", "bacterium", "mitochondrion", "neuron", "mitosis", "dna", "virus", "nephron", "meiosis", "phage", "villi", "optic-pathway", "translation", "muscle-fibre", "liver-lobule"];
+
+/** Problems with a diagram's picture that the model can fix: formulas that don't parse, points off their curve or off the globe. */
+export function visualIssues(v: TaskOut<"diagram">["visual"]): string[] {
+  if (!v || v.type === "none") return [];
+  const out: string[] = [];
+  if (v.type === "plate" && !PLATE_IDS.includes(v.plate)) out.push(`visual.plate must be one of: ${PLATE_IDS.join(", ")} (or use another visual type)`);
+  if (v.type === "plot") {
+    const fns = v.fns.map((f) => ({ f, c: compile(f.expr) }));
+    const bad = fns.filter((x) => !x.c).map((x) => `"${x.f.expr}"`);
+    const field = v.formula.trim() ? compile2(v.formula.replace(/^\s*(dy\/dx|y'|y′)\s*=\s*/i, "")) : null;
+    if (v.formula.trim() && !field) out.push(`visual.formula "${v.formula}" must be a slope in x and y, like "dy/dx = x - y"`);
+    if (!v.fns.length && !field) out.push('visual type "plot" needs "fns": the functions of x to draw');
+    if (bad.length) out.push(`these visual.fns are not maths the app can read: ${bad.join(", ")}. Write them like "x^2 - 3x", "sin(x)", "e^(-x)"`);
+    for (const m of v.marks) {
+      const near = fns.some(({ c }) => {
+        if (!c) return false;
+        const y = c(m.x);
+        return Number.isFinite(y) && Math.abs(y - m.y) <= 0.05 * Math.max(1, Math.abs(y));
+      });
+      const onAxis = Math.abs(m.y) < 1e-9 || Math.abs(m.x) < 1e-9;
+      if (!near && !onAxis) out.push(`visual mark "${m.label}" at (${m.x}, ${m.y}) is not on any of the functions: check its coordinates`);
+    }
+  }
+  if (v.type === "map") {
+    const off = v.marks.filter((m) => Math.abs(m.x) > 180 || Math.abs(m.y) > 90).map((m) => m.label);
+    if (off.length) out.push(`map marks need x = longitude (-180 to 180) and y = latitude (-90 to 90): fix ${off.join(", ")}`);
+    if (!v.marks.length && !v.areas.length) out.push('visual type "map" needs "marks" (places) or "areas" (countries to shade)');
+  }
+  if (v.type === "geometry") {
+    const names = new Set(v.marks.map((m) => m.label.trim().toLowerCase()));
+    const missing = new Set<string>();
+    for (const l of v.lines) for (const t of l.through) if (!names.has(t.trim().toLowerCase())) missing.add(t);
+    if (missing.size) out.push(`geometry lines use points that are not in visual.marks: ${[...missing].join(", ")}. Add them as marks or use the marks' exact labels`);
+    if (!v.lines.length) out.push('visual type "geometry" needs "lines": the shapes to draw between the points');
+  }
+  const names = new Set(v.marks.map((m) => m.label.trim().toLowerCase()));
+  const strays = (kinds?: string[]) => [...new Set(v.lines.filter((l) => !kinds || kinds.includes(l.kind)).flatMap((l) => l.through).filter((t) => !names.has(t.trim().toLowerCase())))];
+  if (v.type === "chart") {
+    if (v.marks.length < 2) out.push('visual type "chart" needs 2 or more "marks": one per bar, slice or data point, with its value in y');
+    if (v.marks.some((m) => !Number.isFinite(m.y))) out.push("every chart mark needs a number in y");
+    if (v.style === "pie" && v.marks.some((m) => m.y < 0)) out.push("pie chart values can't be negative");
+  }
+  if (v.type === "network") {
+    if (v.marks.length < 2) out.push('visual type "network" needs 2 or more "marks": the nodes');
+    const bad = strays();
+    if (bad.length) out.push(`network links use nodes that are not in visual.marks: ${bad.slice(0, 6).join(", ")}. Use the marks' exact labels`);
+  }
+  if (v.type === "circuit") {
+    const bad = strays();
+    if (bad.length) out.push(`circuit parts connect points that are not in visual.marks: ${bad.slice(0, 6).join(", ")}`);
+    if (!v.lines.some((l) => CIRCUIT_PARTS.includes(l.kind as (typeof CIRCUIT_PARTS)[number]) && l.kind !== "wire")) out.push('visual type "circuit" needs parts in "lines" (battery, resistor, bulb...), each through [point, point]');
+  }
+  if (v.type === "molecule") {
+    const p = parseSmiles(v.formula);
+    if (!p) out.push(`visual.formula "${v.formula}" is not SMILES the app can read: use the organic subset, e.g. "CCO" for ethanol, "c1ccccc1" for benzene`);
+    else if (v.marks.some((m) => !Number.isInteger(m.x) || m.x < 1 || m.x > p.atoms.length)) out.push(`molecule marks need x = an atom's number in the SMILES, 1 to ${p.atoms.length}, counting atoms left to right`);
+  }
+  if (v.type === "atom") {
+    const key = v.formula.trim().replace(/[^a-z]/gi, "").toLowerCase();
+    if (!ELEMENTS.some((e) => e.toLowerCase() === key) && !NAMES.includes(key)) out.push(`visual.formula must be an element symbol or name up to xenon (Z ≤ 54), e.g. "Na" or "chlorine"`);
+  }
+  if (v.type === "punnett" && !punnett(v.formula.trim())) out.push('visual.formula must be a cross like "Aa x Aa" or "AaBb x aabb" (one or two genes, a letter per allele)');
+  return out.slice(0, 4);
+}
+
 /** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
 export function usableCard(c: { front: string; back: string }): boolean {
   const front = c.front.trim();
@@ -357,6 +426,7 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     if (d.kind === "timeline" && !d.items.some((i) => i.when.trim())) issues.push('kind "timeline" needs "when" on each item');
     if (d.kind === "balance" && !(d.items.some((i) => i.side === "left") && d.items.some((i) => i.side === "right")))
       issues.push('kind "balance" needs items on side "left" and on side "right"');
+    issues.push(...visualIssues(d.visual));
   }
   if (task === "extract") {
     // Connections are what the student studies (quiz questions, arrows): maps without any can't be learned from.

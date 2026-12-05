@@ -1761,32 +1761,115 @@ body:has(> .plain) {
 
 /* Flat, no glows (Jae: no gradients). Glass panels become solid paper, the coloured discs behind them go,
    and a notebook's colour shows as a solid tint instead of a blurred light. */
-.plain .frost,
-.plain.frost,
-.plain .frost-in {
-  background: var(--surface);
-  backdrop-filter: none;
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 1px 2px rgba(29, 26, 22, 0.04);
+.plain .frost, .plain.frost, .plain .frost-in { background: var(--surface); backdrop-filter: none; box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain .disc { display: none; }
+.plain :is(.lens, .card-hue, .sheet) { background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain :is(.lens, .card-hue, .sheet)::before, .plain :is(.lens, .card-hue, .sheet)::after { display: none; }
+.plain .card-hue { background: color-mix(in srgb, var(--c) 12%, var(--surface)); }
+.plain .tile-duo, .plain .field { backdrop-filter: none; }
+
+/* Diagrams, redrawn (Dec 2026). References: React Flow's node + dotted background, tldraw's solid/semi colour pairs,
+   Excalidraw's single-weight lines. One quiet ink line for every arrow, white paper nodes with a hairline edge,
+   a dotted canvas under them, and pictures in muted textbook colours with small paper callouts. */
+.plain {
+  --art-ink: #3a332b; --art-pick: var(--ink);
+  --canvas: #fbf8f2;
+  --canvas-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='%233a332b' fill-opacity='0.16'/%3E%3C/svg%3E");
+  --wire: rgba(58, 51, 43, 0.4); --wire-head: rgba(58, 51, 43, 0.58);
+  --node-edge: rgba(58, 51, 43, 0.13); --node-edge-hover: rgba(58, 51, 43, 0.3);
+  --node-cast: 0 1px 2px rgba(58, 51, 43, 0.05), 0 8px 18px -12px rgba(58, 51, 43, 0.22);
+  @variant dark {
+    --canvas: #111113;
+    --canvas-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='%23ffffff' fill-opacity='0.1'/%3E%3C/svg%3E");
+    --wire: rgba(245, 245, 246, 0.34); --wire-head: rgba(245, 245, 246, 0.55);
+    --node-edge: rgba(255, 255, 255, 0.1); --node-edge-hover: rgba(255, 255, 255, 0.24);
+    --node-cast: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
+  }
 }
-.plain .disc {
-  display: none;
-}
-.plain :is(.lens, .card-hue, .sheet) {
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 1px 2px rgba(29, 26, 22, 0.04);
-}
-.plain :is(.lens, .card-hue, .sheet)::before,
-.plain :is(.lens, .card-hue, .sheet)::after {
-  display: none;
-}
-.plain .card-hue {
-  background: color-mix(in srgb, var(--c) 12%, var(--surface));
-}
-.plain .tile-duo,
-.plain .field {
-  backdrop-filter: none;
-}
+/* Round 3 (Jae: "doesn't match the app"): no dotted board. Ideas sit straight on the page's white card as
+   hairline-ruled cards, like the notebook's own side list; nothing floats on a shadow. */
+.plain .diagram-canvas { padding: 0.5rem 0.25rem; }
+.plain .diagram-canvas .wire-label { background: var(--surface); }
+.plain .node-card { border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border); }
+@media (hover: hover) { .plain .node-card:hover:not(.is-picked):not(.is-lit) { box-shadow: 0 0 0 1px var(--border-strong); } }
+.plain .node-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.plain .diagram-node.is-picked, .plain .diagram-node.is-lit { outline: none; background: var(--surface); box-shadow: 0 0 0 1.5px var(--ink); }
+.plain .node-card.is-hidden { background: color-mix(in srgb, var(--surface) 55%, transparent); box-shadow: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
+.plain .node-card.is-found { background: var(--duo-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--duo-text) 35%, transparent); }
+.plain .node-card.is-wrong { background: var(--miss-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--miss-text) 50%, transparent); outline: none; }
+.plain .node-badge { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+.plain .is-picked > .node-badge, .plain .is-lit > .node-badge { background: var(--ink); color: var(--surface); box-shadow: none; }
+.plain svg.art-svg[viewBox="0 0 800 500"] { box-shadow: 0 0 0 1px var(--border); }
+/* Textbook plates: the drawing is printed artwork, so it keeps a paper ground in the dark theme too. */
+.plate-paper { fill: transparent; @variant dark { fill: #f6f1e8; } }
+.plate-leader { stroke: #8f877b; }
+.plate-leader[data-on] { stroke: var(--text); @variant dark { stroke: #d9d3c8; } }
+.plate-dot { fill: #1d1a16; stroke: #fffdf9; }
+.plate-dot[data-on] { fill: #1d1a16; }
+.plate-name { fill: var(--text); }
+.plate-name[data-extra] { fill: var(--text-2); }
+.plate-name[data-found] { fill: var(--duo-text); }
+.plate-label:focus-visible .plate-name { text-decoration: underline; }
+.plate-slot rect { fill: var(--surface); stroke: var(--border-strong); stroke-dasharray: 3 3; }
+.plate-slot text { fill: var(--muted); }
+.plate-slot[data-wrong] rect { stroke: var(--miss-text); stroke-dasharray: none; }
+.plate-tag rect { fill: #fffdf9; stroke: rgba(29, 26, 22, 0.4); }
+.plate-tag text { fill: #1d1a16; }
+.plate-tag[data-on] rect { fill: #1d1a16; stroke: #1d1a16; }
+.plate-tag[data-on] text { fill: #fffdf9; }
+.plate-tag[data-wrong] rect { stroke: var(--miss-text); stroke-width: 2; }
+.plate-label:focus-visible .plate-tag rect { stroke-width: 2.5; }
+.art-spot:focus-visible .art-chip { stroke: var(--art-ink); stroke-width: 2.5; }
+.plain .venn-a { background: color-mix(in srgb, var(--tint-0) 42%, transparent); border-color: rgba(63, 127, 159, 0.32); @variant dark { background: rgba(111, 179, 214, 0.08); border-color: rgba(111, 179, 214, 0.3); } }
+.plain .venn-b { background: color-mix(in srgb, var(--tint-4) 42%, transparent); border-color: rgba(200, 110, 60, 0.3); border-style: solid; @variant dark { background: rgba(255, 122, 53, 0.07); border-color: rgba(255, 122, 53, 0.28); } }
+.plain .venn-both { background: var(--surface); border-color: var(--node-edge); }
+.visual-name { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.visual-grid { stroke: var(--border); }
+.visual-axis { stroke: var(--text-2); }
+.visual-tick { fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.visual-ink { stroke: var(--text); }
+.visual-ink-fill { fill: var(--text); }
+.visual-sea { fill: #e9eef1; @variant dark { fill: #1f2629; } }
+.visual-land { fill: #f3efe7; stroke: #d6cfc2; @variant dark { fill: #34312c; stroke: #4a463f; } }
+.visual-land[data-on] { fill: #e8c9b0; stroke: #c99b78; @variant dark { fill: #7a5640; stroke: #a87b5d; } }
+.visual-shape { fill: rgba(196, 120, 72, 0.12); stroke: var(--text); @variant dark { fill: rgba(232, 160, 112, 0.16); } }
+.visual-shape-2 { fill: #dfe8f0; @variant dark { fill: #243241; } }
+.visual-c0 { stroke: var(--text); }
+.visual-c1 { stroke: #2f6f9f; @variant dark { stroke: #7fb3dc; } }
+.visual-c2 { stroke: #c0582b; @variant dark { stroke: #ec9a6f; } }
+.visual-c3 { stroke: #3f8a5a; @variant dark { stroke: #82c59a; } }
+.visual-c4 { stroke: #8a6d3b; @variant dark { stroke: #d2b27a; } }
+.visual-c5 { stroke: #6e5a9a; @variant dark { stroke: #b3a2dc; } }
+.visual-c6 { stroke: #2f8584; @variant dark { stroke: #7cc4c2; } }
+.visual-name[data-tone="1"] { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-name[data-tone="2"] { fill: #b04f25; @variant dark { fill: #ec9a6f; } }
+.visual-name[data-tone="3"] { fill: #367a4f; @variant dark { fill: #82c59a; } }
+.visual-name[data-tone="4"] { fill: #7a5f30; @variant dark { fill: #d2b27a; } }
+.visual-name[data-tone="5"] { fill: #6a5694; @variant dark { fill: #b3a2dc; } }
+.visual-name[data-tone="6"] { fill: #2c7a79; @variant dark { fill: #7cc4c2; } }
+.visual-area { fill: rgba(47, 111, 159, 0.16); @variant dark { fill: rgba(127, 179, 220, 0.2); } }
+.visual-dash { stroke: var(--text-2); }
+.visual-angle { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { stroke: #ec9a6f; fill: rgba(236, 154, 111, 0.18); } }
+.visual-territory { fill: rgba(192, 88, 43, 0.2); stroke: #b0502a; @variant dark { fill: rgba(236, 154, 111, 0.22); stroke: #ec9a6f; } }
+.visual-route { stroke: #1d1a16; @variant dark { stroke: #f2ede4; } }
+.visual-route-head { fill: #1d1a16; @variant dark { fill: #f2ede4; } }
+.visual-f0 { fill: #2f6f9f; stroke: var(--surface); @variant dark { fill: #6fa6d1; } }
+.visual-f1 { fill: #c0582b; stroke: var(--surface); @variant dark { fill: #e08a5c; } }
+.visual-f2 { fill: #3f8a5a; stroke: var(--surface); @variant dark { fill: #74b88c; } }
+.visual-f3 { fill: #8a6d3b; stroke: var(--surface); @variant dark { fill: #c4a46c; } }
+.visual-f4 { fill: #6e5a9a; stroke: var(--surface); @variant dark { fill: #9d8cc9; } }
+.visual-f5 { fill: #2f8584; stroke: var(--surface); @variant dark { fill: #67b2b0; } }
+.visual-dotfill { fill: var(--surface); }
+.visual-head-0 { fill: var(--text); }
+.visual-head-1 { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-head-2 { fill: #c0582b; @variant dark { fill: #ec9a6f; } }
+.visual-head-3 { fill: #3f8a5a; @variant dark { fill: #82c59a; } }
+.visual-onfill { fill: #fffdf9; font-weight: 600; @variant dark { fill: #14120f; } }
+.visual-bg { fill: var(--surface); }
+.visual-node { fill: var(--surface); stroke: var(--text); }
+.visual-node-in { fill: #eef3f8; stroke: #2f6f9f; @variant dark { fill: #1c2731; stroke: #7fb3dc; } }
+.visual-nucleus { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { fill: rgba(236, 154, 111, 0.18); stroke: #ec9a6f; } }
+.visual-electron { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-cell { fill: var(--surface); stroke: var(--border); }
+.visual-cell-alt { fill: rgba(63, 138, 90, 0.12); stroke: var(--border); @variant dark { fill: rgba(130, 197, 154, 0.16); } }
+.visual-weight { fill: var(--text-2); paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }

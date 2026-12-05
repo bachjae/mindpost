@@ -9,6 +9,9 @@ import { Sparkles } from "@/components/Icon3D";
 import { Glyph } from "@/components/art/glyphs";
 import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
+import { PlateView } from "@/components/art/PlateView";
+import { fitVisual, useWorld } from "@/components/art/visuals";
+import { fitPlate } from "@/components/art/plates";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
 import { KIND_LABEL } from "@/lib/diagram";
@@ -26,6 +29,12 @@ interface Entry {
   symbol?: string;
   /** A part of an illustration that the student's notes don't mention. */
   extra?: boolean;
+  /** Already written on the drawing itself (a graph node's name inside it): no need to list it under a small picture. */
+  shown?: boolean;
+  /** In the drawing's side key: on phones it has no number tag, so it is listed with its colour instead. */
+  side?: boolean;
+  /** Its colour in the drawing (1-6). */
+  tone?: number;
 }
 
 interface Edge {
@@ -61,8 +70,8 @@ const DCtx = createContext<Ctx>({ entries: [], selected: null, select: () => {},
 
 const TONES = 6;
 const tone = (i: number) => `tone-${((i % TONES) + TONES) % TONES}`;
-const TONE_LINE = ["var(--t0-bd)", "var(--t1-bd)", "var(--t2-bd)", "var(--t3-bd)", "var(--t4-bd)", "var(--t5-bd)"];
-const line = (i: number) => TONE_LINE[((i % TONES) + TONES) % TONES];
+// Every arrow is the same quiet ink line (React Flow / tldraw style): the ideas carry the colour, not the wiring.
+const line = (i: number) => (Number.isFinite(i) ? "var(--wire)" : "var(--wire)");
 
 /** "Equity: the owner's claim" -> "The owner's claim" (the name is already shown in bold). */
 function stripLabel(label: string, detail: string): string {
@@ -127,8 +136,10 @@ function labelSize(label: string, tw: number): number {
 }
 
 /** One idea as a picture with its name. In a quiz it stays blank until found. */
-function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; art: number }) {
+function Tile({ i, box, badge, art, row = false }: { i: number; box: Box; badge?: ReactNode; art: number; row?: boolean }) {
   const { entries, selected, select, quiz, lit } = useContext(DCtx);
+  // One type size for every tile in a figure; only a name that can't fit at it goes smaller.
+  const shared = useMemo(() => Math.max(11, Math.min(...entries.map((x) => labelSize(x.label, box.w)))), [entries, box.w]);
   const e = entries[i];
   if (!e) return null;
   const hidden = !!quiz && !quiz.found.has(i);
@@ -144,33 +155,42 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       onClick={() => select(i)}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
       className={cn(
-        "diagram-node absolute flex flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center shadow-xs transition-[transform,box-shadow,background-color,border-color] duration-150",
-        hidden ? "border-dashed border-border-strong bg-surface-2 text-muted" : cn("border-border-strong/70", tone(i)),
-        !quiz && "hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
-        selected === i && !quiz && "is-picked z-10 ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
-        lit.includes(i) && !quiz && "z-10 border-[var(--ink)] ring-2 ring-[var(--ink)]",
-        found && "is-found !border-good/60 !bg-hl-green",
-        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
+        "diagram-node node-card absolute flex items-center rounded-[0.875rem] transition-[transform,box-shadow,background-color] duration-150",
+        row ? "flex-row justify-start gap-2.5 pl-2.5 pr-3 text-left" : "flex-col justify-center gap-1 px-2 pb-1 text-center",
+        hidden && "is-hidden text-muted",
+        !quiz && "hover:-translate-y-px",
+        selected === i && !quiz && "is-picked z-10",
+        lit.includes(i) && !quiz && "is-lit z-10",
+        found && "is-found",
+        wrong && "art-shake is-wrong",
       )}
     >
       {badge !== undefined && (
-        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">{badge}</span>
+        <span className="node-badge absolute -left-2 -top-2 flex size-[1.375rem] items-center justify-center rounded-[0.4375rem] text-[0.6875rem] font-semibold tabular-nums">
+          {badge}
+        </span>
       )}
       {found && (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-good text-white shadow-xs">
+        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[var(--duo-text)] text-white">
           <Check className="size-3" strokeWidth={3.5} aria-hidden />
         </span>
       )}
       {hidden ? (
-        <span className="ui text-2xl font-extrabold" aria-hidden>
+        <span className="serif text-[1.75rem] leading-none text-muted" aria-hidden>
           ?
         </span>
       ) : (
         <>
-          <EntryArt entry={e} size={art} className="shrink-0" />
-          <span className="ui line-clamp-3 w-full font-semibold leading-[1.12] [overflow-wrap:anywhere]" title={e.label} style={{ fontSize: labelSize(e.label, box.w) }}>
-            {e.label}
-          </span>
+          <EntryArt entry={e} size={row ? 32 : art} className="shrink-0" />
+          {row ? (
+            <span className="ui line-clamp-2 min-w-0 text-[0.84375rem] font-medium leading-[1.2] tracking-[-0.01em] text-text [overflow-wrap:break-word]" title={e.label}>
+              {e.label}
+            </span>
+          ) : (
+            <span className="ui line-clamp-3 w-full font-medium leading-[1.15] tracking-[-0.01em] text-text [overflow-wrap:break-word]" title={e.label} style={{ fontSize: Math.min(shared, labelSize(e.label, box.w)) }}>
+              {e.label}
+            </span>
+          )}
         </>
       )}
     </button>
@@ -191,12 +211,12 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
       aria-pressed={selected === i}
       onClick={() => select(i)}
       className={cn(
-        "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border bg-surface px-2.5 py-1.5 text-left text-[0.8125rem] font-semibold leading-tight shadow-2xs transition-all",
-        hidden ? "border-dashed border-border-strong text-muted" : "border-border hover:border-border-strong",
-        selected === i && !quiz && "is-picked ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
-        lit.includes(i) && !quiz && "border-[var(--ink)] ring-2 ring-[var(--ink)]",
-        quiz?.found.has(i) && "is-found !border-good/60 !bg-hl-green",
-        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
+        "diagram-node node-card ui flex min-h-11 w-full items-center gap-2 rounded-[0.75rem] px-2.5 py-1.5 text-left text-[0.8125rem] font-medium leading-tight transition-all",
+        hidden && "is-hidden text-muted",
+        selected === i && !quiz && "is-picked",
+        lit.includes(i) && !quiz && "is-lit",
+        quiz?.found.has(i) && "is-found",
+        wrong && "art-shake is-wrong",
         className,
       )}
     >
@@ -239,7 +259,7 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
       Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
     return wires.map((wire) => {
       if (!wire.label) return null;
-      const size = { w: wire.label.length * 6.4 + 18, h: 22 };
+      const size = { w: wire.label.length * 6.1 + 14, h: 20 };
       let best: P | null = null;
       for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
         const [x, y] = bez(wire.p, t);
@@ -264,8 +284,8 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
           const on = wire.edge !== undefined && pickedEdge === wire.edge;
           return (
             <g key={wire.key} fill="none" strokeLinecap="round">
-              <path d={`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`} stroke={wire.color} strokeWidth={on ? 4.5 : 3} />
-              <path d="M-9,-6.500 L3,0 L-9,6.500 z" transform={`translate(${b[0]} ${b[1]}) rotate(${ang})`} fill={wire.color} stroke={wire.color} strokeWidth="2" strokeLinejoin="round" />
+              <path d={`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`} stroke={on ? "var(--ink)" : wire.color} strokeWidth={on ? 2.25 : 1.5} />
+              <path d="M-6.5,-4.25 L2.5,0 L-6.5,4.25 z" transform={`translate(${b[0]} ${b[1]}) rotate(${ang})`} fill={on ? "var(--ink)" : "var(--wire-head)"} stroke={on ? "var(--ink)" : "var(--wire-head)"} strokeWidth="1" strokeLinejoin="round" />
             </g>
           );
         })}
@@ -274,12 +294,9 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn(
-          "ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight",
-          on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2",
-        );
+        const cls = cn("wire-label ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-1.5 py-px text-[0.75rem] font-medium leading-tight", on ? "bg-primary text-on-primary" : "text-text-2");
         return wire.edge !== undefined && onEdge ? (
-          <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
+          <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, !on && "hover:text-text")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
           </button>
         ) : (
@@ -329,7 +346,24 @@ function layers(n: number, edges: Edge[]): number[][] {
   }
   const out: number[][] = [];
   for (let i = 0; i < n; i++) (out[level.get(i)!] ??= []).push(i);
-  return out.filter(Boolean);
+  const rows = out.filter(Boolean);
+  // Order each layer by where its ideas' causes sit in the layer above, so arrows don't cross.
+  // The first layer follows what it points at.
+  const pos = new Map<number, number>();
+  const place = (row: number[]) => row.forEach((i, k) => pos.set(i, k - (row.length - 1) / 2));
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  rows.forEach((row, r) => {
+    if (r > 0) {
+      const at = new Map(row.map((i, k) => [i, mean(edges.filter((e) => e.to === i && pos.has(e.from) && rows[r - 1].includes(e.from)).map((e) => pos.get(e.from)!)) ?? k - (row.length - 1) / 2]));
+      row.sort((x, y) => at.get(x)! - at.get(y)! || x - y);
+    }
+    place(row);
+  });
+  if (rows.length > 1) {
+    const at = new Map(rows[0].map((i) => [i, mean(edges.filter((e) => e.from === i && rows[1].includes(e.to)).map((e) => pos.get(e.to)!)) ?? pos.get(i)!]));
+    rows[0].sort((x, y) => at.get(x)! - at.get(y)! || x - y);
+  }
+  return rows;
 }
 
 function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: number; pickedEdge: number | null; onEdge: (e: number) => void }) {
@@ -361,7 +395,25 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
         const colH = row.length * th + (row.length - 1) * 18;
         row.forEach((i, k) => (boxes[i] = { x: c * (tw + hgap), y: (tallest - colH) / 2 + k * (th + 18), w: tw, h: th }));
       });
-      return { boxes, w: wideW, h: tallest, vertical: false };
+      return { boxes, w: wideW, h: tallest, vertical: false, row: false, bw: tw, bh: th };
+    }
+    // Top to bottom, an idea is a short card with its picture beside its name, as in a flowchart,
+    // so a long chain stays within one screen.
+    const widest = Math.max(...rows.map((r) => r.length));
+    const cw = narrow ? Math.min(156, Math.floor((width - (widest - 1) * gap) / Math.max(1, widest))) : 176;
+    if (cw >= 132 && widest * cw + (widest - 1) * gap <= width) {
+      const ch = 54;
+      let y = 0;
+      let w = 0;
+      rows.forEach((row, r) => {
+        const rowW = row.length * cw + (row.length - 1) * gap;
+        w = Math.max(w, rowW);
+        row.forEach((i, k) => (boxes[i] = { x: k * (cw + gap), y, w: cw, h: ch, ...{ rowW } } as Box));
+        y += ch;
+        if (r < rows.length - 1) y += 58;
+      });
+      for (const b of boxes) b.x += (w - (b as Box & { rowW: number }).rowW) / 2;
+      return { boxes, w, h: y, vertical: true, row: true, bw: cw, bh: ch };
     }
     const per = Math.max(1, Math.floor((width + gap) / (tw + gap)));
     let y = 0;
@@ -378,19 +430,21 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
     });
     // Centre every row.
     for (const b of boxes) b.x += (w - (b as Box & { rowW: number }).rowW) / 2;
-    return { boxes, w, h: y, vertical: true };
+    return { boxes, w, h: y, vertical: true, row: false, bw: tw, bh: th };
   }, [n, edges, narrow, width, tw, th, hgap]);
 
   const wires = useMemo<Wire[]>(() => {
-    const { boxes, vertical } = layout;
-    const outOf = (i: number) => edges.filter((e) => e.from === i);
-    const into = (i: number) => edges.filter((e) => e.to === i);
+    const { boxes, vertical, bw, bh } = layout;
+    // Arrows leave and arrive in the order of the ideas at their other ends, so they don't cross.
+    const across = (i: number) => (vertical ? boxes[i].x : boxes[i].y);
+    const outOf = (i: number) => edges.filter((e) => e.from === i).sort((x, y) => across(x.to) - across(y.to));
+    const into = (i: number) => edges.filter((e) => e.to === i).sort((x, y) => across(x.from) - across(y.from));
     const spread = (list: Edge[], e: Edge, span: number) => (list.indexOf(e) - (list.length - 1) / 2) * Math.min(20, span / Math.max(1, list.length));
     return edges.map((e, k) => {
       const a = boxes[e.from];
       const b = boxes[e.to];
-      const oa = spread(outOf(e.from), e, vertical ? tw - 28 : th - 28);
-      const ob = spread(into(e.to), e, vertical ? tw - 28 : th - 28);
+      const oa = spread(outOf(e.from), e, vertical ? bw - 28 : bh - 28);
+      const ob = spread(into(e.to), e, vertical ? bw - 28 : bh - 28);
       let p: [P, P, P, P];
       if (vertical) {
         const ax = a.x + a.w / 2 + oa;
@@ -459,13 +513,13 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
       }
       return { key: `${k}`, p, color: line(e.from), label: edges.length > n + 1 ? undefined : e.label, edge: k };
     });
-  }, [layout, edges, tw, th, n]);
+  }, [layout, edges, n]);
 
   return (
     <Stage w={layout.w} h={layout.h} className="my-3">
       <Wires wires={wires} boxes={layout.boxes} w={layout.w} h={layout.h} pickedEdge={pickedEdge} onEdge={onEdge} />
       {layout.boxes.map((b, i) => (
-        <Tile key={i} i={i} box={b} art={art} />
+        <Tile key={i} i={i} box={b} art={art} row={layout.row} />
       ))}
     </Stage>
   );
@@ -496,7 +550,7 @@ function Cycle({ width }: { width: number }) {
   return (
     <Stage w={S} h={S} className="my-2">
       <svg className="pointer-events-none absolute inset-0" width={S} height={S} aria-hidden>
-        <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--border)" strokeWidth="10" />
+        <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--wire)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="1 5" strokeLinecap="round" />
         {entries.map((_, i) => {
           const a1 = angle(i) + (gap > 0.12 ? half : step / 2 - 0.05);
           const a2 = angle(i) + (gap > 0.12 ? step - half : step / 2 + 0.05);
@@ -505,15 +559,15 @@ function Cycle({ width }: { width: number }) {
           const ang = ((a2 + Math.PI / 2) * 180) / Math.PI;
           return (
             <g key={i} fill="none" strokeLinecap="round">
-              {gap > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="4" />}
-              <path d="M-9,-7 L4,0 L-9,7 z" transform={`translate(${x2} ${y2}) rotate(${ang})`} fill={line(i)} stroke={line(i)} strokeWidth="2" strokeLinejoin="round" />
+              {gap > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="1.5" />}
+              <path d="M-6.5,-4.25 L2.5,0 L-6.5,4.25 z" transform={`translate(${x2} ${y2}) rotate(${ang})`} fill="var(--wire-head)" stroke="var(--wire-head)" strokeWidth="1" strokeLinejoin="round" />
             </g>
           );
         })}
       </svg>
-      <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center opacity-80">
-        <Glyph name="cycle" size={small ? 40 : 56} />
-        <span className="mt-1 text-[0.8125rem] text-text-2">Repeats</span>
+      <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-text-2">
+        <RefreshCw className={small ? "size-4" : "size-5"} strokeWidth={1.5} />
+        <span className={cn("serif italic", small ? "text-[1rem]" : "text-[1.25rem]")}>Repeats</span>
       </span>
       {boxes.map((b, i) => (
         <Tile key={i} i={i} box={b} art={art} badge={i + 1} />
@@ -590,9 +644,15 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     };
     return 1 + Math.max(0, ...entries.map((_, i) => up(i)));
   }, [entries, edges]);
-  // A deep tree on a short window is drawn smaller.
-  const small = narrow || deep * 122 + (deep - 1) * 44 > room;
-  const { tw, th, art } = sizes(small, narrow);
+  // The biggest tiles whose bottom row fits across; a deep tree on a short window is drawn smaller.
+  const leafList = entries.map((_, i) => i).filter((i) => !edges.some((e) => e.from === i));
+  const families = new Set(leafList.map((i) => edges.find((e) => e.to === i)?.from ?? -1)).size;
+  const fits = (tw: number, gap: number) => leafList.length * (tw + gap) - gap + (narrow ? 10 : 22) * (families - 1) <= width;
+  const small = (narrow && !fits(118, 14)) || deep * 122 + (deep - 1) * 44 > room;
+  const tight = small && !fits(92, 8);
+  const { tw, th, art } = sizes(small, tight);
+  // Tiles so small their names can't be read become an outline instead.
+  const unreadable = tight && Math.min(...entries.map((e) => labelSize(e.label, tw))) < 10.5;
   const vgap = small && !narrow ? 32 : 44;
   const layout = useMemo(() => {
     const kids = (i: number) => edges.filter((e) => e.from === i).map((e) => e.to);
@@ -604,14 +664,21 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     const seen = new Set<number>();
     let leaf = 0;
     let depthMax = 0;
-    const place = (i: number, depth: number): number => {
+    // Families stand a little apart, so it's clear which parent each child belongs to.
+    const apart = narrow ? 10 : 22;
+    let shift = 0;
+    let lastParent = -1;
+    const place = (i: number, depth: number, parent = -1): number => {
       seen.add(i);
       depthMax = Math.max(depthMax, depth);
       const cs = kids(i).filter((c) => !seen.has(c));
       let x: number;
-      if (!cs.length) x = leaf++ * slot;
-      else {
-        const xs = cs.map((c) => place(c, depth + 1));
+      if (!cs.length) {
+        if (leaf > 0 && parent !== lastParent) shift += apart;
+        lastParent = parent;
+        x = leaf++ * slot + shift;
+      } else {
+        const xs = cs.map((c) => place(c, depth + 1, i));
         x = (xs[0] + xs[xs.length - 1]) / 2;
       }
       boxes[i] = { x, y: depth * (th + vgap), w: tw, h: th };
@@ -619,10 +686,10 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     };
     for (const r of order) if (!seen.has(r)) place(r, 0);
     for (let i = 0; i < n; i++) if (!seen.has(i)) place(i, 0);
-    return { boxes: boxes as Box[], w: leaf * slot - gap, h: (depthMax + 1) * th + depthMax * vgap };
+    return { boxes: boxes as Box[], w: leaf * slot - gap + shift, h: (depthMax + 1) * th + depthMax * vgap };
   }, [entries, edges, n, narrow, tw, th, vgap]);
 
-  if (layout.w > width) return <Outline edges={edges} />;
+  if (layout.w > width || unreadable) return <Outline edges={edges} />;
   const wires: Wire[] = edges.map((e, k) => {
     const a = layout.boxes[e.from];
     const b = layout.boxes[e.to];
@@ -663,12 +730,8 @@ function Outline({ edges }: { edges: Edge[] }) {
     const cs = kids(i);
     return (
       <li key={i}>
-        <ChipNode i={i} className={cn(depth === 0 && tone(i))} />
-        {cs.length > 0 && (
-          <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>
-            {cs.map((c) => render(c, depth + 1))}
-          </ul>
-        )}
+        <ChipNode i={i} />
+        {cs.length > 0 && <ul className="ml-5 mt-1.5 space-y-1.5 border-l pl-3" style={{ borderColor: "var(--wire)" }}>{cs.map((c) => render(c, depth + 1))}</ul>}
       </li>
     );
   };
@@ -682,7 +745,8 @@ function Venn({ d }: { d: Diagram }) {
   const col = (side: Item["side"]) => entries.map((_, i) => i).filter((i) => (d.items[i]?.side ?? "both") === side);
   const left = d.sides.left || "A";
   const right = d.sides.right || "B";
-  const head = (text: string, cls: string) => <div className={cn("ui mb-2 rounded-pill px-3 py-1 text-center text-[0.8125rem] font-extrabold", cls)}>{text}</div>;
+  const head = (text: string, cls: string) =>
+    cls ? <div className="serif mb-2.5 truncate text-center text-[1.1875rem] leading-tight text-text">{text}</div> : <div className="ui mb-2.5 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-text-2">{text}</div>;
   const list = (side: Item["side"]) =>
     col(side).length ? (
       <div className="space-y-1.5">
@@ -696,15 +760,15 @@ function Venn({ d }: { d: Diagram }) {
   if (narrow) {
     return (
       <div className="my-2 space-y-[-0.75rem]">
-        <div className="venn-a rounded-[2rem] border-2 p-3 pb-6">
+        <div className="venn-a rounded-[1.75rem] border p-3 pb-6">
           {head(left, "venn-a-head")}
           {list("left")}
         </div>
-        <div className="venn-both relative z-10 mx-4 rounded-2xl border-2 p-3">
-          {head("Both", "bg-ink text-on-ink")}
+        <div className="venn-both relative z-10 mx-4 rounded-2xl border p-3">
+          {head("Both", "")}
           {list("both")}
         </div>
-        <div className="venn-b rounded-[2rem] border-2 p-3 pt-6">
+        <div className="venn-b rounded-[1.75rem] border p-3 pt-6">
           {head(right, "venn-b-head")}
           {list("right")}
         </div>
@@ -712,18 +776,19 @@ function Venn({ d }: { d: Diagram }) {
     );
   }
   return (
-    <div className="relative my-3 grid grid-cols-3 gap-0">
-      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[62%] rounded-[45%] border-2" />
-      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[62%] rounded-[45%] border-2" />
-      <div className="relative px-5 py-10 pl-8">
+    // The shared column is narrower than the two sides, so what both have sits inside the overlap.
+    <div className="relative my-3 grid grid-cols-[1fr_0.72fr_1fr] gap-0">
+      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[64%] rounded-[45%] border" />
+      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[64%] rounded-[45%] border" />
+      <div className="relative px-5 py-10 pl-9">
         {head(left, "venn-a-head")}
         {list("left")}
       </div>
-      <div className="relative px-3 py-10">
-        {head("Both", "bg-ink text-on-ink")}
+      <div className="relative px-2.5 py-10">
+        {head("Both", "")}
         {list("both")}
       </div>
-      <div className="relative px-5 py-10 pr-8">
+      <div className="relative px-5 py-10 pr-9">
         {head(right, "venn-b-head")}
         {list("right")}
       </div>
@@ -743,13 +808,15 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     const boxes = entries.map((_, i) => ({ x: i * (tw + gx), y: 54, w: tw, h: th }));
     return (
       <Stage w={W} h={54 + th} className="my-3">
-        <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-pill bg-border" />
+        {/* The line runs through the dots, from the first date to the last. */}
+        <div aria-hidden className="absolute top-[1.75rem] h-px" style={{ left: tw / 2, right: tw / 2, background: "var(--wire)" }} />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.8125rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
+            <span className="ui relative z-10 h-5 max-w-full truncate px-1.5 text-[0.8125rem] font-semibold leading-5 tabular-nums text-text">
               {d.items[i]?.when || i + 1}
             </span>
-            <span aria-hidden className="h-4 w-0.5" style={{ background: line(i) }} />
+            <span aria-hidden className="relative z-10 mt-1 size-2 rounded-full bg-ink ring-[3px] ring-[var(--canvas)]" />
+            <span aria-hidden className="h-[1.375rem] w-px" style={{ background: line(i) }} />
           </div>
         ))}
         {boxes.map((b, i) => (
@@ -759,11 +826,11 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     );
   }
   return (
-    <ol className="relative my-2 ml-3 space-y-2.5 border-l-[3px] border-border pl-5">
+    <ol className="relative my-2 ml-3 space-y-2.5 border-l pl-5" style={{ borderColor: "var(--wire)" }}>
       {entries.map((_, i) => (
         <li key={i} className="relative">
-          <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-pill border-[3px] border-surface" style={{ background: line(i) }} />
-          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
+          <span aria-hidden className="absolute -left-[1.59rem] top-[0.3rem] size-2 rounded-full bg-ink ring-[3px] ring-[var(--canvas)]" />
+          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-semibold tabular-nums text-text">{d.items[i].when}</div>}
           <ChipNode i={i} />
         </li>
       ))}
@@ -1132,14 +1199,14 @@ const foldHead = "ui flex h-10 cursor-pointer list-none items-center gap-2 text-
 /** The names of the parts and nothing else: tapping one says what it means. */
 function Legend({ title, numbered, only, flow = false }: { title: string; numbered?: boolean; only?: number[]; flow?: boolean }) {
   const { entries, selected, select, narrow, room } = useContext(DCtx);
-  const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i] && entries.filter((e) => e.label === entries[i].label).length === 1); // an arrow's word said five times names nothing
+  const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i] && !(numbered && entries[i].shown) && entries.filter((e) => e.label === entries[i].label).length === 1); // an arrow's word said five times names nothing
   if (!list.length) return null;
   // Under a small picture the names run on like a line of text; beside a big one they are a column, or two.
   const two = narrow || list.length > 7 || list.length * 38 + 120 > room;
   return (
-    <section aria-label={title} className={flow ? "-mx-1" : undefined}>
-      {!flow && <p className="px-2 text-[0.875rem] text-text-2">{title}</p>}
-      <ul className={flow ? "flex flex-wrap" : cn("mt-1 grid gap-y-0.5", two ? "grid-cols-2 gap-x-1" : "grid-cols-1")}>
+    <section aria-label={title}>
+      <p className={cn("text-[0.8125rem] text-text-2", flow ? "mt-3 px-0.5" : "px-0.5")}>{title}</p>
+      <ul className={cn("mt-1.5 grid border-t border-border", flow || two ? "grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5" : "grid-cols-1")}>
         {list.map((i) => {
           const e = entries[i];
           return (
@@ -1151,19 +1218,28 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                 title={e.extra ? "Not in your notes" : undefined}
                 onClick={() => select(i)}
                 className={cn(
-                  "flex w-full items-center rounded-full text-left text-[0.875rem] leading-tight transition-colors",
-                  flow ? "min-h-10 gap-1.5 px-1 pr-2" : "min-h-9 gap-2.5 px-2 py-1 pointer-coarse:min-h-10",
-                  selected === i ? "bg-[var(--track)] font-semibold text-text" : e.extra ? "text-text-2 hover:bg-[var(--track)]" : "text-text hover:bg-[var(--track)]",
+                  "flex min-h-11 w-full items-center gap-2.5 border-b border-border py-1.5 pr-1 text-left text-[0.875rem] leading-tight transition-colors",
+                  selected === i ? "font-semibold text-text" : e.extra ? "text-text-2 hover:text-text" : "text-text hover:text-text-2",
                 )}
               >
-                {numbered ? (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-[0.8125rem] font-semibold tabular-nums text-text" aria-hidden>
-                    {list.indexOf(i) + 1}
+                {numbered && e.side ? (
+                  <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden>
+                    {e.tone ? <rect x="5" y="5" width="14" height="14" rx="3.5" className={`visual-f${(e.tone - 1) % 6}`} fillOpacity="0.3" strokeWidth="0" /> : <circle cx="12" cy="12" r="3" className="fill-text-2" />}
+                  </svg>
+                ) : numbered ? (
+                  <span
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-[0.4375rem] text-[0.75rem] font-semibold tabular-nums",
+                      selected === i ? "bg-text text-surface" : "text-text shadow-[inset_0_0_0_1px_var(--border-strong)]",
+                    )}
+                    aria-hidden
+                  >
+                    {list.filter((j) => !entries[j].side && list.indexOf(j) <= list.indexOf(i)).length}
                   </span>
                 ) : (
-                  !two && <EntryArt entry={e} size={26} className="shrink-0" />
+                  <EntryArt entry={e} size={24} className="shrink-0" />
                 )}
-                <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="min-w-0 [overflow-wrap:break-word]">
                   {e.symbol && <span className="mr-1.5 font-display italic">{e.symbol}</span>}
                   {e.label}
                 </span>
@@ -1284,14 +1360,14 @@ function PictureLink({ from, to }: { from: { x: number; y: number }; to: { x: nu
   return (
     <g aria-hidden className="pointer-events-none" fill="none" strokeLinecap="round" strokeLinejoin="round">
       {[
-        { stroke: "#fff", w: 11 },
-        { stroke: "var(--art-ink)", w: 5 },
+        { stroke: "#fffdf9", w: 6.5 },
+        { stroke: "var(--art-ink)", w: 2.5 },
       ].map(({ stroke, w }) => (
         <g key={stroke} stroke={stroke} strokeWidth={w}>
           <circle cx={from.x} cy={from.y} r={R} />
           <circle cx={to.x} cy={to.y} r={R} />
           <path d={d} />
-          <path d="M-12 -9L2 0L-12 9z" fill={stroke} transform={`translate(${x2} ${y2}) rotate(${ang})`} />
+          <path d="M-10 -6.5L2 0L-10 6.5z" fill={stroke} transform={`translate(${x2} ${y2}) rotate(${ang})`} />
         </g>
       ))}
     </g>
@@ -1311,8 +1387,8 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.875rem] transition-colors";
-const toolOff = "text-text-2 hover:bg-[var(--track)] hover:text-text";
+const toolBtn = "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[0.875rem] font-medium transition-colors";
+const toolOff = "text-text shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--track)]";
 
 /** Drawings that sit well in a column, with their key beside them. The rest use the whole width. */
 const BESIDE: Diagram["kind"][] = ["cycle", "graph", "trend"];
@@ -1367,6 +1443,8 @@ export function DiagramView({
   const [boxRef, width, height] = useSize<HTMLDivElement>();
   const windowHeight = useWindowHeight();
   const narrow = width > 0 && width < 560;
+  // The toolbar goes by the whole figure: a drawing with its key beside it is narrow, its toolbar isn't.
+  const smallFig = figWidth > 0 ? figWidth < 640 : narrow;
 
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -1391,10 +1469,17 @@ export function DiagramView({
       ? "process"
       : d.kind;
 
-  const fit = useMemo(() => fitScene(d.title, items), [d.title, items]);
-  const hasPicture = !!fit || !!sketch;
+  // A detailed textbook plate (body, cell, heart…) wins over a hand-drawn scene of the same subject.
+  // A picture the AI asked an engine for (graph, geometry, map, a named plate) comes first.
+  const world = useWorld(diagram.visual?.type === "map");
+  const drawn = useMemo(() => fitVisual(diagram.visual, d.title, items, world), [diagram.visual, d.title, items, world]);
+  const plate = useMemo(() => drawn ?? fitPlate(d.title, items), [drawn, d.title, items]);
+  const fit = useMemo(() => (plate ? null : fitScene(d.title, items)), [plate, d.title, items]);
+  const hasPicture = !!plate || !!fit || !!sketch;
   const [view, setView] = useState<View | null>(null);
-  const shown: View = view ?? (hasPicture ? "picture" : "diagram");
+  // A plate the topic only names (none of the notes' ideas are on it) opens first only where it is the clearer view.
+  const plateNamed = !drawn && !!plate && plate.entries.filter((e) => e.item >= 0).length < 2 && ["timeline", "compare", "graph", "trend", "formula", "balance"].includes(d.kind);
+  const shown: View = view ?? (hasPicture && !plateNamed ? "picture" : "diagram");
 
   const itemEntries = useMemo<Entry[]>(
     () => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })),
@@ -1405,8 +1490,9 @@ export function DiagramView({
     [fit, items],
   );
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
-  const pictureIs = fit ? "scene" : sketch ? "sketch" : "none";
-  const entries = shown === "diagram" ? itemEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
+  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0, shown: !!e.part.inside, side: !!e.part.side, tone: e.part.tone })) : []), [plate, items]);
+  const pictureIs = plate ? "plate" : fit ? "scene" : sketch ? "sketch" : "none";
+  const entries = shown === "diagram" ? itemEntries : pictureIs === "plate" ? plateEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
 
   const [selected, setSelected] = useState<number | null>(null);
   const [pickedEdge, setPickedEdge] = useState<number | null>(null);
@@ -1502,8 +1588,15 @@ export function DiagramView({
   }, [playing, playAt, order]);
 
   // A tree narrow enough goes beside its key; a wide one needs the whole width.
+  // A chain too long to run across is drawn top to bottom, which leaves room for its key beside it.
+  const chainRows = useMemo(() => (kind === "cause_effect" ? layers(items.length, edges) : []), [kind, items.length, edges]);
+  const chainBeside = chainRows.length > 1 && chainRows.length * 92 + (chainRows.length - 1) * 36 > figWidth - 40 && Math.max(...chainRows.map((r) => r.length)) * 188 <= figWidth - 316;
   const leaves = items.filter((it) => !edges.some((e) => items[e.from].label === it.label)).length;
-  const beside = !compact && !bare && figWidth >= ASIDE_FROM && (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : BESIDE.includes(kind));
+  const beside =
+    !compact &&
+    !bare &&
+    figWidth >= ASIDE_FROM &&
+    (shown === "picture" ? hasPicture && pictureIs !== "plate" : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : kind === "cause_effect" ? chainBeside : BESIDE.includes(kind));
   // What sits under a drawing that uses the whole width takes some of its height.
   const under = beside || bare ? 0 : 6;
   const room = compact || !windowHeight ? Infinity : Math.max(MIN_ART, windowHeight - (chrome + under) * 16);
@@ -1522,7 +1615,7 @@ export function DiagramView({
   const quizDone = !!quiz && quiz.at >= quiz.order.length;
   const quizTarget = quiz && !quizDone ? entries[quiz.order[quiz.at]] : null;
   const firstTry = quiz ? Math.max(0, quiz.order.length - quiz.misses) : 0;
-  const label = shown === "picture" ? (fit ? fit.scene.title : (sketch?.title ?? "Picture")) : KIND_LABEL[kind];
+  const label = shown === "picture" ? (plate ? plate.plate.title : fit ? fit.scene.title : (sketch?.title ?? "Picture")) : KIND_LABEL[kind];
 
   const nextBtn = "flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-text-2 transition-colors hover:text-text";
   const stepping = (playing || playAt >= 0) && canPlay;
@@ -1581,7 +1674,7 @@ export function DiagramView({
         ? "Follow the arrows: each shows how one idea leads to the next."
         : ""
     : d.caption;
-  const summary = bare ? "" : shown === "picture" && sketch && !fit ? sketch.caption || caption : caption;
+  const summary = bare ? "" : shown === "picture" && sketch && !fit && !plate ? sketch.caption || caption : caption;
   const tappable = (entries.length > 0 || !!edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length);
   const saying = !!edge || !!sel;
   const meaning = sel && (stripLabel(sel.label, sel.detail) || "One of the ideas in this topic.");
@@ -1641,7 +1734,7 @@ export function DiagramView({
   const only = shown === "diagram" && kind === "trend" ? trendExamples(d, items).map((it) => items.indexOf(it)) : undefined;
   const listTitle =
     shown === "picture"
-      ? pictureIs === "scene"
+      ? pictureIs === "scene" || pictureIs === "plate"
         ? "In the picture"
         : "What the picture shows"
       : kind === "trend"
@@ -1651,8 +1744,9 @@ export function DiagramView({
           : kind === "process" || kind === "cycle"
             ? "Step by step"
             : "What each one is";
-  const numbered = shown === "picture" ? pictureIs === "scene" && narrow : kind === "process" || kind === "cycle";
-  const hasList = !compact && !bare && !quiz && (shown === "picture" ? pictureIs !== "none" : !only || only.length > 0);
+  const numbered = shown === "picture" ? (pictureIs === "scene" || pictureIs === "plate") && narrow : kind === "process" || kind === "cycle";
+  // A wide plate names its parts in its margins: a list would say it twice.
+  const hasList = !compact && !bare && !quiz && (shown === "picture" ? pictureIs !== "none" && !(pictureIs === "plate" && !narrow) : !only || only.length > 0);
   const lists = !hasList ? null : beside || (shown === "picture" && narrow) ? (
     <Legend title={listTitle} numbered={numbered} only={only} flow={!beside} />
   ) : (
@@ -1663,9 +1757,25 @@ export function DiagramView({
   );
 
   const drawing = (
-    <div ref={boxRef} className={cn("min-w-0 self-start", shown === "diagram" && !compact && !beside && !narrow && "pt-2")}>
+    <div className={cn("min-w-0 self-start", shown === "diagram" && "diagram-canvas")}>
+    <div ref={boxRef} className="min-w-0">
       {shown === "picture" ? (
-        pictureIs === "scene" && fit ? (
+        pictureIs === "plate" && plate ? (
+          <div>
+            <PlateView
+              fit={plate}
+              width={width}
+              // A plate has no list under it when wide, so it may take most of the window.
+              maxHeight={narrow ? Math.min(room === Infinity ? 520 : room, 520) : Math.min(720, Math.max(room === Infinity ? 560 : room, windowHeight - 240))}
+              narrow={narrow}
+              selected={selected}
+              onSelect={select}
+              quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null}
+              lit={quiz ? [] : lit}
+            />
+            {plate.plate.credit && <p className="mt-1.5 px-1 text-right text-[0.6875rem] text-muted">{plate.plate.art ? plate.plate.credit : `Art: ${plate.plate.credit}`}</p>}
+          </div>
+        ) : pictureIs === "scene" && fit ? (
           // The names on the picture keep their size when it is drawn small.
           <div className={cn("mx-auto", !narrow && width < 720 && "[&_.art-spot>rect+text]:text-[16px]")} style={{ maxWidth: artWidth }}>
             <PictureFrame label={fit.scene.title}>
@@ -1716,6 +1826,7 @@ export function DiagramView({
         </>
       )}
     </div>
+    </div>
   );
 
   return (
@@ -1744,7 +1855,7 @@ export function DiagramView({
             </div>
           )}
           {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="inline-flex rounded-full bg-[var(--track)] p-0.5">
+            <div role="tablist" aria-label="View" className="mr-1 flex gap-5">
               {(
                 [
                   ["picture", "Picture"],
@@ -1760,8 +1871,8 @@ export function DiagramView({
                     aria-selected={active}
                     onClick={() => switchTo(v)}
                     className={cn(
-                      "flex h-9 items-center rounded-full px-3.5 text-[0.875rem] transition-colors",
-                      active ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:text-text",
+                      "relative flex h-10 items-center text-[0.9375rem] transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-0.5 after:rounded-full after:transition-opacity",
+                      active ? "font-medium text-text after:bg-text after:opacity-100" : "text-text-2 after:opacity-0 hover:text-text",
                     )}
                   >
                     {text}
@@ -1770,11 +1881,11 @@ export function DiagramView({
               })}
             </div>
           )}
-          <div className={cn("flex shrink-0 gap-0.5", !((heading || tools) && figWidth >= ASIDE_FROM) && "ml-auto")}>
+          <div className={cn("flex shrink-0 gap-2", !((heading || tools) && figWidth >= ASIDE_FROM) && "ml-auto")}>
             {canPlay && !quiz && (
               <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-primary text-on-primary" : toolOff)}>
                 {playing ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
-                <span className={narrow && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
+                <span className={smallFig && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
               </button>
             )}
             {canQuiz && (
@@ -1784,11 +1895,11 @@ export function DiagramView({
                 aria-pressed={!!quiz}
                 // A pop quiz waits while the diagram test runs.
                 data-studying={quiz ? "" : undefined}
-                aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"}
+                aria-label={quiz ? (smallFig ? "Stop" : "Stop test") : smallFig ? "Test" : "Test me"}
                 className={cn(toolBtn, quiz ? "bg-primary text-on-primary" : toolOff)}
               >
                 {quiz && <X className="size-3.5" strokeWidth={2.25} aria-hidden />}
-                {quiz ? "Stop test" : narrow ? "Test" : "Test me"}
+                {quiz ? "Stop test" : smallFig ? "Test" : "Test me"}
               </button>
             )}
           </div>
