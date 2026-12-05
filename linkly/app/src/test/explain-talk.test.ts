@@ -20,6 +20,12 @@ describe("Explain mode without AI", () => {
     expect(r.message).not.toMatch(/These notes cover/);
   });
 
+  it("explains the topic simply from the lines that connect its ideas", async () => {
+    const notes = `${NOTES}\n- **Transpiration**: plants absorb water through their roots and release vapor from their leaves.\n\n## How it connects\n- Evaporation leads to condensation, condensation leads to precipitation, and precipitation leads to runoff.`;
+    const r = (await runMock("chat", TASKS.chat.in.parse({ notes, messages: [{ role: "student", text: "Explain Water cycle simply" }], mode: "explain", realAttempts: 0, allowReveal: false, goal: "" }))) as TaskOut<"chat">;
+    expect(r.message.startsWith("Evaporation leads to condensation")).toBe(true);
+  });
+
   it("treats a second question as a new question, not as an answer to the first", async () => {
     const first = await talk([{ role: "student", text: "What is evaporation?" }]);
     const r = await talk([

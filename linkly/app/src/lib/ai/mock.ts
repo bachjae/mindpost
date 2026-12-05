@@ -589,8 +589,17 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   if (!guide) {
     if (isNewQuestion || lowEffort) {
       // Every idea the question names gets its own line from the notes, so "How does A relate to B?" covers both.
-      const named = definitions(input.notes).filter((d) => words(goal).map(stem).some((w) => words(d.term).map(stem).includes(w)));
-      const lines = once([...named.map((d) => bestSentences(input.notes, d.term, 1, true)[0]).filter(Boolean), ...evidence]).slice(0, Math.max(2, Math.min(3, named.length + 1)));
+      const defs = definitions(input.notes);
+      const named = defs.filter((d) => words(goal).map(stem).some((w) => words(d.term).map(stem).includes(w)));
+      // "Explain the water cycle simply": the big picture is the lines that say how the ideas connect, not
+      // whichever definitions happen to share a word with the topic's name.
+      const overview = !named.length && /\b(simply|simple|overview|summar\w*|big picture|basics|in short)\b/i.test(goal);
+      const joins = overview
+        ? sentences(input.notes)
+            .map((sn) => sn.replace(/\*\*/g, ""))
+            .filter((sn) => !/^[^:]{1,40}:/.test(sn) && statesRelation(sn) && defs.filter((d) => overlap(sn, d.term) > 0).length >= 2)
+        : [];
+      const lines = once([...joins, ...named.map((d) => bestSentences(input.notes, d.term, 1, true)[0]).filter(Boolean), ...evidence]).slice(0, Math.max(2, Math.min(3, named.length + 1)));
       return { assessment: NO_ASSESSMENT, message: lines.join(" "), kind: "reveal", countsAsAttempt: false, sources: lines.map(quote), outsideNotes: false, saveable: null };
     }
     const hit = overlap(last, evidence.join(" "));
