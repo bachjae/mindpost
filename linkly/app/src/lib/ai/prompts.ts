@@ -275,7 +275,7 @@ visual: the detailed picture the app draws above the template. Any subject can h
 - "atom": atomic structure and the periodic table. formula = the element ("Na" or "sodium", up to xenon). The app draws the Bohr model with protons, neutrons and electrons per shell.
 - "punnett": genetics crosses. formula = the cross, "Aa x Aa" or "AaBb x AaBb" (capital = dominant). marks in order name the traits: dominant then recessive for gene 1, then for gene 2.
   The app works out every offspring and the genotype and phenotype ratios.
-- "plate": a ready-made textbook drawing. plate = one of: body, plant-cell, animal-cell, heart, digestive, lungs, eye, ear, brain, skin, tooth, bacterium, mitochondrion, neuron, mitosis, dna, virus.
+- "plate": a ready-made textbook drawing. plate = one of: body, plant-cell, animal-cell, heart, digestive, lungs, eye, ear, brain, skin, tooth, bacterium, mitochondrion, neuron, mitosis, dna, virus, nephron, meiosis, phage, villi, optic-pathway, translation, muscle-fibre, liver-lobule.
   Use it when the topic is that thing; the app labels its parts from the items.
 - "none": no picture would add anything (a list of definitions, an argument, a moral theory). Then leave the other visual fields empty.
 Pitch the visual at the notes' level, from a first-year high school class to a master's seminar: a graduate topic gets the full detail (every node, weight, part and value), not a simplified one.

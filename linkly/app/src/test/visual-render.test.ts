@@ -27,3 +27,35 @@ describe("every drawn sample renders", () => {
     });
   });
 });
+
+describe("every plate sample names its parts", () => {
+  SAMPLES.forEach((r) => {
+    const t = r.visual ? VisualZ.parse(r.visual) : null;
+    if (!t || t.type !== "plate") return;
+    it(`${r.title} (${t.plate})`, async () => {
+      const { fitPlate, PLATES } = await import("@/components/art/plates");
+      const fit = fitPlate(r.title, r.items.map((x) => ({ label: x.label ?? "", detail: x.detail ?? "" })), t.plate);
+      expect(fit?.plate.id).toBe(t.plate);
+      const missed = r.items.filter((_, i) => !fit!.entries.some((e) => e.item === i)).map((x) => x.label);
+      expect(missed).toEqual([]);
+      const [bx, by, bw, bh] = fit!.plate.box;
+      for (const p of PLATES.find((p) => p.id === t.plate)!.parts) {
+        expect(p.x >= bx && p.x <= bx + bw && p.y >= by && p.y <= by + bh, p.id).toBe(true);
+      }
+    });
+  });
+  it("finds the new plates from a title alone", async () => {
+    const { fitPlate } = await import("@/components/art/plates");
+    const pick = (t: string) => fitPlate(t, [])?.plate.id;
+    expect(pick("The nephron")).toBe("nephron");
+    expect(pick("Meiosis and gametes")).toBe("meiosis");
+    expect(pick("Bacteriophage life cycle")).toBe("phage");
+    expect(pick("Villi in the ileum")).toBe("villi");
+    expect(pick("Optic chiasm lesions")).toBe("optic-pathway");
+    expect(pick("Protein synthesis")).toBe("translation");
+    expect(pick("Sarcoplasmic reticulum and calcium")).toBe("muscle-fibre");
+    expect(pick("Hepatocytes and the liver lobule")).toBe("liver-lobule");
+    expect(pick("Spanish translation practice")).toBeUndefined();
+    expect(pick("Mitosis")).toBe("mitosis");
+  });
+});

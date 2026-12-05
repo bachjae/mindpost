@@ -332,7 +332,7 @@ export function usableQuestion(q: { question: string; options: string[]; answer:
   return !!q.question.trim() && opts.length >= 2 && opts.length === q.options.length && new Set(opts).size === opts.length && q.answer < opts.length && !/^(all|none) of the above/.test(opts[q.answer] ?? "");
 }
 
-const PLATE_IDS = ["body", "plant-cell", "animal-cell", "heart", "digestive", "lungs", "eye", "ear", "brain", "skin", "tooth", "bacterium", "mitochondrion", "neuron", "mitosis", "dna", "virus"];
+const PLATE_IDS = ["body", "plant-cell", "animal-cell", "heart", "digestive", "lungs", "eye", "ear", "brain", "skin", "tooth", "bacterium", "mitochondrion", "neuron", "mitosis", "dna", "virus", "nephron", "meiosis", "phage", "villi", "optic-pathway", "translation", "muscle-fibre", "liver-lobule"];
 
 /** Problems with a diagram's picture that the model can fix: formulas that don't parse, points off their curve or off the globe. */
 export function visualIssues(v: TaskOut<"diagram">["visual"]): string[] {
