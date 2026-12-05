@@ -336,7 +336,24 @@ function layers(n: number, edges: Edge[]): number[][] {
   }
   const out: number[][] = [];
   for (let i = 0; i < n; i++) (out[level.get(i)!] ??= []).push(i);
-  return out.filter(Boolean);
+  const rows = out.filter(Boolean);
+  // Order each layer by where its ideas' causes sit in the layer above, so arrows don't cross.
+  // The first layer follows what it points at.
+  const pos = new Map<number, number>();
+  const place = (row: number[]) => row.forEach((i, k) => pos.set(i, k - (row.length - 1) / 2));
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  rows.forEach((row, r) => {
+    if (r > 0) {
+      const at = new Map(row.map((i, k) => [i, mean(edges.filter((e) => e.to === i && pos.has(e.from) && rows[r - 1].includes(e.from)).map((e) => pos.get(e.from)!)) ?? k - (row.length - 1) / 2]));
+      row.sort((x, y) => at.get(x)! - at.get(y)! || x - y);
+    }
+    place(row);
+  });
+  if (rows.length > 1) {
+    const at = new Map(rows[0].map((i) => [i, mean(edges.filter((e) => e.from === i && rows[1].includes(e.to)).map((e) => pos.get(e.to)!)) ?? pos.get(i)!]));
+    rows[0].sort((x, y) => at.get(x)! - at.get(y)! || x - y);
+  }
+  return rows;
 }
 
 function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: number; pickedEdge: number | null; onEdge: (e: number) => void }) {
@@ -401,8 +418,10 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
 
   const wires = useMemo<Wire[]>(() => {
     const { boxes, vertical, bw, bh } = layout;
-    const outOf = (i: number) => edges.filter((e) => e.from === i);
-    const into = (i: number) => edges.filter((e) => e.to === i);
+    // Arrows leave and arrive in the order of the ideas at their other ends, so they don't cross.
+    const across = (i: number) => (vertical ? boxes[i].x : boxes[i].y);
+    const outOf = (i: number) => edges.filter((e) => e.from === i).sort((x, y) => across(x.to) - across(y.to));
+    const into = (i: number) => edges.filter((e) => e.to === i).sort((x, y) => across(x.from) - across(y.from));
     const spread = (list: Edge[], e: Edge, span: number) => (list.indexOf(e) - (list.length - 1) / 2) * Math.min(20, span / Math.max(1, list.length));
     return edges.map((e, k) => {
       const a = boxes[e.from];
