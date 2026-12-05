@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { subjectOf } from "@/lib/ai/mock";
+import { subjectOf, whatIs } from "@/lib/ai/mock";
 
 describe("subjectOf", () => {
   it("names a block after the words before its verb", () => {
@@ -11,5 +11,14 @@ describe("subjectOf", () => {
   });
   it("falls back to the first words when no verb is near", () => {
     expect(subjectOf("Photosynthesis in green plants under bright light overall")).toBe("Photosynthesis in green");
+  });
+});
+
+describe("whatIs", () => {
+  it("asks about plurals with are", () => {
+    expect(whatIs("Ribosomes")).toBe("What are");
+    expect(whatIs("Osmosis")).toBe("What is");
+    expect(whatIs("The cell membrane")).toBe("What is");
+    expect(whatIs("Genetics")).toBe("What is");
   });
 });

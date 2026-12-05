@@ -15,6 +15,12 @@ const STOP = new Set(
 /** Lines that open with a label ("In short:", "Note:") are summaries or asides, not terms. */
 const LABEL = /^(in short|in summary|summary|overall|to sum up|key points?|note|notes|tip|remember|example|e\.g)$/i;
 
+/** "What are ribosomes?" but "What is osmosis?": a plural name takes "are". */
+export function whatIs(term: string): string {
+  const last = term.trim().split(/\s+/).pop() ?? "";
+  return /[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last) ? "What are" : "What is";
+}
+
 /** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
 function askAbout(term: string, notes: string): string {
   const t = term.trim();
@@ -1097,7 +1103,7 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
   if (/Demo mode: no AI model is connected/.test(input.notes)) {
     const topic = (input.notes.match(/study plan for (.+?) instead of real facts/)?.[1] ?? input.title ?? "this topic").trim();
     const asked = input.notes.match(/^Question to answer: (.+\?)$/m)?.[1];
-    add(asked ?? `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
+    add(asked ?? `${whatIs(topic)} ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
     add(`Why does ${topic} matter?`, "Its purpose and where it is used.");
     add(`What are the key parts of ${topic}?`, "List the main pieces and what each one does.");
     add(`What causes ${topic}?`, "The conditions or events that make it happen.");
@@ -1110,7 +1116,7 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
       .replace(/^\s*[-*•>]\s*/, "")
       .replace(/\*\*|__/g, "")
       .match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m && !LABEL.test(m[1].trim())) add(`What is ${askAbout(m[1], input.notes)}?`, m[2].trim());
+    if (m && !LABEL.test(m[1].trim())) add(`${whatIs(m[1])} ${askAbout(m[1], input.notes)}?`, m[2].trim());
   }
   for (const sn of sentences(input.notes)) {
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
@@ -1322,7 +1328,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   for (const sn of sentences(text)) {
     if (checks.length >= 6) break;
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m)
+    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1]))
       checks.push(
         `Q: What does ${m[1]
           .replace(/^the\s+/i, "")
