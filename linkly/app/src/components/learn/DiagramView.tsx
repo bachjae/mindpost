@@ -31,6 +31,10 @@ interface Entry {
   extra?: boolean;
   /** Already written on the drawing itself (a graph node's name inside it): no need to list it under a small picture. */
   shown?: boolean;
+  /** In the drawing's side key: on phones it has no number tag, so it is listed with its colour instead. */
+  side?: boolean;
+  /** Its colour in the drawing (1-6). */
+  tone?: number;
 }
 
 interface Edge {
@@ -1090,7 +1094,11 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                   selected === i ? "font-semibold text-text" : e.extra ? "text-text-2 hover:text-text" : "text-text hover:text-text-2",
                 )}
               >
-                {numbered ? (
+                {numbered && e.side ? (
+                  <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden>
+                    {e.tone ? <rect x="5" y="5" width="14" height="14" rx="3.5" className={`visual-f${(e.tone - 1) % 6}`} fillOpacity="0.3" strokeWidth="0" /> : <circle cx="12" cy="12" r="3" className="fill-text-2" />}
+                  </svg>
+                ) : numbered ? (
                   <span
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-[0.4375rem] text-[0.75rem] font-semibold tabular-nums",
@@ -1098,7 +1106,7 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                     )}
                     aria-hidden
                   >
-                    {list.indexOf(i) + 1}
+                    {list.filter((j) => !entries[j].side && list.indexOf(j) <= list.indexOf(i)).length}
                   </span>
                 ) : (
                   <EntryArt entry={e} size={24} className="shrink-0" />
@@ -1345,7 +1353,7 @@ export function DiagramView({
   const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
   const sceneEntries = useMemo<Entry[]>(() => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [fit, items]);
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
-  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0, shown: !!e.part.inside })) : []), [plate, items]);
+  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0, shown: !!e.part.inside, side: !!e.part.side, tone: e.part.tone })) : []), [plate, items]);
   const pictureIs = plate ? "plate" : fit ? "scene" : sketch ? "sketch" : "none";
   const entries = shown === "diagram" ? itemEntries : pictureIs === "plate" ? plateEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
 

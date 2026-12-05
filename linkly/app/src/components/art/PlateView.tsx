@@ -83,7 +83,7 @@ const clip = (s: string, room: number) => {
 
 export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, quiz, lit = [] }: { fit: PlateFit; width: number; maxHeight: number; narrow: boolean } & PlateState) {
   const { plate, entries } = fit;
-  const [bx, by, bw, bh] = plate.box;
+  const [bx, by, bw, bh] = narrow && plate.narrowBox ? plate.narrowBox : plate.box;
 
   const layout = useMemo(() => {
     if (width <= 0) return null;
@@ -96,11 +96,13 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
       const at = entries.map((e) => ({ x: x0 + (e.part.x - bx) * s, y: y0 + (e.part.y - by) * s }));
       // Tags start on their parts and are pushed apart until none overlap.
       const tags = at.map((p) => ({ ...p }));
+      const keep = entries.map((e) => !e.part.inside && !e.part.side);
       const minD = TAG + 3;
       for (let pass = 0; pass < 80; pass++) {
         let moved = false;
         for (let a = 0; a < tags.length; a++)
           for (let b = a + 1; b < tags.length; b++) {
+            if (!keep[a] || !keep[b]) continue;
             const dx = tags[b].x - tags[a].x;
             const dy = tags[b].y - tags[a].y;
             if (Math.abs(dx) >= minD || Math.abs(dy) >= minD) continue;
@@ -330,6 +332,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
             const wrong = quiz?.wrong === i;
             const hidden = !!quiz && !found;
             const far = Math.hypot(t.x - a.x, t.y - a.y) > 6;
+            if (e.part.side) return null;
             if (e.part.inside)
               return (
                 <g key={i} {...press(() => onSelect(i))} data-node={hidden ? undefined : e.label} aria-label={hidden ? `Unnamed part ${i + 1}` : e.label} aria-pressed={selected === i} className={`plate-label cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
@@ -355,7 +358,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                 <g className="plate-tag" data-on={on || found || undefined} data-wrong={wrong || undefined}>
                   <rect x={t.x - TAG / 2} y={t.y - TAG / 2} width={TAG} height={TAG} rx="6.5" strokeWidth="1" />
                   <text x={t.x} y={t.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="12" fontWeight="600" style={{ fontVariantNumeric: "tabular-nums" }}>
-                    {quiz ? (found ? "✓" : "?") : i + 1}
+                    {quiz ? (found ? "✓" : "?") : entries.slice(0, i + 1).filter((x) => !x.part.inside && !x.part.side).length}
                   </text>
                 </g>
               </g>

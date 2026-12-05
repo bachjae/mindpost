@@ -35,6 +35,8 @@ export interface PlatePart {
   tone?: number;
   /** The name sits inside its node (a short graph-node name): centred on the point, no dot. */
   inside?: boolean;
+  /** Sits in a side key (a legend beside the drawing): on phones it isn't tagged, only listed. */
+  side?: boolean;
 }
 
 export interface Plate {
@@ -56,6 +58,8 @@ export interface Plate {
   inline?: boolean;
   /** Points along the drawn lines, in box units: inline names keep off them. */
   ink?: [number, number][];
+  /** The part of the box shown on phones (the side key is listed below instead). */
+  narrowBox?: [number, number, number, number];
 }
 
 const SERVIER = "Servier Medical Art, CC BY 3.0";

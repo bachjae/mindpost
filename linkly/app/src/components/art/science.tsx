@@ -418,7 +418,7 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
         const e0 = at(0.6, r + 5 * k);
         const c0 = at(-0.95, r + 62 * k);
         const c1 = at(0.95, r + 62 * k);
-        return { d: `M${s0.x} ${s0.y}C${c0.x} ${c0.y} ${c1.x} ${c1.y} ${e0.x} ${e0.y}`, mid: at(0, r + 50 * k), s: s0, c: c0, e: e0, c1 };
+        return { d: `M${s0.x} ${s0.y}C${c0.x} ${c0.y} ${c1.x} ${c1.y} ${e0.x} ${e0.y}`, mid: at(0, r + 36 * k), s: s0, c: c0, e: e0, c1 };
       };
       return { i, l, loop: true, path };
     }
@@ -832,5 +832,8 @@ export function punnettFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       ))}
     </g>
   );
-  return { plate: { ...plateOf("punnett", title, [0, 0, W, H], "", art), ink }, entries };
+  // On a phone the grid alone fills the width; the parents and the key are listed under it.
+  for (const e of entries) e.part.side = true;
+  const narrowBox: [number, number, number, number] = [gx - 6, gy - 6, head + C * p.top.length + 12, head + C * p.side.length + 12];
+  return { plate: { ...plateOf("punnett", title, [0, 0, W, H], "", art), ink, narrowBox }, entries };
 }
