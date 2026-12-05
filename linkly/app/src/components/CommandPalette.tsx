@@ -209,7 +209,8 @@ export function CommandPalette({
         id: `nb-${nb.id}`,
         group: "Notebooks",
         title: nb.title,
-        subtitle: nb.subject || `${nb.maps.length} ${nb.maps.length === 1 ? "diagram" : "diagrams"}`,
+        // "General" is what no-AI notes are filed under: it says nothing, so the size of the notebook stands in.
+        subtitle: nb.subject && nb.subject !== "General" ? nb.subject : `${nb.flashcards?.length ?? 0} ${nb.flashcards?.length === 1 ? "card" : "cards"}`,
         keywords: `notebook ${nb.title} ${nb.subject ?? ""} ${nb.maps.map((m) => m.title).join(" ")}`,
         icon: (
           <span data-hue={hueOf(nb.id)} className="emblem-hue flex size-7 shrink-0 items-center justify-center rounded-lg">
