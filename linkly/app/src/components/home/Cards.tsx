@@ -200,8 +200,8 @@ export function ArtTile({ art, hue, title, sub, compact = false }: { art: Art3DN
 
   return (
     <span data-hue={hue} className="lens flex h-44 flex-col rounded-[1.5rem] p-4 sm:p-5">
-      <span className="relative line-clamp-3 [overflow-wrap:anywhere] text-[1rem] font-semibold tracking-[-0.01em]">{title}</span>
-      {sub && <span className="relative mt-0.5 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
+      <span className="serif relative line-clamp-3 [overflow-wrap:anywhere] text-[1.25rem] leading-[1.15] tracking-[-0.02em]">{title}</span>
+      {sub && <span className="relative mt-1 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
       <Art3D name={art} className="absolute -bottom-2 -right-2 size-28 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:size-30" />
     </span>
   );
