@@ -35,6 +35,7 @@ export function LessonQuestion({
   const inputRef = useRef<HTMLInputElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
+  const [dockHeight, setDockHeight] = useState(96);
   const ready = q.kind === "choice" ? picked !== null : typed.trim().length > 0;
 
   const mark = (gaveUp = false) => {
@@ -48,9 +49,15 @@ export function LessonQuestion({
   useEffect(() => {
     if (!result) return;
     continueRef.current?.focus({ preventScroll: true });
-    // Only moves the page when a long question has pushed the verdict below the window.
-    dockRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [result]);
+  // The bar floats over the page, so the page keeps a strip as tall as the bar.
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setDockHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (q.kind === "type" && window.matchMedia?.("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
   }, [q.kind]);
@@ -85,8 +92,8 @@ export function LessonQuestion({
     asked.length > 220 ? "text-[1.25rem] sm:text-[1.375rem]" : asked.length > 130 ? "text-[1.375rem] sm:text-[1.625rem] low:text-[1.25rem]" : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]";
 
   return (
-    <div data-testid="review-question" data-kind={q.kind} className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col sm:justify-center sm:pb-[6svh]">
-      <div className="animate-rise my-auto py-6 sm:my-0 low:py-2">
+    <div data-testid="review-question" data-kind={q.kind} className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col">
+      <div className="animate-rise my-auto py-8 sm:py-10 low:py-3">
         <p className="ui flex min-w-0 items-center gap-2 text-[0.8125rem] text-text-2">
           <span className="min-w-0 truncate">{nb ? nb.title : q.topic}</span>
           <span aria-hidden className="text-muted">
@@ -98,7 +105,7 @@ export function LessonQuestion({
         {q.kind === "choice" ? (
           <>
             <h2 className={cn("serif mt-3 text-pretty leading-[1.2]! tracking-[-0.01em] low:mt-2", size)}>{tidyQuestion(q.question)}</h2>
-            <ul className="mt-7 grid gap-2 low:mt-4" aria-label="Answers">
+            <ul className="mt-8 grid gap-2.5 low:mt-4 low:gap-2" aria-label="Answers">
               {q.options.map((o, i) => {
                 const state: OptionState = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
                 return (
@@ -113,13 +120,8 @@ export function LessonQuestion({
                       onClick={() => setPicked(i)}
                       className={choiceClass(state)}
                     >
-                      <Mark state={state} />
+                      <Key state={state} n={i + 1} />
                       <span className="min-w-0 flex-1">{asSentence(o)}</span>
-                      {!result && (
-                        <kbd aria-hidden className="hidden size-6 shrink-0 items-center justify-center rounded-md border border-border font-sans text-[0.75rem] text-muted [@media(pointer:fine)]:flex">
-                          {i + 1}
-                        </kbd>
-                      )}
                     </button>
                   </li>
                 );
@@ -130,8 +132,8 @@ export function LessonQuestion({
           <>
             <h2 className="sr-only">Which term is this?</h2>
             <p className="ui mt-3 text-[0.875rem] text-text-2">{q.topic}. Which term is this?</p>
-            <p className={cn("serif mt-4 rounded-xl border border-border bg-surface px-5 py-5 leading-[1.3]! sm:px-6 low:py-4", size)}>{q.prompt}</p>
-            <label className={cn("field mt-3 flex h-13 items-center gap-3 rounded-xl! px-4", result && (result.right ? "field-right" : "field-wrong"))}>
+            <p className={cn("serif mt-4 rounded-2xl border border-border bg-surface px-5 py-5 leading-[1.3]! sm:px-6 low:py-4", size)}>{q.prompt}</p>
+            <label className={cn("field mt-3 flex h-14 items-center gap-3 rounded-2xl! px-4", result && (result.right ? "field-right" : "field-wrong"))}>
               <span className="sr-only">Your answer</span>
               <input
                 ref={inputRef}
@@ -151,73 +153,85 @@ export function LessonQuestion({
         )}
       </div>
 
-      {/* The buttons, then the verdict, in the same place. On a phone they sit at the bottom, in reach of a thumb; on a wider screen
-         they follow the answers, so the question, answers and buttons read as one block. Room is kept for the verdict. */}
-      <div ref={dockRef} className="flex shrink-0 scroll-mb-4 flex-col justify-end pt-4 sm:justify-start sm:pt-6 [@media(min-height:46rem)]:min-h-36 [@media(min-height:46rem)]:sm:min-h-28">
-        {!result ? (
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-            <button type="button" onClick={() => mark(true)} className={cn(textButton, "-ml-3.5 h-11")}>
-              Don’t know
-            </button>
-            <div className="flex items-center gap-4">
-              {q.kind === "choice" && <span className="ui hidden text-[0.8125rem] text-muted [@media(pointer:fine)]:sm:inline">Enter to check</span>}
-              <button type="button" onClick={() => mark()} disabled={!ready} title="Press Enter" className={cn(pill, "h-11 max-sm:flex-1 sm:min-w-36")}>
+      {/* Room for the bar below, so the last answer never hides under it. */}
+      <div aria-hidden className="shrink-0" style={{ height: dockHeight }} />
+
+      {/* The action bar: pinned to the bottom edge across the whole window, as in Duolingo and Brilliant, so the page has a floor.
+         The verdict takes it over in place, tinting the whole bar, and never covers an answer. */}
+      <div
+        ref={dockRef}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-20 border-t pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 transition-colors duration-300 sm:pb-5 sm:pt-5",
+          !result ? "border-border bg-surface" : result.right ? "border-duo-text/30 bg-[color-mix(in_srgb,var(--duo-text)_9%,var(--surface))]" : "border-miss-text/30 bg-[color-mix(in_srgb,var(--miss-text)_8%,var(--surface))]",
+        )}
+      >
+        <div className="mx-auto w-full max-w-[40rem] px-5 sm:px-0">
+          {!result ? (
+            <div className="flex items-center justify-between gap-3">
+              <button type="button" onClick={() => mark(true)} className={cn(textButton, "-ml-3.5 h-12")}>
+                Don’t know
+              </button>
+              <button type="button" onClick={() => mark()} disabled={!ready} title="Press Enter" className={checkButton}>
                 Check
               </button>
             </div>
-          </div>
-        ) : (
-          <div
-            role="status"
-            className={cn(
-              "animate-pop-in flex flex-col gap-4 rounded-xl border px-4 py-4 sm:flex-row sm:items-center sm:gap-6 sm:pl-5 low:gap-3",
-              result.right ? "border-duo-text/25 bg-duo-soft" : "border-miss-text/25 bg-miss-soft",
-            )}
-          >
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              {result.right ? (
-                <CheckCircle weight="fill" aria-hidden className="animate-check mt-0.5 size-5 shrink-0 text-duo-text" />
-              ) : (
-                <XCircle weight="fill" aria-hidden className="animate-check mt-0.5 size-5 shrink-0 text-miss-text" />
-              )}
-              <div className="ui min-w-0 flex-1">
-                <p className={cn("text-[0.9375rem] font-semibold", result.right ? "text-duo-text" : "text-miss-text")}>
-                  {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here's the answer" : "Not quite"}
-                  {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
-                </p>
-                {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
-                {q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{q.why}</p>}
+          ) : (
+            <div role="status" className="animate-pop-in flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                {result.right ? (
+                  <CheckCircle weight="fill" aria-hidden className="animate-check mt-0.5 size-6 shrink-0 text-duo-text" />
+                ) : (
+                  <XCircle weight="fill" aria-hidden className="animate-check mt-0.5 size-6 shrink-0 text-miss-text" />
+                )}
+                <div className="ui min-w-0 flex-1">
+                  <p className={cn("text-[1rem] font-semibold", result.right ? "text-duo-text" : "text-miss-text")}>
+                    {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here’s the answer" : "Not quite"}
+                    {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
+                  </p>
+                  {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
+                  {q.kind === "choice" && q.why && <p className="mt-1 line-clamp-3 text-[0.875rem] leading-snug text-text-2">{q.why}</p>}
+                </div>
               </div>
+              <button ref={continueRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "h-12 max-sm:w-full sm:min-w-36")}>
+                {continueLabel}
+                <ArrowRight className="size-4" weight="bold" aria-hidden />
+              </button>
             </div>
-            <button ref={continueRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "h-11 sm:min-w-32")}>
-              {continueLabel}
-              <ArrowRight className="size-4" weight="bold" aria-hidden />
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-/** A choice row, as in shadcn's radio choice cards: a bordered row that darkens its border when picked. */
+/** Dark when it can be pressed; before an answer is picked, an outlined pill with quiet words, so it reads as waiting rather than broken. */
+const checkButton =
+  "ui inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-[background-color,color,box-shadow,transform] hover:bg-primary-hover active:scale-[0.985] max-sm:flex-1 sm:min-w-40 disabled:pointer-events-none disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1.5px_var(--border-strong)]";
+
+/** An answer row: paper with a hairline and a key to press. Picked darkens the border and fills the key; marked rows tint. */
 const choiceClass = (state: OptionState) =>
   cn(
-    "ui flex min-h-13 w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left text-[0.9375rem] leading-snug transition-[border-color,background-color,box-shadow] sm:text-[1rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
-    state === "idle" && "border-border bg-surface hover:border-border-strong",
-    state === "picked" && "border-text bg-surface font-medium ring-1 ring-text",
+    "ui flex min-h-14 w-full items-center gap-4 rounded-2xl border px-4 py-3.5 text-left text-[0.9375rem] leading-snug transition-[border-color,background-color,box-shadow,color] sm:text-[1rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
+    state === "idle" && "border-border bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-border-strong",
+    state === "picked" && "border-text bg-surface font-medium shadow-[inset_0_0_0_1px_var(--text)]",
     state === "right" && "border-duo-text/40 bg-duo-soft font-medium text-duo-text",
     state === "wrong" && "animate-shake border-miss-text/40 bg-miss-soft text-miss-text",
-    state === "dim" && "border-border bg-surface/60 text-muted",
+    state === "dim" && "border-border bg-transparent text-muted",
   );
 
-/** The circle at the start of a row: empty, filled when picked, a tick or a cross once marked. */
-function Mark({ state }: { state: OptionState }) {
-  if (state === "right") return <CheckCircle weight="fill" aria-hidden className="animate-check size-5 shrink-0" />;
-  if (state === "wrong") return <XCircle weight="fill" aria-hidden className="animate-check size-5 shrink-0" />;
+/** The key at the start of a row: its number (press it), filled when picked, a tick or a cross once marked. */
+function Key({ state, n }: { state: OptionState; n: number }) {
+  if (state === "right") return <CheckCircle weight="fill" aria-hidden className="animate-check size-7 shrink-0" />;
+  if (state === "wrong") return <XCircle weight="fill" aria-hidden className="animate-check size-7 shrink-0" />;
   return (
-    <span aria-hidden className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors", state === "picked" ? "border-text" : "border-border-strong")}>
-      {state === "picked" && <span className="size-2.5 rounded-full bg-text" />}
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-7 shrink-0 items-center justify-center rounded-lg text-[0.8125rem] font-semibold tabular-nums transition-colors",
+        state === "picked" ? "bg-text text-bg" : state === "dim" ? "border border-border text-muted" : "border border-border-strong text-text-2",
+      )}
+    >
+      {n}
     </span>
   );
 }

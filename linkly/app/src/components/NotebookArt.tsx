@@ -3,7 +3,6 @@
 // brain (psychology & medicine), bubble (languages & literature), books (general study).
 import type { Notebook } from "@/lib/types";
 import { Icon3D } from "./Icon3D";
-import { cn } from "@/lib/util";
 
 export type Art = "books" | "flask" | "globe" | "brain" | "calculator" | "bubble";
 
@@ -22,5 +21,5 @@ export function artFor(nb: Pick<Notebook, "title" | "subject" | "maps">): Art {
 
 /** The small version of it. Decorative: the notebook's name is always written next to it. */
 export function ArtImage({ art, className }: { art: Art; className?: string }) {
-  return <Icon3D name={art} className={cn(className ?? "size-6", "scale-125")} />;
+  return <Icon3D name={art} className={className ?? "size-6"} />;
 }

@@ -6,7 +6,7 @@ import { dueText } from "@/components/study/RecallCard";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { nextDue, practiceCounts } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { dayKey } from "@/lib/util";
+import { currentStreak, dayKey } from "@/lib/util";
 
 /** Today: how many are waiting before you start, how far you've got once you have. */
 export function TodayCard({ notebooks, href = "/review", className }: { notebooks: Notebook[]; href?: string; className?: string }) {
@@ -24,9 +24,17 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
       ? { figure: `${Math.round(value * 100)}%`, note: `${doneToday} done, ${waiting} to practice, about ${mins} min` }
       : { figure: String(waiting), unit: "to practice", note: `About ${mins} min` };
 
+  const streak = currentStreak(profile);
+  const facts = [
+    { label: "Done today", value: String(doneToday) },
+    { label: "To practice", value: String(waiting) },
+    { label: "Time left", value: done ? "None" : `${mins} min` },
+    { label: "Streak", value: `${streak} ${streak === 1 ? "day" : "days"}` },
+  ];
+
   return (
     <section aria-label="Today" data-testid="today" className={className}>
-      <ProgressCard compact value={value} {...text}>
+      <ProgressCard compact value={value} facts={facts} {...text}>
         <Link
           href={href}
           aria-label={done ? undefined : `Start review: ${waiting} waiting`}

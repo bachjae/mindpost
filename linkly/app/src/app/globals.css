@@ -1788,3 +1788,9 @@ body:has(> .plain) {
 .plain .field {
   backdrop-filter: none;
 }
+
+/* Art tiles: a soft square whose corners grow with it (28% of its side), so a 2rem chip and a 10rem card read as one family. */
+.art-tile {
+  border-radius: 28%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
+}
