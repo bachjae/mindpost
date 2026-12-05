@@ -31,8 +31,9 @@ export function ProgressArc({ value, label, compact = false }: { value: number; 
           const [bx, by] = at(d, R + (compact ? 6 : 4));
           return <line key={d.toFixed(2)} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--text-2)" strokeOpacity={0.55} strokeWidth={compact ? 2.75 : 1.75} />;
         })}
-      {v > 0 && <path d={`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="var(--orange)" strokeWidth={compact ? 10 : 7} strokeLinecap="round" />}
+      {v > 0 && <path className="arc-draw" pathLength={1} d={`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="var(--orange)" strokeWidth={compact ? 10 : 7} strokeLinecap="round" />}
       <path
+        className="arc-tip"
         d="M-6 -21H6L0 -10Z"
         fill="var(--orange)"
         stroke="var(--orange)"
@@ -44,30 +45,45 @@ export function ProgressArc({ value, label, compact = false }: { value: number; 
   );
 }
 
-type Progress = { value: number; figure: string; unit?: string; note: string; children?: React.ReactNode; className?: string };
+type Fact = { label: string; value: string };
+type Progress = { value: number; figure: string; unit?: string; note: string; facts?: Fact[]; date?: string; children?: React.ReactNode; className?: string };
 
-/** The day so far: the arc, one big figure, the way in, and something to look at. `compact` is a row that fills the height it is given. */
-export function ProgressCard({ value, figure, unit, note, children, className, compact = false }: Progress & { compact?: boolean }) {
+/**
+ * The day so far. `compact` is Home's card: a dated label, the arc with one big figure under it and the way in; on wider screens the
+ * day's facts stand beside it as a short ruled list, the way a well-made dashboard widget gives numbers instead of a picture.
+ */
+export function ProgressCard({ value, figure, unit, note, facts, date, children, className, compact = false }: Progress & { compact?: boolean }) {
   const arc = <ProgressArc value={value} label={`${Math.round(value * 100)}% of today done`} compact={compact} />;
 
   if (compact)
     return (
-      <div className={cn("relative isolate h-full", className)}>
-        <span aria-hidden className="disc -top-3.5 right-5 size-32 bg-[var(--pop-4)] sm:-top-5 sm:right-10 sm:size-60" />
-        <span aria-hidden className="disc bottom-2 left-[30%] size-28 bg-[var(--pop-2)] sm:bottom-3 sm:size-48" />
-        <div className="frost relative grid h-full grid-cols-[1.3fr_1fr] items-center overflow-hidden rounded-[1.75rem] sm:grid-cols-[1.1fr_1fr]">
-          <div className="min-w-0 py-4.5 pl-4 text-center sm:py-5 sm:pl-7">
-            <div className="mx-auto max-w-[20rem]">{arc}</div>
-            <div className={cn("relative", figure.length > 4 ? "-mt-[2%]" : "-mt-[12%]")}>
-              <h2 className={cn("serif leading-none", figure.length > 4 ? "text-[1.75rem] sm:text-[2.75rem]" : "text-[2.75rem] sm:text-[3.75rem]")}>
+      <div className={cn("flex h-full flex-col rounded-[1.75rem] border border-border bg-surface p-5 sm:p-7", className)}>
+        <p className="ui flex items-baseline justify-between gap-3 text-[0.8125rem] text-text-2">
+          <span className="font-medium text-text">Today</span>
+          <span>{date}</span>
+        </p>
+        <div className={cn("grid flex-1 items-center gap-6 pt-3", !!facts?.length && "sm:grid-cols-[1.15fr_1fr] sm:gap-10")}>
+          <div className="min-w-0 text-center">
+            <div className="mx-auto max-w-[18rem] px-2">{arc}</div>
+            <div className={cn("relative", figure.length > 4 ? "-mt-[4%]" : "-mt-[9%]")}>
+              <h2 className={cn("serif leading-none", figure.length > 4 ? "text-[2rem] sm:text-[2.5rem]" : "text-[3rem] sm:text-[3.5rem]")}>
                 {figure}
-                {unit && <span className="block text-[1.0625rem] leading-tight tracking-[-0.01em] sm:text-[1.375rem]"> {unit}</span>}
+                {unit && <span className="mt-1 block text-[1.0625rem] leading-tight tracking-[-0.01em] sm:text-[1.25rem]"> {unit}</span>}
               </h2>
-              <p className="mt-1 text-balance text-[0.8125rem] text-text-2 sm:text-[0.9375rem]">{note}</p>
+              <p className={cn("mt-1.5 text-balance text-[0.875rem] text-text-2", !!facts?.length && "sm:hidden")}>{note}</p>
               {children}
             </div>
           </div>
-          <Art3D name="hero" eager className="relative mx-auto h-auto w-[86%] max-w-[22rem] self-center" />
+          {!!facts?.length && (
+            <dl className="ui hidden divide-y divide-border border-y border-border sm:block">
+              {facts.map((f) => (
+                <div key={f.label} className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-[0.875rem] text-text-2">{f.label}</dt>
+                  <dd className="serif text-[1.375rem] leading-none tabular-nums">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </div>
     );
@@ -122,12 +138,12 @@ export function NotebookCard({
       <div
         data-hue={hue}
         className={cn(
-          "lens flex h-full items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-4 text-left [--d:10rem]! [--x:3rem]! [--y:50%]! sm:gap-3.5",
-          roomy && "sm:min-h-38 xl:min-h-[max(9.5rem,17svh)] sm:gap-5 sm:pl-5 sm:[--d:14rem]! sm:[--x:5.5rem]!",
+          "lens quiet flex h-full items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-4 text-left transition-colors hover:border-border-strong sm:gap-3.5",
+          roomy && "sm:min-h-32 sm:gap-5 sm:pl-6",
           className,
         )}
       >
-        <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-30")} />
+        <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-22")} />
         <span className="relative min-w-0 flex-1">
           <span className={cn("serif line-clamp-2 [overflow-wrap:anywhere] text-[1.1875rem] leading-[1.15] tracking-[-0.02em]", roomy && "sm:text-[1.5rem]")}>{title}</span>
           <span className={cn("mt-0.5 line-clamp-1 text-[0.8125rem] text-text-2", roomy && "sm:text-[0.875rem]")}>{sub}</span>
@@ -184,8 +200,8 @@ export function ArtTile({ art, hue, title, sub, compact = false }: { art: Art3DN
 
   return (
     <span data-hue={hue} className="lens flex h-44 flex-col rounded-[1.5rem] p-4 sm:p-5">
-      <span className="relative line-clamp-3 [overflow-wrap:anywhere] text-[1rem] font-semibold tracking-[-0.01em]">{title}</span>
-      {sub && <span className="relative mt-0.5 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
+      <span className="serif relative line-clamp-3 [overflow-wrap:anywhere] text-[1.25rem] leading-[1.15] tracking-[-0.02em]">{title}</span>
+      {sub && <span className="relative mt-1 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
       <Art3D name={art} className="absolute -bottom-2 -right-2 size-28 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:size-30" />
     </span>
   );

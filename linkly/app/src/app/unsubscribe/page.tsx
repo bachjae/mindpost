@@ -41,10 +41,8 @@ function Inner() {
             <span className="mx-auto flex size-11 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--good)_30%,var(--border))] bg-good-soft text-good">
               <CheckCircle2 className="size-5" strokeWidth={2} aria-hidden />
             </span>
-            <h1 className="text-[1.5rem] tracking-[-0.025em]">You&apos;re unsubscribed</h1>
-            <p className="text-[0.9375rem] leading-relaxed text-text-2">
-              No more reminder emails. You can turn them back on in Settings anytime.
-            </p>
+            <h1 className="text-[1.5rem] tracking-[-0.025em]">You’re unsubscribed</h1>
+            <p className="text-[0.9375rem] leading-relaxed text-text-2">No more reminder emails. You can turn them back on in Settings anytime.</p>
           </>
         )}
         {state === "failed" && (
@@ -52,10 +50,8 @@ function Inner() {
             <span className="mx-auto flex size-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-text-2">
               <AlertCircle className="size-5" strokeWidth={1.85} aria-hidden />
             </span>
-            <h1 className="text-[1.5rem] tracking-[-0.025em]">That link didn&apos;t work</h1>
-            <p className="text-[0.9375rem] leading-relaxed text-text-2">
-              It may be expired or incomplete. You can switch reminders off in Settings after signing in.
-            </p>
+            <h1 className="text-[1.5rem] tracking-[-0.025em]">That link didn’t work</h1>
+            <p className="text-[0.9375rem] leading-relaxed text-text-2">It may be expired or incomplete. You can switch reminders off in Settings after signing in.</p>
           </>
         )}
         <div className="pt-2">
@@ -74,9 +70,7 @@ function Inner() {
 
 export default function UnsubscribePage() {
   return (
-    <main
-      className="plain bg-bg flex min-h-dvh items-center justify-center px-5 py-12"
-    >
+    <main className="plain bg-bg flex min-h-dvh items-center justify-center px-5 py-12">
       <Suspense fallback={<Spinner />}>
         <Inner />
       </Suspense>

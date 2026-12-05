@@ -12,7 +12,7 @@ import { fitScene } from "@/components/art/scenes";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
 import { KIND_LABEL } from "@/lib/diagram";
-import type { Diagram, Sketch } from "@/lib/types";
+import { definitionLine, type Diagram, type Sketch } from "@/lib/types";
 import { cn } from "@/lib/util";
 export { KIND_LABEL };
 
@@ -154,9 +154,7 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       )}
     >
       {badge !== undefined && (
-        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">
-          {badge}
-        </span>
+        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">{badge}</span>
       )}
       {found && (
         <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-good text-white shadow-xs">
@@ -237,7 +235,8 @@ const bez = (p: [P, P, P, P], t: number): P => {
 function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxes: Box[]; w: number; h: number; pickedEdge?: number | null; onEdge?: (edge: number) => void }) {
   const labels = useMemo(() => {
     const placed: { x: number; y: number; w: number; h: number }[] = [];
-    const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+    const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+      Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
     return wires.map((wire) => {
       if (!wire.label) return null;
       const size = { w: wire.label.length * 6.4 + 18, h: 22 };
@@ -275,7 +274,10 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
+        const cls = cn(
+          "ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight",
+          on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2",
+        );
         return wire.edge !== undefined && onEdge ? (
           <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
@@ -336,7 +338,14 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
   // Left to right with the biggest tiles that fit (arrows short enough to lose their words if need be), otherwise top to bottom.
   const { tw, th, art, hgap } = useMemo(() => {
     const cols = layers(n, edges).length;
-    const across = ([[false, 104], [false, 64], [true, 64], [true, 36]] as const).find(([small, gap]) => cols * sizes(small).tw + (cols - 1) * gap <= width);
+    const across = (
+      [
+        [false, 104],
+        [false, 64],
+        [true, 64],
+        [true, 36],
+      ] as const
+    ).find(([small, gap]) => cols * sizes(small).tw + (cols - 1) * gap <= width);
     if (narrow || cols < 2 || !across) return { ...sizes(narrow), hgap: 0 };
     const size = sizes(across[0]);
     return { ...size, hgap: Math.min(104, Math.floor((width - cols * size.tw) / (cols - 1))) };
@@ -390,15 +399,30 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
           const y1 = a.y + a.h;
           const y2 = b.y - 6;
           const bend = Math.max(18, (y2 - y1) * 0.5);
-          p = [[ax, y1], [ax, y1 + bend], [bx, y2 - bend], [bx, y2]];
+          p = [
+            [ax, y1],
+            [ax, y1 + bend],
+            [bx, y2 - bend],
+            [bx, y2],
+          ];
         } else if (b.y + b.h <= a.y + 1) {
           const y1 = a.y;
           const y2 = b.y + b.h + 6;
           const bend = Math.max(18, (y1 - y2) * 0.5);
-          p = [[ax, y1], [ax, y1 - bend], [bx, y2 + bend], [bx, y2]];
+          p = [
+            [ax, y1],
+            [ax, y1 - bend],
+            [bx, y2 + bend],
+            [bx, y2],
+          ];
         } else {
           // Same row: hop over the top.
-          p = [[ax, a.y], [ax, a.y - 34], [bx, b.y - 40], [bx, b.y - 6]];
+          p = [
+            [ax, a.y],
+            [ax, a.y - 34],
+            [bx, b.y - 40],
+            [bx, b.y - 6],
+          ];
         }
       } else {
         const ay = a.y + a.h / 2 + oa;
@@ -407,15 +431,30 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
           const x1 = a.x + a.w;
           const x2 = b.x - 6;
           const bend = (x2 - x1) * 0.5;
-          p = [[x1, ay], [x1 + bend, ay], [x2 - bend, by], [x2, by]];
+          p = [
+            [x1, ay],
+            [x1 + bend, ay],
+            [x2 - bend, by],
+            [x2, by],
+          ];
         } else if (b.x + b.w <= a.x + 1) {
           const x1 = a.x;
           const x2 = b.x + b.w + 6;
           const bend = (x1 - x2) * 0.5;
-          p = [[x1, ay], [x1 - bend, ay], [x2 + bend, by], [x2, by]];
+          p = [
+            [x1, ay],
+            [x1 - bend, ay],
+            [x2 + bend, by],
+            [x2, by],
+          ];
         } else {
           // Same column: loop round the left side.
-          p = [[a.x, ay], [a.x - 44, ay], [b.x - 50, by], [b.x - 6, by]];
+          p = [
+            [a.x, ay],
+            [a.x - 44, ay],
+            [b.x - 50, by],
+            [b.x - 6, by],
+          ];
         }
       }
       return { key: `${k}`, p, color: line(e.from), label: edges.length > n + 1 ? undefined : e.label, edge: k };
@@ -511,10 +550,20 @@ function Steps({ width, loopBack = false }: { width: number; loopBack?: boolean 
       const x1 = right ? a.x + a.w + 3 : a.x - 3;
       const x2 = right ? b.x - 7 : b.x + b.w + 7;
       const y = a.y + a.h / 2;
-      p = [[x1, y], [x1 + (x2 - x1) / 3, y], [x1 + ((x2 - x1) * 2) / 3, y], [x2, y]];
+      p = [
+        [x1, y],
+        [x1 + (x2 - x1) / 3, y],
+        [x1 + ((x2 - x1) * 2) / 3, y],
+        [x2, y],
+      ];
     } else {
       const x = a.x + a.w / 2;
-      p = [[x, a.y + a.h + 3], [x, a.y + a.h + 14], [x, b.y - 18], [x, b.y - 7]];
+      p = [
+        [x, a.y + a.h + 3],
+        [x, a.y + a.h + 14],
+        [x, b.y - 18],
+        [x, b.y - 7],
+      ];
     }
     return { key: `${i}`, p, color: line(i) };
   });
@@ -581,7 +630,16 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     const x2 = b.x + b.w / 2;
     const y1 = a.y + a.h;
     const y2 = b.y - 6;
-    return { key: `${k}`, p: [[x1, y1], [x1, y1 + vgap / 2], [x2, y2 - vgap / 2], [x2, y2]], color: line(e.from) };
+    return {
+      key: `${k}`,
+      p: [
+        [x1, y1],
+        [x1, y1 + vgap / 2],
+        [x2, y2 - vgap / 2],
+        [x2, y2],
+      ],
+      color: line(e.from),
+    };
   });
   return (
     <Stage w={layout.w} h={layout.h} className="my-3">
@@ -606,7 +664,11 @@ function Outline({ edges }: { edges: Edge[] }) {
     return (
       <li key={i}>
         <ChipNode i={i} className={cn(depth === 0 && tone(i))} />
-        {cs.length > 0 && <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>{cs.map((c) => render(c, depth + 1))}</ul>}
+        {cs.length > 0 && (
+          <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>
+            {cs.map((c) => render(c, depth + 1))}
+          </ul>
+        )}
       </li>
     );
   };
@@ -749,26 +811,40 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
               role="radio"
               aria-checked={i === pickedTrend}
               onClick={() => setPicked(i)}
-              className={cn("ui h-9 rounded-pill border-2 px-3.5 text-[0.8125rem] font-bold transition-colors", i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary")}
+              className={cn(
+                "ui h-9 rounded-pill border-2 px-3.5 text-[0.8125rem] font-bold transition-colors",
+                i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary",
+              )}
             >
               {t.quantity}
             </button>
           ))}
         </div>
       )}
-      <div className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2" style={Number.isFinite(room) ? { width: Math.max(300, ((room - 180) * cols) / rows + 56), maxWidth: "min(100%, 32rem)" } : undefined}>
+      <div
+        className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2"
+        style={Number.isFinite(room) ? { width: Math.max(300, ((room - 180) * cols) / rows + 56), maxWidth: "min(100%, 32rem)" } : undefined}
+      >
         <span />
         <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-bold text-text-2">
           <span className="flex items-center gap-1">
             {axis(d.axes.x, "Across")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.across !== "none" && <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>{trend.quantity} {trend.across}</span>}
+          {trend && trend.across !== "none" && (
+            <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>
+              {trend.quantity} {trend.across}
+            </span>
+          )}
         </div>
         <div className="ui flex flex-col items-center gap-1 text-[0.8125rem] font-bold text-text-2 [writing-mode:vertical-rl]">
           <span className="flex items-center gap-1">
             {axis(d.axes.y, "Down")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.down !== "none" && <span className={cn("rounded-pill px-0.5 py-2", chip(trend.down))}>{trend.quantity} {trend.down}</span>}
+          {trend && trend.down !== "none" && (
+            <span className={cn("rounded-pill px-0.5 py-2", chip(trend.down))}>
+              {trend.quantity} {trend.down}
+            </span>
+          )}
         </div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-hidden={!placed.length}>
           {Array.from({ length: rows * cols }, (_, k) => {
@@ -785,10 +861,15 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
                 data-node={it.label}
                 aria-pressed={selected === idx}
                 onClick={() => select(idx)}
-                className={cn("ui flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-ink/70 text-[0.6875rem] font-bold leading-tight sm:text-[0.8125rem]", selected === idx && "ring-4 ring-primary/40")}
+                className={cn(
+                  "ui flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-ink/70 text-[0.6875rem] font-bold leading-tight sm:text-[0.8125rem]",
+                  selected === idx && "ring-4 ring-primary/40",
+                )}
                 style={{ background: bg, color: strength > 0.5 ? "var(--on-primary)" : "var(--text)" }}
               >
-                <span className="max-w-full truncate px-0.5" title={it.label}>{it.label}</span>
+                <span className="max-w-full truncate px-0.5" title={it.label}>
+                  {it.label}
+                </span>
                 {it.value && <span className="max-w-full truncate px-0.5 text-[0.5625rem] font-bold opacity-80 sm:text-[0.6875rem]">{it.value}</span>}
               </button>
             ) : (
@@ -820,12 +901,25 @@ function Balance({ d }: { d: Diagram }) {
       <div className="flex flex-wrap items-end justify-center gap-x-1 gap-y-2">
         {list.map((i, k) => (
           <div key={i} className="flex items-center gap-1">
-            {k > 0 && <span className="ui text-xl font-extrabold text-text-2" aria-hidden>+</span>}
+            {k > 0 && (
+              <span className="ui text-xl font-extrabold text-text-2" aria-hidden>
+                +
+              </span>
+            )}
             <div className="flex flex-col items-center gap-1">
               <div className="relative" style={{ width: tw, height: th }}>
                 <Tile i={i} box={{ x: 0, y: 0, w: tw, h: th }} art={art} />
               </div>
-              {d.items[i]?.value && <span className={cn("ui rounded-pill px-2 py-0.5 text-[0.8125rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
+              {d.items[i]?.value && (
+                <span
+                  className={cn(
+                    "ui rounded-pill px-2 py-0.5 text-[0.8125rem] font-extrabold tabular-nums",
+                    /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green",
+                  )}
+                >
+                  {d.items[i].value}
+                </span>
+              )}
             </div>
           </div>
         ))}
@@ -837,7 +931,10 @@ function Balance({ d }: { d: Diagram }) {
     <div className="my-3">
       <div className={cn("flex gap-2", equal ? "items-end" : "items-center")}>
         {pan(side("left"))}
-        <span className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-pill bg-ink text-xl text-on-ink" : "text-3xl text-text-2")} aria-label={equal ? "equals" : "becomes"}>
+        <span
+          className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-pill bg-ink text-xl text-on-ink" : "text-3xl text-text-2")}
+          aria-label={equal ? "equals" : "becomes"}
+        >
           {equal ? "=" : <ArrowRight className="size-8" strokeWidth={3} aria-hidden />}
         </span>
         {pan(side("right"))}
@@ -907,7 +1004,13 @@ function Graph({ d }: { d: Diagram }) {
   const cur = picked !== null ? curves[picked] : null;
   return (
     <div className="my-2">
-      <svg viewBox="0 0 400 300" className="mx-auto block h-auto w-full max-w-xl" role="img" aria-label={`Graph of ${d.axes.y || "y"} against ${d.axes.x || "x"}`} style={{ fontFamily: "var(--font-ui)", maxWidth: Number.isFinite(room) ? Math.min(576, ((room - 64) * 4) / 3) : undefined }}>
+      <svg
+        viewBox="0 0 400 300"
+        className="mx-auto block h-auto w-full max-w-xl"
+        role="img"
+        aria-label={`Graph of ${d.axes.y || "y"} against ${d.axes.x || "x"}`}
+        style={{ fontFamily: "var(--font-ui)", maxWidth: Number.isFinite(room) ? Math.min(576, ((room - 64) * 4) / 3) : undefined }}
+      >
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <path key={g} d={`M${X0} ${py(g)}H${X0 + GW}M${px(g)} ${Y0}V${Y0 - GH}`} stroke="var(--border)" strokeWidth="1" />
         ))}
@@ -928,7 +1031,16 @@ function Graph({ d }: { d: Diagram }) {
           const hidden = !!quiz && !quiz.found.has(p.i);
           const on = selected === p.i;
           return (
-            <g key={p.i} role="button" tabIndex={0} aria-label={hidden ? "Unnamed point" : entries[p.i].label} data-node={hidden ? undefined : entries[p.i].label} onClick={() => select(p.i)} onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && select(p.i)} className="cursor-pointer outline-none">
+            <g
+              key={p.i}
+              role="button"
+              tabIndex={0}
+              aria-label={hidden ? "Unnamed point" : entries[p.i].label}
+              data-node={hidden ? undefined : entries[p.i].label}
+              onClick={() => select(p.i)}
+              onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && select(p.i)}
+              className="cursor-pointer outline-none"
+            >
               <path d={`M${X0} ${p.y}H${p.x}V${Y0}`} stroke="var(--muted)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
               <circle cx={p.x} cy={p.y} r="16" fill="transparent" />
               <circle cx={p.x} cy={p.y} r={on ? 8 : 6.5} fill={on ? "var(--primary)" : "var(--surface)"} stroke={p.color} strokeWidth="3" />
@@ -944,7 +1056,13 @@ function Graph({ d }: { d: Diagram }) {
       {curves.length > 0 && (
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {curves.map((c, k) => (
-            <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(picked === k ? null : k)} className={cn("ui flex h-9 items-center gap-2 rounded-pill border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}>
+            <button
+              key={k}
+              type="button"
+              aria-pressed={picked === k}
+              onClick={() => setPicked(picked === k ? null : k)}
+              className={cn("ui flex h-9 items-center gap-2 rounded-pill border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}
+            >
               <span aria-hidden className="h-1.5 w-5 rounded-pill" style={{ background: line(k) }} />
               {c.name}
             </button>
@@ -967,11 +1085,20 @@ function Formula({ d }: { d: Diagram }) {
   const tokens = (d.relation.match(/[A-Za-zΑ-ω]+(?:_[A-Za-z0-9]+)?|[0-9]+(?:\.[0-9]+)?|\S/g) ?? []).slice(0, 40);
   const used = new Set<number>();
   return (
-    <div className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-[2.5rem]" role="group" aria-label={`Formula: ${d.relation}`}>
+    <div
+      className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-[2.5rem]"
+      role="group"
+      aria-label={`Formula: ${d.relation}`}
+    >
       {tokens.map((t, k) => {
         const i = entries.findIndex((e, idx) => e.symbol === t && !used.has(idx));
         const j = i >= 0 ? i : entries.findIndex((e) => e.symbol === t);
-        if (j < 0) return <span key={k} className="text-text-2">{t === "*" ? "×" : t}</span>;
+        if (j < 0)
+          return (
+            <span key={k} className="text-text-2">
+              {t === "*" ? "×" : t}
+            </span>
+          );
         used.add(j);
         const hidden = !!quiz && !quiz.found.has(j);
         return (
@@ -982,7 +1109,13 @@ function Formula({ d }: { d: Diagram }) {
             aria-label={hidden ? `Symbol ${t}` : `${t}: ${entries[j].label}`}
             aria-pressed={selected === j}
             onClick={() => select(j)}
-            className={cn("diagram-node min-w-12 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5", tone(j), selected === j && !quiz && "is-picked", quiz?.found.has(j) && "is-found", quiz?.wrong === j && "art-shake !border-coral")}
+            className={cn(
+              "diagram-node min-w-12 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5",
+              tone(j),
+              selected === j && !quiz && "is-picked",
+              quiz?.found.has(j) && "is-found",
+              quiz?.wrong === j && "art-shake !border-coral",
+            )}
           >
             {t}
           </button>
@@ -1253,15 +1386,24 @@ export function DiagramView({
       .filter((e) => e.from >= 0 && e.to >= 0 && e.from !== e.to && !seen.has(`${e.from}>${e.to}`) && seen.add(`${e.from}>${e.to}`));
   }, [d, items, index]);
   // Templates that need data they didn't get fall back to plain steps.
-  const kind = (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim()) ? "process" : d.kind;
+  const kind =
+    (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim())
+      ? "process"
+      : d.kind;
 
   const fit = useMemo(() => fitScene(d.title, items), [d.title, items]);
   const hasPicture = !!fit || !!sketch;
   const [view, setView] = useState<View | null>(null);
   const shown: View = view ?? (hasPicture ? "picture" : "diagram");
 
-  const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
-  const sceneEntries = useMemo<Entry[]>(() => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [fit, items]);
+  const itemEntries = useMemo<Entry[]>(
+    () => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })),
+    [items, kind],
+  );
+  const sceneEntries = useMemo<Entry[]>(
+    () => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []),
+    [fit, items],
+  );
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
   const pictureIs = fit ? "scene" : sketch ? "sketch" : "none";
   const entries = shown === "diagram" ? itemEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
@@ -1361,8 +1503,7 @@ export function DiagramView({
 
   // A tree narrow enough goes beside its key; a wide one needs the whole width.
   const leaves = items.filter((it) => !edges.some((e) => items[e.from].label === it.label)).length;
-  const beside =
-    !compact && !bare && figWidth >= ASIDE_FROM && (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : BESIDE.includes(kind));
+  const beside = !compact && !bare && figWidth >= ASIDE_FROM && (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : BESIDE.includes(kind));
   // What sits under a drawing that uses the whole width takes some of its height.
   const under = beside || bare ? 0 : 6;
   const room = compact || !windowHeight ? Infinity : Math.max(MIN_ART, windowHeight - (chrome + under) * 16);
@@ -1398,11 +1539,7 @@ export function DiagramView({
 
   const prompt = quiz && (
     <div
-      className={cn(
-        "flex gap-3 rounded-2xl px-4 py-3 text-text",
-        beside ? "flex-col" : "mb-3 items-center",
-        quizDone && firstTry === quiz.order.length ? "bg-good-soft" : "bg-[var(--track)]",
-      )}
+      className={cn("flex gap-3 rounded-2xl px-4 py-3 text-text", beside ? "flex-col" : "mb-3 items-center", quizDone && firstTry === quiz.order.length ? "bg-good-soft" : "bg-[var(--track)]")}
       role="status"
       aria-live="polite"
     >
@@ -1437,7 +1574,14 @@ export function DiagramView({
     </div>
   );
 
-  const summary = bare ? "" : shown === "picture" && sketch && !fit ? sketch.caption || d.caption : d.caption;
+  const caption = definitionLine(d.caption)
+    ? kind === "cycle"
+      ? "Each step leads to the next, and the last leads back to the first."
+      : kind === "cause_effect"
+        ? "Follow the arrows: each shows how one idea leads to the next."
+        : ""
+    : d.caption;
+  const summary = bare ? "" : shown === "picture" && sketch && !fit ? sketch.caption || caption : caption;
   const tappable = (entries.length > 0 || !!edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length);
   const saying = !!edge || !!sel;
   const meaning = sel && (stripLabel(sel.label, sel.detail) || "One of the ideas in this topic.");
@@ -1492,7 +1636,8 @@ export function DiagramView({
     );
 
   // A list under the drawing starts open when the whole page still fits with it open.
-  const openIf = (taken: number) => (rows: number) => compact || !windowHeight ? rows <= 4 : !narrow && height + taken + 48 + Math.ceil(rows / 2) * 66 <= room + under * 16 - (figWidth < ASIDE_FROM ? 190 : 64);
+  const openIf = (taken: number) => (rows: number) =>
+    compact || !windowHeight ? rows <= 4 : !narrow && height + taken + 48 + Math.ceil(rows / 2) * 66 <= room + under * 16 - (figWidth < ASIDE_FROM ? 190 : 64);
   const only = shown === "diagram" && kind === "trend" ? trendExamples(d, items).map((it) => items.indexOf(it)) : undefined;
   const listTitle =
     shown === "picture"
@@ -1526,7 +1671,13 @@ export function DiagramView({
             <PictureFrame label={fit.scene.title}>
               {fit.scene.art((id) => fit.used.has(id))}
               {lit.length > 0 && !quiz && <PictureLink from={fit.entries[lit[0]].part} to={fit.entries[lit[1]].part} />}
-              <Spots spots={fit.entries.map((e) => ({ x: e.part.x, y: e.part.y, lx: e.part.lx, ly: e.part.ly, label: e.label }))} narrow={narrow} selected={selected} onSelect={select} quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null} />
+              <Spots
+                spots={fit.entries.map((e) => ({ x: e.part.x, y: e.part.y, lx: e.part.lx, ly: e.part.ly, label: e.label }))}
+                narrow={narrow}
+                selected={selected}
+                onSelect={select}
+                quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null}
+              />
             </PictureFrame>
           </div>
         ) : sketch ? (

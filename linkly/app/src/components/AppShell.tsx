@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Plus } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { setEffects } from "@/lib/fx";
@@ -15,7 +16,7 @@ import { Icon3D, type Icon3DName } from "./Icon3D";
 import { artFor } from "./NotebookArt";
 import { PopQuiz } from "./PopQuiz";
 import { PushSync } from "./PushSync";
-import { Spinner } from "./ui";
+import { Skeleton } from "./ui";
 
 /** The Mindpost mark and wordmark: a note that stays put. */
 export function Logo({ className, mark = false }: { className?: string; mark?: boolean }) {
@@ -60,10 +61,7 @@ export function StreakChip({ className }: { className?: string }) {
     <Link
       href="/study"
       aria-label={`${streak} day streak${today ? "" : ", not yet studied today"}`}
-      className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] tabular-nums text-text-2 transition-colors hover:bg-surface-3 hover:text-text",
-        className,
-      )}
+      className={cn("inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] tabular-nums text-text-2 transition-colors hover:bg-surface-3 hover:text-text", className)}
     >
       <Icon3D name="flame" className={cn("size-5", !today && "opacity-55 grayscale")} />
       {streak}
@@ -124,6 +122,7 @@ export function AppShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const level = levelInfo(profile.xp);
   const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
+  const talking = pathname.startsWith("/talk") || pathname.endsWith("/ask");
 
   // The reading voice is a setting; speak() is called from many places, so it learns the choice here.
   useEffect(() => {
@@ -207,15 +206,14 @@ export function AppShell({
               aria-label="New notes"
               title="New notes"
               aria-current={pathname.startsWith("/new") ? "page" : undefined}
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface shadow-[var(--shadow)] transition-transform hover:scale-105"
+              className="press flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text transition-colors hover:border-border-strong"
             >
-              <Icon3D name="notes" className="size-7" />
+              <Plus weight="bold" className="size-4" aria-hidden />
             </Link>
           </div>
 
           <nav aria-label="Main" className="mt-4 flex shrink-0 flex-col gap-1 tiny:mt-2.5 tiny:gap-0">
             {TABS.filter((t) => t.href !== "/new").map(({ href, label, icon, match }) => {
-              // Inside a notebook it's the notebook's own row that is lit, not Home.
               // On a notebook, its own row below is the one that lights up.
               const active = match(pathname) && !pathname.startsWith("/nb/");
               return (
@@ -313,13 +311,7 @@ export function AppShell({
           !wide && !immersive && (focus ? "pb-8" : "pb-28 sm:pb-10"),
         )}
       >
-        {shown ? (
-          children
-        ) : (
-          <div className="flex h-64 items-center justify-center text-text-2">
-            <Spinner />
-          </div>
-        )}
+        {shown ? children : <Skeleton kind={immersive || focus ? "session" : "page"} />}
       </main>
 
       {!focus && shown && <PopQuiz />}
@@ -334,9 +326,12 @@ export function AppShell({
                 <Link
                   key={href}
                   href={href}
-                  aria-label={href === "/new" ? "Add notes" : label}
+                  aria-label={href === "/new" ? "Add notes" : href === "/review" && due > 0 ? `Review, ${due} to practice` : label}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors", active ? "bg-surface pl-2.5 pr-4 font-semibold text-text shadow-[var(--shadow)]" : "w-14 text-text-2")}
+                  className={cn(
+                    "flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors",
+                    active ? "bg-surface pl-2.5 pr-4 font-semibold text-text shadow-[var(--shadow)]" : "w-14 text-text-2",
+                  )}
                 >
                   <span className="relative flex">
                     <Icon3D name={icon} className="size-8" />
@@ -346,14 +341,19 @@ export function AppShell({
                 </Link>
               );
             })}
-          <Link
-            href="/talk"
-            aria-label="Talk"
-            aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
-            className="ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)]"
-          >
-            <Icon3D name="mic" className="size-8" />
-          </Link>
+            {/* On a Talk screen the composer has its own dark mic, so here the button turns into the same white tab as the rest. */}
+            <Link
+              href="/talk"
+              aria-label="Talk"
+              aria-current={talking ? "page" : undefined}
+              className={cn(
+                "ml-1 flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-semibold transition-colors",
+                talking ? "bg-surface pl-2.5 pr-4 text-text shadow-[var(--shadow)]" : "w-12 bg-[var(--deep)]",
+              )}
+            >
+              <Icon3D name="mic" className="size-8" />
+              {talking && <span aria-hidden>Talk</span>}
+            </Link>
           </div>
         </nav>
       )}

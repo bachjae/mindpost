@@ -27,7 +27,7 @@ export default function TalkHub() {
           <Art3D name="bubble" eager className={few ? "size-[clamp(6rem,26svh,14rem)]" : "size-[clamp(4.5rem,15svh,9rem)]"} />
           {notebooks.length === 0 ? (
             <>
-              <h1 className="mt-2 text-[2.25rem] sm:text-[3rem]">Talk to your notes</h1>
+              <h1 className="mt-2 text-[2.25rem] sm:text-[3rem]">Talk to Memo</h1>
               <p className="mt-2 max-w-sm text-text-2">Add some notes first, then ask anything about them.</p>
               <ButtonLink href="/new" size="lg" className="mt-5 rounded-full px-7">
                 Add notes
@@ -35,8 +35,8 @@ export default function TalkHub() {
             </>
           ) : (
             <>
-              <h1 className="mt-1 text-[2.25rem] sm:text-[3rem]">Talk</h1>
-              <p className="mt-1.5 text-text-2">Which notes do you want to ask about?</p>
+              <h1 className="mt-1 text-[2.25rem] sm:text-[3rem]">Ask Memo</h1>
+              <p className="mt-1.5 text-text-2">Pick the notes you want to talk through.</p>
               {/* A handful are tiles; a shelf of them are rows. */}
               <ul className={few ? "mt-6 flex w-full flex-wrap justify-center gap-3 sm:mt-8 sm:gap-4" : "mt-6 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 lg:gap-3"}>
                 {notebooks.map((nb) => (
@@ -45,7 +45,10 @@ export default function TalkHub() {
                       {few ? (
                         <ArtTile art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={nb.talk?.length ? "Continue" : "Ask a question"} />
                       ) : (
-                        <span data-hue={hueFor(nb)} className="lens flex h-full min-h-17 items-center gap-2 rounded-[1.25rem] py-2 pl-1.5 pr-2 sm:pl-2 sm:pr-3 [--d:6rem]! [--x:0%]! [--y:50%]! sm:gap-3">
+                        <span
+                          data-hue={hueFor(nb)}
+                          className="lens flex h-full min-h-17 items-center gap-2 rounded-[1.25rem] py-2 pl-1.5 pr-2 sm:pl-2 sm:pr-3 [--d:6rem]! [--x:0%]! [--y:50%]! sm:gap-3"
+                        >
                           <Art3D name={artFor(nb)} className="size-9 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-13" />
                           <span className="min-w-0">
                             <span className="line-clamp-2 text-[0.875rem] font-semibold leading-tight [overflow-wrap:anywhere] sm:text-[0.9375rem]">{nb.title}</span>

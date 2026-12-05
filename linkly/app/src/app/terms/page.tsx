@@ -24,7 +24,7 @@ export default function TermsPage() {
         <p>
           You must be 18 or older during the beta. See our{" "}
           <Link href="/privacy" className="font-medium text-text underline underline-offset-3 hover:text-accent">
-            Privacy page
+            Privacy policy
           </Link>{" "}
           for how your data is handled.
         </p>
@@ -34,7 +34,7 @@ export default function TermsPage() {
         <p>Please do not:</p>
         <ul className="list-disc space-y-1.5 pl-5 text-text-2">
           <li>Upload illegal content.</li>
-          <li>Upload other people&apos;s copyrighted material that you do not have the rights to use.</li>
+          <li>Upload other people’s copyrighted material that you do not have the rights to use.</li>
           <li>Abuse the service or use automated scraping.</li>
           <li>Use Memo, the AI tutor, to cheat on live graded exams.</li>
         </ul>
@@ -45,7 +45,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="AI can be wrong">
-        <p>Memo, the tutor, is powered by AI and can make mistakes. Verify important things with your course materials. It labels answers that aren&apos;t from your notes.</p>
+        <p>Memo, the tutor, is powered by AI and can make mistakes. Verify important things with your course materials. It labels answers that aren’t from your notes.</p>
       </LegalSection>
 
       <LegalSection title="Suspension">

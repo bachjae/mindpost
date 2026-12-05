@@ -41,7 +41,11 @@ function Numbers({ profile }: { profile: Profile }) {
   const best = Math.max(profile.longestStreak ?? 0, streak);
 
   return (
-    <ul aria-label="So far" data-hue={4} className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:justify-between sm:gap-x-6 sm:px-6 sm:pr-10">
+    <ul
+      aria-label="So far"
+      data-hue={4}
+      className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:gap-x-6 sm:px-6 sm:[&>li]:flex-1 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-6"
+    >
       <li className="relative col-span-full flex items-center gap-3.5">
         <span role="progressbar" aria-label="Progress to the next level" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="flex">
           <Ring value={lv.progress} size={58} stroke={5} color="var(--orange)" track="var(--track)">
@@ -95,8 +99,12 @@ function WeekChart({ profile, className }: { profile: Profile; className?: strin
             <span aria-hidden className={cn("h-4 leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}>
               {n > 0 && n}
             </span>
-            <span aria-hidden className="relative w-full max-w-7 flex-1 overflow-hidden rounded-full bg-[var(--track)]">
-              {n > 0 && <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />}
+            <span aria-hidden className="relative w-full max-w-7 flex-1">
+              {n > 0 ? (
+                <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />
+              ) : (
+                <span className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-[var(--track)]" />
+              )}
             </span>
             <span aria-hidden className={cn(k === today ? "font-semibold text-text" : "text-text-2")}>
               {date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
@@ -122,16 +130,21 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
           By notebook
         </h2>
         {rows.length > FIRST && (
-          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+            className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text"
+          >
             {all ? "Show fewer" : `Show all ${rows.length}`}
           </button>
         )}
       </div>
-      <ul className={cn("relative mt-3 grid flex-1 content-evenly", few ? "gap-5" : "gap-3", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
+      <ul className={cn("relative mt-2 flex flex-col divide-y divide-border", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
         {(all ? rows : rows.slice(0, FIRST)).map(({ nb, waiting }) => {
           const pct = Math.round(knownShare(nb) * 100);
           return (
-            <li key={nb.id} className="flex items-center gap-3">
+            <li key={nb.id} className={cn("flex items-center gap-3", few ? "py-4" : "py-3")}>
               <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
               <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
                 <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
@@ -146,13 +159,14 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
                 >
                   <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
                 </span>
+                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct >= 5 ? `${pct}% known` : "Just started", standing(nb).match(/^\d+ shaky/)?.[0]].filter(Boolean).join(" · ")}</span>
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practise ${nb.title}${waiting ? `, ${waiting} to practise` : ""}`}
+                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} to practice` : ""}`}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
-                Practise
+                Practice
                 {!!waiting && <span className="font-normal tabular-nums text-text-2">{waiting} today</span>}
               </Link>
             </li>
@@ -212,7 +226,10 @@ export default function StudyHub() {
             ))}
           </div>
           {waiting > 0 && (
-            <Link href="/review" className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6">
+            <Link
+              href="/review"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6"
+            >
               Review {waiting}
             </Link>
           )}
@@ -227,7 +244,10 @@ export default function StudyHub() {
             ) : (
               <div data-hue={1} className="lens flex flex-col items-center justify-center gap-4 rounded-[1.5rem] px-5 py-5 [--x:50%]! [--y:30%]!">
                 <Art3D name="notes" className="relative size-24 lg:size-40" />
-                <Link href="/new" className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+                <Link
+                  href="/new"
+                  className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                >
                   Add notes to start
                 </Link>
               </div>

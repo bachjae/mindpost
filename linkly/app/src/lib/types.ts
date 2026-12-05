@@ -1,5 +1,6 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
 import type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough } from "./ai/schemas";
+import type { EarnDay, EarnSettings } from "./earn";
 export type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough };
 
 export type LinkType =
@@ -30,6 +31,37 @@ export const LINK_TYPES: { id: LinkType; label: string; verb: string; hint?: str
   { id: "opposite_of", label: "is the opposite of", verb: "is the opposite of" },
   { id: "similar_to", label: "is similar to", verb: "is similar to" },
 ];
+
+/**
+ * A concept label as it reads in the middle of a sentence: "Condensation" becomes "condensation" and "The water cycle"
+ * becomes "the water cycle". Acronyms and names keep their capitals; with the notes at hand, a label the notes only ever
+ * write with a capital mid-sentence (a name) is left alone.
+ */
+/** "Term: what it means": a definition line, which says nothing about a whole picture. */
+export const definitionLine = (x: string) => /^[^:]{1,40}:\s/.test(x.trim());
+
+export function inSentence(label: string, notes?: string): string {
+  const l = label.trim();
+  if (!/^[A-Z][a-z]/.test(l)) return l;
+  const lower = l.charAt(0).toLowerCase() + l.slice(1);
+  if (/^the /i.test(l)) return lower;
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (notes) {
+    if (new RegExp(`(^|[^\\w])${esc(lower)}(?![\\w])`).test(notes)) return lower;
+    if (new RegExp(`[a-z,;:] ${esc(l)}(?![\\w])`).test(notes)) return l;
+  }
+  // "Krebs Cycle", "New York": more than one capital word reads as a name.
+  if (
+    l
+      .split(/\s+/)
+      .slice(1)
+      .some((w) => /^[A-Z][a-z]/.test(w))
+  )
+    return l;
+  // Possessive names like "Newton's law" keep their capital.
+  if (/^[A-Z][a-z]+['’]s\b/.test(l)) return l;
+  return lower;
+}
 
 export function linkVerb(type: LinkType): string {
   return LINK_TYPES.find((t) => t.id === type)?.verb ?? type;
@@ -294,6 +326,10 @@ export interface Profile {
   distractingApps?: string[];
   /** Scroll guard: local times ("HH:MM") for reminders. Whether pushes are on is per device. */
   scrollTimes?: string[];
+  /** Earned scroll time: lock the distracting apps until today's reviews are done, and earn minutes by studying (lib/earn.ts). */
+  earn?: Partial<EarnSettings>;
+  /** Earned scroll time: today's bank (minutes earned and spent). */
+  earnDay?: EarnDay;
   /** Answers on a later day, by the method last used on the item: how many, and how many right. */
   methods?: Partial<Record<StudyMethod, { n: number; ok: number }>>;
   /** The method last used on each item, and the day. The most recent few hundred. */
@@ -338,7 +374,9 @@ export interface ChatMessage {
 }
 
 /** A grammatical "why" question for a link, used when the AI is unavailable. */
-export function whyQuestion(a: string, type: LinkType, b: string): string {
+export function whyQuestion(label1: string, type: LinkType, label2: string, notes?: string): string {
+  const a = inSentence(label1, notes);
+  const b = inSentence(label2, notes);
   const q: Record<LinkType, string> = {
     causes: `Why does ${a} cause ${b}?`,
     leads_to: `How does ${a} lead to ${b}?`,

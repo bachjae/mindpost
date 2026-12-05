@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -91,6 +93,60 @@ final class GuardPrefs {
             sb.append(t);
         }
         sp.edit().putBoolean("enabled", enabled).putStringSet("packages", set).putString("due", sb.toString()).putInt("fresh", Math.max(0, fresh)).apply();
+    }
+
+    // ---- Earned scroll time (web: lib/earn.ts) ----
+    // The web app decides whether today's reviews are done and how many minutes were earned; the phone
+    // measures the time spent in the watched apps. Everything resets at local midnight.
+
+    static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    boolean earnOn() {
+        return sp.getBoolean("earn_on", false);
+    }
+
+    /** Start a new day if the date changed: locked again, nothing earned or spent. */
+    void rollDay() {
+        String now = today();
+        if (now.equals(sp.getString("earn_day", ""))) return;
+        sp.edit().putString("earn_day", now).putBoolean("earn_gate", false).putLong("earn_earned", 0).putLong("earn_spent", 0).apply();
+    }
+
+    String earnDay() {
+        return sp.getString("earn_day", today());
+    }
+
+    boolean gateMet() {
+        return sp.getBoolean("earn_gate", false);
+    }
+
+    long spentMs() {
+        return sp.getLong("earn_spent", 0);
+    }
+
+    long balanceMs() {
+        return Math.max(0, sp.getLong("earn_earned", 0) - spentMs());
+    }
+
+    void addSpent(long ms) {
+        if (ms > 0) sp.edit().putLong("earn_spent", spentMs() + ms).apply();
+    }
+
+    /**
+     * Take the web app's view of today. Spent time only moves forward (the phone measures it, the web app may
+     * have counted some too), and a snapshot from an earlier day is ignored.
+     */
+    void saveEarn(boolean on, String day, boolean gate, long earnedMs, long webSpentMs) {
+        rollDay();
+        SharedPreferences.Editor e = sp.edit().putBoolean("earn_on", on);
+        String mine = earnDay();
+        if (day != null && day.compareTo(mine) >= 0) {
+            long spent = day.equals(mine) ? Math.max(spentMs(), webSpentMs) : Math.max(0, webSpentMs);
+            e.putString("earn_day", day).putBoolean("earn_gate", gate).putLong("earn_earned", Math.max(0, earnedMs)).putLong("earn_spent", spent);
+        }
+        e.apply();
     }
 
     /**

@@ -78,8 +78,8 @@ export default function SharedNotebookPage() {
         {state.status === "missing" && (
           <Card className="py-6">
             <EmptyState
-              title="We couldn't find that notebook"
-              body="The share link may have expired, or cloud sharing isn't available right now."
+              title="We couldn’t find that notebook"
+              body="The share link may have expired, or cloud sharing isn’t available right now."
             >
               <Link href="/" className="btn-accent ui mt-2 inline-flex h-10 items-center gap-2 rounded-xl px-5 text-[0.875rem] font-semibold">
                 Go to Mindpost

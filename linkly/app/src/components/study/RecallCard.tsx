@@ -104,7 +104,11 @@ function Shell({
         <h2
           className={cn(
             "serif mt-2 leading-[1.2]!",
-            marked || question.length > 220 ? "text-[1.375rem] sm:text-[1.5rem] low:text-[1.25rem]" : question.length > 130 ? "text-[1.375rem] sm:text-[1.625rem]" : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]",
+            marked || question.length > 220
+              ? "text-[1.375rem] sm:text-[1.5rem] low:text-[1.25rem]"
+              : question.length > 130
+                ? "text-[1.375rem] sm:text-[1.625rem]"
+                : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]",
           )}
           aria-live="polite"
         >
@@ -160,7 +164,7 @@ function Shell({
             </button>
             <div className="flex flex-wrap items-center max-sm:w-full max-sm:justify-center sm:-ml-3.5">
               <button type="button" onClick={onDontKnow} disabled={busy || !question} className={textButton}>
-                I don&apos;t know
+                I don’t know
               </button>
               {onHint && !hint && (
                 <button type="button" onClick={onHint} disabled={busy} className={textButton}>
@@ -173,7 +177,13 @@ function Shell({
                 </button>
               )}
               {onRemove && (
-                <button type="button" onClick={onRemove} disabled={busy} className={cn(textButton, "text-[0.8125rem] text-muted hover:text-miss-text")} title="Remove this connection from the notebook">
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  disabled={busy}
+                  className={cn(textButton, "text-[0.8125rem] text-muted hover:text-miss-text")}
+                  title="Remove this connection from the notebook"
+                >
                   Wrong, remove it
                 </button>
               )}
@@ -235,14 +245,16 @@ export function RecallCard({
 
   const notes = nb && src && tgt ? notesContext(studyText(nb), [src.label, tgt.label]) : "";
   const linkCtx = (): TaskIn<"grade">["link"] =>
-    src && tgt && link ? { source: { label: src.label, description: src.description }, target: { label: tgt.label, description: tgt.description }, type: link.type, explanation: link.explanation } : undefined;
+    src && tgt && link
+      ? { source: { label: src.label, description: src.description }, target: { label: tgt.label, description: tgt.description }, type: link.type, explanation: link.explanation }
+      : undefined;
 
   useEffect(() => {
     if (started.current || !src || !tgt || !link || !map) return;
     started.current = true;
     callAi("question", { link: linkCtx()!, notes, depth, previous: (link.asked ?? []).slice(-8), related: relatedStatements(map, link.id), ...(nb ? learnerFor(nb, profile) : {}) })
       .then((r) => r.question)
-      .catch(() => whyQuestion(src.label, link.type, tgt.label))
+      .catch(() => whyQuestion(src.label, link.type, tgt.label, nb ? studyText(nb) : undefined))
       .then((q) => {
         setQuestion(q);
         updateNotebook(nbId, (cur) => recordAsked(cur, mapId, linkId, q));
@@ -290,10 +302,21 @@ export function RecallCard({
         if (out.misconception && src && tgt) updateNotebook(nbId, (cur) => addMyth(cur, out.misconception!, [src.id, tgt.id], mapId)?.nb ?? cur);
       }
       const answerText = out.reveal ? `${out.reveal.answer} ${out.reveal.explanation}`.trim() : verdict === "correct" ? (out.sources[0] ? `“${out.sources[0]}”` : "") : fallbackAnswer();
-      const feedback = gaveUp ? "No problem. Read the answer, then you'll see this one again soon." : verdict === "correct" && hint ? "Right, with a hint. You'll see this one again sooner." : out.feedback;
+      const feedback = gaveUp
+        ? "No problem. Read the answer, then you’ll see this one again soon."
+        : verdict === "correct" && hint
+          ? "Right, with a hint. You’ll see this one again sooner."
+          : out.feedback;
       setMarked({ verdict, feedback, answer: answerText, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict, out.excellent) });
     } catch {
-      setMarked({ verdict: "incorrect", feedback: "Couldn't mark this one. Compare your answer with the notes.", answer: fallbackAnswer(), sources: [], outsideNotes: false, result: finish("incorrect", false) });
+      setMarked({
+        verdict: "incorrect",
+        feedback: "Couldn’t mark this one. Compare your answer with the notes.",
+        answer: fallbackAnswer(),
+        sources: [],
+        outsideNotes: false,
+        result: finish("incorrect", false),
+      });
     } finally {
       setBusy(false);
     }
@@ -301,12 +324,21 @@ export function RecallCard({
 
   const remove = () => {
     updateNotebook(nbId, (cur) => removeLink(cur, mapId, linkId));
-    setMarked({ verdict: "correct", feedback: "Taken out of this notebook. It won't be asked again.", answer: "", sources: [], outsideNotes: false, result: { rating: 3, starsLit: 0, correct: true, removed: true } });
+    setMarked({
+      verdict: "correct",
+      feedback: "Taken out of this notebook. It won’t be asked again.",
+      answer: "",
+      sources: [],
+      outsideNotes: false,
+      result: { rating: 3, starsLit: 0, correct: true, removed: true },
+    });
   };
 
   // The two ideas are named above the question only when the question itself doesn't name them.
   const asksBoth = !question || [frozen.a, frozen.b].every((x) => question.toLowerCase().includes(x.toLowerCase()));
-  const updated = getNotebook(nbId)?.maps.find((m) => m.id === mapId)?.links.find((l) => l.id === linkId);
+  const updated = getNotebook(nbId)
+    ?.maps.find((m) => m.id === mapId)
+    ?.links.find((l) => l.id === linkId);
 
   return (
     <Shell
@@ -329,7 +361,19 @@ export function RecallCard({
 }
 
 /** Recall why a recorded misconception is wrong. Two correct answers on different days retire it. */
-export function MisconceptionCard({ nbId, mythId, onFinished, onMarked, onSkip }: { nbId: string; mythId: string; onFinished?: (r: TutorResult) => void; onMarked?: (r: TutorResult) => void; onSkip?: () => void }) {
+export function MisconceptionCard({
+  nbId,
+  mythId,
+  onFinished,
+  onMarked,
+  onSkip,
+}: {
+  nbId: string;
+  mythId: string;
+  onFinished?: (r: TutorResult) => void;
+  onMarked?: (r: TutorResult) => void;
+  onSkip?: () => void;
+}) {
   const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const myth = nb?.myths.find((m) => m.id === mythId);
@@ -361,11 +405,35 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onMarked, onSkip }
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(studyText(nb), [frozen.title]), recentWrong: [], ...learnerFor(nb, profile) });
+      const out = await callAi("grade", {
+        mode: "myth",
+        myth: { statement: frozen.statement, correction: frozen.correction },
+        question,
+        answer,
+        attempt: 3,
+        mustReveal: true,
+        notes: notesContext(studyText(nb), [frozen.title]),
+        recentWrong: [],
+        ...learnerFor(nb, profile),
+      });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
-      setMarked({ verdict, feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback, answer: frozen.correction, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict === "correct") });
+      setMarked({
+        verdict,
+        feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback,
+        answer: frozen.correction,
+        sources: out.sources,
+        outsideNotes: out.outsideNotes,
+        result: finish(verdict === "correct"),
+      });
     } catch {
-      setMarked({ verdict: "incorrect", feedback: "Couldn't mark this one. Compare your answer with the correction.", answer: frozen.correction, sources: [], outsideNotes: false, result: finish(false) });
+      setMarked({
+        verdict: "incorrect",
+        feedback: "Couldn’t mark this one. Compare your answer with the correction.",
+        answer: frozen.correction,
+        sources: [],
+        outsideNotes: false,
+        result: finish(false),
+      });
     } finally {
       setBusy(false);
     }

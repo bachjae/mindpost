@@ -187,7 +187,7 @@ export function termQuestions(terms: { term: string; def: string }[], max = 6): 
       const o = distinct[(i + k) % distinct.length];
       if (o !== t && !wrong.includes(o)) wrong.push(o);
     }
-    return { question: `What does “${t.term.trim()}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
+    return { question: `What does “${t.term.trim().replace(/^(the|an?) (?=[a-z])/i, "")}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
   });
 }
 
@@ -258,4 +258,21 @@ export function recordTerm<T extends Pick<Notebook, "flashcards" | "quiz">>(nb: 
     flashcards: (nb.flashcards ?? []).map((x) => (touch.has(`card:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
     quiz: (nb.quiz ?? []).map((x) => (touch.has(`quiz:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
   };
+}
+
+/**
+ * After a wrong pick on "Which term means …?", the question already holds the right definition,
+ * so say what the picked term means instead. Null when the notes don't define it.
+ */
+export function wrongPickNote(question: string, picked: string, notes: string): string | null {
+  if (!/^Which term means/i.test(question.trim())) return null;
+  const bare = picked.trim().replace(/^(the|an?) (?=\w)/i, "");
+  const esc = bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = notes.match(new RegExp(`^[-*•>\\s]*(?:the |an? )?\\**${esc}\\**\\s*:\\**\\s*(.+)$`, "im"));
+  if (!m) return null;
+  let def = m[1].replace(/\*\*/g, "").trim();
+  if (!def) return null;
+  if (/^[A-Z][a-z]/.test(def)) def = def.charAt(0).toLowerCase() + def.slice(1);
+  if (!/[.!?]$/.test(def)) def += ".";
+  return `${picked.trim()} is a different idea: ${def}`;
 }

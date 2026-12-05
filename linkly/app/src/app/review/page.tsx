@@ -9,7 +9,7 @@ import { hueFor } from "@/components/Art3D";
 import { LessonQuestion } from "@/components/practice/LessonQuestion";
 import { Finish, pill, quietPill, Stage, Tally } from "@/components/practice/Stage";
 import { SessionBar } from "@/components/study/SessionBar";
-import { Spinner } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 import { reviewSet, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
@@ -20,8 +20,8 @@ export default function ReviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center">
-          <Spinner />
+        <div className="px-5 pt-4 sm:px-6">
+          <Skeleton kind="session" />
         </div>
       }
     >
@@ -116,7 +116,7 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
   const nb = notebooks.find((n) => n.id === q.nbId);
   return (
     <Stage hue={nb ? hueFor(nb) : 0} disc={false}>
-      <SessionBar back={exit} title="Review" value={progress} count={`${at + 1} of ${queue.length}`} />
+      <SessionBar narrow back={exit} title="Review" value={progress} count={`${at + 1} of ${queue.length}`} />
       <LessonQuestion
         key={q.key}
         q={q}

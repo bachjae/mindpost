@@ -116,10 +116,10 @@ export default function HomePage() {
           </Link>
         </header>
 
-        <div className="grid gap-3 sm:gap-4 xl:max-h-[max(26rem,46svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
+        <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(22rem,40svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
           <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
-          {/* The other ways in, as one quiet list rather than four more pictures: a small object, a name and a line. */}
-          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 xl:flex xl:flex-col">
+          {/* The other ways in, as one quiet list: a small object, a name and a line. On a phone, a 2 by 2 grid ruled like the list. */}
+          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 max-sm:[&>li]:border-border max-sm:[&>li:nth-child(-n+2)]:border-b max-sm:[&>li:nth-child(odd)]:border-r xl:flex xl:flex-col">
             {QUICK.map(({ href, art, title, sub }) => (
               <li key={href} className="xl:flex-1">
                 <Link href={href} className="group flex h-full items-center gap-3.5 px-4 py-3 transition-colors hover:bg-[var(--bg)] sm:px-5 sm:py-3.5">
@@ -137,11 +137,11 @@ export default function HomePage() {
 
         {syncError && (
           <p role="alert" className="mt-4 rounded-2xl bg-bad-soft px-4 py-3 text-[0.875rem] text-bad">
-            Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
+            Couldn’t sync: {syncError}. Changes are kept in this tab.
           </p>
         )}
 
-        <section className="relative mt-5 sm:mt-8" aria-labelledby="notebooks-heading">
+        <section className="animate-rise relative mt-5 [animation-delay:110ms] sm:mt-8" aria-labelledby="notebooks-heading">
           <h2 id="notebooks-heading" className="serif text-[1.5rem] sm:text-[1.75rem]">
             Your notebooks
           </h2>

@@ -48,7 +48,7 @@ export function examPlan(nb: Notebook, now = new Date()): PlanDay[] {
     const before = left - d;
     return before >= 2 && d > 0 && (before - 2) % 5 === 0;
   };
-  const review: PlanStep = { text: "Review what's due", href: `/review?nb=${nb.id}` };
+  const review: PlanStep = { text: "Review what’s due", href: `/review?nb=${nb.id}` };
   const exam: PlanStep = { text: "Practice exam", href: `/session?mode=exam&nb=${nb.id}&n=10` };
   const out: PlanDay[] = [];
   let turn = 0;

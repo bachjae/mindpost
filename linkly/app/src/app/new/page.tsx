@@ -130,10 +130,7 @@ function Composer() {
   const [build, setBuild] = useState<{ steps: string[]; at: number; detail?: string } | null>(null);
 
   const append = useCallback((t: string) => setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${t.trim()}` : t.trim())), []);
-  const patch = useCallback(
-    (id: string, v: Partial<Attachment>) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, ...v } : x))),
-    [],
-  );
+  const patch = useCallback((id: string, v: Partial<Attachment>) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, ...v } : x))), []);
 
   // ---------- recording ----------
   const [canRecord, setCanRecord] = useState(false);
@@ -177,8 +174,7 @@ function Composer() {
     async (file: File) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const start = (kind: SourceKind, note: string) => setFiles((f) => [...f, { id, name: file.name, kind, status: "working", note }]);
-      const fail = (e: unknown, fallback: string) =>
-        patch(id, { status: "error", note: e instanceof Error && e.message ? e.message : fallback });
+      const fail = (e: unknown, fallback: string) => patch(id, { status: "error", note: e instanceof Error && e.message ? e.message : fallback });
       try {
         if (/\.apkg$/i.test(file.name)) {
           start("anki", "Reading the deck");
@@ -188,16 +184,14 @@ function Composer() {
           patch(id, { status: "done", note: `${r.cards.length} cards` });
         } else if (isAudioFile(file)) {
           start("audio", "Getting ready to listen");
-          const heard = await transcribeRecording(file, profile.speechModel, (done, note) =>
-            patch(id, { progress: done ?? undefined, note }),
-          );
+          const heard = await transcribeRecording(file, profile.speechModel, (done, note) => patch(id, { progress: done ?? undefined, note }));
           if (!heard.trim()) throw new Error("No speech was heard in this recording.");
           append(heard);
           patch(id, { status: "done", progress: 1, note: `${heard.split(/\s+/).length.toLocaleString()} words` });
         } else if (file.type.startsWith("image/")) {
           start("image", "Reading the photo");
           const b64 = await downscaleToJpeg(file).catch(() => {
-            throw new Error("That image couldn't be opened. Try a JPG or PNG.");
+            throw new Error("That image couldn’t be opened. Try a JPG or PNG.");
           });
           // The AI reads handwriting best; without it (no key, offline), the device reads the print itself.
           let t = "";
@@ -216,16 +210,15 @@ function Composer() {
           if (!data.text.trim()) throw new Error("No text could be read from that file.");
           // A plain-text flashcard export reads as cards when pasted; so does the file.
           const cards = /\.txt$/i.test(file.name) ? parseAnkiTxt(data.text) : [];
-          if (cards.length >= 2 && detectSource(data.text).kind === "cards")
-            setDeck({ cards, title: file.name.replace(/\.[^.]+$/, ""), kind: "anki" });
+          if (cards.length >= 2 && detectSource(data.text).kind === "cards") setDeck({ cards, title: file.name.replace(/\.[^.]+$/, ""), kind: "anki" });
           else append(data.text);
           patch(id, { kind: data.kind, status: "done", note: `${data.text.split(/\s+/).length.toLocaleString()} words` });
         } else {
           start("text", "");
-          throw new Error("That kind of file isn't supported. Try a PDF, PowerPoint, Word file, a recording or a photo.");
+          throw new Error("That kind of file isn’t supported. Try a PDF, PowerPoint, Word file, a recording or a photo.");
         }
       } catch (e) {
-        fail(e, "That file couldn't be read.");
+        fail(e, "That file couldn’t be read.");
       }
     },
     [append, patch, profile.speechModel],
@@ -266,27 +259,12 @@ function Composer() {
   const found = useMemo(() => detectSource(text), [text]);
   const hasSpeech = files.some((f) => (f.kind === "audio" || f.kind === "youtube") && f.status === "done") || spoken;
   const hasSlides = files.some((f) => (f.kind === "slides" || f.kind === "pdf") && f.status === "done");
-  const guess: Kind | null = deck
-    ? "cards"
-    : found.kind === "empty"
-      ? null
-      : found.kind === "cards"
-        ? "cards"
-        : hasSpeech && found.kind !== "topic"
-          ? "transcript"
-          : found.kind;
+  const guess: Kind | null = deck ? "cards" : found.kind === "empty" ? null : found.kind === "cards" ? "cards" : hasSpeech && found.kind !== "topic" ? "transcript" : found.kind;
   // A flashcard deck can't be read as anything else; other guesses can be overruled.
-  const kind: Kind | null =
-    guess === "cards" ? "cards" : guess ? (forced ?? guess) : forced === "topic" && text.trim() ? "topic" : guess;
+  const kind: Kind | null = guess === "cards" ? "cards" : guess ? (forced ?? guess) : forced === "topic" && text.trim() ? "topic" : guess;
   const cards = deck?.cards ?? found.cards;
   const valid =
-    !busy &&
-    !recording &&
-    (kind === "cards"
-      ? cards.length >= 2
-      : kind === "topic"
-        ? text.trim().length >= 3 && text.trim().length <= 500
-        : kind !== null && text.trim().length >= MIN_CHARS);
+    !busy && !recording && (kind === "cards" ? cards.length >= 2 : kind === "topic" ? text.trim().length >= 3 && text.trim().length <= 500 : kind !== null && text.trim().length >= MIN_CHARS);
 
   // ---------- make it ----------
   const make = async () => {
@@ -298,11 +276,7 @@ function Composer() {
         ? ["Reading your cards"]
         : kind === "topic"
           ? ["Researching the topic", "Writing your notes", "Making flashcards"]
-          : [
-              kind === "transcript" ? "Listening back through it" : "Reading your notes",
-              "Writing your study notes",
-              "Making flashcards",
-            ];
+          : [kind === "transcript" ? "Listening back through it" : "Reading your notes", "Writing your study notes", "Making flashcards"];
     setBuild({ steps, at: 0 });
     try {
       let nb: Notebook;
@@ -332,20 +306,20 @@ function Composer() {
           out = { title: set.title, subject: set.subject, guide: set.notes.trim() };
         } else {
           const aiKind = kind === "transcript" ? "transcript" : hasSlides ? "slides" : "notes";
-          out = await guideFor(source, aiKind, title.trim() || headingOf(source), (done, total) =>
-            setBuild({
-              steps,
-              at: 1,
-              detail:
-                total > 1
-                  ? `Long ${kind === "transcript" ? "recordings" : "notes"} are written up in parts: part ${Math.min(done + 1, total)} of ${total}.`
-                  : undefined,
-            }),
+          out = await guideFor(
+            source,
+            aiKind,
+            title.trim() || headingOf(source),
+            (done, total) =>
+              setBuild({
+                steps,
+                at: 1,
+                detail: total > 1 ? `Long ${kind === "transcript" ? "recordings" : "notes"} are written up in parts: part ${Math.min(done + 1, total)} of ${total}.` : undefined,
+              }),
             profile.level,
           );
         }
-        if (out.guide.trim().length < MIN_CHARS)
-          throw new Error("Couldn't write notes from that. Try adding a bit more detail.");
+        if (out.guide.trim().length < MIN_CHARS) throw new Error("Couldn’t write notes from that. Try adding a bit more detail.");
         setBuild({ steps, at: 2 });
         const videos = files.filter((f) => f.kind === "youtube" && f.status === "done");
         const videoName = videos.length === 1 && videos[0].name !== "YouTube video" ? videos[0].name : "";
@@ -408,7 +382,10 @@ function Composer() {
 
       <div
         data-hue="0"
-        className={cn("lens flex min-h-72 flex-1 flex-col rounded-[1.75rem] has-[textarea:focus]:outline has-[textarea:focus]:outline-1 has-[textarea:focus]:outline-border-strong", dragging && "outline-2! outline-text!")}
+        className={cn(
+          "lens flex min-h-72 flex-1 flex-col rounded-[1.75rem] has-[textarea:focus]:outline has-[textarea:focus]:outline-1 has-[textarea:focus]:outline-border-strong",
+          dragging && "outline-2! outline-text!",
+        )}
       >
         {dragging && (
           <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface/85 backdrop-blur-sm">
@@ -466,7 +443,11 @@ function Composer() {
           }}
           readOnly={recording}
           placeholder={
-            recording ? "Listening… your words appear here." : forced === "topic" ? "Name a topic, like “How do vaccines work?”" : "Paste or type your notes, or name a topic like “How do vaccines work?”"
+            recording
+              ? "Listening… your words appear here."
+              : forced === "topic"
+                ? "Name a topic, like “How do vaccines work?”"
+                : "Paste or type your notes, or name a topic like “How do vaccines work?”"
           }
           className="block min-h-24 w-full flex-1 basis-0 mb-2.5 resize-none bg-transparent px-4 pt-1 text-[1.0625rem] leading-relaxed text-text placeholder:text-muted focus:outline-none! sm:px-6"
         />
@@ -474,8 +455,16 @@ function Composer() {
         {files.length > 0 && (
           <ul className={cn(strip, "flex flex-wrap gap-2")} aria-label="Added">
             {files.map((f) => (
-              <li key={f.id} className={cn("relative flex min-h-11 max-w-full items-center gap-2 overflow-hidden rounded-[1.375rem] bg-surface py-1 pl-3 text-[0.875rem] shadow-[var(--shadow)]", f.status === "working" ? "pr-4" : "pr-1")}>
-                {f.status === "working" && f.progress !== undefined && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--orange)] transition-[width]" style={{ width: `${Math.round(f.progress * 100)}%` }} />}
+              <li
+                key={f.id}
+                className={cn(
+                  "relative flex min-h-11 max-w-full items-center gap-2 overflow-hidden rounded-[1.375rem] bg-surface py-1 pl-3 text-[0.875rem] shadow-[var(--shadow)]",
+                  f.status === "working" ? "pr-4" : "pr-1",
+                )}
+              >
+                {f.status === "working" && f.progress !== undefined && (
+                  <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--orange)] transition-[width]" style={{ width: `${Math.round(f.progress * 100)}%` }} />
+                )}
                 {f.status === "working" ? (
                   <Spinner className="size-4 shrink-0" />
                 ) : f.status === "error" ? (
@@ -520,7 +509,12 @@ function Composer() {
                 {kind !== "cards" && kind !== "topic" && words > 0 && <span className="hidden min-[26rem]:inline">, {words.toLocaleString()} words</span>}
               </span>
               {kind !== "cards" && (
-                <select aria-label="Treat it as" value={kind} onChange={(e) => setForced(e.target.value as Kind)} className="pick shrink-0 max-sm:bg-[position:right_0.625rem_center]! max-sm:pl-3.5! max-sm:pr-7!">
+                <select
+                  aria-label="Treat it as"
+                  value={kind}
+                  onChange={(e) => setForced(e.target.value as Kind)}
+                  className="pick shrink-0 max-sm:bg-[position:right_0.625rem_center]! max-sm:pl-3.5! max-sm:pr-7!"
+                >
                   <option value="notes">Notes</option>
                   <option value="transcript">Recording</option>
                   {(kind === "topic" || text.trim().length <= 500) && <option value="topic">Topic</option>}
@@ -538,7 +532,10 @@ function Composer() {
                       type="button"
                       aria-pressed={level === l.id}
                       onClick={() => setLevel(l.id)}
-                      className={cn("h-10 grow whitespace-nowrap rounded-full px-2.5 text-[0.875rem] transition-colors sm:px-4", level === l.id ? "bg-surface font-semibold text-text shadow-[var(--shadow)] dark:bg-border-strong" : "text-text-2 hover:text-text")}
+                      className={cn(
+                        "h-10 grow whitespace-nowrap rounded-full px-2.5 text-[0.875rem] transition-colors sm:px-4",
+                        level === l.id ? "bg-surface font-semibold text-text shadow-[var(--shadow)] dark:bg-border-strong" : "text-text-2 hover:text-text",
+                      )}
                     >
                       {l.label}
                     </button>
@@ -615,7 +612,11 @@ function Composer() {
                 </span>
               </span>
               {recording && (
-                <button type="button" onClick={dictation.stop} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+                <button
+                  type="button"
+                  onClick={dictation.stop}
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                >
                   <Square className="size-3 fill-current" aria-hidden /> Stop
                 </button>
               )}
@@ -667,7 +668,7 @@ function Composer() {
       </div>
 
       <div className="mt-3 space-y-1 px-1 text-[0.8125rem] leading-snug text-text-2 sm:mt-4 sm:px-2">
-        <p>PDF, PowerPoint, Word, Anki and recordings are read on this device. YouTube links are read by Google&apos;s Gemini.</p>
+        <p>PDF, PowerPoint, Word, Anki and recordings are read on this device. YouTube links are read by Google’s Gemini.</p>
         <AiModeNote />
       </div>
     </div>

@@ -10,10 +10,11 @@ import { learnerFor, weakIdeas } from "@/lib/learner";
 import { linkStatement } from "@/lib/lesson";
 import type { ExamResult } from "@/lib/types";
 import { cn, recordStudy } from "@/lib/util";
-import { Confetti, Finish, OptionBody, optionClass, pill, quietPill, Stage, type OptionState } from "../practice/Stage";
+import { Confetti, Finish, OptionBody, optionClass, pill, ruledList, quietPill, Stage, type OptionState } from "../practice/Stage";
 import { Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { studyText } from "@/lib/notebook";
+import { SetReward } from "../EarnedTime";
 import { SessionBar } from "./SessionBar";
 
 type Q = TaskOut<"exam">["questions"][number];
@@ -68,7 +69,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
         setPhase("taking");
       })
       .catch((e) => {
-        setError(e instanceof Error ? e.message : "Couldn't write the paper. Try again.");
+        setError(e instanceof Error ? e.message : "Couldn’t write the paper. Try again.");
         setPhase("error");
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,13 +81,18 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
     const seconds = Math.round((Date.now() - startedAt.current) / 1000);
     setSpent(seconds);
     const out: Mark[] = questions.map((q, i) =>
-      q.type === "choice" ? { score: answers[i].choice === q.answer ? 1 : 0, feedback: answers[i].choice === null ? "Left blank." : "" } : { score: 0, feedback: answers[i].text.trim() ? "" : "Left blank." },
+      q.type === "choice"
+        ? { score: answers[i].choice === q.answer ? 1 : 0, feedback: answers[i].choice === null ? "Left blank." : "" }
+        : { score: 0, feedback: answers[i].text.trim() ? "" : "Left blank." },
     );
     const written = questions.map((q, i) => ({ q, i })).filter(({ q, i }) => q.type === "short" && answers[i].text.trim());
     if (written.length) {
       try {
         const res = await callAi("mark", {
-          notes: notesContext(studyText(nb), written.map(({ q }) => q.topic)),
+          notes: notesContext(
+            studyText(nb),
+            written.map(({ q }) => q.topic),
+          ),
           items: written.map(({ q, i }) => ({ prompt: q.prompt.slice(0, 2000), model: q.model.slice(0, 2000), answer: answers[i].text.trim().slice(0, 2000) })),
           ...learnerFor(nb, profile),
         });
@@ -95,11 +101,18 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
           if (r) out[i] = { score: r.score >= 0.75 ? 1 : r.score >= 0.25 ? 0.5 : 0, feedback: r.feedback };
         });
       } catch {
-        written.forEach(({ i }) => (out[i] = { score: 0, feedback: "Couldn't be marked automatically. Compare it with the answer below." }));
+        written.forEach(({ i }) => (out[i] = { score: 0, feedback: "Couldn’t be marked automatically. Compare it with the answer below." }));
       }
     }
     const score = out.reduce((n, m) => n + m.score, 0);
-    const weak = [...new Set(questions.filter((_, i) => out[i].score < 1).map((q) => q.topic).filter(Boolean))];
+    const weak = [
+      ...new Set(
+        questions
+          .filter((_, i) => out[i].score < 1)
+          .map((q) => q.topic)
+          .filter(Boolean),
+      ),
+    ];
     const result: ExamResult = { at: new Date().toISOString(), score, total: questions.length, seconds, weak };
     updateNotebook(nbId, (cur) => ({ ...cur, exams: [...(cur.exams ?? []), result].slice(-8) }));
     updateProfile((p) => recordStudy(p, { reviews: questions.length, correct: Math.round(score) }));
@@ -210,6 +223,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
                 </div>
                 <Icon3D name={pct >= 70 ? "trophy" : "medal"} className="hidden size-28 sm:block" />
               </div>
+              <SetReward result={{ kind: "exam", right: score, of: questions.length }} />
               {byTopic.length > 1 && (
                 <table className="ui mt-5 w-full border-t border-border text-left text-[0.9375rem] low:mt-3">
                   <tbody className="divide-y divide-border">
@@ -250,7 +264,11 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
         </>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered} of ${questions.length}`}>
-          <span role="timer" aria-label="Time left" className={cn("ui inline-flex shrink-0 items-center gap-1.5 text-[0.9375rem] font-medium tabular-nums", left <= 30 ? "text-miss-text" : "text-text")}>
+          <span
+            role="timer"
+            aria-label="Time left"
+            className={cn("ui inline-flex shrink-0 items-center gap-1.5 text-[0.9375rem] font-medium tabular-nums", left <= 30 ? "text-miss-text" : "text-text")}
+          >
             <Icon3D name="clock" className="size-6" />
             {fmt(left)}
           </span>
@@ -269,7 +287,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
               </p>
               <div className="mt-4">
                 {q.type === "choice" ? (
-                  <div role="radiogroup" aria-label={`Question ${i + 1}`} className="grid gap-2">
+                  <div role="radiogroup" aria-label={`Question ${i + 1}`} className={ruledList}>
                     {q.options.map((o, k) => {
                       const picked = a.choice === k;
                       const state: OptionState = done ? (k === q.answer ? "right" : picked ? "wrong" : "dim") : picked ? "picked" : "idle";
@@ -282,7 +300,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
                           disabled={done}
                           onClick={() => set(i, { choice: k })}
                           data-state={state}
-                          className={optionClass(state, "min-h-12 animate-none! px-4 py-2.5 text-[0.9375rem]")}
+                          className={optionClass(state, "animate-none!")}
                         >
                           <OptionBody state={state}>{o}</OptionBody>
                         </button>
@@ -298,7 +316,9 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
               {done && m && (
                 <div className="mt-4 border-t border-border pt-4 text-[0.9375rem]">
                   <p>
-                    <span className={cn("font-medium", m.score === 1 ? "text-duo-text" : m.score === 0.5 ? "text-text" : "text-miss-text")}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "Half a mark" : "No marks"}</span>
+                    <span className={cn("font-medium", m.score === 1 ? "text-duo-text" : m.score === 0.5 ? "text-text" : "text-miss-text")}>
+                      {m.score === 1 ? "1 mark" : m.score === 0.5 ? "Half a mark" : "No marks"}
+                    </span>
                     {m.feedback && <span className="ml-2 text-text-2">{m.feedback}</span>}
                   </p>
                   <p className="mt-1.5 leading-relaxed">
@@ -314,11 +334,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
 
       {!done && (
         <div className="mt-6 flex flex-row-reverse flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => (answered < questions.length && !sure ? setSure(true) : void submit())}
-            className={cn(pill, "max-sm:w-full")}
-          >
+          <button type="button" onClick={() => (answered < questions.length && !sure ? setSure(true) : void submit())} className={cn(pill, "max-sm:w-full")}>
             {sure && answered < questions.length ? "Hand in anyway" : "Hand in"}
           </button>
           <span role={sure ? "alert" : undefined} className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">

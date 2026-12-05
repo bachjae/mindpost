@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Sparkles } from "@/components/Icon3D";
+import { typeset } from "@/lib/util";
 
 type Toast = { id: number; text: string; tone: "info" | "good" | "bad" };
 const Ctx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
@@ -10,7 +11,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const push = useCallback((text: string, tone: Toast["tone"] = "info") => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-2), { id, text, tone }]);
+    setToasts((t) => [...t.slice(-2), { id, text: typeset(text), tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
   return (

@@ -40,7 +40,7 @@ test("a notebook is drawn as a diagram", async ({ page }) => {
   await expect(fig).toBeVisible();
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByTestId("today")).toContainText(/\d+ to practise/);
+  await expect(page.getByTestId("today")).toContainText(/\d+ to practice/);
   await expect(page.getByRole("main").getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
@@ -145,7 +145,7 @@ test("written answers: answer from memory, get marked, see the answer, miss come
   if (total > 1) {
     // Giving up shows the answer and queues the card again.
     await expect(q).not.toHaveText("Writing a question");
-    await page.getByRole("button", { name: "I don't know" }).click();
+    await page.getByRole("button", { name: "I don’t know" }).click();
     await expect(page.locator('[data-verdict="incorrect"]')).toBeVisible();
     await expect(page.getByText("The answer", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
