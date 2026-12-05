@@ -100,7 +100,7 @@ export function LessonQuestion({
           ) : (
             <>
               <h2 className="sr-only">Which term is this?</h2>
-              <p className="ui mt-4 text-[0.875rem] text-text-2">{q.topic}. Which term is this?</p>
+              <p className="ui mt-4 text-[0.875rem] text-text-2">{q.topic && q.topic !== nb?.title ? `${q.topic}. ` : ""}Which term is this?</p>
               <p className={cn("serif mt-2 leading-[1.3]!", size)}>{q.prompt}</p>
               <label className={cn("field mt-5 flex h-14 items-center gap-3 rounded-2xl! px-4", result && (result.right ? "field-right" : "field-wrong"))}>
                 <span className="sr-only">Your answer</span>
