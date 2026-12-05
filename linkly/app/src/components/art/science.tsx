@@ -391,7 +391,7 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   );
   let sc = gap / Math.max(near, 1e-3);
   sc = Math.min(sc, 560 / Math.max(a1 - a0, 1e-3), 380 / Math.max(b1 - b0, 1e-3));
-  const pad = links.some((l) => l.a === l.b) ? 92 : 60;
+  const pad = links.some((l) => l.a === l.b) ? 104 : 60;
   const W = Math.max(240, (a1 - a0) * sc + pad * 2);
   const H = Math.max(160, (b1 - b0) * sc + pad * 2);
   const pos = raw.map((p) => ({ x: pad + (p.x - a0) * sc + (W - pad * 2 - (a1 - a0) * sc) / 2, y: pad + (p.y - b0) * sc + (H - pad * 2 - (b1 - b0) * sc) / 2 }));
@@ -414,11 +414,11 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       const path = (k: number) => {
         const r = R * k;
         const at = (t: number, d: number) => ({ x: p.x + Math.cos(ang + t) * d, y: p.y + Math.sin(ang + t) * d });
-        const s0 = at(-0.55, r + 1 * k);
-        const e0 = at(0.55, r + 5 * k);
-        const c0 = at(-0.75, r + 46 * k);
-        const c1 = at(0.75, r + 46 * k);
-        return { d: `M${s0.x} ${s0.y}C${c0.x} ${c0.y} ${c1.x} ${c1.y} ${e0.x} ${e0.y}`, mid: at(0, r + 36 * k), s: s0, c: c0, e: e0, c1 };
+        const s0 = at(-0.6, r + 1 * k);
+        const e0 = at(0.6, r + 5 * k);
+        const c0 = at(-0.95, r + 62 * k);
+        const c1 = at(0.95, r + 62 * k);
+        return { d: `M${s0.x} ${s0.y}C${c0.x} ${c0.y} ${c1.x} ${c1.y} ${e0.x} ${e0.y}`, mid: at(0, r + 50 * k), s: s0, c: c0, e: e0, c1 };
       };
       return { i, l, loop: true, path };
     }
@@ -770,7 +770,7 @@ export function punnettFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   const ink: [number, number][] = [];
   const [l, r] = v.formula.split(/\s*(?:x|×|\*)\s*/i);
   entries.push(entry("top", `Parent 1 (${l.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[0].join(", ")}.`, gx + head + (C * p.top.length) / 2, gy - 8, ideas, true));
-  entries.push(entry("side", `Parent 2 (${r.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[1].join(", ")}.`, gx - 4, gy + head + (C * p.side.length) / 2, ideas, true));
+  entries.push(entry("side", `Parent 2 (${r.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[1].join(", ")}.`, gx + 8, gy + head + (C * p.side.length) / 2, ideas, true));
   for (let x = gx; x <= gx + head + C * p.top.length; x += 8) for (let y = gy; y <= gy + head + C * p.side.length; y += 8) ink.push([x, y]);
   // Trait names from the notes: marks in order, dominant then recessive for each gene.
   const trait = (i: number, dom: boolean) => v.marks[i * 2 + (dom ? 0 : 1)]?.label;

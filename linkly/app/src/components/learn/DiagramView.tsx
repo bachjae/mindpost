@@ -29,6 +29,8 @@ interface Entry {
   symbol?: string;
   /** A part of an illustration that the student's notes don't mention. */
   extra?: boolean;
+  /** Already written on the drawing itself (a graph node's name inside it): no need to list it under a small picture. */
+  shown?: boolean;
 }
 
 interface Edge {
@@ -1065,7 +1067,7 @@ const foldHead = "ui flex h-10 cursor-pointer list-none items-center gap-2 text-
 /** The names of the parts and nothing else: tapping one says what it means. */
 function Legend({ title, numbered, only, flow = false }: { title: string; numbered?: boolean; only?: number[]; flow?: boolean }) {
   const { entries, selected, select, narrow, room } = useContext(DCtx);
-  const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i] && entries.filter((e) => e.label === entries[i].label).length === 1); // an arrow's word said five times names nothing
+  const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i] && !(numbered && entries[i].shown) && entries.filter((e) => e.label === entries[i].label).length === 1); // an arrow's word said five times names nothing
   if (!list.length) return null;
   // Under a small picture the names run on like a line of text; beside a big one they are a column, or two.
   const two = narrow || list.length > 7 || list.length * 38 + 120 > room;
@@ -1343,7 +1345,7 @@ export function DiagramView({
   const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
   const sceneEntries = useMemo<Entry[]>(() => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [fit, items]);
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
-  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [plate, items]);
+  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0, shown: !!e.part.inside })) : []), [plate, items]);
   const pictureIs = plate ? "plate" : fit ? "scene" : sketch ? "sketch" : "none";
   const entries = shown === "diagram" ? itemEntries : pictureIs === "plate" ? plateEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
 

@@ -137,11 +137,12 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
       const ink = (plate.ink ?? []).map(([x, y]) => ({ x: x0 + (x - bx) * s, y: y0 + (y - by) * s }));
       const placed: { x: number; y: number; w: number; h: number }[] = [];
       const H = 18;
-      const G = 8;
       const over = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
         Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
       const boxes = entries.map((e, i) => {
         const a = at[i];
+        // A name with no dot sits a little further out, clear of whatever it names (an atom's letter, a curve).
+        const G = e.part.bare ? 11 : 8;
         const w = Math.min(220, textWidth(e.label) * 0.95) + 4;
         if (e.part.inside) {
           const b = { x: a.x - w / 2, y: a.y - H / 2, w, h: H, k: 0 };
