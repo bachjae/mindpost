@@ -22,3 +22,11 @@ describe("whatIs", () => {
     expect(whatIs("Genetics")).toBe("What is");
   });
 });
+
+describe("tidyQuestion", () => {
+  it("curls apostrophes and capitalises a curly-quoted meaning", async () => {
+    const { tidyQuestion } = await import("@/lib/util");
+    expect(tidyQuestion("Which term means “the organelle that makes the cell's ATP”?")).toBe("Which term means “The organelle that makes the cell’s ATP”?");
+    expect(tidyQuestion("What's in a cell?")).toBe("What’s in a cell?");
+  });
+});

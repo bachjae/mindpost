@@ -51,7 +51,10 @@ export function recordStudy(p: Profile, delta: Partial<DayStats>, today = dayKey
 }
 
 export function weekStats(p: Profile, today = dayKey()) {
-  let reviews = 0, starsLit = 0, mythsBusted = 0, activeDays = 0;
+  let reviews = 0,
+    starsLit = 0,
+    mythsBusted = 0,
+    activeDays = 0;
   const dots: { key: string; active: boolean }[] = [];
   for (let i = 6; i >= 0; i--) {
     const k = addDays(today, -i);
@@ -72,11 +75,12 @@ export function asSentence(s: string): string {
   return /^[a-z]+(\s+\S+){2,}/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-/** A question as shown: curly quotes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
+/** A question as shown: curly quotes and apostrophes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
 export function tidyQuestion(q: string): string {
-  const m = q.match(/^Which term means:?\s*"(.+)"\?$/);
-  if (m) return `Which term means “${asSentence(m[1])}”?`;
-  return q.replace(/"([^"]+)"/g, "“$1”");
+  const curly = (s: string) => s.replace(/(\w)'(\w)/g, "$1’$2");
+  const m = q.match(/^Which term means:?\s*["“](.+)["”]\?$/);
+  if (m) return curly(`Which term means “${asSentence(m[1])}”?`);
+  return curly(q.replace(/"([^"]+)"/g, "“$1”"));
 }
 
 export function clamp(n: number, lo: number, hi: number) {

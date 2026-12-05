@@ -24,7 +24,7 @@ export default function TermsPage() {
         <p>
           You must be 18 or older during the beta. See our{" "}
           <Link href="/privacy" className="font-medium text-text underline underline-offset-3 hover:text-accent">
-            Privacy page
+            Privacy policy
           </Link>{" "}
           for how your data is handled.
         </p>
