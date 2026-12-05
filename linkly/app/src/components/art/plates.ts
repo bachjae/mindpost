@@ -460,7 +460,7 @@ export const PLATES: Plate[] = [
     box: [180, 60, 400, 365],
     credit: SERVIER,
     parts: [
-      { id: "villus", name: "Villus", about: "A finger-like fold that gives the gut a huge surface for absorbing food.", match: /vill(us|i)\b|surface area/i, x: 316, y: 163 },
+      { id: "villus", name: "Villus", about: "A finger-like fold that gives the gut a huge surface for absorbing food.", match: /vill(us|i)\b|surface area/i, x: 275, y: 144 },
       { id: "microvilli", name: "Microvilli", about: "Tiny folds on each cell that add even more surface.", match: /microvill|brush border/i, x: 468, y: 76 },
       { id: "epithelium", name: "Epithelial cells", about: "A single layer of cells, so food has a short way to go.", match: /epitheli|enterocyte|one cell thick|thin wall/i, x: 220, y: 223 },
       { id: "goblet", name: "Goblet cell", about: "Makes mucus that protects the lining.", match: /goblet|mucus/i, x: 231, y: 101, optional: true },
@@ -495,9 +495,9 @@ export const PLATES: Plate[] = [
     box: [0, 0, 620.485, 445.077],
     credit: SERVIER,
     parts: [
-      { id: "mrna", name: "mRNA", about: "The copy of a gene, read three bases at a time.", match: /\bmrna\b|messenger/i, x: 330, y: 150 },
-      { id: "codon", name: "Codon", about: "Three bases on the mRNA that stand for one amino acid.", match: /\bcodons?\b|triplet|genetic code/i, x: 348, y: 164 },
-      { id: "ribosome", name: "Ribosome", about: "Reads the mRNA and joins amino acids together.", match: /ribosom|rrna|large subunit/i, x: 133, y: 150 },
+      { id: "mrna", name: "mRNA", about: "The copy of a gene, read three bases at a time.", match: /\bmrna\b|messenger/i, x: 538, y: 114 },
+      { id: "codon", name: "Codon", about: "Three bases on the mRNA that stand for one amino acid.", match: /\bcodons?\b|triplet|genetic code/i, x: 384, y: 167 },
+      { id: "ribosome", name: "Ribosome", about: "Reads the mRNA and joins amino acids together.", match: /ribosom|rrna|large subunit/i, x: 84, y: 215 },
       { id: "subunit", name: "Small subunit", about: "The other half of the ribosome, which clamps onto the mRNA at the start codon.", match: /small subunit|start codon|initiat/i, x: 255, y: 58, optional: true },
       { id: "anticodon", name: "Anticodon", about: "Three bases on the tRNA that pair with the codon.", match: /anticodon|base pair|complementary/i, x: 131, y: 246 },
       { id: "trna", name: "tRNA", about: "Brings the matching amino acid to the ribosome.", match: /\btrna\b|transfer rna/i, x: 131, y: 279 },

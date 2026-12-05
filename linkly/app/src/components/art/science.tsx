@@ -712,17 +712,15 @@ export function atomFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nul
   sh.forEach((n, s) => {
     const r = R0 + step * (s + 1);
     for (let a = 0; a < 72; a++) ink.push([cx + Math.cos((a / 72) * 2 * Math.PI) * r, cy + Math.sin((a / 72) * 2 * Math.PI) * r]);
-    // Electrons in pairs, spread round the shell like a textbook drawing.
-    const pairs = Math.ceil(n / 2);
-    for (let e = 0; e < n; e++) {
-      const p = Math.floor(e / 2);
-      const base = -Math.PI / 2 + (p / Math.max(pairs, 1)) * 2 * Math.PI + s * 0.35;
-      const off = n === 1 ? 0 : e % 2 === 0 ? -0.09 : 0.09;
-      electrons.push({ x: cx + Math.cos(base + off) * r, y: cy + Math.sin(base + off) * r });
-    }
+    // Electrons evenly round the shell from the top, as in a textbook Bohr model.
+    const at = (e: number) => -Math.PI / 2 + (e / n) * 2 * Math.PI;
+    for (let e = 0; e < n; e++) electrons.push({ x: cx + Math.cos(at(e)) * r, y: cy + Math.sin(at(e)) * r });
     const outer = s === sh.length - 1;
     const m = outer ? named(/valence|outer/i) : named(new RegExp(`shell ${s + 1}|${["first", "second", "third", "fourth", "fifth"][s]} shell`, "i"));
-    const ang = Math.PI * 0.25;
+    // The shell's name sits on its ring between two electrons, near the lower right.
+    let k = 0;
+    while (k + 1 < n && at(k + 1) <= Math.PI * 0.25) k++;
+    const ang = n > 0 ? at(k) + Math.PI / n : Math.PI * 0.25;
     entries.push(
       entry(
         `s${s}`,
