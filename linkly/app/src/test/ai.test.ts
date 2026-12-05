@@ -220,4 +220,19 @@ describe("demo AI: study tasks", () => {
     expect(out.covered).toEqual(["Precipitation"]);
     expect(out.missing.map((m) => m.idea)).toEqual(["Transpiration"]);
   });
+
+  it("counts a link explained through what its ideas are, not only by their names", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const ideas = [
+      { label: "Condensation", description: "Water vapour cools and turns back into tiny liquid droplets." },
+      { label: "Clouds", description: "" },
+      { label: "Runoff", description: "Water that flows over the ground into rivers, lakes and the sea." },
+      { label: "Infiltration", description: "Water that soaks down into the soil and becomes groundwater." },
+    ];
+    const links = ["Condensation produces Clouds", "Runoff leads to Infiltration"];
+    const out = await runMock("explain", { notes, topic: "Water cycle", concepts: ideas, links, explanation: "The vapour cools and turns back into tiny liquid droplets, which make clouds. Some water flows over the ground into rivers and some soaks down into the soil." });
+    const gaps = out.missing.map((m) => m.idea);
+    expect(gaps).not.toContain("Condensation produces Clouds");
+    expect(gaps).toContain("Runoff leads to Infiltration");
+  });
 });

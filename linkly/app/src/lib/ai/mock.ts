@@ -1002,20 +1002,33 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
 function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
   const covered: string[] = [];
   const missing: TaskOut<"explain">["missing"] = [];
-  const said = new Set(words(input.explanation).map(stem));
+  const stemsOf = (text: string) => new Set(words(text).map(stem));
+  const said = stemsOf(input.explanation);
   // Described without its name ("the droplets get heavy and fall as rain or snow" is precipitation): most of
   // what the notes say about it, in at least three words.
-  const described = (desc: string) => {
+  const described = (desc: string, heard = said) => {
     const d = [...new Set(words(desc).map(stem))];
-    const hit = d.filter((w) => said.has(w)).length;
+    const hit = d.filter((w) => heard.has(w)).length;
     return hit >= 3 && hit / d.length >= 0.4;
   };
+  const touches = (text: string, c: { label: string; description?: string }) => overlap(text, c.label) > 0 || (!!c.description && described(c.description, stemsOf(text)));
   for (const c of input.concepts) {
-    if (overlap(input.explanation, c.label) > 0 || (c.description && described(c.description))) covered.push(c.label);
+    if (touches(input.explanation, c)) covered.push(c.label);
     else missing.push({ idea: c.label, fix: c.description || bestSentences(input.notes, c.label, 1)[0] || c.label });
   }
+  // A link is explained when one sentence, or two in a row, says how its two ideas connect, by name or by
+  // what they are ("the vapour cools into droplets, which make clouds" is condensation producing clouds).
+  const told = sentences(input.explanation);
+  const cause = /\b(which|so|then|because|therefore|leads? to|causes?|makes?|produces?|forms?|results? in|turns? into)\b/i;
+  const linkSaid = (st: string) => {
+    const ends = input.concepts.filter((c) => st.toLowerCase().includes(c.label.toLowerCase()));
+    if (ends.length < 2) return false;
+    const [a, b] = ends;
+    // One sentence with both, or one idea closing a sentence and the other in the next one that follows on.
+    return told.some((x, i) => (touches(x, a) && touches(x, b) && cause.test(x)) || (i > 0 && cause.test(x) && ((touches(told[i - 1], a) && touches(x, b)) || (touches(told[i - 1], b) && touches(x, a)))));
+  };
   for (const st of input.links) {
-    if (overlap(input.explanation, st) >= 0.6) continue;
+    if (overlap(input.explanation, st) >= 0.6 || linkSaid(st)) continue;
     if (missing.length >= 6) break;
     if (!missing.some((m) => st.includes(m.idea))) missing.push({ idea: st, fix: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
   }
