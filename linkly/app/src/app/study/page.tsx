@@ -148,10 +148,11 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practise${waiting ? ` ${waiting}` : ""}: ${nb.title}`}
-                className="inline-flex h-10 shrink-0 items-center rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
+                aria-label={`Practise ${nb.title}${waiting ? `, ${waiting} due today` : ""}`}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
-                {waiting ? `Practise ${waiting}` : "Practise"}
+                Practise
+                {!!waiting && <span className="font-normal tabular-nums text-text-2">{waiting} today</span>}
               </Link>
             </li>
           );

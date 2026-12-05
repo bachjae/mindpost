@@ -204,7 +204,7 @@ export default function PrivacyPage() {
           <section className="pt-6">
             <h2 className="text-[1.0625rem]">Contact</h2>
             <p className="mono mt-2.5 text-[0.875rem] text-text-2">
-              privacy@linkly.app <span className="font-sans text-muted">(placeholder: set a real inbox before public launch)</span>
+              <a href="mailto:bachjae08@gmail.com" className="underline-offset-4 hover:underline">bachjae08@gmail.com</a>
             </p>
           </section>
         </div>

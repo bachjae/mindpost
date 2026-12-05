@@ -72,9 +72,11 @@ function Practise({ id, n }: { id: string; n: number }) {
   return (
     <Link
       href={`/review?nb=${id}`}
-      className="ml-2 hidden h-11 items-center rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
+      aria-label={`Practise, ${n} due today`}
+      className="ml-2 hidden h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
     >
-      Practise {n}
+      Practise
+      <span className="font-normal tabular-nums opacity-75">{n} today</span>
     </Link>
   );
 }
