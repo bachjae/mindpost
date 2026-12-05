@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Plus } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { setEffects } from "@/lib/fx";
@@ -60,10 +61,7 @@ export function StreakChip({ className }: { className?: string }) {
     <Link
       href="/study"
       aria-label={`${streak} day streak${today ? "" : ", not yet studied today"}`}
-      className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] tabular-nums text-text-2 transition-colors hover:bg-surface-3 hover:text-text",
-        className,
-      )}
+      className={cn("inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] tabular-nums text-text-2 transition-colors hover:bg-surface-3 hover:text-text", className)}
     >
       <Icon3D name="flame" className={cn("size-5", !today && "opacity-55 grayscale")} />
       {streak}
@@ -207,9 +205,9 @@ export function AppShell({
               aria-label="New notes"
               title="New notes"
               aria-current={pathname.startsWith("/new") ? "page" : undefined}
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface shadow-[var(--shadow)] transition-transform hover:scale-105"
+              className="press flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text transition-colors hover:border-border-strong"
             >
-              <Icon3D name="notes" className="size-7" />
+              <Plus weight="bold" className="size-4" aria-hidden />
             </Link>
           </div>
 
@@ -336,7 +334,10 @@ export function AppShell({
                   href={href}
                   aria-label={href === "/new" ? "Add notes" : label}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors", active ? "bg-surface pl-2.5 pr-4 font-semibold text-text shadow-[var(--shadow)]" : "w-14 text-text-2")}
+                  className={cn(
+                    "flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors",
+                    active ? "bg-surface pl-2.5 pr-4 font-semibold text-text shadow-[var(--shadow)]" : "w-14 text-text-2",
+                  )}
                 >
                   <span className="relative flex">
                     <Icon3D name={icon} className="size-8" />
@@ -346,14 +347,14 @@ export function AppShell({
                 </Link>
               );
             })}
-          <Link
-            href="/talk"
-            aria-label="Talk"
-            aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
-            className="ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)]"
-          >
-            <Icon3D name="mic" className="size-8" />
-          </Link>
+            <Link
+              href="/talk"
+              aria-label="Talk"
+              aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
+              className="ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)]"
+            >
+              <Icon3D name="mic" className="size-8" />
+            </Link>
           </div>
         </nav>
       )}

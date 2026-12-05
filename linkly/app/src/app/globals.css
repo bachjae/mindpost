@@ -741,6 +741,21 @@ a.link:hover, .link:hover { text-decoration-thickness: 2px; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .animate-blink { animation: blink 1.2s ease-in-out infinite; }
 
+@keyframes menu { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+.animate-menu { animation: menu 0.16s cubic-bezier(.16, 1, .3, 1) backwards; }
+
+/* A press you can feel: primary pills and buttons sink a hair while held (Linear, Vercel). */
+:where(a, button).press:active,
+:where(a, button)[class*="bg-primary"]:not(:disabled):active { transform: scale(0.97); }
+:where(a, button).press { transition-property: color, background-color, border-color, transform; transition-duration: 150ms; }
+:where(a, button)[class*="bg-primary"] { transition-property: color, background-color, transform; transition-duration: 150ms; }
+
+/* The day's arc draws itself in, then its pointer lands. */
+@keyframes arc-draw { from { stroke-dashoffset: 1; } }
+.arc-draw { stroke-dasharray: 1; animation: arc-draw 0.9s cubic-bezier(.16, 1, .3, 1) 0.1s backwards; }
+@keyframes arc-tip { from { opacity: 0; } }
+.arc-tip { animation: arc-tip 0.3s ease-out 0.75s backwards; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

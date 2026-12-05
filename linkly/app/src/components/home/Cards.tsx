@@ -31,8 +31,9 @@ export function ProgressArc({ value, label, compact = false }: { value: number; 
           const [bx, by] = at(d, R + (compact ? 6 : 4));
           return <line key={d.toFixed(2)} x1={ax} y1={ay} x2={bx} y2={by} stroke="var(--text-2)" strokeOpacity={0.55} strokeWidth={compact ? 2.75 : 1.75} />;
         })}
-      {v > 0 && <path d={`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="var(--orange)" strokeWidth={compact ? 10 : 7} strokeLinecap="round" />}
+      {v > 0 && <path className="arc-draw" pathLength={1} d={`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="var(--orange)" strokeWidth={compact ? 10 : 7} strokeLinecap="round" />}
       <path
+        className="arc-tip"
         d="M-6 -21H6L0 -10Z"
         fill="var(--orange)"
         stroke="var(--orange)"
@@ -56,6 +57,12 @@ export function ProgressCard({ value, figure, unit, note, children, className, c
         <span aria-hidden className="disc -top-3.5 right-5 size-32 bg-[var(--pop-4)] sm:-top-5 sm:right-10 sm:size-60" />
         <span aria-hidden className="disc bottom-2 left-[30%] size-28 bg-[var(--pop-2)] sm:bottom-3 sm:size-48" />
         <div className="frost relative grid h-full grid-cols-[1.3fr_1fr] items-center overflow-hidden rounded-[1.75rem] sm:grid-cols-[1.1fr_1fr]">
+          {/* A label to anchor the card, the way a widget says what it is before what it shows. */}
+          <p className="ui absolute left-7 top-5.5 hidden text-[0.8125rem] text-text-2 sm:block" suppressHydrationWarning>
+            <span className="font-medium text-text">Today</span>
+            <span aria-hidden> · </span>
+            {new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+          </p>
           <div className="min-w-0 py-4.5 pl-4 text-center sm:py-5 sm:pl-7">
             <div className="mx-auto max-w-[20rem]">{arc}</div>
             <div className={cn("relative", figure.length > 4 ? "-mt-[2%]" : "-mt-[12%]")}>
