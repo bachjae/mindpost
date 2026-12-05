@@ -25,7 +25,7 @@ function NotebookLink({ nb, profile, roomy }: { nb: Notebook; profile: Profile; 
 
   return (
     <Link href={`/nb/${nb.id}`} className="group block h-full rounded-[1.5rem]">
-      <NotebookCard compact roomy={roomy} art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={sub} ready={waiting > 0 ? `${waiting} ready` : "Up to date"} />
+      <NotebookCard compact roomy={roomy} art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={sub} ready={waiting > 0 ? `${waiting} today` : "Up to date"} />
     </Link>
   );
 }
