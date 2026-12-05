@@ -50,7 +50,7 @@ export function LegalPage({ title, updated, intro, current, children }: { title:
             const id = slug(s.props.title);
             return (
               <section key={id} id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-8 gap-3 border-t border-border py-8 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-10 sm:py-10">
-                <h2 id={`${id}-h`} className="text-[1.375rem] leading-snug">
+                <h2 id={`${id}-h`} className="serif text-[1.5rem] leading-snug">
                   {s.props.title}
                 </h2>
                 <div className="max-w-[40rem] space-y-3 text-[1rem] leading-[1.75] text-text-2 sm:pt-0.5">{s.props.children}</div>
