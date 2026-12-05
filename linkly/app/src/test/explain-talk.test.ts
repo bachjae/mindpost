@@ -10,10 +10,19 @@ const NOTES = `> **In short:** These notes cover evaporation, condensation, runo
 - **Runoff**: water that flows over the land surface into streams and rivers and returns to the ocean.`;
 
 type Msg = { role: "student" | "lin"; text: string };
-const talk = (messages: Msg[]) =>
-  runMock("chat", TASKS.chat.in.parse({ notes: NOTES, messages, mode: "explain", realAttempts: 0, allowReveal: false, goal: "" })) as Promise<TaskOut<"chat">>;
+const talk = (messages: Msg[]) => runMock("chat", TASKS.chat.in.parse({ notes: NOTES, messages, mode: "explain", realAttempts: 0, allowReveal: false, goal: "" })) as Promise<TaskOut<"chat">>;
 
 describe("Explain mode without AI", () => {
+  it("answers a two-idea question from both, without repeating a line", async () => {
+    const notes = `${NOTES}\n\nEvaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.`;
+    const r = (await runMock(
+      "chat",
+      TASKS.chat.in.parse({ notes, messages: [{ role: "student", text: "How does evaporation relate to condensation?" }], mode: "explain", realAttempts: 0, allowReveal: false, goal: "" }),
+    )) as TaskOut<"chat">;
+    expect(r.message).toMatch(/sun heats/i);
+    expect(r.message).toMatch(/tiny droplets/i);
+    expect(r.message.match(/sun heats/gi)?.length).toBe(1);
+  });
   it("answers from the line that defines the term, not the overview", async () => {
     const r = await talk([{ role: "student", text: "What is condensation?" }]);
     expect(r.message.startsWith("Condensation") || r.message.includes("tiny droplets")).toBe(true);

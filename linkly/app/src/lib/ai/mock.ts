@@ -79,9 +79,23 @@ function bestSentences(notes: string, query: string, k = 2, tight = false): stri
     })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || (tight ? b.density - a.density : 0))
-    .slice(0, k)
+    .filter((x, i, all) => all.findIndex((y) => same(y.s) === same(x.s)) === i) // the same line in the notes and the guide counts once
+    .reduce<{ s: string; score: number }[]>((picked, x, _i, all) => {
+      if (picked.length >= k || picked.includes(x)) return picked;
+      // After the best line, prefer one that covers a word of the question the picks so far don't.
+      const covered = new Set(words(picked.map((p) => p.s).join(" ")).map(stem));
+      const fresh = (t: string) => words(query).some((w) => !covered.has(stem(w)) && words(t).map(stem).includes(stem(w)));
+      const next = picked.length ? (all.find((y) => !picked.includes(y) && fresh(y.s)) ?? x) : x;
+      return [...picked, next];
+    }, [])
     .map((x) => x.s);
 }
+
+const same = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/\*\*|[^a-z0-9 ]/g, "")
+    .trim();
 
 function quote(s: string) {
   return s.split(/\s+/).slice(0, 20).join(" ");
