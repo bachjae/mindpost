@@ -214,7 +214,6 @@ export function AppShell({
 
           <nav aria-label="Main" className="mt-4 flex shrink-0 flex-col gap-1 tiny:mt-2.5 tiny:gap-0">
             {TABS.filter((t) => t.href !== "/new").map(({ href, label, icon, match }) => {
-              // Inside a notebook it's the notebook's own row that is lit, not Home.
               // On a notebook, its own row below is the one that lights up.
               const active = match(pathname) && !pathname.startsWith("/nb/");
               return (
