@@ -1034,4 +1034,4 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-electron { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
 .visual-cell { fill: var(--surface); stroke: var(--border); }
 .visual-cell-alt { fill: rgba(63, 138, 90, 0.12); stroke: var(--border); @variant dark { fill: rgba(130, 197, 154, 0.16); } }
-.visual-weight { fill: var(--text-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.visual-weight { fill: var(--text-2); paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }

@@ -385,7 +385,7 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   const ys = raw.map((p) => p.y);
   const [a0, a1, b0, b1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   // Scale so nodes sit well apart, then fit in a frame of about 620 × 420.
-  const gap = 110;
+  const gap = names.length <= 4 ? 175 : names.length <= 7 ? 140 : 110;
   const near = Math.min(
     ...raw.flatMap((p, i) => raw.slice(i + 1).map((q) => Math.hypot(p.x - q.x, p.y - q.y))),
   );
@@ -433,7 +433,10 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       const s0 = { x: p.x + ux * (R + 2) * k, y: p.y + uy * (R + 2) * k };
       const e0 = { x: q.x - ux * (R + (l.dir ? 4 : 2)) * k, y: q.y - uy * (R + (l.dir ? 4 : 2)) * k };
       const c = { x: (s0.x + e0.x) / 2 - uy * bow, y: (s0.y + e0.y) / 2 + ux * bow };
-      return { d: `M${s0.x} ${s0.y}Q${c.x} ${c.y} ${e0.x} ${e0.y}`, mid: { x: 0.25 * s0.x + 0.5 * c.x + 0.25 * e0.x, y: 0.25 * s0.y + 0.5 * c.y + 0.25 * e0.y }, s: s0, c, e: e0, c1: null };
+      const m = { x: 0.25 * s0.x + 0.5 * c.x + 0.25 * e0.x, y: 0.25 * s0.y + 0.5 * c.y + 0.25 * e0.y };
+      // A bowed pair's numbers sit just outside their own curve, so the two never touch.
+      const off = bow ? 11 * k : 0;
+      return { d: `M${s0.x} ${s0.y}Q${c.x} ${c.y} ${e0.x} ${e0.y}`, mid: { x: m.x - uy * off, y: m.y + ux * off }, s: s0, c, e: e0, c1: null };
     };
     return { i, l, loop: false, path };
   });
@@ -469,7 +472,7 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       </g>
       {edges.map((e) =>
         e.l.l.label.trim() && !e.l.l.detail.trim() ? (
-          <text key={`w${e.i}`} x={mm.x(e.path(1 / mm.s).mid.x)} y={mm.y(e.path(1 / mm.s).mid.y)} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="600" className="visual-tick visual-weight" style={{ fontVariantNumeric: "tabular-nums" }}>
+          <text key={`w${e.i}`} x={mm.x(e.path(1 / mm.s).mid.x)} y={mm.y(e.path(1 / mm.s).mid.y)} textAnchor="middle" dominantBaseline="central" fontSize="12.5" fontWeight="600" className="visual-tick visual-weight" style={{ fontVariantNumeric: "tabular-nums" }}>
             {clip(e.l.l.label.trim(), 10)}
           </text>
         ) : null,
