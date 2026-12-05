@@ -116,7 +116,7 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
   const nb = notebooks.find((n) => n.id === q.nbId);
   return (
     <Stage hue={nb ? hueFor(nb) : 0} disc={false}>
-      <SessionBar back={exit} title="Review" value={progress} count={`${at + 1} of ${queue.length}`} />
+      <SessionBar narrow back={exit} title="Review" value={progress} count={`${at + 1} of ${queue.length}`} />
       <LessonQuestion
         key={q.key}
         q={q}
