@@ -188,6 +188,15 @@ E2E_CLOUD_URL=http://localhost:3000 npx playwright test e2e/cloud.spec.ts
   In the **Android app** this is automatic instead: the app itself notices the apps opening (usage access), so there is
   no phone automation to set up. See [`mobile/README.md`](mobile/README.md#scroll-guard-native).
 
+- **Earn your scroll time** (*Settings → Scrolling*, off by default): the distracting apps stay locked each day until
+  the daily answers are done (default 10; it opens early on days with less to review). Each finished study set then
+  earns minutes for them, more for a better score: 90%+ earns 8 min, 70 to 89% earns 5, 50 to 69% earns 3, and under
+  50% takes 2 back (the per-set minutes, the daily answers and the penalty are settings). A set is 10 answers; shorter
+  ones earn their share, from 5 up. The bank holds at most 60 minutes, never goes below zero and resets at midnight.
+  One 5-minute emergency pass a day. Studying itself is never locked. Rules live in `app/src/lib/earn.ts`.
+  The **Android app** enforces it (the native guard counts time in the apps and brings Mindpost back at zero). A website
+  and iPhone can't lock other apps, so there the lock and the minutes show on `/nudge`, which the phone automation opens.
+
 ## Android app
 
 The Android app bundles the whole app (no website redirect) and is released on GitHub: push a tag like `v1.0.0` and

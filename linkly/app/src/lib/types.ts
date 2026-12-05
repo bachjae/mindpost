@@ -1,5 +1,6 @@
 // Core data model. A notebook is stored as one JSON document (local or cloud).
 import type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough } from "./ai/schemas";
+import type { EarnDay, EarnSettings } from "./earn";
 export type { Diagram, Level, Rephrase, Sketch, Style, Walkthrough };
 
 export type LinkType =
@@ -325,6 +326,10 @@ export interface Profile {
   distractingApps?: string[];
   /** Scroll guard: local times ("HH:MM") for reminders. Whether pushes are on is per device. */
   scrollTimes?: string[];
+  /** Earned scroll time: lock the distracting apps until today's reviews are done, and earn minutes by studying (lib/earn.ts). */
+  earn?: Partial<EarnSettings>;
+  /** Earned scroll time: today's bank (minutes earned and spent). */
+  earnDay?: EarnDay;
   /** Answers on a later day, by the method last used on the item: how many, and how many right. */
   methods?: Partial<Record<StudyMethod, { n: number; ok: number }>>;
   /** The method last used on each item, and the day. The most recent few hundred. */

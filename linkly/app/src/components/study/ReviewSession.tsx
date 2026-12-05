@@ -10,6 +10,7 @@ import { cn, currentStreak } from "@/lib/util";
 import { Finish, pill, quietPill, Stage, Tally, textButton } from "../practice/Stage";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
 import { SessionBar } from "./SessionBar";
+import { SetReward } from "../EarnedTime";
 
 const keyOf = (i: QueueItem) => (i.kind === "link" ? i.linkId : i.mythId);
 
@@ -103,6 +104,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
             </>
           }
         >
+          <SetReward result={stats.done ? { kind: "review", right: stats.correct, of: stats.done, cleared: left === 0 } : null} />
           {streak > 0 && (
             <p className="mt-4 flex justify-center">
               <Tally icon="flame">

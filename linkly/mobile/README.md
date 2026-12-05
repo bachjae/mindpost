@@ -41,3 +41,15 @@ cd android && ./gradlew assembleRelease
 
 Keep the release key safe: Android only installs updates signed with the same key.
 If Maven Central rate-limits the build, add `--init-script maven-mirror.gradle` (a Google mirror of Maven Central).
+
+## Scroll guard (native)
+
+`ScrollGuardService` watches which app comes to the front (Usage access) while the screen is on. When the student
+opens one of their distracting apps and reviews are waiting, Mindpost comes up first: straight away with
+"Display over other apps", otherwise as a notification. Then it leaves that app alone for 20 minutes.
+
+With **Earn your scroll time** on (Settings), it is a lock instead: the apps open only once the web app says today's
+answers are done, and only while minutes are banked. The service counts the time spent in them (`GuardPrefs`,
+`earn_spent`) and brings Mindpost back when the bank runs out. The web app sends the gate and the minutes earned
+through `configure({ earn })` within a second of a set ending, and reads the time spent back from `status()`.
+A hard lock needs "Display over other apps"; without it the student gets a notification every 30 seconds.

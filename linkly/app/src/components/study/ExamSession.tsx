@@ -14,6 +14,7 @@ import { Confetti, Finish, OptionBody, optionClass, pill, ruledList, quietPill, 
 import { Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { studyText } from "@/lib/notebook";
+import { SetReward } from "../EarnedTime";
 import { SessionBar } from "./SessionBar";
 
 type Q = TaskOut<"exam">["questions"][number];
@@ -216,6 +217,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 </div>
                 <Icon3D name={pct >= 70 ? "trophy" : "medal"} className="hidden size-28 sm:block" />
               </div>
+              <SetReward result={{ kind: "exam", right: score, of: questions.length }} />
               {byTopic.length > 1 && (
                 <table className="ui mt-5 w-full border-t border-border text-left text-[0.9375rem] low:mt-3">
                   <tbody className="divide-y divide-border">
