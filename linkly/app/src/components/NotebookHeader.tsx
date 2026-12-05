@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PENDING_LABEL } from "@/lib/enrich";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { standing } from "@/lib/learner";
-import { daysUntilExam, practiceCounts } from "@/lib/srs";
+import { daysUntilExam } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { cn } from "@/lib/util";
 import { Art3D } from "./Art3D";
 import { artFor } from "./NotebookArt";
@@ -72,7 +73,7 @@ function Practise({ id, n }: { id: string; n: number }) {
   return (
     <Link
       href={`/review?nb=${id}`}
-      aria-label={`Practise, ${n} due today`}
+      aria-label={`Practise, ${n} waiting`}
       className="ml-2 hidden h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
     >
       Practise

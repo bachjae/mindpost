@@ -9,8 +9,8 @@ import { TASKS } from "@/lib/ai/schemas";
 import { buildFeed } from "@/lib/feed";
 import { detectSource } from "@/lib/import/detect";
 import { addStudyCards, cardKey, emptyNotebook, quizCards, studyCards, studyText } from "@/lib/notebook";
-import { maskTerm, pickPop, popQuestions, sameAnswer, typable } from "@/lib/pop";
-import { knownShare, practiceCounts, schedule } from "@/lib/srs";
+import { maskTerm, pickPop, popQuestions, practiceCounts, recordTerm, sameAnswer, typable } from "@/lib/pop";
+import { knownShare, schedule } from "@/lib/srs";
 import { cardsFromGuide, guideProblems, guideSource, mergeGuides, missedParts, parseGuide, readGuideText } from "@/lib/studyGuide";
 import { recordStudy } from "@/lib/util";
 import { cutAtPauses } from "@/lib/voice/file";
@@ -352,10 +352,21 @@ describe("cards, counts and points", () => {
     nb.flashcards = studyCards(Array.from({ length: 30 }, (_, i) => ({ front: `Term ${i}`, back: "meaning of it" })), 80);
     nb.quiz = quizCards([{ question: "Q?", options: ["a", "b", "c", "d"], answer: 0, why: "" }]);
     const c = practiceCounts([nb], { dailyNew: 10 });
-    expect(c).toEqual({ due: 0, fresh: 11, waiting: 11 });
+    expect(c).toEqual({ due: 0, fresh: 10, waiting: 10 });
     expect(knownShare(nb)).toBe(0);
     nb.quiz[0].card = schedule(null, 4);
     expect(knownShare(nb)).toBeGreaterThan(0);
+  });
+
+  it("counts a term asked two ways once, and answering it clears both", () => {
+    const nb = emptyNotebook("Water");
+    nb.flashcards = studyCards([{ front: "Evaporation", back: "water turns into vapor in the sun" }], 80);
+    nb.quiz = quizCards([{ question: "What does “Evaporation” mean?", options: ["water turns into vapor", "b", "c", "d"], answer: 0, why: "" }]);
+    expect(practiceCounts([nb])).toEqual({ due: 0, fresh: 1, waiting: 1 });
+    const after = recordTerm(nb, { kind: "choice", id: nb.quiz[0].id }, 3);
+    expect(after.quiz![0].card).not.toBeNull();
+    expect(after.flashcards![0].card).not.toBeNull();
+    expect(practiceCounts([after as typeof nb]).waiting).toBe(0);
   });
 
   it("every answer earns points, right ones more, and levels get further apart", () => {

@@ -2,7 +2,7 @@
 // The ways to study a notebook, beside its notes: an object, a word, and nothing else.
 import Link from "next/link";
 import { Icon3D, type Icon3DName } from "@/components/Icon3D";
-import { practiceCounts } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { Notebook } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -18,7 +18,7 @@ export function StudyPanel({ nb, className }: { nb: Notebook; className?: string
   const map = nb.maps[0];
   const ways: Way[] = [
     // On phones the header has no room for it, and it goes where Quiz goes: it takes Quiz's place.
-    { label: "Practise", aria: `Practise, ${waiting} due today`, href: `/review?nb=${nb.id}`, icon: "bolt", off: !waiting, only: "phone", main: true },
+    { label: "Practise", aria: `Practise, ${waiting} waiting`, href: `/review?nb=${nb.id}`, icon: "bolt", off: !waiting, only: "phone", main: true },
     { label: "Learn", aria: "Learn step by step", href: `/session?mode=lesson&nb=${nb.id}`, icon: "books", off: !nb.guide },
     { label: "Flashcards", href: `/feed?nb=${nb.id}`, icon: "cards", n: cards, off: !cards && !nb.maps.some((m) => m.links.length) },
     { label: "Quiz", href: `/review?nb=${nb.id}`, icon: "bulb", n: quiz, off: !quiz && !cards, only: waiting ? "wide" : undefined },

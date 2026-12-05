@@ -12,7 +12,8 @@ import { TodayCard } from "@/components/TodayCard";
 import { PENDING_LABEL } from "@/lib/enrich";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { standing } from "@/lib/learner";
-import { daysUntilExam, practiceCounts } from "@/lib/srs";
+import { daysUntilExam } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import type { Notebook, Profile } from "@/lib/types";
 import { cn } from "@/lib/util";
 

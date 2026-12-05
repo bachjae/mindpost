@@ -4,8 +4,7 @@ import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
-import { sameAnswer, type PopQuestion } from "@/lib/pop";
-import { schedule } from "@/lib/srs";
+import { recordTerm, sameAnswer, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy, tidyQuestion } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
@@ -18,11 +17,7 @@ export function useRecordAnswer() {
     (q: PopQuestion, right: boolean, run = 0): number => {
       const now = new Date();
       const rating = right ? 3 : 1;
-      updateNotebook(q.nbId, (cur) =>
-        q.kind === "choice"
-          ? { ...cur, updatedAt: now.toISOString(), quiz: (cur.quiz ?? []).map((x) => (x.id === q.id ? { ...x, card: schedule(x.card, rating, now) } : x)) }
-          : { ...cur, updatedAt: now.toISOString(), flashcards: (cur.flashcards ?? []).map((x) => (x.id === q.id ? { ...x, card: schedule(x.card, rating, now) } : x)) },
-      );
+      updateNotebook(q.nbId, (cur) => ({ ...recordTerm(cur, q, rating, now), updatedAt: now.toISOString() }));
       const bonus = right ? Math.min(5, Math.max(0, run - 1)) : 0;
       updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp: bonus }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
       fx(right ? "right" : "wrong");

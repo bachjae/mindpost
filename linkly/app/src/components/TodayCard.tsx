@@ -4,7 +4,8 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { ProgressCard } from "@/components/home/Cards";
 import { dueText } from "@/components/study/RecallCard";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { nextDue, practiceCounts } from "@/lib/srs";
+import { nextDue } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import type { Notebook } from "@/lib/types";
 import { dayKey } from "@/lib/util";
 

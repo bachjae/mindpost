@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { setEffects } from "@/lib/fx";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { practiceCounts } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { cn, currentStreak, dayKey } from "@/lib/util";
 import { prepareNaturalVoice, setReadVoice } from "@/lib/voice/speak";
 import { levelInfo } from "@/lib/xp";
@@ -123,7 +123,7 @@ export function AppShell({
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const level = levelInfo(profile.xp);
-  const due = ready ? practiceCounts(notebooks, profile).due : 0;
+  const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
 
   // The reading voice is a setting; speak() is called from many places, so it learns the choice here.
   useEffect(() => {

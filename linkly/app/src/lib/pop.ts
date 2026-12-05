@@ -1,8 +1,8 @@
 // Quick questions: one question at a time that the student answers by choosing (a quiz question) or by
 // typing (the term a definition describes). Used by the pop quiz that appears while using the app, the
 // Home widget, and Practice. No AI call: typed answers are checked here, forgiving small spelling slips.
-import { dueQuiz, isDue, newQuiz, retrievability } from "./srs";
-import type { Notebook, StudyCard } from "./types";
+import { dueQuiz, isDue, newQuiz, retrievability, schedule } from "./srs";
+import type { Notebook, Rating, StoredCard, StudyCard } from "./types";
 
 export type PopQuestion =
   | { kind: "choice"; key: string; nbId: string; id: string; topic: string; question: string; options: string[]; answer: number; why: string; fresh: boolean }
@@ -178,4 +178,62 @@ export function termQuestions(terms: { term: string; def: string }[], max = 6): 
     }
     return { question: `What does “${t.term.trim()}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
   });
+}
+
+/** What a quiz question asks about: the term for "What does X mean?" and "Which term means …?", else itself. */
+function quizTerm(q: { id: string; question: string; options: string[]; answer: number }): string {
+  const m = q.question.match(/^What does “(.+)” mean\?$/);
+  if (m) return norm(m[1]);
+  if (/^Which term means\b/.test(q.question) && q.options[q.answer]) return norm(q.options[q.answer]);
+  return `q-${q.id}`;
+}
+
+export type TermWay = { kind: "card" | "quiz"; id: string; card: StoredCard | null };
+
+/**
+ * A notebook's flashcards and quiz questions grouped by the term they ask about, so one term asked three
+ * ways is one thing to practise, not three.
+ */
+export function termGroups(nb: Pick<Notebook, "flashcards" | "quiz">): TermWay[][] {
+  const groups = new Map<string, TermWay[]>();
+  const put = (k: string, w: TermWay) => groups.set(k, [...(groups.get(k) ?? []), w]);
+  for (const c of nb.flashcards ?? []) put(norm(c.front.replace(/[?:]+$/, "")) || `c-${c.id}`, { kind: "card", id: c.id, card: c.card });
+  for (const q of nb.quiz ?? []) if (q.options.length >= 2 && q.answer < q.options.length) put(quizTerm(q), { kind: "quiz", id: q.id, card: q.card });
+  return [...groups.values()];
+}
+
+/** New terms a notebook introduces per day. */
+export const NEW_TERMS_PER_DAY = 10;
+
+/**
+ * What Practise has waiting, counted by term: `due` terms have a way that is due, `fresh` terms haven't been
+ * met yet (capped per notebook). Every "to practise" number in the app comes from here, so they agree.
+ */
+export function practiceCounts(notebooks: Notebook[], _profile?: unknown, now = new Date()): { due: number; fresh: number; waiting: number } {
+  let due = 0;
+  let fresh = 0;
+  for (const nb of notebooks) {
+    let newHere = 0;
+    for (const ways of termGroups(nb)) {
+      if (ways.some((w) => w.card && isDue(w.card, now))) due++;
+      else if (ways.every((w) => !w.card)) newHere++;
+    }
+    fresh += Math.min(NEW_TERMS_PER_DAY, newHere);
+  }
+  return { due, fresh, waiting: due + fresh };
+}
+
+/**
+ * Answering a term one way counts for its other ways that are due or new too, so a round clears what it
+ * covered. Returns the notebook with those ways rescheduled.
+ */
+export function recordTerm<T extends Pick<Notebook, "flashcards" | "quiz">>(nb: T, q: { kind: "choice" | "type"; id: string }, rating: Rating, now = new Date()): T {
+  const kind = q.kind === "choice" ? "quiz" : "card";
+  const group = termGroups(nb).find((ways) => ways.some((w) => w.kind === kind && w.id === q.id)) ?? [{ kind, id: q.id, card: null }];
+  const touch = new Set(group.filter((w) => (w.kind === kind && w.id === q.id) || !w.card || isDue(w.card, now)).map((w) => `${w.kind}:${w.id}`));
+  return {
+    ...nb,
+    flashcards: (nb.flashcards ?? []).map((x) => (touch.has(`card:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
+    quiz: (nb.quiz ?? []).map((x) => (touch.has(`quiz:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
+  };
 }
