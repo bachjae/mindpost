@@ -134,7 +134,7 @@ test("written answers: answer from memory, get marked, see the answer, miss come
   await page.goto(`/session?nb=${id}`);
   const q = page.getByRole("article").getByRole("heading", { level: 2 });
   await expect(q).not.toHaveText("Writing a question");
-  const total = Number((await page.getByLabel("Progress", { exact: true }).textContent())!.split("/")[1]);
+  const total = Number((await page.getByLabel("Progress", { exact: true }).textContent())!.split(" of ")[1]);
   expect(total).toBeGreaterThan(0);
   // A real answer.
   await page.getByLabel("Your answer", { exact: true }).fill(GOOD_ANSWER);
@@ -149,7 +149,7 @@ test("written answers: answer from memory, get marked, see the answer, miss come
     await expect(page.locator('[data-verdict="incorrect"]')).toBeVisible();
     await expect(page.getByText("The answer", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByLabel("Progress", { exact: true })).toContainText(`/ ${total + 1}`);
+    await expect(page.getByLabel("Progress", { exact: true })).toContainText(`of ${total + 1}`);
   }
   // With one connection the sitting ends by itself; with more, stop here.
   if (total > 1) await page.getByRole("button", { name: "Finish" }).click();

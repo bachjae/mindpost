@@ -112,7 +112,7 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   }
   const concepts = chosen.map((t) => {
     const s = firstSentence.get(t) ?? "";
-    return { label: titleCase(t), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
+    return { label: t.charAt(0).toUpperCase() + t.slice(1), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
   });
   const perMap = concepts.length > 12 ? Math.ceil(concepts.length / Math.ceil(concepts.length / 10)) : concepts.length;
   const maps: TaskOut<"extract">["maps"] = [];
