@@ -132,7 +132,8 @@ export function QuickQuestion({
         <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>
           {tidyQuestion(q.question)}
         </p>
-        <ul className={ruledList}>
+        {/* On the large card the rows run edge to edge, numbered, like the review screen. */}
+        <ul className={big ? "-mx-5 divide-y divide-border border-y border-border sm:-mx-9" : ruledList}>
           {q.options.map((o, i) => {
             const isAnswer = i === q.answer;
             const state: OptionState = !result ? "idle" : isAnswer ? "right" : i === picked ? "wrong" : "dim";
@@ -148,9 +149,11 @@ export function QuickQuestion({
                     mark(isAnswer);
                   }}
                   data-state={state}
-                  className={optionClass(state, big ? "sm:text-[1rem]" : undefined)}
+                  className={optionClass(state, big ? "px-5! sm:px-9! sm:text-[1rem]" : undefined)}
                 >
-                  <OptionBody state={state}>{typeset(o)}</OptionBody>
+                  <OptionBody state={state} index={big ? i : undefined}>
+                    {typeset(o)}
+                  </OptionBody>
                 </button>
               </li>
             );
