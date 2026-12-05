@@ -297,7 +297,7 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     const pts = l.through.map(get).filter((p) => !!p);
     const named = l.label.trim();
     // A side with its own meaning (sin θ, the hypotenuse) gets a colour, and so does its name.
-    const tone = named && l.detail.trim() && l.kind === "segment" ? (tones++ % 3) + 1 : 0;
+    const tone = named && l.detail.trim() && l.kind === "segment" ? [1, 3, 2][tones++ % 3] : 0;
     const tell = (x: number, y: number) => {
       if (!named) return;
       if (l.detail.trim()) entries.push(entry(`l${i}`, named, l.detail, x, y, ideas, true, tone || undefined));

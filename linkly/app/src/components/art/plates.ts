@@ -373,7 +373,7 @@ export const PLATES: Plate[] = [
       { id: "pair", name: "Base pair", about: "A on one strand pairs with T, and G with C, across the helix.", match: /base pair|complementary|adenine|thymine|guanine|cytosine|\bbases?\b/i, x: 306, y: 305 },
       { id: "hbonds", name: "Hydrogen bonds", about: "Weak bonds that hold the two bases of a pair together.", match: /hydrogen bond/i, x: 296, y: 440, optional: true },
       { id: "nucleotide", name: "Nucleotide", about: "One unit: a sugar, a phosphate and a base.", match: /nucleotide/i, x: 195, y: 182, optional: true },
-      { id: "helix", name: "Double helix", about: "Two strands that run in opposite directions, twisted around each other.", match: /double helix|helix|antiparallel|strand/i, x: 373, y: 443 },
+      { id: "helix", name: "Double helix", about: "Two strands that run in opposite directions, twisted around each other.", match: /double helix|helix|antiparallel|strand/i, x: 390, y: 652 },
     ],
   },
   {
@@ -382,10 +382,10 @@ export const PLATES: Plate[] = [
     topic: /\b(virus\w*|viral|influenza|flu|virion|enveloped)\b/i,
     not: /computer virus|malware/i,
     src: "/atlas/virus.svg",
-    box: [20, 5, 270, 315],
+    box: [0, -4, 326, 336],
     credit: SERVIER,
     parts: [
-      { id: "envelope", name: "Envelope", about: "A fatty membrane taken from the host cell it budded out of.", match: /envelope|lipid|membrane/i, x: 46, y: 132 },
+      { id: "envelope", name: "Envelope", about: "A fatty membrane taken from the host cell it budded out of.", match: /envelope|lipid|membrane/i, x: 40, y: 150 },
       { id: "ha", name: "Haemagglutinin", about: "Spike protein that grabs the host cell so the virus can get in.", match: /h(a)?emagglutinin|\bha\b|spike|attach/i, x: 238, y: 115 },
       { id: "na", name: "Neuraminidase", about: "Enzyme that cuts new viruses free from the host cell.", match: /neuraminidase|\bna\b|release/i, x: 248, y: 59 },
       { id: "matrix", name: "Matrix protein", about: "A protein layer under the envelope that gives the virus its shape.", match: /matrix|capsid|\bm1\b|protein coat/i, x: 86, y: 148 },

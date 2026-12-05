@@ -157,7 +157,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
         ].map((c, k) => ({ ...c, w, h: H, k }));
         const cost = (c: (typeof cands)[number]) => {
           let v = c.k * 2;
-          for (const b of placed) v += over(c, b) * 12;
+          for (const b of placed) v += over(c, { x: b.x - 5, y: b.y - 2, w: b.w + 10, h: b.h + 4 }) * 12;
           at.forEach((p, j) => {
             if (j !== i) v += over(c, { x: p.x - 7, y: p.y - 7, w: 14, h: 14 }) * 6;
           });
