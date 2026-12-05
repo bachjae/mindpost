@@ -4,7 +4,7 @@ import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
-import { recordTerm, sameAnswer, type PopQuestion } from "@/lib/pop";
+import { recordTerm, sameAnswer, spelledRight, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy, tidyQuestion } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
@@ -91,7 +91,14 @@ export function QuickQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, result, autoFocus]);
 
-  const why = q.kind === "choice" ? q.why : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
+  const why =
+    q.kind === "choice"
+      ? q.why
+      : result && !result.right && typed.trim()
+        ? `You wrote \u201c${typed.trim()}\u201d.`
+        : result?.right && !spelledRight(typed, q.answer)
+          ? `Spelled ${q.answer}.`
+          : "";
   // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
   const after = (
     <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>
@@ -101,7 +108,7 @@ export function QuickQuestion({
             <p role="status" className={cn("flex items-center gap-2 text-[1rem] font-medium", result.right ? "text-duo-text" : "text-miss-text")}>
               {result.right ? <CheckCircle weight="fill" aria-hidden className="size-5 shrink-0" /> : <XCircle weight="fill" aria-hidden className="size-5 shrink-0" />}
               {result.right ? "Right" : result.gaveUp ? "Here it is" : "Not quite"}
-              <span className="text-[0.8125rem] font-normal text-text-2">+{result.xp} XP</span>
+              {result.xp > 0 && <span className="text-[0.8125rem] font-normal text-text-2">+{result.xp} XP</span>}
             </p>
             {why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{why}</p>}
           </div>

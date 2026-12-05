@@ -34,18 +34,26 @@ function norm(s: string): string {
     .trim();
 }
 
+/** Edit distance where swapping two neighbouring letters ("teh") is one slip (Damerau, optimal string alignment). */
 function editDistance(a: string, b: string): number {
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let diag = prev[0];
-    prev[0] = i;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const cur = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diag = prev[j];
-      prev[j] = cur;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
-  }
-  return prev[b.length];
+  return d[a.length][b.length];
+}
+
+/** Typed exactly (case, articles and plurals aside), so there's no spelling to point out. */
+export function spelledRight(typed: string, answer: string): boolean {
+  const a = norm(typed);
+  const singular = (s: string) => s.replace(/(?<=\w{3})(es|s)\b/g, "");
+  return [answer, answer.replace(/\([^)]*\)/g, " ")].some((x) => {
+    const b = norm(x);
+    return !!b && (a === b || singular(a) === singular(b) || a.replace(/s\b/g, "") === b.replace(/s\b/g, ""));
+  });
 }
 
 /** Is the typed answer the same as the right one? Case, articles, plurals and a small typo don't matter. */
@@ -59,7 +67,8 @@ export function sameAnswer(typed: string, answer: string): boolean {
   // "Calvin cycle (light-independent reactions)": the part outside the brackets is enough.
   const plain = norm(answer.replace(/\([^)]*\)/g, " "));
   if (plain && plain !== b && sameAnswer(typed, plain)) return true;
-  const slack = b.length >= 9 ? 2 : b.length >= 5 ? 1 : 0;
+  // About one slip per eight letters: "photosinthesis" passes, "transportation" for "transpiration" doesn't.
+  const slack = b.length >= 16 ? 2 : b.length >= 5 ? 1 : 0;
   return slack > 0 && Math.abs(a.length - b.length) <= slack && editDistance(a, b) <= slack;
 }
 

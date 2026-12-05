@@ -3,7 +3,7 @@
 // buttons under a hairline at the bottom, where the verdict appears too. Everything is in the flow of the page, so the verdict can never sit on an answer.
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
-import { sameAnswer, type PopQuestion } from "@/lib/pop";
+import { sameAnswer, spelledRight, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { asSentence, cn, tidyQuestion } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";
@@ -186,6 +186,7 @@ export function LessonQuestion({
                   {result.right ? (result.streak >= 3 ? `Correct, ${result.streak} in a row` : "Correct") : result.gaveUp ? "Here's the answer" : "Not quite"}
                   {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                 </p>
+                {result.right && q.kind === "type" && !spelledRight(typed, q.answer) && <p className="mt-0.5 text-[0.9375rem] text-text">Spelled {q.answer}</p>}
                 {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
                 {q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{q.why}</p>}
               </div>

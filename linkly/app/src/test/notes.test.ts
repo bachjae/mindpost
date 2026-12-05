@@ -9,7 +9,7 @@ import { TASKS } from "@/lib/ai/schemas";
 import { buildFeed } from "@/lib/feed";
 import { detectSource } from "@/lib/import/detect";
 import { addStudyCards, cardKey, emptyNotebook, quizCards, studyCards, studyText } from "@/lib/notebook";
-import { maskTerm, pickPop, popQuestions, practiceCounts, recordTerm, sameAnswer, typable } from "@/lib/pop";
+import { maskTerm, pickPop, popQuestions, practiceCounts, recordTerm, sameAnswer, spelledRight, typable } from "@/lib/pop";
 import { knownShare, schedule } from "@/lib/srs";
 import { cardsFromGuide, guideProblems, guideSource, mergeGuides, missedParts, parseGuide, readGuideText } from "@/lib/studyGuide";
 import { recordStudy } from "@/lib/util";
@@ -275,6 +275,11 @@ describe("quick questions", () => {
     expect(sameAnswer("meiosis", "mitosis")).toBe(false);
     expect(sameAnswer("ADP", "ATP")).toBe(false);
     expect(sameAnswer("", "ATP")).toBe(false);
+    expect(sameAnswer("transportation", "Transpiration")).toBe(false);
+    expect(sameAnswer("transpiraton", "Transpiration")).toBe(true);
+    expect(sameAnswer("photosyntehsis", "Photosynthesis")).toBe(true);
+    expect(spelledRight("transpiraton", "Transpiration")).toBe(false);
+    expect(spelledRight("the ribosome", "Ribosomes")).toBe(true);
   });
 
   it("only short terms can be typed, and the term is blanked out of its own meaning", () => {
