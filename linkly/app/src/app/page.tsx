@@ -80,7 +80,7 @@ export default function Landing() {
       </header>
 
       <main>
-        <Hero next="today" />
+        <Hero />
 
         <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practise today, and which notebooks are ready.">
           <div className="flex h-[min(58svh,32rem)] flex-col sm:h-[min(62svh,34rem)]">

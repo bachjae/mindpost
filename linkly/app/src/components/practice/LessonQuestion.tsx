@@ -85,8 +85,8 @@ export function LessonQuestion({
     asked.length > 220 ? "text-[1.25rem] sm:text-[1.375rem]" : asked.length > 130 ? "text-[1.375rem] sm:text-[1.625rem] low:text-[1.25rem]" : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]";
 
   return (
-    <div data-testid="review-question" data-kind={q.kind} className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col">
-      <div className="animate-rise my-auto py-6 low:py-2">
+    <div data-testid="review-question" data-kind={q.kind} className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col sm:justify-center sm:pb-[6svh]">
+      <div className="animate-rise my-auto py-6 sm:my-0 low:py-2">
         <p className="ui flex min-w-0 items-center gap-2 text-[0.8125rem] text-text-2">
           <span className="min-w-0 truncate">{nb ? nb.title : q.topic}</span>
           <span aria-hidden className="text-muted">
@@ -151,8 +151,9 @@ export function LessonQuestion({
         )}
       </div>
 
-      {/* The buttons, then the verdict, in the same place under a hairline. Room is kept for it when the window has any to spare. */}
-      <div ref={dockRef} className="flex shrink-0 scroll-mb-4 flex-col justify-end pt-4 [@media(min-height:46rem)]:min-h-36 [@media(min-height:46rem)]:sm:min-h-28">
+      {/* The buttons, then the verdict, in the same place. On a phone they sit at the bottom, in reach of a thumb; on a wider screen
+         they follow the answers, so the question, answers and buttons read as one block. Room is kept for the verdict. */}
+      <div ref={dockRef} className="flex shrink-0 scroll-mb-4 flex-col justify-end pt-4 sm:justify-start sm:pt-6 [@media(min-height:46rem)]:min-h-36 [@media(min-height:46rem)]:sm:min-h-28">
         {!result ? (
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
             <button type="button" onClick={() => mark(true)} className={cn(textButton, "-ml-3.5 h-11")}>

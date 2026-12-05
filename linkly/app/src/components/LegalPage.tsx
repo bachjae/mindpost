@@ -3,8 +3,8 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { Logo } from "@/components/AppShell";
 
 /**
- * A long page of plain-language rules, laid out like a documentation page (after shadcn/ui's docs):
- * the text on one sheet of paper, an "On this page" list beside it on wide screens.
+ * A long page of plain-language rules, laid out like the legal pages of Linear and Stripe and in the landing page's own look:
+ * the warm page, a serif title, then each section as a row under a hairline, its title on the left and its text on the right.
  */
 
 type SectionProps = { title: string; children: ReactNode };
@@ -27,75 +27,57 @@ const PAGES = [
 
 export function LegalPage({ title, updated, intro, current, children }: { title: string; updated: string; intro: ReactNode; current: "privacy" | "terms"; children: ReactNode }) {
   const sections = Children.toArray(children).filter((c): c is ReactElement<SectionProps> => isValidElement(c) && c.type === LegalSection);
+  const other = PAGES.find((p) => p.id !== current)!;
 
   return (
-    <div className="plain min-h-dvh bg-bg">
-      <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" aria-label="Mindpost home" className="flex items-center">
-            <Logo />
-          </Link>
-          <nav aria-label="Legal" className="flex h-full items-stretch gap-6 text-[0.875rem]">
-            {PAGES.map((p) => (
-              <Link
-                key={p.id}
-                href={p.href}
-                aria-current={current === p.id ? "page" : undefined}
-                className={
-                  current === p.id
-                    ? "relative flex items-center font-medium text-text after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-text"
-                    : "flex items-center text-text-2 transition-colors hover:text-text"
-                }
-              >
-                {p.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+    <div className="plain flex min-h-dvh flex-col bg-bg">
+      <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-5 sm:h-20 sm:px-8">
+        <Link href="/" aria-label="Mindpost home" className="flex items-center">
+          <Logo />
+        </Link>
+        <Link href="/home" className="flex h-10 items-center rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+          Open app
+        </Link>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-14">
-        <article className="rounded-2xl border border-border bg-surface px-6 py-9 sm:px-12 sm:py-12">
-          <p className="text-[0.8125rem] text-muted">Legal · Updated {updated}</p>
-          <h1 className="mt-3 text-[2.25rem] leading-[1.1] sm:text-[2.75rem]">{title}</h1>
-          <div className="mt-6 flex gap-3 rounded-xl bg-[var(--bg)] px-4 py-3.5 text-[0.9375rem] leading-6 text-text-2">
-            <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--orange)]" />
-            <div>{intro}</div>
-          </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-24 pt-10 sm:px-8 sm:pt-20">
+        <p className="text-[0.875rem] text-text-2">Updated {updated}</p>
+        <h1 className="mt-3 text-[2.75rem] leading-[1.02] sm:text-[4.5rem]">{title}</h1>
+        <div className="mt-6 max-w-[40rem] text-[1.0625rem] leading-relaxed text-text-2 sm:mt-8 sm:text-[1.1875rem] [&_strong]:font-medium [&_strong]:text-text">{intro}</div>
 
-          <div className="mt-4">
-            {sections.map((s) => {
-              const id = slug(s.props.title);
-              return (
-                <section key={id} id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 pt-9">
-                  <h2 id={`${id}-h`} className="ui text-[1.125rem] font-semibold tracking-[-0.01em] text-text">
-                    {s.props.title}
-                  </h2>
-                  <div className="legal-body mt-2.5 max-w-[65ch] space-y-3 text-[0.9375rem] leading-7 text-text-2">{s.props.children}</div>
-                </section>
-              );
-            })}
-          </div>
-        </article>
+        <div className="mt-14 sm:mt-20">
+          {sections.map((s) => {
+            const id = slug(s.props.title);
+            return (
+              <section key={id} id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-8 gap-3 border-t border-border py-8 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-10 sm:py-10">
+                <h2 id={`${id}-h`} className="text-[1.375rem] leading-snug">
+                  {s.props.title}
+                </h2>
+                <div className="max-w-[40rem] space-y-3 text-[1rem] leading-[1.75] text-text-2 sm:pt-0.5">{s.props.children}</div>
+              </section>
+            );
+          })}
+        </div>
 
-        <nav aria-label="On this page" className="max-lg:hidden">
-          <div className="sticky top-24">
-            <p className="text-[0.8125rem] font-medium text-text">On this page</p>
-            <ul className="mt-3 border-l border-border">
-              {sections.map((s) => (
-                <li key={s.props.title}>
-                  <a
-                    href={`#${slug(s.props.title)}`}
-                    className="-ml-px block border-l border-transparent py-1 pl-3.5 text-[0.8125rem] leading-5 text-text-2 transition-colors hover:border-text hover:text-text"
-                  >
-                    {s.props.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </nav>
+        <p className="border-t border-border pt-8 text-[0.9375rem] text-text-2">
+          See also our{" "}
+          <Link href={other.href} className="font-medium text-text underline underline-offset-4 hover:text-accent">
+            {other.label === "Terms" ? "Terms of use" : "Privacy policy"}
+          </Link>
+          .
+        </p>
       </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
+          <span className="mr-auto">Mindpost · 18+ during the beta</span>
+          {PAGES.map((p) => (
+            <Link key={p.id} href={p.href} aria-current={current === p.id ? "page" : undefined} className={current === p.id ? "text-text" : "hover:text-text"}>
+              {p.label}
+            </Link>
+          ))}
+        </div>
+      </footer>
     </div>
   );
 }

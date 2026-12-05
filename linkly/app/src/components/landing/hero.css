@@ -167,3 +167,12 @@
 }
 /* Outside the hero the stage has no flex parent of its own sizing, so it fills the box it's given. */
 #today .hero-stage { margin-top: 0; min-height: 16rem; }
+
+/* No scroll arrow (Jae). One quiet row of what Mindpost takes in fills the space under the button without adding a second idea. */
+.hero { --cue: 0rem; }
+.hero-cue { display: none !important; }
+.hero-sources { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: max(1.75rem, 5svh) auto 0; padding: 0; list-style: none; font-size: max(0.8125rem, 0.78em); }
+.hero-sources li { display: inline-flex; align-items: center; gap: 0.45em; height: 2.4em; padding: 0 0.95em; border-radius: 9999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); }
+.hero-sources svg { width: 1.15em; height: 1.15em; }
+@media (max-width: 39.99rem) { .hero-sources li:nth-child(n + 4) { display: none; } }
+@media (max-height: 40rem) and (min-width: 40rem) { .hero-sources { margin-top: 1rem; } }
