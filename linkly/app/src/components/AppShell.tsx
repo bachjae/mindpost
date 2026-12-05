@@ -122,6 +122,7 @@ export function AppShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const level = levelInfo(profile.xp);
   const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
+  const talking = pathname.startsWith("/talk") || pathname.endsWith("/ask");
 
   // The reading voice is a setting; speak() is called from many places, so it learns the choice here.
   useEffect(() => {
@@ -341,16 +342,18 @@ export function AppShell({
                 </Link>
               );
             })}
+            {/* On a Talk screen the composer has its own dark mic, so here the button turns into the same white tab as the rest. */}
             <Link
               href="/talk"
               aria-label="Talk"
-              aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
+              aria-current={talking ? "page" : undefined}
               className={cn(
-                "ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)] transition-shadow",
-                (pathname.startsWith("/talk") || pathname.endsWith("/ask")) && "shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--deep)]",
+                "ml-1 flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-semibold transition-colors",
+                talking ? "bg-surface pl-2.5 pr-4 text-text shadow-[var(--shadow)]" : "w-12 bg-[var(--deep)]",
               )}
             >
               <Icon3D name="mic" className="size-8" />
+              {talking && <span aria-hidden>Talk</span>}
             </Link>
           </div>
         </nav>
