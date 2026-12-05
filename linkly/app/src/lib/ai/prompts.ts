@@ -257,6 +257,7 @@ visual: the detailed picture the app draws above the template. Any subject can h
   "angle" [arm, vertex, arm] with label = the angle (θ, 35°), "right_angle" [arm, vertex, arm]. Give a line a label and detail when it matters (hypotenuse, radius).
   "vector" [tail, head] is an arrow (a force, velocity, field or displacement: free-body diagrams), with label and detail; "dashed" [A, B] is a construction or component line.
   A point that only marks where an arrow ends can have an empty detail; it won't be shown as a point.
+  Free-body diagrams: draw the body itself as a "polygon" with through = [] and points = its corners [x, y, x, y, ...] (a box resting flat on the slope or floor), with label and detail, and start every force at one point inside it with an empty detail.
 - "map": history, geography, politics, trade, migration, wars, empires, climate zones.
   region = the area to show: world, europe, mediterranean, middle east, asia, east asia, south asia, africa, americas, north america, south america or oceania.
   marks = places with x = longitude and y = latitude (real coordinates, east and north positive), detail = why it matters, when = the year or date.

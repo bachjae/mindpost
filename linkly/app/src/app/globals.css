@@ -996,6 +996,7 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-land { fill: #f3efe7; stroke: #d6cfc2; @variant dark { fill: #34312c; stroke: #4a463f; } }
 .visual-land[data-on] { fill: #e8c9b0; stroke: #c99b78; @variant dark { fill: #7a5640; stroke: #a87b5d; } }
 .visual-shape { fill: rgba(196, 120, 72, 0.12); stroke: var(--text); @variant dark { fill: rgba(232, 160, 112, 0.16); } }
+.visual-shape-2 { fill: #dfe8f0; @variant dark { fill: #243241; } }
 .visual-c0 { stroke: var(--text); }
 .visual-c1 { stroke: #2f6f9f; @variant dark { stroke: #7fb3dc; } }
 .visual-c2 { stroke: #c0582b; @variant dark { stroke: #ec9a6f; } }

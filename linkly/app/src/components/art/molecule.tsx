@@ -135,6 +135,8 @@ export function moleculeFit(v: Visual, title: string, ideas: Idea[]): PlateFit |
   m.bonds.forEach((b) => {
     for (let t = 0; t <= 1; t += 0.25) ink.push([P[b.a].x + (P[b.b].x - P[b.a].x) * t, P[b.a].y + (P[b.b].y - P[b.a].y) * t]);
   });
+  // Atom letters are ink too, so names never land on an O or an N.
+  m.atoms.forEach((a, k) => a.el !== "C" && ink.push([P[k].x - 8, P[k].y], [P[k].x, P[k].y], [P[k].x + 8, P[k].y]));
   const f = formulaOf(m.atoms);
   ink.push([W / 2, H - 16], [W / 2 - 40, H - 16], [W / 2 + 40, H - 16]);
 
@@ -143,11 +145,12 @@ export function moleculeFit(v: Visual, title: string, ideas: Idea[]): PlateFit |
   if (fromMarks.length)
     fromMarks.slice(0, 10).forEach((mk, i) => {
       const k = mk.x - 1;
-      entries.push(entry(`m${i}`, mk.label, mk.detail, P[k].x, P[k].y, ideas, false, [2, 1, 3][i % 3]));
+      entries.push(entry(`m${i}`, mk.label, mk.detail, P[k].x, P[k].y, ideas, m.atoms[k].el !== "C", [2, 1, 3][i % 3]));
     });
   else
     groups(m).forEach((g, i) => {
-      entries.push(entry(`g${i}`, g.label, g.detail, P[g.at].x, P[g.at].y, ideas, false, [2, 1, 3][i % 3]));
+      // A named atom (O, N) keeps its letter: the name sits beside it with no dot over it.
+      entries.push(entry(`g${i}`, g.label, g.detail, P[g.at].x, P[g.at].y, ideas, m.atoms[g.at].el !== "C", [2, 1, 3][i % 3]));
     });
 
   const art = (mm: ArtMap) => {

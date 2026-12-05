@@ -611,12 +611,16 @@ export function circuitFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   const ys = v.marks.map((m) => m.y);
   const [a0, a1, b0, b1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k = Math.min(110, 560 / Math.max(a1 - a0, 1e-3), 380 / Math.max(b1 - b0, 1e-3));
+  // Symbols drawn half as large again as CircuiTikZ's, so they read at a glance; room at the sides for names.
+  const Z = 1.45;
+  const longName = Math.max(6, ...parts.map((l) => (l.label.trim() || PART_NAME[l.kind] || l.kind).length));
   const pad = 56;
-  const W = (a1 - a0) * k + pad * 2;
+  const padX = Math.max(pad, longName * 7.2 + 44);
+  const W = (a1 - a0) * k + padX * 2;
   const H = (b1 - b0) * k + pad * 2;
   const at = (name: string) => {
     const m = P.get(norm(name))!;
-    return { x: pad + (m.x - a0) * k, y: pad + (b1 - m.y) * k };
+    return { x: padX + (m.x - a0) * k, y: pad + (b1 - m.y) * k };
   };
   const entries: PlateEntry[] = [];
   const ink: [number, number][] = [];
@@ -638,7 +642,7 @@ export function circuitFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
     if (l.kind !== "wire") {
       const mx = (p.x + q.x) / 2;
       const my = (p.y + q.y) / 2;
-      for (let a = 0; a < 16; a++) ink.push([mx + Math.cos((a / 16) * 2 * Math.PI) * 16, my + Math.sin((a / 16) * 2 * Math.PI) * 16]);
+      for (let a = 0; a < 16; a++) ink.push([mx + Math.cos((a / 16) * 2 * Math.PI) * 16 * Z, my + Math.sin((a / 16) * 2 * Math.PI) * 16 * Z]);
       counts[l.kind] = (counts[l.kind] ?? 0) + 1;
       const name = l.label.trim() || PART_NAME[l.kind] || l.kind;
       // The name sits beside the symbol, on its outer side.
@@ -647,7 +651,7 @@ export function circuitFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       const cx = W / 2;
       const cy = H / 2;
       const sg = (mx - cx) * nx + (my - cy) * ny >= 0 ? 1 : -1;
-      entries.push(entry(`p${i}`, name, l.detail || PART_ABOUT[l.kind] || "", mx + nx * sg * 16, my + ny * sg * 16, ideas, true));
+      entries.push(entry(`p${i}`, name, l.detail || PART_ABOUT[l.kind] || "", mx + nx * sg * 15 * Z, my + ny * sg * 15 * Z, ideas, true));
     }
     return { i, kind: l.kind, p, q, len, ang };
   });
@@ -661,15 +665,15 @@ export function circuitFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
           return (
             <path key={d.i} d={`M${d.p.x} ${d.p.y}V${d.p.y + 12}M${d.p.x - 12} ${d.p.y + 12}H${d.p.x + 12}M${d.p.x - 8} ${d.p.y + 17}H${d.p.x + 8}M${d.p.x - 4} ${d.p.y + 22}H${d.p.x + 4}`} className="visual-ink" strokeWidth={1.8 / mm.s} fill="none" />
           );
-        if (d.kind === "wire" || d.len < 50) return <path key={d.i} d={`M${d.p.x} ${d.p.y}L${d.q.x} ${d.q.y}`} className="visual-ink" strokeWidth={1.8 / mm.s} strokeLinecap="round" />;
+        if (d.kind === "wire" || d.len < 50 * Z) return <path key={d.i} d={`M${d.p.x} ${d.p.y}L${d.q.x} ${d.q.y}`} className="visual-ink" strokeWidth={1.8 / mm.s} strokeLinecap="round" />;
         const mx = (d.p.x + d.q.x) / 2;
         const my = (d.p.y + d.q.y) / 2;
         const ux = Math.cos(d.ang);
         const uy = Math.sin(d.ang);
         return (
           <g key={d.i}>
-            <path d={`M${d.p.x} ${d.p.y}L${mx - ux * 22} ${my - uy * 22}M${mx + ux * 22} ${my + uy * 22}L${d.q.x} ${d.q.y}`} className="visual-ink" strokeWidth={1.8 / mm.s} strokeLinecap="round" />
-            <g transform={`translate(${mx} ${my}) rotate(${(d.ang * 180) / Math.PI})`}>{symbol(d.kind, mm.s)}</g>
+            <path d={`M${d.p.x} ${d.p.y}L${mx - ux * 22 * Z} ${my - uy * 22 * Z}M${mx + ux * 22 * Z} ${my + uy * 22 * Z}L${d.q.x} ${d.q.y}`} className="visual-ink" strokeWidth={1.8 / mm.s} strokeLinecap="round" />
+            <g transform={`translate(${mx} ${my}) rotate(${(d.ang * 180) / Math.PI}) scale(${Z})`}>{symbol(d.kind, mm.s * Z)}</g>
           </g>
         );
       })}
@@ -703,7 +707,7 @@ export function atomFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nul
   const ink: [number, number][] = [];
   const named = (re: RegExp) => v.marks.find((m) => re.test(m.label));
   const nuc = named(/nucle/i);
-  entries.push(entry("nucleus", nuc?.label || "Nucleus", nuc?.detail || `${z} protons and ${neutrons} neutrons: almost all the atom's mass, and its positive charge.`, cx, cy - 30, ideas, true));
+  entries.push(entry("nucleus", nuc?.label || "Nucleus", nuc?.detail || `${z} protons and ${neutrons} neutrons: almost all the atom's mass, and its positive charge.`, cx + Math.cos(-0.8) * R0 * 0.78, cy + Math.sin(-0.8) * R0 * 0.78, ideas));
   const electrons: P[] = [];
   sh.forEach((n, s) => {
     const r = R0 + step * (s + 1);
@@ -757,30 +761,35 @@ export function punnettFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   if (!p) return null;
   const C = p.top.length > 2 ? 64 : 84;
   const head = 44;
-  const gx = 40;
+  // Room on the left for the second parent's name, beside its column of gametes.
+  const gx = 118;
   const gy = 36;
   const W = gx + head + C * p.top.length + 220;
   const H = gy + head + C * p.side.length + 20;
   const entries: PlateEntry[] = [];
   const ink: [number, number][] = [];
   const [l, r] = v.formula.split(/\s*(?:x|×|\*)\s*/i);
-  entries.push(entry("top", `Parent 1 gametes (${l.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[0].join(", ")}.`, gx + head + (C * p.top.length) / 2, gy - 8, ideas, true));
-  entries.push(entry("side", `Parent 2 gametes (${r.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[1].join(", ")}.`, gx - 4, gy + head + (C * p.side.length) / 2, ideas, true));
+  entries.push(entry("top", `Parent 1 (${l.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[0].join(", ")}.`, gx + head + (C * p.top.length) / 2, gy - 8, ideas, true));
+  entries.push(entry("side", `Parent 2 (${r.trim()})`, `Each gamete carries one allele of each gene: ${p.distinct[1].join(", ")}.`, gx - 4, gy + head + (C * p.side.length) / 2, ideas, true));
   for (let x = gx; x <= gx + head + C * p.top.length; x += 8) for (let y = gy; y <= gy + head + C * p.side.length; y += 8) ink.push([x, y]);
   // Trait names from the notes: marks in order, dominant then recessive for each gene.
   const trait = (i: number, dom: boolean) => v.marks[i * 2 + (dom ? 0 : 1)]?.label;
   const gcd = (x: number, y: number): number => (y ? gcd(y, x % y) : x);
   const lx = gx + head + C * p.top.length + 28;
   let ly = gy + head + 8;
-  [...p.pheno.entries()]
-    .sort((x, y) => y[1] - x[1])
-    .forEach(([ph, n], i) => {
+  // Each phenotype gets a colour: its squares are tinted with it and its name carries a matching swatch.
+  const order = [...p.pheno.entries()].sort((x, y) => y[1] - x[1]);
+  const phOf = (c: string) => Array.from({ length: p.n }, (_, i) => (c[2 * i] === c[2 * i].toUpperCase() ? "D" : "r")).join("");
+  const shade = new Map(order.map(([ph], i) => [ph, i] as const));
+  const swatches: { y: number; i: number }[] = [];
+  order.forEach(([ph, n], i) => {
       const words = ph
         .split("")
         .map((d, g) => trait(g, d === "D") || (d === "D" ? `Dominant ${String.fromCharCode(65 + g)}` : `recessive ${String.fromCharCode(97 + g)}`))
         .join(", ");
       const g = gcd(n, p.total);
-      entries.push(entry(`ph${i}`, `${words}: ${n}/${p.total}`, `${Math.round((n / p.total) * 100)}% of offspring (${n / g} in ${p.total / g}) show this phenotype.`, lx, ly, ideas, true, tone(i)));
+      entries.push(entry(`ph${i}`, `${words}: ${n}/${p.total}`, `${Math.round((n / p.total) * 100)}% of offspring (${n / g} in ${p.total / g}) show this phenotype.`, lx + 6, ly, ideas, true, tone(i)));
+      swatches.push({ y: ly, i });
       ly += 26;
     });
   ly += 8;
@@ -806,10 +815,11 @@ export function punnettFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       ))}
       {p.cells.map((row, i) =>
         row.map((c, j) => {
-          const recessive = c === c.toLowerCase();
+          const k = shade.get(phOf(c)) ?? 0;
           return (
             <g key={`${i}-${j}`}>
-              <rect x={mm.x(gx + head + C * j)} y={mm.y(gy + head + C * i)} width={C * mm.s} height={C * mm.s} className={recessive ? "visual-cell-alt" : "visual-cell"} strokeWidth="1.25" />
+              <rect x={mm.x(gx + head + C * j)} y={mm.y(gy + head + C * i)} width={C * mm.s} height={C * mm.s} className="visual-cell" strokeWidth="1.25" />
+              <rect x={mm.x(gx + head + C * j) + 1} y={mm.y(gy + head + C * i) + 1} width={C * mm.s - 2} height={C * mm.s - 2} className={FILL[k % 6]} fillOpacity={0.13} strokeWidth="0" />
               <text x={mm.x(gx + head + C * (j + 0.5))} y={mm.y(gy + head + C * (i + 0.5))} textAnchor="middle" dominantBaseline="central" fontSize={p.n > 1 ? 15 : 19} fontWeight="600" className="visual-ink-fill" fontStyle="italic">
                 {c}
               </text>
@@ -817,6 +827,9 @@ export function punnettFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
           );
         }),
       )}
+      {swatches.map((w) => (
+        <rect key={`sw${w.i}`} x={mm.x(lx) - 7} y={mm.y(w.y) - 6} width="12" height="12" rx="3" className={FILL[w.i % 6]} fillOpacity={0.3} strokeWidth="0" />
+      ))}
     </g>
   );
   return { plate: { ...plateOf("punnett", title, [0, 0, W, H], "", art), ink }, entries };

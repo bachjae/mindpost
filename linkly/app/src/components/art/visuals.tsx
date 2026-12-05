@@ -299,8 +299,11 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     return `M${px(s.x)} ${py(s.y)}L${px(e.x)} ${py(e.y)}`;
   };
   let tones = 0;
+  let polys = 0;
+  const pairs = (a: number[]) => Array.from({ length: Math.floor(a.length / 2) }, (_, j) => ({ x: a[2 * j], y: a[2 * j + 1] }));
   v.lines.forEach((l, i) => {
-    const pts = l.through.map(get).filter((p) => !!p);
+    // A body (a block, a lens) can be drawn straight from its corners, with no named points: points = [x, y, x, y, ...].
+    const pts = l.kind === "polygon" && !l.through.length && l.points.length >= 6 ? pairs(l.points) : l.through.map(get).filter((p) => !!p);
     const named = l.label.trim();
     // A side with its own meaning (sin θ, the hypotenuse) gets a colour, and so does its name.
     const tone = l.kind === "vector" ? [2, 1, 3][tones++ % 3] : named && l.detail.trim() && l.kind === "segment" ? [1, 3, 2][tones++ % 3] : 0;
@@ -355,7 +358,9 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
         const q = pts[(j + 1) % pts.length];
         trace(px(p.x), py(p.y), px(q.x), py(q.y));
       });
-      shapes.unshift(<path key={i} d={`M${pts.map((p) => `${px(p.x)} ${py(p.y)}`).join("L")}Z`} className="visual-shape" strokeWidth="2" strokeLinejoin="round" />);
+      // Shapes go under the lines, in the order given: a block drawn after its slope sits on top of it.
+      shapes.splice(polys, 0, <path key={i} d={`M${pts.map((p) => `${px(p.x)} ${py(p.y)}`).join("L")}Z`} className={polys ? "visual-shape visual-shape-2" : "visual-shape"} strokeWidth="2" strokeLinejoin="round" />);
+      polys++;
       const gx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
       const gy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
       tell(px(gx), py(gy));
@@ -393,8 +398,18 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   // Points that only mark where an arrow or dashed line ends, with nothing to say, aren't shown as points.
   const tips = new Set(v.lines.filter((l) => (l.kind === "vector" || l.kind === "dashed") && l.through.length >= 2).map((l) => norm(l.through[1])));
   const used = new Set(v.lines.filter((l) => l.kind !== "vector" && l.kind !== "dashed").flatMap((l) => l.through.map(norm)));
+  // So is a point inside a drawn body where its forces start (a block's centre): the body itself is named.
+  const bodies = v.lines.filter((l) => l.kind === "polygon").map((l) => (l.through.length ? l.through.map((t) => v.marks.find((m) => norm(m.label) === norm(t))).filter((m): m is (typeof v.marks)[number] => !!m) : pairs(l.points)));
+  const inBody = (x: number, y: number) =>
+    bodies.some((b) => {
+      let c = false;
+      for (let a = 0, z = b.length - 1; a < b.length; z = a++) if (b[a].y > y !== b[z].y > y && x < ((b[z].x - b[a].x) * (y - b[a].y)) / (b[z].y - b[a].y) + b[a].x) c = !c;
+      return c;
+    });
+  const tails = new Set(v.lines.filter((l) => l.kind === "vector" && l.through.length >= 2).map((l) => norm(l.through[0])));
   v.marks.forEach((m, i) => {
     if (tips.has(norm(m.label)) && !used.has(norm(m.label)) && !m.detail.trim()) return;
+    if (tails.has(norm(m.label)) && !used.has(norm(m.label)) && !m.detail.trim() && inBody(m.x, m.y)) return;
     entries.push(entry(`m${i}`, m.label, m.detail, px(m.x), py(m.y), ideas));
   });
   const art = (mm: ArtMap) => (

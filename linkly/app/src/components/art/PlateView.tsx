@@ -250,7 +250,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                 <circle cx={a.x} cy={a.y} r="12" fill="transparent" />
                 <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" />
                 {e.part.inside ? (
-                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 0.5} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined}>
+                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 0.5} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined} style={{ stroke: "none" }}>
                     {hidden ? "?" : found ? "✓" : e.label}
                   </text>
                 ) : hidden ? (
@@ -333,7 +333,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
               return (
                 <g key={i} {...press(() => onSelect(i))} data-node={hidden ? undefined : e.label} aria-label={hidden ? `Unnamed part ${i + 1}` : e.label} aria-pressed={selected === i} className={`plate-label cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
                   <circle cx={a.x} cy={a.y} r="16" fill="transparent" />
-                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 1} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined}>
+                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 1} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined} style={{ stroke: "none" }}>
                     {hidden ? "?" : found ? "✓" : e.label}
                   </text>
                 </g>
