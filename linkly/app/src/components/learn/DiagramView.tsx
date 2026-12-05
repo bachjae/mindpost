@@ -1071,7 +1071,7 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                 onClick={() => select(i)}
                 className={cn(
                   "flex w-full items-center rounded-full text-left text-[0.875rem] leading-tight transition-colors",
-                  flow ? "min-h-10 gap-1.5 px-1 pr-2" : "min-h-9 gap-2.5 px-2 py-1 pointer-coarse:min-h-10",
+                  flow ? "min-h-10 gap-1.5 px-1 pr-2" : cn("gap-2.5 px-2 pointer-coarse:min-h-10", two ? "min-h-8 py-0.5" : "min-h-9 py-1"),
                   selected === i ? "bg-[var(--track)] font-semibold text-text" : e.extra ? "text-text-2 hover:bg-[var(--track)]" : "text-text hover:bg-[var(--track)]",
                 )}
               >
@@ -1080,7 +1080,7 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                     {list.indexOf(i) + 1}
                   </span>
                 ) : (
-                  !two && <EntryArt entry={e} size={26} className="shrink-0" />
+                  <EntryArt entry={e} size={two ? 22 : 26} className="shrink-0" />
                 )}
                 <span className="min-w-0 [overflow-wrap:break-word]">
                   {e.symbol && <span className="mr-1.5 font-display italic">{e.symbol}</span>}
