@@ -10,7 +10,7 @@ import { LessonQuestion } from "@/components/practice/LessonQuestion";
 import { Finish, pill, quietPill, Stage, Tally } from "@/components/practice/Stage";
 import { SessionBar } from "@/components/study/SessionBar";
 import { Spinner } from "@/components/ui";
-import { reviewSet } from "@/lib/pop";
+import { reviewSet, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
 
@@ -128,7 +128,12 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
           setStats((s) => ({ right: s.right + (right ? 1 : 0), xp: s.xp + xp }));
           if (!right && !missed.has(q.id)) {
             setMissed((m) => new Set(m).add(q.id));
-            setQueue((list) => [...list, { ...q, key: `${q.key}-again` }]);
+            // Second try: options in another order, so it's recalled, not remembered by position.
+            const again: PopQuestion =
+              q.kind === "choice" && q.options.length > 1
+                ? { ...q, key: `${q.key}-again`, options: [...q.options.slice(1), q.options[0]], answer: (q.answer - 1 + q.options.length) % q.options.length }
+                : { ...q, key: `${q.key}-again` };
+            setQueue((list) => [...list, again]);
           }
         }}
         onContinue={() => {

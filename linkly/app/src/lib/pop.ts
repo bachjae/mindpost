@@ -100,13 +100,14 @@ export function pickPop(notebooks: Notebook[], rand: () => number = Math.random,
 }
 
 /** What a question asks about, so one round doesn't ask the same term twice in two ways. */
-function aboutKey(q: PopQuestion): string {
+/** The key for a term in a notebook, matching aboutKey. */
+export function termKey(nbId: string, term: string): string {
+  return `${nbId}:${norm(term)}`;
+}
+
+export function aboutKey(q: PopQuestion): string {
   if (q.kind === "type") return `${q.nbId}:${norm(q.answer)}`;
-  const m = q.question.match(/^What does “(.+)” mean\?$/);
-  if (m) return `${q.nbId}:${norm(m[1])}`;
-  // "Which term means …?": the answer is the term.
-  if (/^Which term means\b/.test(q.question) && q.options[q.answer]) return `${q.nbId}:${norm(q.options[q.answer])}`;
-  return q.key;
+  return `${q.nbId}:${quizTerm(q)}`;
 }
 
 /**
@@ -184,7 +185,8 @@ export function termQuestions(terms: { term: string; def: string }[], max = 6): 
 function quizTerm(q: { id: string; question: string; options: string[]; answer: number }): string {
   const m = q.question.match(/^What does “(.+)” mean\?$/);
   if (m) return norm(m[1]);
-  if (/^Which term means\b/.test(q.question) && q.options[q.answer]) return norm(q.options[q.answer]);
+  // "Which term means …?" and "Fill the gap: …": the right option is the term.
+  if (/^(Which term means|Fill the gap)\b/i.test(q.question) && q.options[q.answer]) return norm(q.options[q.answer]);
   return `q-${q.id}`;
 }
 

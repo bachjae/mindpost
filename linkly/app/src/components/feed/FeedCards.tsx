@@ -80,6 +80,7 @@ const said = (t: string, small = false) => cn("serif block leading-[1.2]", small
 const grade = "ui tile-duo flex h-13 items-center justify-center gap-2 rounded-full! px-3 text-[0.9375rem] font-medium disabled:pointer-events-none";
 
 /** Three ways to say how it went. They appear once the answer does. */
+/** Weakest to strongest: Again, Knew it, Easy. */
 function GradeDock({ flipped, done, onAgain, onEasy, onGood }: { flipped: boolean; done: boolean; onAgain: () => void; onEasy: () => void; onGood: () => void }) {
   const disabled = !flipped || done;
   return (
@@ -88,12 +89,12 @@ function GradeDock({ flipped, done, onAgain, onEasy, onGood }: { flipped: boolea
         <X aria-hidden className="size-4" weight="bold" />
         <span aria-hidden>Again</span>
       </button>
-      <button type="button" aria-label="Too easy" title="Up arrow" disabled={disabled} onClick={onEasy} className={grade}>
-        <span aria-hidden>Easy</span>
-      </button>
       <button type="button" aria-label="Knew it" title="Right arrow" disabled={disabled} onClick={onGood} className={cn(grade, "text-duo-text!")}>
         <Check aria-hidden className="size-4" weight="bold" />
         <span aria-hidden>Knew it</span>
+      </button>
+      <button type="button" aria-label="Too easy" title="Up arrow" disabled={disabled} onClick={onEasy} className={grade}>
+        <span aria-hidden>Easy</span>
       </button>
     </div>
   );

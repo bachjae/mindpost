@@ -92,7 +92,7 @@ export function LessonSession({ nbId }: { nbId: string }) {
 
   return (
     <Stage disc={false} data-testid="lesson">
-      <SessionBar back={back} title="Learn" value={done / all} count={`${at + 1} of ${steps.length}`} />
+      <SessionBar back={back} title="Learn" value={done / all} count={`${Math.min(done + 1, all)} of ${all}`} />
       {question ? (
         <section aria-label="Question" className="relative my-auto py-4 low:py-1">
           <span aria-hidden className="disc -right-8 -top-2 -z-10 size-40 sm:-right-16 sm:-top-10 sm:size-64" style={{ background: `var(--pop-${hueFor(nb)})` }} />

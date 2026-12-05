@@ -14,14 +14,16 @@ import { OptionBody, optionClass, pill, textButton, type OptionState } from "./S
 export function useRecordAnswer() {
   const { updateNotebook, updateProfile } = useLinkly();
   return useCallback(
-    (q: PopQuestion, right: boolean, run = 0): number => {
+    (q: PopQuestion, right: boolean, run = 0, gaveUp = false): number => {
       const now = new Date();
       const rating = right ? 3 : 1;
       updateNotebook(q.nbId, (cur) => ({ ...recordTerm(cur, q, rating, now), updatedAt: now.toISOString() }));
       const bonus = right ? Math.min(5, Math.max(0, run - 1)) : 0;
-      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp: bonus }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
+      // "Don't know" still counts as a review, but earns nothing.
+      const xp = gaveUp ? -xpFor(false) : bonus;
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
       fx(right ? "right" : "wrong");
-      return xpFor(right, run);
+      return gaveUp ? 0 : xpFor(right, run);
     },
     [updateNotebook, updateProfile],
   );
@@ -67,7 +69,7 @@ export function QuickQuestion({
 
   const mark = (right: boolean, gaveUp = false) => {
     if (result) return;
-    const xp = record(q, right, run);
+    const xp = record(q, right, run, gaveUp);
     setResult({ right, xp, gaveUp });
     onAnswered?.(right, xp);
   };
@@ -129,7 +131,7 @@ export function QuickQuestion({
                   type="button"
                   disabled={!!result}
                   aria-pressed={picked === i}
-                  title={autoFocus ? `Press ${i + 1}` : undefined}
+                  title={autoFocus && !result ? `Press ${i + 1}` : undefined}
                   onClick={() => {
                     setPicked(i);
                     mark(isAnswer);

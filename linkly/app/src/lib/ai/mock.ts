@@ -1305,9 +1305,12 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
     const w = (sn.match(/[A-Za-z]{6,}/g) ?? []).find((x) => subject.includes(x.toLowerCase()));
     // Not a heading, not the overview line that only lists what the notes cover, and not a word said twice in it.
     if (w && sn.toLowerCase().split(w.toLowerCase()).length > 2) continue;
-    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover/i.test(sn)) continue;
+    // Nor a summary line, which names every term and so gives the gap away.
+    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^(>\s*)?(\*\*)?(these notes cover|in short|in summary|summary|overall)\b/i.test(sn)) continue;
     const at = subject.indexOf(w.toLowerCase());
-    add(`Fill the gap: "${sn.replace(w, "____")}"`, w.toLowerCase(), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))], sn);
+    // Options read alike: each starts with a capital, so the right one doesn't stand out by its case.
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
+    add(`Fill the gap: "${sn.replace(w, "____")}"`, cap(w), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))].map(cap), sn);
   }
   if (!out.length) out.push({ question: `What are these notes about?`, options: [input.title || "This topic", "Something else"], answer: 0, why: sentences(input.notes)[0] ?? "" });
   return { questions: out };

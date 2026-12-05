@@ -9,7 +9,7 @@ import { asSentence, cn, tidyQuestion } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";
 import { pill, textButton, type OptionState } from "./Stage";
 
-type Result = { right: boolean; xp: number; gaveUp: boolean };
+type Result = { right: boolean; xp: number; gaveUp: boolean; streak: number };
 
 export function LessonQuestion({
   q,
@@ -40,8 +40,9 @@ export function LessonQuestion({
   const mark = (gaveUp = false) => {
     if (result) return;
     const right = !gaveUp && (q.kind === "choice" ? picked === q.answer : sameAnswer(typed, q.answer));
-    const xp = record(q, right, run);
-    setResult({ right, xp, gaveUp });
+    const xp = record(q, right, run, gaveUp);
+    // The parent bumps `run` as soon as this is answered, so the streak shown is fixed here.
+    setResult({ right, xp, gaveUp, streak: right ? run + 1 : 0 });
     onAnswered?.(right, xp);
   };
 
@@ -109,7 +110,7 @@ export function LessonQuestion({
                       disabled={!!result}
                       aria-pressed={picked === i}
                       data-state={state}
-                      title={`Press ${i + 1}`}
+                      title={result ? undefined : `Press ${i + 1}`}
                       onClick={() => setPicked(i)}
                       className={choiceClass(state)}
                     >
@@ -182,7 +183,7 @@ export function LessonQuestion({
               )}
               <div className="ui min-w-0 flex-1">
                 <p className={cn("text-[0.9375rem] font-semibold", result.right ? "text-duo-text" : "text-miss-text")}>
-                  {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here's the answer" : "Not quite"}
+                  {result.right ? (result.streak >= 3 ? `Correct, ${result.streak} in a row` : "Correct") : result.gaveUp ? "Here's the answer" : "Not quite"}
                   {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                 </p>
                 {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
