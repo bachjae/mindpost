@@ -158,7 +158,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
                 >
                   <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
                 </span>
-                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct ? `${pct}% known` : "Just started", /shaky/.test(standing(nb)) && standing(nb)].filter(Boolean).join(" · ")}</span>
+                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct >= 5 ? `${pct}% known` : "Just started", standing(nb).match(/^\d+ shaky/)?.[0]].filter(Boolean).join(" · ")}</span>
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
