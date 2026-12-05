@@ -49,14 +49,14 @@ function useKeys(active: boolean, handlers: Partial<Record<"left" | "right" | "u
 }
 
 /** The card's surroundings: which notebook it is from, two ways out of it, and room for its buttons. */
-function Frame({ card, ask, children, rail = true }: { card: FeedCard; ask?: string; children: React.ReactNode; rail?: boolean }) {
+function Frame({ card, children, rail = true }: { card: FeedCard; children: React.ReactNode; rail?: boolean }) {
   const { getNotebook } = useLinkly();
   const nb = getNotebook(card.nbId);
   return (
     <div className="m-auto flex max-h-full w-full flex-col">
       <div className="ui mb-3 flex h-10 shrink-0 items-center gap-2.5 text-[0.875rem] text-text-2 low:mb-1.5">
         {nb && <Art3D name={artFor(nb)} className="size-9 shrink-0" />}
-        <span className="min-w-0 flex-1 truncate">{ask ?? card.topic}</span>
+        <span className="min-w-0 flex-1 truncate">{card.topic}</span>
         {rail && (
           <>
             <Link href={`/nb/${card.nbId}/ask`} aria-label="Talk about this" title="Talk about this" className="frost flex size-10 shrink-0 items-center justify-center rounded-full">
@@ -77,6 +77,8 @@ const face = "lens flex h-[min(24rem,52dvh)] w-full flex-col rounded-[2rem] p-6 
 /** Serif, and smaller the more there is of it. */
 const said = (t: string, small = false) =>
   cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
+
+const eyebrow = "ui mb-3 text-[0.8125rem] font-medium tracking-wide text-muted uppercase";
 
 const grade = "ui tile-duo flex h-13 items-center justify-center gap-2 rounded-full! px-3 text-[0.9375rem] font-medium disabled:pointer-events-none";
 
@@ -216,11 +218,12 @@ export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { c
   };
   useKeys(active, { left: () => fling.current?.("left"), right: () => fling.current?.("right") });
   return (
-    <Frame card={card} ask="True or false?">
+    <Frame card={card}>
       {answer === null ? (
         <>
           <Swipeable enabled onSwipe={(d) => choose(d === "right")} left="False" right="True" controlRef={fling} className="min-h-0">
             <div data-hue={2} className={face}>
+              <p className={eyebrow}>True or false?</p>
               <p className={cn(said(card.statement), "my-auto")}>{typeset(card.statement)}</p>
             </div>
           </Swipeable>
@@ -251,8 +254,9 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
     if (o === card.answer) setTimeout(onNext, 900);
   };
   return (
-    <Frame card={card} ask="Which idea is this?">
+    <Frame card={card}>
       <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={3}>
+        <p className={eyebrow}>Which idea is this?</p>
         <p className={said(card.description)}>{typeset(card.description)}</p>
         <div className={cn(ruledList, "mt-6 low:mt-4")}>
           {card.options.map((o) => {
@@ -281,11 +285,12 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
     onAnswer(card, s === "myth");
   };
   return (
-    <Frame card={card} ask="Myth or fact?">
+    <Frame card={card}>
       {answer === null ? (
         <>
           <Swipeable enabled onSwipe={choose} left="Myth" right="Fact" controlRef={fling} className="min-h-0">
             <div data-hue={5} className={face}>
+              <p className={eyebrow}>Myth or fact?</p>
               <p className={cn(said(card.statement), "my-auto")}>&ldquo;{typeset(card.statement)}&rdquo;</p>
             </div>
           </Swipeable>
@@ -305,10 +310,14 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
 
 /** A line from the notes: a breather between questions. */
 export function FactCard({ card, onNext }: CardProps & { card: Extract<FeedCard, { kind: "fact" }> }) {
+  // "Term: what it means" reads as a labelled definition, not a quote.
+  const m = card.text.match(/^([^:]{1,40}):\s+(.+)$/);
+  const body = m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : card.text;
   return (
     <Frame card={card}>
       <div className={face} data-hue={1}>
-        <p className={cn(said(card.text), "my-auto")}>&ldquo;{typeset(card.text)}&rdquo;</p>
+        <p className={eyebrow}>{m ? m[1].trim() : "From your notes"}</p>
+        <p className={cn(said(body), "my-auto")}>{typeset(body)}</p>
         <NextButton onNext={onNext} />
       </div>
     </Frame>
