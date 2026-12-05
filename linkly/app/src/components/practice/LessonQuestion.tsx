@@ -79,73 +79,82 @@ export function LessonQuestion({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const tag = q.key.endsWith("-again") ? "Second try" : q.fresh ? "New" : "Review";
   const answerText = q.kind === "choice" ? q.options[q.answer] : q.answer;
   const asked = q.kind === "choice" ? q.question : q.prompt;
   // With a lot to read, a phone drops the answers that no longer matter once it's marked.
   const full = q.kind === "choice" && asked.length + q.options.join("").length > 260;
   const size =
-    asked.length > 220
-      ? "text-[1.25rem] sm:text-[1.375rem]"
-      : asked.length > 130
-        ? "text-[1.375rem] sm:text-[1.625rem] low:text-[1.25rem]"
-        : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]";
+    asked.length > 220 ? "text-[1.25rem] sm:text-[1.375rem]" : asked.length > 130 ? "text-[1.375rem] sm:text-[1.625rem] low:text-[1.25rem]" : "text-[1.625rem] sm:text-[2rem] low:text-[1.5rem]";
 
   return (
     <div data-testid="review-question" data-kind={q.kind} className="flex flex-1 flex-col">
       <div className="animate-rise my-auto py-4 low:py-1">
-        <div className="ui flex min-w-0 items-center gap-2.5 text-[0.875rem] text-text-2">
-          {nb && <Art3D name={artFor(nb)} eager className="size-9 shrink-0" />}
-          <span className="truncate">{q.kind === "choice" ? q.topic : `${q.topic}, which term is this?`}</span>
-        </div>
+        {/* One white card holds the question and its answers, so the screen reads as one thing, not words in space. */}
+        <div className="rounded-[1.75rem] border border-border bg-surface p-5 shadow-[0_1px_2px_rgba(29,26,22,0.04),0_12px_32px_-16px_rgba(29,26,22,0.18)] sm:p-8 low:p-4">
+          <div className="ui flex min-w-0 items-center gap-3 border-b border-border pb-4 text-[0.875rem] text-text-2 low:pb-3">
+            {nb && <Art3D name={artFor(nb)} eager className="size-9 shrink-0" />}
+            <span className="min-w-0 flex-1 truncate">{q.kind === "choice" ? q.topic : `${q.topic}, which term is this?`}</span>
+            <span className="shrink-0 rounded-full bg-[var(--track)] px-2.5 py-1 text-[0.75rem] font-medium text-text-2">{tag}</span>
+          </div>
 
-        {q.kind === "choice" ? (
-          <>
-            <h2 className={cn("serif mt-2 leading-[1.2]! low:mt-1", size)}>{tidyQuestion(q.question)}</h2>
-            <ul className="mt-6 grid gap-2.5 low:mt-4 low:gap-2">
-              {q.options.map((o, i) => {
-                const state: OptionState = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
-                return (
-                  <li key={i} className={cn(state === "dim" && (full ? "max-sm:hidden" : "max-sm:[@media(max-height:50rem)]:hidden"))}>
-                    <button
-                      type="button"
-                      data-option={i}
-                      disabled={!!result}
-                      aria-pressed={picked === i}
-                      data-state={state}
-                      title={`Press ${i + 1}`}
-                      onClick={() => setPicked(i)}
-                      className={optionClass(state)}
-                    >
-                      <OptionBody state={state}>{o}</OptionBody>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        ) : (
-          <>
-            <h2 className="sr-only">Which term is this?</h2>
-            <p data-hue={nb ? hueFor(nb) : 0} className={cn("sheet serif mt-3 rounded-[1.75rem]! px-6 py-6 leading-[1.3]! sm:px-8 sm:py-7 low:py-4", size)}>
-              {q.prompt}
-            </p>
-            <label className={cn("field mt-3 flex h-14 items-center gap-3 px-5", result && (result.right ? "field-right" : "field-wrong"))}>
-              <span className="sr-only">Your answer</span>
-              <input
-                ref={inputRef}
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                disabled={!!result}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={result ? "No answer" : "Type the term"}
-                className="ui h-full min-w-0 flex-1 bg-transparent text-[1.0625rem] text-inherit placeholder:text-muted focus:outline-none! disabled:opacity-100"
-              />
-              {result && (result.right ? <CheckCircle weight="fill" aria-hidden className="animate-check size-6 shrink-0" /> : <XCircle weight="fill" aria-hidden className="animate-check size-6 shrink-0" />)}
-            </label>
-          </>
-        )}
+          {q.kind === "choice" ? (
+            <>
+              <h2 className={cn("serif mt-5 leading-[1.2]! low:mt-3", size)}>{tidyQuestion(q.question)}</h2>
+              <ul className="mt-6 grid gap-2.5 low:mt-4 low:gap-2">
+                {q.options.map((o, i) => {
+                  const state: OptionState = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
+                  return (
+                    <li key={i} className={cn(state === "dim" && (full ? "max-sm:hidden" : "max-sm:[@media(max-height:50rem)]:hidden"))}>
+                      <button
+                        type="button"
+                        data-option={i}
+                        disabled={!!result}
+                        aria-pressed={picked === i}
+                        data-state={state}
+                        title={`Press ${i + 1}`}
+                        onClick={() => setPicked(i)}
+                        className={optionClass(state)}
+                      >
+                        <OptionBody state={state} index={i}>
+                          {o}
+                        </OptionBody>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="ui mt-4 hidden text-[0.8125rem] text-muted [@media(pointer:fine)]:sm:block">Press 1 to {q.options.length} to choose, Enter to check.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="sr-only">Which term is this?</h2>
+              <p data-hue={nb ? hueFor(nb) : 0} className={cn("serif mt-5 rounded-2xl bg-[var(--bg)] px-5 py-5 leading-[1.3]! sm:px-6 sm:py-6 low:mt-3 low:py-4", size)}>
+                {q.prompt}
+              </p>
+              <label className={cn("field mt-3 flex h-14 items-center gap-3 px-5", result && (result.right ? "field-right" : "field-wrong"))}>
+                <span className="sr-only">Your answer</span>
+                <input
+                  ref={inputRef}
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  disabled={!!result}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={result ? "No answer" : "Type the term"}
+                  className="ui h-full min-w-0 flex-1 bg-transparent text-[1.0625rem] text-inherit placeholder:text-muted focus:outline-none! disabled:opacity-100"
+                />
+                {result &&
+                  (result.right ? (
+                    <CheckCircle weight="fill" aria-hidden className="animate-check size-6 shrink-0" />
+                  ) : (
+                    <XCircle weight="fill" aria-hidden className="animate-check size-6 shrink-0" />
+                  ))}
+              </label>
+            </>
+          )}
+        </div>
       </div>
 
       {/* The buttons, then the verdict, in the same place. Room is kept for it when the window has any to spare. */}
@@ -166,7 +175,11 @@ export function LessonQuestion({
               <div className="min-w-0 flex-1">
                 <p className={cn("serif leading-[1.2]", !result.right && answerText.length > 40 ? "text-[1.125rem]" : "text-[1.375rem]", result.right ? "text-duo-text" : "text-text")}>
                   {result.right ? (
-                    run >= 2 ? `${run + 1} in a row.` : "Nice."
+                    run >= 2 ? (
+                      `${run + 1} in a row.`
+                    ) : (
+                      "Nice."
+                    )
                   ) : (
                     <>
                       <span className="text-text-2">{result.gaveUp ? "The answer:" : "Correct answer:"}</span> {answerText}

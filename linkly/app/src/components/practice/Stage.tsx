@@ -15,7 +15,18 @@ export const textButton =
   "ui inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[0.875rem] text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text disabled:pointer-events-none disabled:text-muted";
 
 /** Fills the window under AppShell's `focus` mode (see `.stage` in globals.css). One solid disc sits behind the glass. */
-export function Stage({ hue = 0, wide, disc = true, className, children, ...props }: { hue?: number; wide?: boolean; disc?: boolean } & React.ComponentProps<"div">) {
+export function Stage({
+  hue = 0,
+  wide,
+  disc = true,
+  className,
+  children,
+  ...props
+}: {
+  hue?: number;
+  wide?: boolean;
+  disc?: boolean;
+} & React.ComponentProps<"div">) {
   return (
     <div data-hue={hue} className={cn("stage", wide && "stage-wide", className)} {...props}>
       {disc && <span aria-hidden className="disc -right-16 top-[48%] size-44 sm:-right-20 sm:size-64 low:size-40" />}
@@ -27,9 +38,20 @@ export function Stage({ hue = 0, wide, disc = true, className, children, ...prop
 export type OptionState = "idle" | "picked" | "right" | "wrong" | "dim";
 
 /** What goes inside an answer row: the words, and what became of it. */
-export function OptionBody({ state, children }: { state: OptionState; children: React.ReactNode }) {
+export function OptionBody({ state, index, children }: { state: OptionState; index?: number; children: React.ReactNode }) {
   return (
     <>
+      {index !== undefined && (
+        <kbd
+          aria-hidden
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-lg border font-sans text-[0.8125rem] font-medium tabular-nums transition-colors",
+            state === "picked" ? "border-transparent bg-[var(--accent)] text-white" : "border-border bg-[var(--bg)] text-text-2",
+          )}
+        >
+          {index + 1}
+        </kbd>
+      )}
       <span className="min-w-0 flex-1">{typeof children === "string" ? asSentence(children) : children}</span>
       <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
         {state === "right" ? (
