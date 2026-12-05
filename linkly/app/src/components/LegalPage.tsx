@@ -32,7 +32,7 @@ export function LegalPage({ title, updated, intro, current, children }: { title:
     <div className="plain min-h-dvh bg-bg">
       <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" aria-label="Mindpost home">
+          <Link href="/" aria-label="Mindpost home" className="flex items-center">
             <Logo />
           </Link>
           <nav aria-label="Legal" className="flex h-full items-stretch gap-6 text-[0.875rem]">
@@ -57,7 +57,7 @@ export function LegalPage({ title, updated, intro, current, children }: { title:
       <main className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-14">
         <article className="rounded-2xl border border-border bg-surface px-6 py-9 sm:px-12 sm:py-12">
           <p className="text-[0.8125rem] text-muted">Legal · Updated {updated}</p>
-          <h1 className="mt-2 text-[2.25rem] leading-[1.1] sm:text-[2.75rem]">{title}</h1>
+          <h1 className="mt-3 text-[2.25rem] leading-[1.1] sm:text-[2.75rem]">{title}</h1>
           <div className="mt-6 flex gap-3 rounded-xl bg-[var(--bg)] px-4 py-3.5 text-[0.9375rem] leading-6 text-text-2">
             <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--orange)]" />
             <div>{intro}</div>

@@ -152,9 +152,9 @@ export function LessonQuestion({
       </div>
 
       {/* The buttons, then the verdict, in the same place under a hairline. Room is kept for it when the window has any to spare. */}
-      <div ref={dockRef} className="flex shrink-0 scroll-mb-4 flex-col justify-end border-t border-border pt-4 [@media(min-height:46rem)]:min-h-36 [@media(min-height:46rem)]:sm:min-h-28">
+      <div ref={dockRef} className="flex shrink-0 scroll-mb-4 flex-col justify-end pt-4 [@media(min-height:46rem)]:min-h-36 [@media(min-height:46rem)]:sm:min-h-28">
         {!result ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
             <button type="button" onClick={() => mark(true)} className={cn(textButton, "-ml-3.5 h-11")}>
               Don&apos;t know
             </button>
@@ -184,7 +184,7 @@ export function LessonQuestion({
                   {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here's the answer" : "Not quite"}
                   {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                 </p>
-                {!result.right && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
+                {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
                 {q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{q.why}</p>}
               </div>
             </div>
@@ -202,12 +202,12 @@ export function LessonQuestion({
 /** A choice row, as in shadcn's radio choice cards: a bordered row that darkens its border when picked. */
 const choiceClass = (state: OptionState) =>
   cn(
-    "ui flex min-h-13 w-full items-center gap-3.5 rounded-xl border bg-surface px-4 py-3 text-left text-[0.9375rem] leading-snug transition-[border-color,background-color,box-shadow] sm:text-[1rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
-    state === "idle" && "border-border hover:border-border-strong",
-    state === "picked" && "border-text font-medium ring-1 ring-text",
+    "ui flex min-h-13 w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left text-[0.9375rem] leading-snug transition-[border-color,background-color,box-shadow] sm:text-[1rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
+    state === "idle" && "border-border bg-surface hover:border-border-strong",
+    state === "picked" && "border-text bg-surface font-medium ring-1 ring-text",
     state === "right" && "border-duo-text/40 bg-duo-soft font-medium text-duo-text",
     state === "wrong" && "animate-shake border-miss-text/40 bg-miss-soft text-miss-text",
-    state === "dim" && "border-border text-muted",
+    state === "dim" && "border-border bg-surface/60 text-muted",
   );
 
 /** The circle at the start of a row: empty, filled when picked, a tick or a cross once marked. */
