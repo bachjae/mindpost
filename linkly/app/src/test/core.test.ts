@@ -394,6 +394,15 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(TASKS.chat.out.safeParse(reveal).success).toBe(true);
   });
 
+  it("explain-mode talk answers about every idea asked, once", async () => {
+    const out = await runMock("chat", { notes, messages: [{ role: "student", text: "How does Evaporation relate to Condensation?" }], realAttempts: 0, allowReveal: true, mode: "explain" });
+    expect(out.message.toLowerCase()).toContain("evaporation");
+    expect(out.message.toLowerCase()).toContain("condensation");
+    const parts = out.message.split(/(?<=\.)\s+/);
+    expect(new Set(parts).size).toBe(parts.length);
+    expect(out.message).not.toMatch(/in your own words\?$/);
+  });
+
   it("refuses handwriting without a real model", async () => {
     await expect(runMock("transcribe", { mimeType: "image/png", dataBase64: "AAAA" })).rejects.toThrow(/Gemini/);
   });

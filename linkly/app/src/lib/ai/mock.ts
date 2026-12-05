@@ -543,7 +543,10 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   const lastAsk = [...students].reverse().find((m) => asks(m.text))?.text;
   const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (lastAsk ?? students[0]?.text ?? "");
   const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1 || asks(last);
-  const evidence = bestSentences(input.notes, goal, 3, !guide);
+  // The same line can sit in the notes twice (in a section and under Key terms): say it once.
+  const plain = (t: string) => t.replace(/\*\*/g, "").replace(/^[>\s-]+/, "").trim().toLowerCase();
+  const once = (xs: string[]) => xs.filter((x, i) => xs.findIndex((y) => plain(y) === plain(x)) === i);
+  const evidence = once(bestSentences(input.notes, goal, 4, !guide)).slice(0, 3);
   const sources = evidence.map(quote);
   const lowEffort = /^(i\s*don'?t\s*know|idk|dunno|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
   if (!evidence.length) {
@@ -564,7 +567,10 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   // Explain mode: answer, or say what landed in an explanation and what to add.
   if (!guide) {
     if (isNewQuestion || lowEffort) {
-      return { assessment: NO_ASSESSMENT, message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`, kind: "reveal", countsAsAttempt: false, sources, outsideNotes: false, saveable: null };
+      // Every idea the question names gets its own line from the notes, so "How does A relate to B?" covers both.
+      const named = definitions(input.notes).filter((d) => words(goal).map(stem).some((w) => words(d.term).map(stem).includes(w)));
+      const lines = once([...named.map((d) => bestSentences(input.notes, d.term, 1, true)[0]).filter(Boolean), ...evidence]).slice(0, Math.max(2, Math.min(3, named.length + 1)));
+      return { assessment: NO_ASSESSMENT, message: lines.join(" "), kind: "reveal", countsAsAttempt: false, sources: lines.map(quote), outsideNotes: false, saveable: null };
     }
     const hit = overlap(last, evidence.join(" "));
     const gap = evidence.find((e) => overlap(last, e) < 0.34) ?? evidence[0];
