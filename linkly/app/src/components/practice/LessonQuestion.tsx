@@ -8,7 +8,7 @@ import { Icon3D } from "@/components/Icon3D";
 import { artFor } from "@/components/NotebookArt";
 import { sameAnswer, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { cn } from "@/lib/util";
+import { cn, tidyQuestion } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";
 import { OptionBody, optionClass, pill, textButton, type OptionState } from "./Stage";
 
@@ -100,7 +100,7 @@ export function LessonQuestion({
 
         {q.kind === "choice" ? (
           <>
-            <h2 className={cn("serif mt-2 leading-[1.2]! low:mt-1", size)}>{q.question}</h2>
+            <h2 className={cn("serif mt-2 leading-[1.2]! low:mt-1", size)}>{tidyQuestion(q.question)}</h2>
             <ul className="mt-6 grid gap-2.5 low:mt-4 low:gap-2">
               {q.options.map((o, i) => {
                 const state: OptionState = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";

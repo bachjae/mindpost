@@ -95,7 +95,7 @@ function MapList({
       <section>
         <div className="flex items-center justify-between">
           <h3 className="text-[1rem] font-bold tracking-[-0.015em] text-text">{title}</h3>
-          <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] text-muted">
+          <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.8125rem] text-muted">
             {links.length}
           </span>
         </div>
@@ -135,7 +135,7 @@ function MapList({
             </li>
           ))}
         </ul>
-        {loose.length > 0 && <p className="ui mt-2 text-xs text-muted">A dashed idea isn&apos;t connected to anything yet.</p>}
+        {loose.length > 0 && <p className="ui mt-2 text-[0.8125rem] text-muted">A dashed idea isn&apos;t connected to anything yet.</p>}
       </section>
       <Button variant="secondary" className="w-full" onClick={onAddLink}>
         <Plus className="size-4" aria-hidden /> Add a link
@@ -386,8 +386,8 @@ export function MapWorkspace({
           >
             <div className="relative flex h-11 shrink-0 items-center justify-between border-b border-border/70 px-4">
               <span aria-hidden className="mx-auto h-1.5 w-10 rounded-pill bg-border-strong md:hidden" />
-              <span className="ui hidden text-[0.75rem] font-semibold tracking-[0.06em] text-muted uppercase md:inline">
-                {panel.kind === "tutor" ? "Active Recall" : "Connection Inspector"}
+              <span className="ui hidden text-[0.8125rem] font-medium text-muted md:inline">
+                {panel.kind === "tutor" ? "Quiz" : "Connection"}
               </span>
               <button
                 type="button"
@@ -419,7 +419,7 @@ export function MapWorkspace({
                 <div className="space-y-4 p-5">
                   <div className="font-display text-lg font-bold leading-snug text-text">
                     {conceptById(map, panelLink.source)?.label}{" "}
-                    <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-0.5 align-middle text-[0.75rem] font-medium text-text-2">
+                    <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-0.5 align-middle text-[0.8125rem] font-medium text-text-2">
                       {linkVerb(panelLink.type)}
                     </span>{" "}
                     {conceptById(map, panelLink.target)?.label}

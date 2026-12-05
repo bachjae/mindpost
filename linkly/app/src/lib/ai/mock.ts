@@ -10,6 +10,14 @@ const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
 );
 
+/** A first line for a picture: a real sentence from the notes, never the overview that only lists topics. */
+function captionFrom(notes: string, fallback: string): string {
+  const line = sentences(notes)
+    .map((x) => x.replace(/^>\s*/, "").replace(/^\*\*in short:\*\*\s*/i, "").replace(/\*\*/g, ""))
+    .find((x) => x.split(/\s+/).length >= 5 && !/^these notes cover/i.test(x));
+  return line ?? fallback;
+}
+
 function sentences(text: string): string[] {
   return text
     .replace(/\r/g, "")
@@ -805,7 +813,7 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
   }
   const names = new Set(items.map((i) => i.label));
-  const firstSentence = sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title;
+  const firstSentence = captionFrom(input.notes, input.title);
   return {
     ...blank,
     kind,
@@ -852,7 +860,7 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
     if (known) shapes.push({ ...blankShape, kind: "label", x: p.x, y: p.y + 12.5, text: c.label });
   });
   const outdoors = /sun|rain|cloud|river|ocean|plant|tree|soil|mountain|weather/i.test(ideas.map((c) => c.label).join(" "));
-  return { title: input.title, caption: sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title, background: outdoors ? "sky" : "paper", shapes };
+  return { title: input.title, caption: captionFrom(input.notes, input.title), background: outdoors ? "sky" : "paper", shapes };
 }
 
 /** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */

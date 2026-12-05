@@ -50,7 +50,8 @@ export default function StudyPage() {
     {
       href: nb.maps.length === 1 ? `/session?mode=explain&nb=${nb.id}&map=${nb.maps[0].id}` : "#explain",
       art: "bubble",
-      label: "Explain it",
+      label: "Explain it back",
+      short: "Explain",
       sub: nb.maps.length ? "Find your gaps" : "Needs a diagram",
       hue: 5,
       off: !nb.maps.length,

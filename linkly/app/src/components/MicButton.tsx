@@ -86,7 +86,7 @@ export function MicButton({
         role="status"
         aria-live="polite"
         className={cn(
-          "ui text-[0.75rem] text-text-2",
+          "ui text-[0.8125rem] text-text-2",
           !note && "sr-only",
           !showLabel && note && "glass absolute right-0 top-full z-10 mt-1.5 w-max max-w-[15rem] rounded-lg px-2.5 py-1 text-right shadow-sm",
         )}

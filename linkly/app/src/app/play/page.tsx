@@ -13,7 +13,7 @@ import { fx } from "@/lib/fx";
 import { maskTerm, typable } from "@/lib/pop";
 import { SessionBar } from "@/components/study/SessionBar";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { cn, recordStudy } from "@/lib/util";
+import { asSentence, cn, recordStudy } from "@/lib/util";
 
 /** The clock, read in handlers and timers only (never while rendering). */
 const nowMs = () => Date.now();
@@ -62,7 +62,7 @@ function Game() {
     return shuffled(
       picked.flatMap((p) => [
         { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: p.term, full: p.term },
-        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: short(p.meaning), full: p.meaning },
+        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: asSentence(short(p.meaning)), full: asSentence(p.meaning) },
       ]),
       rand,
     );

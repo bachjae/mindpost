@@ -99,14 +99,14 @@ export default function SharedNotebookPage() {
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="ui inline-flex items-center gap-1 text-[0.75rem] font-medium text-muted">
+                      <span className="ui inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted">
                         <Share2 className="size-3.5" strokeWidth={2} aria-hidden />
                         Shared notebook
                       </span>
                       {state.data.subject && <Badge tone="info">{state.data.subject}</Badge>}
                     </div>
                     <h1 className="mt-1.5 text-[1.625rem] font-bold tracking-[-0.03em] sm:text-[2rem]">{state.title}</h1>
-                    <div className="mono mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] text-text-2">
+                    <div className="mono mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-text-2">
                       <span>{state.data.maps.length} {state.data.maps.length === 1 ? "map" : "maps"}</span>
                       <span aria-hidden className="text-border-strong">&middot;</span>
                       <span>{totalConcepts} concepts</span>
@@ -144,7 +144,7 @@ export default function SharedNotebookPage() {
                 <Card key={m.id} className="space-y-4 p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                     <h2 className="text-[1.0625rem] font-semibold tracking-[-0.02em]">{m.title}</h2>
-                    <span className="mono rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.75rem] font-medium text-text-2">
+                    <span className="mono rounded-md border border-border bg-surface-2 px-2.5 py-1 text-[0.8125rem] font-medium text-text-2">
                       {m.concepts.length} concepts
                     </span>
                   </div>
@@ -166,7 +166,7 @@ export default function SharedNotebookPage() {
                         <li key={l.id} className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-text">{label(l.source)}</span>
                           <span aria-hidden className="text-muted">&rarr;</span>
-                          <span className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.75rem] italic text-text-2">
+                          <span className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.8125rem] italic text-text-2">
                             {linkVerb(l.type)}
                           </span>
                           <span aria-hidden className="text-muted">&rarr;</span>

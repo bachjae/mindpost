@@ -154,7 +154,7 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       )}
     >
       {badge !== undefined && (
-        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.75rem] font-semibold tabular-nums text-on-ink">
+        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">
           {badge}
         </span>
       )}
@@ -275,7 +275,7 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
+        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
         return wire.edge !== undefined && onEdge ? (
           <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
@@ -629,7 +629,7 @@ function Venn({ d }: { d: Diagram }) {
         ))}
       </div>
     ) : (
-      <p className="ui py-2 text-center text-[0.75rem] text-muted">Nothing here</p>
+      <p className="ui py-2 text-center text-[0.8125rem] text-muted">Nothing here</p>
     );
   if (narrow) {
     return (
@@ -684,7 +684,7 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
         <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-pill bg-border" />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.75rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
+            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.8125rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
               {d.items[i]?.when || i + 1}
             </span>
             <span aria-hidden className="h-4 w-0.5" style={{ background: line(i) }} />
@@ -701,7 +701,7 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
       {entries.map((_, i) => (
         <li key={i} className="relative">
           <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-pill border-[3px] border-surface" style={{ background: line(i) }} />
-          {d.items[i]?.when && <div className="ui mb-1 text-[0.75rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
+          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
           <ChipNode i={i} />
         </li>
       ))}
@@ -758,13 +758,13 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
       )}
       <div className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2" style={Number.isFinite(room) ? { width: Math.max(300, ((room - 180) * cols) / rows + 56), maxWidth: "min(100%, 32rem)" } : undefined}>
         <span />
-        <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] font-bold text-text-2">
+        <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-bold text-text-2">
           <span className="flex items-center gap-1">
             {axis(d.axes.x, "Across")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
           {trend && trend.across !== "none" && <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>{trend.quantity} {trend.across}</span>}
         </div>
-        <div className="ui flex flex-col items-center gap-1 text-[0.75rem] font-bold text-text-2 [writing-mode:vertical-rl]">
+        <div className="ui flex flex-col items-center gap-1 text-[0.8125rem] font-bold text-text-2 [writing-mode:vertical-rl]">
           <span className="flex items-center gap-1">
             {axis(d.axes.y, "Down")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
@@ -825,7 +825,7 @@ function Balance({ d }: { d: Diagram }) {
               <div className="relative" style={{ width: tw, height: th }}>
                 <Tile i={i} box={{ x: 0, y: 0, w: tw, h: th }} art={art} />
               </div>
-              {d.items[i]?.value && <span className={cn("ui rounded-pill px-2 py-0.5 text-[0.75rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
+              {d.items[i]?.value && <span className={cn("ui rounded-pill px-2 py-0.5 text-[0.8125rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
             </div>
           </div>
         ))}
@@ -1071,7 +1071,7 @@ function KeyList({ title, numbered, only, open }: { title: string; numbered?: bo
               <span className="relative shrink-0">
                 <EntryArt entry={e} size={40} />
                 {numbered && (
-                  <span className="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[0.75rem] font-semibold tabular-nums text-on-primary">
+                  <span className="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[0.8125rem] font-semibold tabular-nums text-on-primary">
                     {i + 1}
                   </span>
                 )}

@@ -41,3 +41,15 @@ describe("Explain mode without AI", () => {
     expect(r.saveable?.label).toBe("Runoff");
   });
 });
+
+describe("Picture captions without AI", () => {
+  const concepts = [{ label: "Evaporation" }, { label: "Condensation" }, { label: "Runoff" }];
+  it("start from a real sentence, not the overview line", async () => {
+    const d = (await runMock("diagram", TASKS.diagram.in.parse({ notes: NOTES, title: "Water cycle", concepts, links: [] }))) as TaskOut<"diagram">;
+    const s = (await runMock("sketch", TASKS.sketch.in.parse({ notes: NOTES, title: "Water cycle", concepts, links: [] }))) as TaskOut<"sketch">;
+    for (const c of [d.caption, s.caption]) {
+      expect(c).not.toMatch(/these notes cover|\*\*|^>/i);
+      expect(c.split(/\s+/).length).toBeGreaterThanOrEqual(5);
+    }
+  });
+});

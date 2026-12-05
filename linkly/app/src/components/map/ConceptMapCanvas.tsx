@@ -94,7 +94,7 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
       />
       <div className="min-w-0">
         <div className="text-[0.875rem] font-semibold leading-tight text-text">{data.label}</div>
-        <div className="mono mt-0.5 text-[0.6875rem] text-muted">{status}</div>
+        <div className="mono mt-0.5 text-[0.8125rem] text-muted">{status}</div>
       </div>
     </div>
   );
@@ -123,7 +123,7 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "ui nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md border px-2 py-0.5 text-[0.6875rem] font-medium leading-snug shadow-2xs transition-colors",
+            "ui nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium leading-snug shadow-2xs transition-colors",
             data?.selected
               ? "border-[var(--accent,var(--ink))] bg-[var(--accent,var(--ink))] text-[var(--on-accent,var(--on-primary))]"
               : data?.ghost
@@ -133,7 +133,7 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
         >
           {data?.ghost ? `${data.label}?` : data?.label}
-          {data?.due && !data.ghost ? <span className="mono ml-1 text-[0.625rem] opacity-75">(due)</span> : null}
+          {data?.due && !data.ghost ? <span className="mono ml-1 text-[0.8125rem] opacity-75">(due)</span> : null}
         </div>
       </EdgeLabelRenderer>
     </>

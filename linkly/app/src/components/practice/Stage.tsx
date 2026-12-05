@@ -2,7 +2,7 @@
 // The parts every answering screen is built from: the window-filling stage, the answer rows, the buttons and the finish.
 import { CheckCircle, RadioButton, XCircle } from "@phosphor-icons/react";
 import { Icon3D, type Icon3DName } from "@/components/Icon3D";
-import { cn } from "@/lib/util";
+import { asSentence, cn } from "@/lib/util";
 
 /** Near-black pill. While it waits for an answer it stays in place, but light. */
 export const pill =
@@ -30,7 +30,7 @@ export type OptionState = "idle" | "picked" | "right" | "wrong" | "dim";
 export function OptionBody({ state, children }: { state: OptionState; children: React.ReactNode }) {
   return (
     <>
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1">{typeof children === "string" ? asSentence(children) : children}</span>
       <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
         {state === "right" ? (
           <CheckCircle weight="fill" className="animate-check size-6" />

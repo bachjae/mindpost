@@ -7,7 +7,7 @@ import { Icon3D } from "@/components/Icon3D";
 import { artFor } from "@/components/NotebookArt";
 import type { FeedCard } from "@/lib/feed";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { cn } from "@/lib/util";
+import { asSentence, cn } from "@/lib/util";
 import { QuickQuestion } from "../practice/QuickQuestion";
 import { Confetti, OptionBody, optionClass, pill, Tally, textButton, type OptionState } from "../practice/Stage";
 import { Swipeable, type SwipeDir } from "./Swipeable";
@@ -183,7 +183,7 @@ function TwoSided({
             {flipped && (
               <span className="animate-rise mt-5 block border-t border-border pt-5">
                 <span className="ui block text-[0.875rem] text-text-2">{backLabel}</span>
-                <span className="mt-1.5 block text-[1.0625rem] leading-relaxed">{back}</span>
+                <span className="mt-1.5 block text-[1.0625rem] leading-relaxed">{asSentence(back)}</span>
               </span>
             )}
           </span>

@@ -67,6 +67,18 @@ export function weekStats(p: Profile, today = dayKey()) {
   return { reviews, starsLit, mythsBusted, activeDays, dots };
 }
 
+/** Start a lowercase phrase of three words or more with a capital, for display. Leaves "pH", "iPhone" and short terms alone. */
+export function asSentence(s: string): string {
+  return /^[a-z]+(\s+\S+){2,}/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/** A question as shown: curly quotes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
+export function tidyQuestion(q: string): string {
+  const m = q.match(/^Which term means:?\s*"(.+)"\?$/);
+  if (m) return `Which term means “${asSentence(m[1])}”?`;
+  return q.replace(/"([^"]+)"/g, "“$1”");
+}
+
 export function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
 }

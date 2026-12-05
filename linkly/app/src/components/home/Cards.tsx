@@ -115,7 +115,7 @@ export function NotebookCard({ art, hue, title, sub, ready, className, compact =
         <span className="serif block [overflow-wrap:anywhere] text-[1.1875rem] leading-snug tracking-[-0.02em] sm:text-[1.375rem]">{title}</span>
         <span className="mt-0.5 block text-[0.875rem] text-text-2">{sub}</span>
         <span className="mt-auto pt-3">
-          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[0.75rem] font-medium tabular-nums", /^\d/.test(ready) ? "bg-[var(--badge)] text-[var(--badge-text)]" : "bg-surface-2 text-text-2")}>{ready}</span>
+          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[0.8125rem] font-medium tabular-nums", /^\d/.test(ready) ? "bg-[var(--badge)] text-[var(--badge-text)]" : "bg-surface-2 text-text-2")}>{ready}</span>
         </span>
       </span>
     </div>

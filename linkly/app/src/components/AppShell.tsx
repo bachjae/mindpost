@@ -41,7 +41,7 @@ export function Avatar({ className }: { className?: string }) {
       href="/study"
       aria-label="Your progress"
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-[0.75rem] font-medium text-text shadow-[var(--shadow)] transition-colors hover:bg-border-strong",
+        "flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-[0.8125rem] font-medium text-text shadow-[var(--shadow)] transition-colors hover:bg-border-strong",
         className,
       )}
     >
@@ -352,7 +352,7 @@ export function AppShell({
             aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
             className="ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)]"
           >
-            <Icon3D name="spark" className="size-8" />
+            <Icon3D name="mic" className="size-8" />
           </Link>
           </div>
         </nav>

@@ -97,7 +97,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "ui inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.75rem] font-medium leading-5",
+        "ui inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium leading-5",
         toneClass,
         className,
       )}
@@ -306,7 +306,7 @@ export function Pill({ children, ink, className }: { children: ReactNode; ink?: 
   return (
     <span
       className={cn(
-        "ui inline-flex h-6.5 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 text-[0.75rem] font-medium",
+        "ui inline-flex h-6.5 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 text-[0.8125rem] font-medium",
         ink ? "border-transparent bg-ink text-on-primary" : "border-border bg-surface-2 text-text-2",
         className,
       )}

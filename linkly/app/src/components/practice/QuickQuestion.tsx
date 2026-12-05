@@ -7,7 +7,7 @@ import { fx } from "@/lib/fx";
 import { sameAnswer, type PopQuestion } from "@/lib/pop";
 import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { cn, recordStudy } from "@/lib/util";
+import { cn, recordStudy, tidyQuestion } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
 import { OptionBody, optionClass, pill, textButton, type OptionState } from "./Stage";
 
@@ -123,7 +123,7 @@ export function QuickQuestion({
     return (
       <div className="flex flex-col gap-4 low:gap-3" data-testid="quick-question" data-kind="choice">
         {/* Keep <p> first inside quick-question for E2E question lookup */}
-        <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>{q.question}</p>
+        <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>{tidyQuestion(q.question)}</p>
         <ul className="flex flex-col gap-2">
           {q.options.map((o, i) => {
             const isAnswer = i === q.answer;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { schedule, retrievability, isDue, linkMastery, linkLevel, ratingFromAttempt, conceptMastery, LIT_THRESHOLD, studyPlan, questionDepth, newAllowance, examPace, fitToExam, practiceTest, daysUntilExam, litStars } from "@/lib/srs";
-import { recordStudy, currentStreak, addDays, dayKey, isLowEffort, weekStats } from "@/lib/util";
+import { recordStudy, currentStreak, addDays, dayKey, isLowEffort, weekStats, asSentence, tidyQuestion } from "@/lib/util";
 import { applyLinkReview, applyMythReview, addMyth, newLink, notebookFromFlashcards, shareableCopy, copyAsNew, mapsFromExtract, normalizeNotebook, recordAsked, removeLink, setExamDate, withGhostLinks } from "@/lib/notebook";
 import { demoNotebook } from "@/lib/demo";
 import { runMock } from "@/lib/ai/mock";
@@ -612,5 +612,23 @@ describe("headingOf", () => {
   });
   it("ignores a sentence", () => {
     expect(headingOf("He tells us that at this festive season of the year, things happen.")).toBe("");
+  });
+});
+
+describe("asSentence", () => {
+  it("capitalises lowercase phrases but leaves terms and mixed case alone", () => {
+    expect(asSentence("water that flows over the land")).toBe("Water that flows over the land");
+    expect(asSentence("pH of the soil")).toBe("pH of the soil");
+    expect(asSentence("iPhone sales grew fast")).toBe("iPhone sales grew fast");
+    expect(asSentence("osmosis")).toBe("osmosis");
+    expect(asSentence("Already a sentence here")).toBe("Already a sentence here");
+  });
+});
+
+describe("tidyQuestion", () => {
+  it("shows saved term questions with curly quotes and a capital", () => {
+    expect(tidyQuestion('Which term means: "the sun heats water and turns it into vapor"?')).toBe("Which term means “The sun heats water and turns it into vapor”?");
+    expect(tidyQuestion('What does "osmosis" mean?')).toBe("What does “osmosis” mean?");
+    expect(tidyQuestion("Why does rain fall?")).toBe("Why does rain fall?");
   });
 });

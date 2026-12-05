@@ -78,7 +78,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
               <h2 id="share-title" className="text-[1.125rem] font-bold tracking-[-0.02em] text-text">
                 Share this notebook
               </h2>
-              {nb && <p className="ui max-w-[16rem] truncate text-[0.75rem] text-muted">{nb.title}</p>}
+              {nb && <p className="ui max-w-[16rem] truncate text-[0.8125rem] text-muted">{nb.title}</p>}
             </div>
           </div>
           <button
@@ -136,7 +136,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
               </p>
             )}
             {url && (
-              <p className="ui text-[0.75rem] text-muted">
+              <p className="ui text-[0.8125rem] text-muted">
                 Anyone with this link can view this snapshot. Subsequent edits stay private unless shared again.
               </p>
             )}

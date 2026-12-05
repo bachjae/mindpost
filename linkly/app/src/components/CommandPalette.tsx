@@ -1,19 +1,18 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownLeft, Monitor, Moon, Search, Sun, X } from "lucide-react";
-import { BarChart3, FilePlus2, Home, Mic, Settings, Zap } from "@/components/Icon3D";
+import { Search, X } from "lucide-react";
+import { BarChart3, FilePlus2, Home, Mic, Palette, Settings, Zap } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { practiceCounts } from "@/lib/srs";
-import { cn, currentStreak, hueOf } from "@/lib/util";
-import { levelInfo } from "@/lib/xp";
+import { cn, hueOf } from "@/lib/util";
 import { ArtImage, artFor } from "./NotebookArt";
 
 type ThemeChoice = "dark" | "light" | "system";
 
 interface PaletteItem {
   id: string;
-  group: "Quick Actions" | "Notebooks" | "Appearance";
+  group: "Go to" | "Notebooks" | "Appearance";
   title: string;
   subtitle?: string;
   keywords: string;
@@ -72,8 +71,6 @@ export function CommandPalette({
   const listRef = useRef<HTMLDivElement>(null);
 
   const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
-  const streak = ready ? currentStreak(profile) : 0;
-  const lv = levelInfo(profile.xp);
 
   // Global ⌘K / Ctrl+K shortcut
   useEffect(() => {
@@ -128,11 +125,11 @@ export function CommandPalette({
     const quickActions: PaletteItem[] = [
       {
         id: "act-review",
-        group: "Quick Actions",
-        title: "Start Today's Review",
-        subtitle: "Spaced repetition & recall queue",
+        group: "Go to",
+        title: "Review",
+        subtitle: "Practise what is due today",
         keywords: "review practice quiz flashcards due study today srs",
-        badge: due > 0 ? `${due} ready` : "Caught up",
+        badge: due > 0 ? `${due} due` : "All done",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--accent)_32%,var(--border))] bg-accent-soft text-accent">
             <Zap className="size-3.5" strokeWidth={2} aria-hidden />
@@ -142,9 +139,9 @@ export function CommandPalette({
       },
       {
         id: "act-new",
-        group: "Quick Actions",
-        title: "New Study Notes",
-        subtitle: "Paste notes, upload PDF, or transcribe audio",
+        group: "Go to",
+        title: "New notes",
+        subtitle: "Paste notes, add a PDF or record a lecture",
         keywords: "new create add notes upload pdf audio lecture study guide",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
@@ -155,9 +152,9 @@ export function CommandPalette({
       },
       {
         id: "act-talk",
-        group: "Quick Actions",
-        title: "Talk to Notes",
-        subtitle: "Socratic voice & chat tutor",
+        group: "Go to",
+        title: "Talk",
+        subtitle: "Ask about your notes or explain them out loud",
         keywords: "talk ask voice chat tutor socratic microphone",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
@@ -168,11 +165,10 @@ export function CommandPalette({
       },
       {
         id: "act-progress",
-        group: "Quick Actions",
-        title: "View Progress",
-        subtitle: "Mastery analytics, XP & streak telemetry",
+        group: "Go to",
+        title: "Your progress",
+        subtitle: "Level, streak and badges",
         keywords: "progress analytics stats xp level streak badges mastery",
-        badge: `Lv ${lv.level} · ${streak}d`,
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
             <BarChart3 className="size-3.5" strokeWidth={1.85} aria-hidden />
@@ -182,9 +178,9 @@ export function CommandPalette({
       },
       {
         id: "act-home",
-        group: "Quick Actions",
-        title: "Go to Home Workspace",
-        subtitle: "All notebooks & daily study overview",
+        group: "Go to",
+        title: "Home",
+        subtitle: "All your notebooks",
         keywords: "home dashboard library shelf overview",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
@@ -195,9 +191,9 @@ export function CommandPalette({
       },
       {
         id: "act-settings",
-        group: "Quick Actions",
+        group: "Go to",
         title: "Settings",
-        subtitle: "AI models, Gemini key, voice & data",
+        subtitle: "AI, voice and your data",
         keywords: "settings preferences gemini api key local ai voice account export",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
@@ -209,14 +205,12 @@ export function CommandPalette({
     ];
 
     const notebookItems: PaletteItem[] = notebooks.map((nb) => {
-      const cardsCount = (nb.flashcards?.length ?? 0) + (nb.quiz?.length ?? 0);
       return {
         id: `nb-${nb.id}`,
         group: "Notebooks",
         title: nb.title,
         subtitle: nb.subject || `${nb.maps.length} ${nb.maps.length === 1 ? "diagram" : "diagrams"}`,
         keywords: `notebook ${nb.title} ${nb.subject ?? ""} ${nb.maps.map((m) => m.title).join(" ")}`,
-        badge: cardsCount > 0 ? `${cardsCount} items` : undefined,
         icon: (
           <span data-hue={hueOf(nb.id)} className="emblem-hue flex size-7 shrink-0 items-center justify-center rounded-lg">
             <ArtImage art={artFor(nb)} className="size-4" />
@@ -230,14 +224,13 @@ export function CommandPalette({
       {
         id: "theme-dark",
         group: "Appearance",
-        title: "Switch to Dark Theme",
-        subtitle: "Obsidian Dark flagship workspace",
+        title: "Dark mode",
         keywords: "theme dark mode night obsidian appearance",
         activeState: currentTheme === "dark",
-        badge: currentTheme === "dark" ? "Active" : undefined,
+        badge: currentTheme === "dark" ? "On" : undefined,
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
-            <Moon className="size-3.5" strokeWidth={1.85} aria-hidden />
+            <Palette className="size-3.5" strokeWidth={1.85} aria-hidden />
           </span>
         ),
         onSelect: pickTheme("dark"),
@@ -245,14 +238,13 @@ export function CommandPalette({
       {
         id: "theme-light",
         group: "Appearance",
-        title: "Switch to Light Theme",
-        subtitle: "Crisp Pearl Light reading surface",
+        title: "Light mode",
         keywords: "theme light mode day pearl appearance",
         activeState: currentTheme === "light",
-        badge: currentTheme === "light" ? "Active" : undefined,
+        badge: currentTheme === "light" ? "On" : undefined,
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
-            <Sun className="size-3.5" strokeWidth={1.85} aria-hidden />
+            <Palette className="size-3.5" strokeWidth={1.85} aria-hidden />
           </span>
         ),
         onSelect: pickTheme("light"),
@@ -260,14 +252,13 @@ export function CommandPalette({
       {
         id: "theme-system",
         group: "Appearance",
-        title: "Match System Theme",
-        subtitle: "Follow your operating system polarity",
+        title: "Match my device",
         keywords: "theme system auto device os appearance",
         activeState: currentTheme === "system",
-        badge: currentTheme === "system" ? "Active" : undefined,
+        badge: currentTheme === "system" ? "On" : undefined,
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">
-            <Monitor className="size-3.5" strokeWidth={1.85} aria-hidden />
+            <Palette className="size-3.5" strokeWidth={1.85} aria-hidden />
           </span>
         ),
         onSelect: pickTheme("system"),
@@ -275,7 +266,7 @@ export function CommandPalette({
     ];
 
     return [...quickActions, ...notebookItems, ...appearanceItems];
-  }, [notebooks, due, lv.level, streak, currentTheme, onOpenChange, router]);
+  }, [notebooks, due, currentTheme, onOpenChange, router]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -343,7 +334,7 @@ export function CommandPalette({
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Search notebooks, actions, or theme…"
+            placeholder="Search notebooks and actions"
             aria-label="Search commands and notebooks"
             autoComplete="off"
             spellCheck={false}
@@ -366,19 +357,19 @@ export function CommandPalette({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="kbd cursor-pointer transition-colors hover:text-text"
+            className="-mr-2 flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text"
             aria-label="Close command palette"
-          >
-            ESC
-          </button>
+            >
+              <X className="size-4" aria-hidden />
+            </button>
         </div>
 
         {/* Results */}
         <div ref={listRef} role="listbox" aria-label="Commands" className="max-h-[min(24rem,56vh)] overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1.5 py-12 text-center">
-              <p className="ui text-[0.875rem] font-medium text-text">No matching commands or notebooks</p>
-              <p className="ui text-[0.8125rem] text-muted">Try searching for &ldquo;review&rdquo;, &ldquo;new&rdquo;, or &ldquo;dark&rdquo;.</p>
+              <p className="ui text-[0.875rem] font-medium text-text">Nothing matches</p>
+              <p className="ui text-[0.8125rem] text-muted">Try “review”, “new” or “dark”.</p>
             </div>
           ) : (
             groups.map((group) => {
@@ -386,7 +377,7 @@ export function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={group} className="mb-2 last:mb-0">
-                  <div className="mono px-2.5 pb-1 pt-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.07em] text-muted">
+                  <div className="px-2.5 pb-1 pt-1.5 text-[0.8125rem] font-medium text-muted">
                     {group}
                   </div>
                   <div className="space-y-0.5">
@@ -405,7 +396,7 @@ export function CommandPalette({
                           className={cn(
                             "ui group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
                             active
-                              ? "bg-accent-soft text-text shadow-[inset_2px_0_0_var(--accent)]"
+                              ? "bg-surface-2 text-text"
                               : "text-text hover:bg-surface-2/70",
                           )}
                         >
@@ -413,24 +404,19 @@ export function CommandPalette({
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[0.875rem] font-medium leading-snug">{item.title}</span>
                             {item.subtitle && (
-                              <span className="block truncate text-[0.75rem] text-text-2">{item.subtitle}</span>
+                              <span className="block truncate text-[0.8125rem] text-text-2">{item.subtitle}</span>
                             )}
                           </span>
                           {item.badge && (
                             <span
                               className={cn(
-                                "mono shrink-0 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-medium",
+                                "shrink-0 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium tabular-nums",
                                 item.activeState
-                                  ? "border-[color-mix(in_srgb,var(--accent)_35%,var(--border))] bg-accent-soft text-accent"
-                                  : "border-border bg-surface-2 text-text-2",
+                                  ? "bg-primary text-on-primary"
+                                  : "bg-surface-2 text-text-2",
                               )}
                             >
                               {item.badge}
-                            </span>
-                          )}
-                          {active && (
-                            <span className="kbd inline-flex items-center gap-0.5 text-accent" aria-hidden>
-                              <CornerDownLeft className="size-2.5" strokeWidth={2.25} />
                             </span>
                           )}
                         </button>
@@ -441,26 +427,6 @@ export function CommandPalette({
               );
             })
           )}
-        </div>
-
-        {/* Footer Hints */}
-        <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-2/55 px-4 py-2 text-[0.75rem] text-muted">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <kbd className="kbd">↑</kbd>
-              <kbd className="kbd">↓</kbd>
-              <span className="ml-0.5">Navigate</span>
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <kbd className="kbd">↵</kbd>
-              <span className="ml-0.5">Select</span>
-            </span>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <kbd className="kbd">ESC</kbd>
-              <span className="ml-0.5">Close</span>
-            </span>
-          </div>
-          <span className="mono text-[0.6875rem] text-muted">{filtered.length} commands</span>
         </div>
       </div>
     </div>

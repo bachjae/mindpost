@@ -11,10 +11,8 @@ export default function NotFound() {
         <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent">
           <Compass className="size-5" strokeWidth={1.85} aria-hidden />
         </div>
-        <span className="mono inline-block rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
-          404 · Not Found
-        </span>
-        <h1 className="text-[1.625rem] leading-tight tracking-[-0.025em]">That page isn&apos;t here</h1>
+        <p className="text-[0.8125rem] text-muted">Error 404</p>
+        <h1 className="text-[1.625rem] leading-tight tracking-[-0.025em]">That page isn’t here</h1>
         <p className="mx-auto max-w-xs text-[0.9375rem] leading-relaxed text-text-2">
           The link may be outdated, or the notebook was deleted on this device.
         </p>

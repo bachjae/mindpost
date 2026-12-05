@@ -176,10 +176,15 @@ function TalkInner() {
     else if (m) pick(m);
   }, [params, nb, send, pick]);
 
+  // On arrival the page jumps straight to the newest message; after that it glides.
+  const arrived = useRef(false);
   useEffect(() => {
+    if (!messages.length) return;
+    const behavior: ScrollBehavior = arrived.current ? "smooth" : "instant";
+    arrived.current = true;
     // A takeaway card is read from its top; anything else ends in view above the composer.
-    if (messages.at(-1)?.recap) document.querySelector("[data-recap=last]")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    else if (messages.length) endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (messages.at(-1)?.recap) document.querySelector("[data-recap=last]")?.scrollIntoView({ behavior, block: "start" });
+    else endRef.current?.scrollIntoView({ behavior, block: "nearest" });
   }, [messages, busy]);
 
   if (!nb) return <AppShell>{ready ? <NotebookMissing /> : null}</AppShell>;
