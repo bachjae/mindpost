@@ -1610,7 +1610,8 @@ export function DiagramView({
             <PlateView
               fit={plate}
               width={width}
-              maxHeight={Math.min(room === Infinity ? 560 : room, narrow ? 520 : 720)}
+              // A plate has no list under it when wide, so it may take most of the window.
+              maxHeight={narrow ? Math.min(room === Infinity ? 520 : room, 520) : Math.min(720, Math.max(room === Infinity ? 560 : room, windowHeight - 240))}
               narrow={narrow}
               selected={selected}
               onSelect={select}

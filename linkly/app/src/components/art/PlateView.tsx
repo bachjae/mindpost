@@ -69,6 +69,13 @@ function spread(want: number[], gap: number, lo: number, hi: number): number[] {
 
 /** About how wide a name is at the label size (Inter-like). */
 const textWidth = (s: string) => s.length * FONT * 0.54;
+/** A long name goes on two lines, split at the space nearest its middle. */
+function lines(s: string, room: number): string[] {
+  if (textWidth(s) <= room || !s.includes(" ")) return [clip(s, room)];
+  const spaces = [...s.matchAll(/ /g)].map((m) => m.index ?? 0);
+  const at = spaces.reduce((best, i) => (Math.abs(i - s.length / 2) < Math.abs(best - s.length / 2) ? i : best), spaces[0]);
+  return [clip(s.slice(0, at), room), clip(s.slice(at + 1), room)];
+}
 const clip = (s: string, room: number) => {
   const n = Math.max(6, Math.floor(room / (FONT * 0.54)));
   return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
@@ -137,9 +144,11 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
     const ly = new Array<number>(entries.length);
     for (const k of ["l", "r"] as const) {
       const ids = entries.map((_, i) => i).filter((i) => side[i] === k);
+      const col = k === "l" ? colL : colR;
+      const wraps = ids.some((i) => textWidth(entries[i].label) > col);
       const ys = spread(
         ids.map((i) => at[i].y),
-        ROW,
+        wraps ? ROW + 10 : ROW,
         y0 + 10,
         y0 + dh - 10,
       );
@@ -171,8 +180,8 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
             const edge = left ? layout.edgeL : layout.edgeR;
             const tx = left ? edge - 8 : edge + 8;
             const col = left ? layout.colL : layout.colR;
-            const text = clip(e.label, col);
-            const w = hidden ? 30 : Math.min(col, textWidth(text)) + 4;
+            const rows = lines(e.label, col);
+            const w = hidden ? 30 : Math.min(col, Math.max(...rows.map(textWidth))) + 4;
             const dim = anyPicked && !on && !quiz;
             return (
               <g
@@ -189,7 +198,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                 <path d={`M${tx + (left ? 4 : -4)} ${y}H${edge}L${a.x} ${a.y}`} fill="none" className="plate-leader" strokeWidth={on ? 1.5 : 1} data-on={on || undefined} />
                 <circle cx={a.x} cy={a.y} r={on ? 4.5 : 3.25} className="plate-dot" strokeWidth="1.5" data-on={on || undefined} />
                 <circle cx={a.x} cy={a.y} r="12" fill="transparent" />
-                <rect x={left ? tx - w : tx} y={y - 13} width={w} height="26" fill="transparent" />
+                <rect x={left ? tx - w : tx} y={y - 8 - rows.length * 8} width={w} height={16 + rows.length * 10} fill="transparent" />
                 {hidden ? (
                   <g className="plate-slot" data-wrong={wrong || undefined}>
                     <rect x={left ? tx - 26 : tx} y={y - 11} width="26" height="22" rx="6" />
@@ -199,9 +208,13 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                   </g>
                 ) : (
                   <text x={tx} y={y + 0.5} textAnchor={left ? "end" : "start"} dominantBaseline="central" fontSize={FONT} fontWeight={on || found ? 600 : 500} className="plate-name" data-found={found || undefined} data-extra={e.item < 0 || undefined}>
-                    {found && !left && "✓ "}
-                    {text}
-                    {found && left && " ✓"}
+                    {rows.map((r, k) => (
+                      <tspan key={k} x={tx} dy={k === 0 ? (rows.length - 1) * -8.5 : 17}>
+                        {found && !left && k === 0 && "✓ "}
+                        {r}
+                        {found && left && k === rows.length - 1 && " ✓"}
+                      </tspan>
+                    ))}
                   </text>
                 )}
               </g>
