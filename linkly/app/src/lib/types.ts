@@ -36,6 +36,9 @@ export const LINK_TYPES: { id: LinkType; label: string; verb: string; hint?: str
  * becomes "the water cycle". Acronyms and names keep their capitals; with the notes at hand, a label the notes only ever
  * write with a capital mid-sentence (a name) is left alone.
  */
+/** "Term: what it means": a definition line, which says nothing about a whole picture. */
+export const definitionLine = (x: string) => /^[^:]{1,40}:\s/.test(x.trim());
+
 export function inSentence(label: string, notes?: string): string {
   const l = label.trim();
   if (!/^[A-Z][a-z]/.test(l)) return l;

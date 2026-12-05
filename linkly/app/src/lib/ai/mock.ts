@@ -1,7 +1,7 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES, inSentence, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { LINK_TYPES, definitionLine, inSentence, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
 import { everyday } from "../studyGuide";
 import { maskTerm } from "../pop";
@@ -38,7 +38,7 @@ function captionFrom(notes: string, fallback: string): string {
         .replace(/^\*\*in short:\*\*\s*/i, "")
         .replace(/\*\*/g, ""),
     )
-    .find((x) => x.split(/\s+/).length >= 5 && !/^these notes cover/i.test(x));
+    .find((x) => x.split(/\s+/).length >= 5 && !/^these notes cover/i.test(x) && !definitionLine(x));
   return line ?? fallback;
 }
 
@@ -895,7 +895,14 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
   }
   const names = new Set(items.map((i) => i.label));
-  const firstSentence = captionFrom(input.notes, input.title);
+  const firstSentence = captionFrom(
+    input.notes,
+    kind === "cycle"
+      ? "Each step leads to the next, and the last leads back to the first."
+      : kind === "cause_effect"
+        ? "Follow the arrows: each shows how one idea leads to the next."
+        : "How the ideas in your notes fit together.",
+  );
   return {
     ...blank,
     kind,
@@ -956,7 +963,7 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
     if (known) shapes.push({ ...blankShape, kind: "label", x: p.x, y: p.y + 12.5, text: c.label });
   });
   const outdoors = /sun|rain|cloud|river|ocean|plant|tree|soil|mountain|weather/i.test(ideas.map((c) => c.label).join(" "));
-  return { title: input.title, caption: captionFrom(input.notes, input.title), background: outdoors ? "sky" : "paper", shapes };
+  return { title: input.title, caption: captionFrom(input.notes, "How the ideas in your notes fit together."), background: outdoors ? "sky" : "paper", shapes };
 }
 
 /** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
