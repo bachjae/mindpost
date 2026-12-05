@@ -1631,6 +1631,8 @@ export function DiagramView({
                 type="button"
                 onClick={() => (quiz ? setQuiz(null) : startQuiz())}
                 aria-pressed={!!quiz}
+                // A pop quiz waits while the diagram test runs.
+                data-studying={quiz ? "" : undefined}
                 aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"}
                 className={cn(toolBtn, quiz ? "bg-primary text-on-primary" : toolOff)}
               >

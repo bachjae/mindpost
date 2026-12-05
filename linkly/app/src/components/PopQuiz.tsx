@@ -64,9 +64,11 @@ export function PopQuiz() {
     }
     const wait = last ? Math.max(10_000, last + GAP[mode] - Date.now()) : FIRST;
     const t = setTimeout(() => {
-      // Not while the page is in the background or the student is typing: look again shortly.
+      // Not while the page is in the background, the student is typing or a test on the page is running
+      // (a diagram's Test me): look again shortly.
       const typing = document.activeElement?.matches("input, textarea, select, [contenteditable]");
-      if (document.hidden || typing || !show()) setTick((n) => n + 1);
+      const studying = !!document.querySelector("[data-studying]");
+      if (document.hidden || typing || studying || !show()) setTick((n) => n + 1);
     }, wait);
     return () => clearTimeout(t);
   }, [mode, q, blocked, tick, pathname]);
