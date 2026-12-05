@@ -1,11 +1,25 @@
 // Pure helpers that create and update notebooks.
 import type { TaskOut } from "./ai/schemas";
 import { schedule, conceptMastery, fitToExam, LIT_THRESHOLD } from "./srs";
-import { isGhost, linkVerb, type Concept, type ConceptMap, type LinkRecord, type LinkType, type Myth, type Notebook, type QuizCard, type Rating, type SourceInfo, type SourceKind, type StudyCard, type SuggestedLink } from "./types";
+import {
+  isGhost,
+  linkVerb,
+  type Concept,
+  type ConceptMap,
+  type LinkRecord,
+  type LinkType,
+  type Myth,
+  type Notebook,
+  type QuizCard,
+  type Rating,
+  type SourceInfo,
+  type SourceKind,
+  type StudyCard,
+  type SuggestedLink,
+} from "./types";
 import { uid } from "./util";
 import { tidyMap } from "./layout";
 import { guideSource } from "./studyGuide";
-
 
 export function emptyNotebook(title: string): Notebook {
   const now = new Date().toISOString();
@@ -68,10 +82,15 @@ export function withGhostLinks(map: ConceptMap, proposed: SuggestedLink[]): Conc
   return { ...map, links, suggestions: undefined };
 }
 
-/** Bring older saved notebooks up to date (flashcard "suggestions" became ghost links). */
+/** A card front an older generator garbled: "What does mitochondrion is the organelle that produce?" */
+export const garbledFront = (front: string) => /^What does (?:\S+\s){1,3}(?:is|are|was|were) (?:the|an?)\b/i.test(front.trim());
+
+/** Bring older saved notebooks up to date (flashcard "suggestions" became ghost links; garbled cards dropped). */
 export function normalizeNotebook(nb: Notebook): Notebook {
-  if (!nb.maps.some((m) => m.suggestions?.length)) return nb;
-  return { ...nb, maps: nb.maps.map((m) => (m.suggestions?.length ? withGhostLinks(m, m.suggestions) : m)) };
+  let out = nb;
+  if (out.flashcards?.some((c) => garbledFront(c.front))) out = { ...out, flashcards: out.flashcards.filter((c) => !garbledFront(c.front)) };
+  if (!out.maps.some((m) => m.suggestions?.length)) return out;
+  return { ...out, maps: out.maps.map((m) => (m.suggestions?.length ? withGhostLinks(m, m.suggestions) : m)) };
 }
 
 export interface Flashcard {
@@ -120,7 +139,7 @@ export function studyCards(cards: { front: string; back: string }[], max = 40): 
     const front = c.front.trim().slice(0, 300);
     const back = c.back.trim().slice(0, 1000);
     const key = cardKey(front);
-    if (!front || !back || seen.has(key)) continue;
+    if (!front || !back || seen.has(key) || garbledFront(front)) continue;
     seen.add(key);
     out.push({ id: uid(8), front, back, card: null, createdAt: now });
     if (out.length >= max) break;
@@ -149,12 +168,7 @@ export function conceptById(map: ConceptMap, id: string): Concept | undefined {
 }
 
 /** Apply a review result to a link. Returns the notebook and how many stars became lit. */
-export function applyLinkReview(
-  nb: Notebook,
-  mapId: string,
-  linkId: string,
-  r: { rating: Rating; hintsUsed: number; revealed: boolean },
-): { nb: Notebook; starsLit: number } {
+export function applyLinkReview(nb: Notebook, mapId: string, linkId: string, r: { rating: Rating; hintsUsed: number; revealed: boolean }): { nb: Notebook; starsLit: number } {
   const map = nb.maps.find((m) => m.id === mapId);
   if (!map) return { nb, starsLit: 0 };
   const link = map.links.find((l) => l.id === linkId);
@@ -180,12 +194,7 @@ export function addWrongAnswer(nb: Notebook, linkId: string, question: string, a
 }
 
 /** Add a myth card unless a similar one already exists. Returns null if duplicate. */
-export function addMyth(
-  nb: Notebook,
-  m: { title: string; statement: string; correction: string },
-  conceptIds: string[],
-  mapId?: string,
-): { nb: Notebook; myth: Myth } | null {
+export function addMyth(nb: Notebook, m: { title: string; statement: string; correction: string }, conceptIds: string[], mapId?: string): { nb: Notebook; myth: Myth } | null {
   const key = m.title.trim().toLowerCase();
   if (nb.myths.some((x) => x.status === "active" && x.title.trim().toLowerCase() === key)) return null;
   const myth: Myth = {
@@ -252,7 +261,6 @@ export function relatedStatements(map: ConceptMap, linkId: string, max = 4): str
     .map((l) => `${label(l.source)} ${linkVerb(l.type)} ${label(l.target)}`);
 }
 
-
 /** Copy of a notebook for sharing: maps + notes, no progress, myths, or answers. */
 export function shareableCopy(nb: Notebook): Notebook {
   return {
@@ -281,7 +289,12 @@ export function copyAsNew(nb: Notebook): Notebook {
 export function headingOf(notes: string): string {
   const line = notes
     .split("\n")
-    .map((l) => l.replace(/^#+\s*/, "").replace(/^slide \d+:?\s*$/i, "").trim())
+    .map((l) =>
+      l
+        .replace(/^#+\s*/, "")
+        .replace(/^slide \d+:?\s*$/i, "")
+        .trim(),
+    )
     .find(Boolean);
   if (!line) return "";
   const words = line.split(/\s+/).length;
@@ -325,6 +338,9 @@ export function quizCards(list: { question: string; options: string[]; answer: n
 export function addStudyCards(nb: Notebook, cards: { front: string; back: string }[], max = 80): Notebook {
   const have = nb.flashcards ?? [];
   const seen = new Set(have.map((c) => cardKey(c.front)));
-  const fresh = studyCards(cards.filter((c) => !seen.has(cardKey(c.front))), Math.max(0, max - have.length));
+  const fresh = studyCards(
+    cards.filter((c) => !seen.has(cardKey(c.front))),
+    Math.max(0, max - have.length),
+  );
   return fresh.length ? { ...nb, flashcards: [...have, ...fresh] } : nb;
 }

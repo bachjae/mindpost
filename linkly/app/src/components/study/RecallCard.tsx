@@ -246,7 +246,7 @@ export function RecallCard({
     started.current = true;
     callAi("question", { link: linkCtx()!, notes, depth, previous: (link.asked ?? []).slice(-8), related: relatedStatements(map, link.id), ...(nb ? learnerFor(nb, profile) : {}) })
       .then((r) => r.question)
-      .catch(() => whyQuestion(src.label, link.type, tgt.label))
+      .catch(() => whyQuestion(src.label, link.type, tgt.label, nb ? studyText(nb) : undefined))
       .then((q) => {
         setQuestion(q);
         updateNotebook(nbId, (cur) => recordAsked(cur, mapId, linkId, q));

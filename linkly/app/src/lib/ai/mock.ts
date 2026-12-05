@@ -1,7 +1,7 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { LINK_TYPES, inSentence, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
 import { everyday } from "../studyGuide";
 import { maskTerm } from "../pop";
@@ -207,15 +207,15 @@ const TREND = new Set<LinkType>(["increases", "decreases"]);
 
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
-  const a = source.label;
-  const b = target.label;
+  const a = inSentence(source.label, input.notes);
+  const b = inSentence(target.label, input.notes);
   const v = verb(type);
   const depth: QuestionDepth = input.depth ?? "explain";
   const related = input.related?.[0];
   const templates: Record<QuestionDepth, string[]> = {
     explain: [
       `${whyQuestion(a, type, b)} Walk me through it in your own words.`,
-      `What's the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
+      `What’s the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
       `If you had to teach a friend why ${a} ${v} ${b}, what would you say?`,
     ],
     apply: TREND.has(type)
@@ -226,9 +226,9 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
         ]
       : CAUSAL.has(type)
         ? [
-            `Imagine there's suddenly much more ${a}. What happens to ${b}, and why?`,
-            `Give a real-world example where ${a} ${v} ${b}. What's happening in it?`,
-            `A classmate's experiment changes ${a}. Use this link to predict what happens to ${b}.`,
+            `Imagine there’s suddenly much more ${a}. What happens to ${b}, and why?`,
+            `Give a real-world example where ${a} ${v} ${b}. What’s happening in it?`,
+            `A classmate’s experiment changes ${a}. Use this link to predict what happens to ${b}.`,
           ]
         : [
             `Give another example that fits the same pattern as "${a} ${v} ${b}". Why does it fit?`,
@@ -242,7 +242,7 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
           ? `What would happen to ${b} if ${a} stopped completely? Why?`
           : `What would be missing from ${b} without ${a}?`,
       related ? `How is "${a} ${v} ${b}" similar to or different from "${related}"?` : `Which matters more for ${b}: ${a}, or something else in your map? Defend your pick.`,
-      `What's a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
+      `What’s a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
     ],
   };
   const seen = new Set((input.previous ?? []).map((q) => q.trim().toLowerCase()));
@@ -311,7 +311,7 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
       ? {
           title: `Mixing up ${input.link.source.label} and ${input.link.target.label}`,
           statement: `${input.link.source.label} and ${input.link.target.label} work the same way.`,
-          correction: hintSentence || `They play different roles: ${input.link.source.label} ${verb(input.link.type)} ${input.link.target.label}.`,
+          correction: hintSentence || `They play different roles: ${input.link.source.label} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)}.`,
         }
       : null;
   if (input.mustReveal) {
@@ -322,7 +322,7 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
       followUp: "",
       reveal: {
         answer: hintSentence || reference.trim() || "Check your notes for this link.",
-        explanation: input.link ? `So ${input.link.source.label} ${verb(input.link.type)} ${input.link.target.label} because of this.` : (input.myth?.correction ?? ""),
+        explanation: input.link ? `So ${inSentence(input.link.source.label, input.notes)} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)} because of this.` : (input.myth?.correction ?? ""),
         checkQuestion: "Now say it back in your own words: why does this link hold?",
       },
       misconception,
@@ -1022,7 +1022,7 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
       for (const lt of LINK_TYPES) {
         const at = st.indexOf(` ${lt.verb} `);
         if (at > 0) {
-          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim());
+          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim(), input.notes);
           break;
         }
       }
@@ -1120,7 +1120,7 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
   }
   for (const sn of sentences(input.notes)) {
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) add(`What does ${m[1].replace(/^the\s+/i, "").trim()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) add(`What does ${inSentence(m[1], input.notes)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
   }
   if (!cards.length) {
     for (const sn of sentences(input.notes)
@@ -1328,13 +1328,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   for (const sn of sentences(text)) {
     if (checks.length >= 6) break;
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1]))
-      checks.push(
-        `Q: What does ${m[1]
-          .replace(/^the\s+/i, "")
-          .trim()
-          .toLowerCase()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`,
-      );
+    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) checks.push(`Q: What does ${inSentence(m[1], text)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
   }
   const guide = [
     terms.length >= 3

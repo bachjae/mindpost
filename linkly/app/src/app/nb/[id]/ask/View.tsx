@@ -18,7 +18,7 @@ import type { ChatMode } from "@/lib/ai/schemas";
 import { addRecap, learnerFor, recapInput, styleFor, weakIdeas } from "@/lib/learner";
 import { addStudyCards, layoutConcepts, studyText } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import type { ChatMessage, Recap, Rephrase } from "@/lib/types";
+import { inSentence, type ChatMessage, type Recap, type Rephrase } from "@/lib/types";
 import { speak, speakSupported, stopSpeaking } from "@/lib/voice/speak";
 import { useDictation } from "@/lib/voice/useDictation";
 import { cn, isLowEffort, uid } from "@/lib/util";
@@ -47,8 +47,6 @@ interface SendOptions {
 }
 
 /** A term set inside a sentence: "The mitochondrion" reads as "the mitochondrion" there. */
-const mid = (label: string) => label.replace(/^The /, "the ");
-
 function TalkInner() {
   const { id } = useRouteParams();
   const params = useSearchParams();
@@ -258,6 +256,7 @@ function TalkInner() {
   const carryOn = (next: string) => void send(next, { mode: /^drill/i.test(next) ? "drill" : undefined });
 
   const labels = nb.maps.flatMap((m) => m.concepts.map((c) => c.label));
+  const notesText = studyText(nb);
   const now = MODES.find((m) => m.id === mode) ?? MODES[0];
   const weak = weakIdeas(nb, 2);
   const left = nb.recaps?.at(-1)?.next;
@@ -267,12 +266,12 @@ function TalkInner() {
     mode === "challenge"
       ? []
       : mode === "drill"
-        ? ["Start anywhere", ...weak.map((w) => `Drill me on ${w}`), ...(weak.length < 2 && nb.maps[0] ? [`Drill me on ${nb.maps[0].title}`] : [])]
+        ? ["Start anywhere", ...weak.map((w) => `Drill me on ${inSentence(w, notesText)}`), ...(weak.length < 2 && nb.maps[0] ? [`Drill me on ${inSentence(nb.maps[0].title, notesText)}`] : [])]
         : [
             left ?? null,
-            labels.length >= 2 ? `How do ${mid(labels[0])} and ${mid(labels[1])} connect?` : "What are the main ideas in my notes?",
-            nb.maps[0] ? `Explain ${nb.maps[0].title} simply` : null,
-            labels.length >= 3 ? `What’s the difference between ${mid(labels[1])} and ${mid(labels[2])}?` : null,
+            labels.length >= 2 ? `How do ${inSentence(labels[0], notesText)} and ${inSentence(labels[1], notesText)} connect?` : "What are the main ideas in my notes?",
+            nb.maps[0] ? `Explain ${inSentence(nb.maps[0].title, notesText)} simply` : null,
+            labels.length >= 3 ? `What’s the difference between ${inSentence(labels[1], notesText)} and ${inSentence(labels[2], notesText)}?` : null,
             "Quiz me on the hardest part",
           ].filter((x): x is string => !!x);
 
