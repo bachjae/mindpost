@@ -1,21 +1,123 @@
 import {
-  Bell as Bell_, BookOpen as BookOpen_, Brain, Calculator, CalendarBlank, Camera as Camera_, Cards, ChartBar, ChatCircle, Clock as Clock_, Crown as Crown_, Envelope, Flame as Flame_, Flask, Folder,
-  GearSix, GlobeHemisphereWest, GraduationCap as GraduationCap_, House, Lightbulb as Lightbulb_, Lightning, Lock as Lock_, MagnifyingGlass, Medal, Microphone, NotePencil, Palette as Palette_,
-  Play, Plus, PuzzlePiece, Shield as Shield_, Sparkle, SpeakerHigh, Target as Target_, TreeStructure, Trophy as Trophy_, User as User_,
+  Bell as Bell_,
+  BookOpen as BookOpen_,
+  Brain,
+  Calculator,
+  CalendarBlank,
+  Camera as Camera_,
+  Cards,
+  ChartBar,
+  ChatCircle,
+  Clock as Clock_,
+  Crown as Crown_,
+  Envelope,
+  Flame as Flame_,
+  Flask,
+  Folder,
+  GearSix,
+  GlobeHemisphereWest,
+  GraduationCap as GraduationCap_,
+  House,
+  Lightbulb as Lightbulb_,
+  Lightning,
+  Lock as Lock_,
+  MagnifyingGlass,
+  Medal,
+  Microphone,
+  NotePencil,
+  Palette as Palette_,
+  Play,
+  Plus,
+  PuzzlePiece,
+  Shield as Shield_,
+  Sparkle,
+  SpeakerHigh,
+  Target as Target_,
+  TreeStructure,
+  Trophy as Trophy_,
+  User as User_,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon, IconWeight } from "@phosphor-icons/react";
 import { cn } from "@/lib/util";
 
 export type Icon3DName =
-  | "bell" | "bolt" | "books" | "brain" | "bubble" | "bulb" | "calculator" | "flask" | "globe" | "calendar" | "camera" | "cap" | "cards" | "chart" | "clock" | "crown" | "diagram" | "flame" | "folder" | "gear"
-  | "home" | "lock" | "mail" | "medal" | "mic" | "notes" | "palette" | "person" | "play" | "plus" | "puzzle" | "search" | "shield" | "spark" | "speaker" | "target" | "trophy";
+  | "bell"
+  | "bolt"
+  | "books"
+  | "brain"
+  | "bubble"
+  | "bulb"
+  | "calculator"
+  | "flask"
+  | "globe"
+  | "calendar"
+  | "camera"
+  | "cap"
+  | "cards"
+  | "chart"
+  | "clock"
+  | "crown"
+  | "diagram"
+  | "flame"
+  | "folder"
+  | "gear"
+  | "home"
+  | "lock"
+  | "mail"
+  | "medal"
+  | "mic"
+  | "notes"
+  | "palette"
+  | "person"
+  | "play"
+  | "plus"
+  | "puzzle"
+  | "search"
+  | "shield"
+  | "spark"
+  | "speaker"
+  | "target"
+  | "trophy";
 
 /** Mindpost's one icon style: a quiet line glyph in the colour of the text around it, inset in its box. Decorative: the words beside it, or the control's label, say the same. */
 const GLYPH: Record<Icon3DName, Icon> = {
-  bell: Bell_, bolt: Lightning, books: BookOpen_, brain: Brain, bubble: ChatCircle, bulb: Lightbulb_, calculator: Calculator, flask: Flask, globe: GlobeHemisphereWest,
-  calendar: CalendarBlank, camera: Camera_, cap: GraduationCap_, cards: Cards, chart: ChartBar, clock: Clock_, crown: Crown_, diagram: TreeStructure, flame: Flame_, folder: Folder,
-  gear: GearSix, home: House, lock: Lock_, mail: Envelope, medal: Medal, mic: Microphone, notes: NotePencil, palette: Palette_, person: User_, play: Play,
-  plus: Plus, puzzle: PuzzlePiece, search: MagnifyingGlass, shield: Shield_, spark: Sparkle, speaker: SpeakerHigh, target: Target_, trophy: Trophy_,
+  bell: Bell_,
+  bolt: Lightning,
+  books: BookOpen_,
+  brain: Brain,
+  bubble: ChatCircle,
+  bulb: Lightbulb_,
+  calculator: Calculator,
+  flask: Flask,
+  globe: GlobeHemisphereWest,
+  calendar: CalendarBlank,
+  camera: Camera_,
+  cap: GraduationCap_,
+  cards: Cards,
+  chart: ChartBar,
+  clock: Clock_,
+  crown: Crown_,
+  diagram: TreeStructure,
+  flame: Flame_,
+  folder: Folder,
+  gear: GearSix,
+  home: House,
+  lock: Lock_,
+  mail: Envelope,
+  medal: Medal,
+  mic: Microphone,
+  notes: NotePencil,
+  palette: Palette_,
+  person: User_,
+  play: Play,
+  plus: Plus,
+  puzzle: PuzzlePiece,
+  search: MagnifyingGlass,
+  shield: Shield_,
+  spark: Sparkle,
+  speaker: SpeakerHigh,
+  target: Target_,
+  trophy: Trophy_,
 };
 
 export function Icon3D({ name, className, weight = "regular" }: { name: Icon3DName; className?: string; weight?: IconWeight }) {

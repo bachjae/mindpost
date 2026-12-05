@@ -93,7 +93,9 @@ export function LessonQuestion({
 
   return (
     <div data-testid="review-question" data-kind={q.kind} className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col">
-      <div className="animate-rise my-auto py-8 sm:py-10 low:py-3">
+      {/* Centred a little above the middle: optical centre, so the block doesn't sink toward the bar. */}
+      <div aria-hidden className="min-h-4 flex-[2]" />
+      <div className="animate-rise py-6 sm:py-8 low:py-3">
         <p className="ui flex min-w-0 items-center gap-2 text-[0.8125rem] text-text-2">
           <span className="min-w-0 truncate">{nb ? nb.title : q.topic}</span>
           <span aria-hidden className="text-muted">
@@ -104,7 +106,7 @@ export function LessonQuestion({
 
         {q.kind === "choice" ? (
           <>
-            <h2 className={cn("serif mt-3 text-pretty leading-[1.2]! tracking-[-0.01em] low:mt-2", size)}>{tidyQuestion(q.question)}</h2>
+            <h2 className={cn("serif mt-3 text-pretty! leading-[1.2]! tracking-[-0.01em] low:mt-2", size)}>{tidyQuestion(q.question)}</h2>
             <ul className="mt-8 grid gap-2.5 low:mt-4 low:gap-2" aria-label="Answers">
               {q.options.map((o, i) => {
                 const state: OptionState = !result ? (picked === i ? "picked" : "idle") : i === q.answer ? "right" : i === picked ? "wrong" : "dim";
@@ -153,6 +155,7 @@ export function LessonQuestion({
         )}
       </div>
 
+      <div aria-hidden className="min-h-4 flex-[3]" />
       {/* Room for the bar below, so the last answer never hides under it. */}
       <div aria-hidden className="shrink-0" style={{ height: dockHeight }} />
 
@@ -162,7 +165,11 @@ export function LessonQuestion({
         ref={dockRef}
         className={cn(
           "fixed inset-x-0 bottom-0 z-20 border-t pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 transition-colors duration-300 sm:pb-5 sm:pt-5",
-          !result ? "border-border bg-surface" : result.right ? "border-duo-text/30 bg-[color-mix(in_srgb,var(--duo-text)_9%,var(--surface))]" : "border-miss-text/30 bg-[color-mix(in_srgb,var(--miss-text)_8%,var(--surface))]",
+          !result
+            ? "border-border bg-surface"
+            : result.right
+              ? "border-duo-text/30 bg-[color-mix(in_srgb,var(--duo-text)_13%,var(--surface))]"
+              : "border-miss-text/30 bg-[color-mix(in_srgb,var(--miss-text)_11%,var(--surface))]",
         )}
       >
         <div className="mx-auto w-full max-w-[40rem] px-5 sm:px-0">

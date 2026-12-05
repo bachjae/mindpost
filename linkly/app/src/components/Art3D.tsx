@@ -10,7 +10,16 @@ const HUE: Record<Art, number> = { globe: 0, flask: 1, calculator: 2, bubble: 3,
 export const hueFor = (nb: Pick<Notebook, "title" | "subject" | "maps">) => HUE[artFor(nb)];
 
 /** The line glyph for each object that isn't one of the six subjects. */
-const OBJECT: Record<Exclude<Art3DName, Art | "hero">, Icon3DName> = { notes: "notes", cards: "cards", puzzle: "puzzle", chart: "chart", mic: "mic", calendar: "calendar", diagram: "diagram", video: "play" };
+const OBJECT: Record<Exclude<Art3DName, Art | "hero">, Icon3DName> = {
+  notes: "notes",
+  cards: "cards",
+  puzzle: "puzzle",
+  chart: "chart",
+  mic: "mic",
+  calendar: "calendar",
+  diagram: "diagram",
+  video: "play",
+};
 
 /**
  * A subject or feature as a flat tile: a soft square in the subject's tint (plain paper for features) with one line glyph,
@@ -19,7 +28,19 @@ const OBJECT: Record<Exclude<Art3DName, Art | "hero">, Icon3DName> = { notes: "n
 export function Art3D({ name, className, eager = false }: { name: Art3DName; className?: string; eager?: boolean }) {
   if (name === "hero")
     // eslint-disable-next-line @next/next/no-img-element -- small static webp, also served by the offline app build
-    return <img src="/art3d/hero.webp" alt="" width={700} height={560} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE }} className={cn("pointer-events-none max-w-none select-none object-contain", className)} />;
+    return (
+      <img
+        src="/art3d/hero.webp"
+        alt=""
+        width={700}
+        height={560}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE }}
+        className={cn("pointer-events-none max-w-none select-none object-contain", className)}
+      />
+    );
   const subject = name in HUE;
   const glyph: Icon3DName = subject ? (name as Icon3DName) : OBJECT[name as keyof typeof OBJECT];
   return (
