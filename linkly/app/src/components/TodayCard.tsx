@@ -8,6 +8,7 @@ import { useLinkly } from "@/lib/store/StoreProvider";
 import { nextDue, practiceCounts } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
 import { currentStreak, dayKey } from "@/lib/util";
+import { balanceMs, earnSettings, gate, minutesText } from "@/lib/earn";
 
 const noop = () => () => {};
 const localDay = () => new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -30,11 +31,16 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
       ? { figure: `${Math.round(value * 100)}%`, note: `${doneToday} done, ${waiting} to practice, about ${mins} min` }
       : { figure: String(waiting), unit: "to practice", note: `About ${mins} min` };
 
+  // With earned scroll time on, the third fact is the student's apps: locked, or the minutes banked.
+  const scrollFact = () => {
+    const g = gate(profile, notebooks);
+    return { label: "Scroll time", value: g.met ? minutesText(balanceMs(profile)) : `${Math.max(0, g.goal - g.done)} to unlock` };
+  };
   const streak = currentStreak(profile);
   const facts = [
     { label: "Done today", value: String(doneToday) },
     { label: "To practice", value: String(waiting) },
-    { label: "Time left", value: done ? "None" : `${mins} min` },
+    earnSettings(profile).on ? scrollFact() : { label: "Time left", value: done ? "None" : `${mins} min` },
     { label: "Streak", value: `${streak} ${streak === 1 ? "day" : "days"}` },
   ];
 

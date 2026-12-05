@@ -42,6 +42,11 @@ public class ScrollGuardService extends Service {
     private long lastQuery;
     private String foreground;
     private boolean screenOn = true;
+    /** Earned time: last poll (for measuring time spent) and last lock nudge (so a notification isn't repeated every poll). */
+    private long lastTick;
+    private long lastLockNudge;
+    private static final long RENUDGE_MS = 30_000;
+    private static final long MAX_STEP_MS = 5_000;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -56,6 +61,7 @@ public class ScrollGuardService extends Service {
         public void onReceive(Context c, Intent i) {
             screenOn = Intent.ACTION_SCREEN_ON.equals(i.getAction());
             handler.removeCallbacks(tick);
+            lastTick = 0; // time with the screen off isn't spent
             if (screenOn) {
                 lastQuery = System.currentTimeMillis() - POLL_MS;
                 handler.post(tick);
@@ -138,8 +144,15 @@ public class ScrollGuardService extends Service {
             events.getNextEvent(e);
             if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) latest = e.getPackageName();
         }
-        if (latest == null || latest.equals(foreground)) return;
-        foreground = latest;
+        boolean changed = latest != null && !latest.equals(foreground);
+        if (latest != null) foreground = latest;
+        long step = lastTick == 0 ? 0 : Math.min(MAX_STEP_MS, Math.max(0, now - lastTick));
+        lastTick = now;
+        if (prefs.earnOn()) {
+            earnTick(foreground == null ? null : prefs.packages().get(foreground), changed, step, now);
+            return;
+        }
+        if (!changed) return;
         Map<String, String> watched = prefs.packages();
         String app = watched.get(latest);
         if (app == null || now < prefs.snoozedUntil(latest)) return;
@@ -148,6 +161,29 @@ public class ScrollGuardService extends Service {
         if (due == 0 && fresh == 0) return; // nothing waiting: don't interrupt
         prefs.snooze(latest, now + GuardPrefs.COOLDOWN_MS);
         nudge(app, due, fresh);
+    }
+
+    /**
+     * Earned scroll time: a watched app is usable only once today's reviews are done, and only while there
+     * are minutes in the bank. Time in the app is spent from the bank; at zero, Linkly comes up again.
+     */
+    private void earnTick(String app, boolean changed, long step, long now) {
+        if (app == null) return;
+        prefs.rollDay();
+        if (!prefs.gateMet()) {
+            if (changed || now - lastLockNudge >= RENUDGE_MS) {
+                lastLockNudge = now;
+                show(app, "locked", "Locked until today's reviews are done", "Tap to study. Each set you finish earns minutes.");
+            }
+            return;
+        }
+        long before = prefs.balanceMs();
+        if (before > 0) prefs.addSpent(step);
+        if (prefs.balanceMs() > 0) return;
+        if (changed || before > 0 || now - lastLockNudge >= RENUDGE_MS) {
+            lastLockNudge = now;
+            show(app, "time", "Your earned time is used up", "Tap to finish a study set and earn more.");
+        }
     }
 
     private void nudge(String app, int due, int fresh) {
@@ -172,6 +208,34 @@ public class ScrollGuardService extends Service {
             .setContentText("Tap for 5 minutes of review first.")
             .setContentIntent(open(this, path, 1))
             .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build();
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(ID_NUDGE, n);
+    }
+
+    /** Bring up the nudge page (or a notification without "Display over other apps") for the earned-time lock. */
+    private void show(String app, String why, String title, String text) {
+        String path = "/nudge/?app=" + Uri.encode(app) + "&why=" + why;
+        if (Settings.canDrawOverlays(this)) {
+            Intent i = new Intent(this, MainActivity.class)
+                .putExtra(MainActivity.EXTRA_PATH, path)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            try {
+                startActivity(i);
+                return;
+            } catch (RuntimeException ignored) {
+                // fall through to the notification
+            }
+        }
+        Notification n = new NotificationCompat.Builder(this, CH_NUDGE)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(GuardPlugin.displayName(app) + ": " + title)
+            .setContentText(text)
+            .setContentIntent(open(this, path, 2))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build();

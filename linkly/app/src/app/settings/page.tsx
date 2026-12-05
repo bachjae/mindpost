@@ -12,6 +12,7 @@ import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ScrollGuard } from "@/components/ScrollGuard";
+import { EarnSettingsCard } from "@/components/EarnSettings";
 import { LocalAiCard } from "@/components/LocalAiCard";
 import { GeminiKeyCard } from "@/components/GeminiKeyCard";
 import { popNow } from "@/components/PopQuiz";
@@ -260,7 +261,12 @@ export default function SettingsPage() {
             </>
           )}
 
-          {tab === "scroll-guard" && <ScrollGuard />}
+          {tab === "scroll-guard" && (
+            <>
+              <ScrollGuard />
+              <EarnSettingsCard />
+            </>
+          )}
 
           {tab === "data" && (
             <>

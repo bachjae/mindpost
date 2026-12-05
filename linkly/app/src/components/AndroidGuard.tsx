@@ -47,7 +47,7 @@ export function AndroidGuard() {
   const set = async (enabled: boolean) => {
     setBusy(true);
     try {
-      const next = await nativeGuard.configure(enabled, apps, notebooks);
+      const next = await nativeGuard.configure(enabled, apps, notebooks, profile);
       setS(next);
       if (enabled && next.missing?.length) toast(`Not on this phone: ${next.missing.map(appName).join(", ")}.`);
       else toast(enabled ? "Scroll guard is on." : "Scroll guard is off.", enabled ? "good" : undefined);

@@ -11,6 +11,7 @@ import { lessonLength, lessonPlan } from "@/lib/lessonPlan";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { Art3D, hueFor } from "../Art3D";
 import { artFor } from "../NotebookArt";
+import { SetReward } from "../EarnedTime";
 import { SessionBar } from "./SessionBar";
 
 export function LessonSession({ nbId }: { nbId: string }) {
@@ -72,6 +73,7 @@ export function LessonSession({ nbId }: { nbId: string }) {
               <Tally icon="bolt">+{score.xp} XP</Tally>
             </p>
           )}
+          <SetReward result={score.answered ? { kind: "lesson", right: score.right, of: score.answered, cleared: score.answered >= 3 } : null} />
         </Finish>
       </Stage>
     );

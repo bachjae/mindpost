@@ -1,7 +1,8 @@
 "use client";
 // The Android app's native scroll guard (mobile/android: GuardPlugin + ScrollGuardService), reached
 // through the Capacitor bridge the app injects into this site. Null in a normal browser.
-import type { Notebook } from "./types";
+import type { Notebook, Profile } from "./types";
+import { nativeEarn } from "./earn";
 import { dueSnapshot } from "./push/client";
 
 export interface NativeGuardState {
@@ -11,6 +12,9 @@ export interface NativeGuardState {
   enabled: boolean;
   watching: string[];
   missing?: string[];
+  /** Earned scroll time: the day the phone is counting, and time spent in the watched apps that day. */
+  earnDay?: string;
+  spentMs?: number;
 }
 
 interface Bridge {
@@ -43,9 +47,11 @@ export const nativeGuard = {
   requestNotifications: () => call<NativeGuardState>("requestNotifications"),
   /** Send Linkly to the back (the app the student opened shows again). */
   back: () => call<void>("back"),
-  configure: (enabled: boolean, apps: string[], notebooks: Notebook[]) => {
+  configure: (enabled: boolean, apps: string[], notebooks: Notebook[], profile?: Profile) => {
     const { due, fresh } = dueSnapshot(notebooks);
     const ms = due.map((d) => Date.parse(d)).filter((n) => Number.isFinite(n));
-    return call<NativeGuardState>("configure", { enabled, apps, due: ms, fresh });
+    // Earned scroll time: whether today's reviews are done and how many minutes are banked.
+    const earn = profile ? nativeEarn(profile, notebooks) : undefined;
+    return call<NativeGuardState>("configure", { enabled, apps, due: ms, fresh, earn });
   },
 };
