@@ -1,12 +1,13 @@
 "use client";
-// Review: one recall question at a time, due items first, misses come round once more before the end.
+// Written review session: one recall question at a time, due items first, misses loop once at the end.
+import Link from "next/link";
 import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
-import { Flame } from "lucide-react";
-import { currentStreak } from "@/lib/util";
-import { Button, ButtonLink, Label, Ring } from "../ui";
+import { hueFor } from "../Art3D";
+import { cn, currentStreak } from "@/lib/util";
+import { Finish, pill, quietPill, Stage, Tally, textButton } from "../practice/Stage";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
 import { SessionBar } from "./SessionBar";
 
@@ -22,7 +23,6 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
   const scope: Notebook[] = nbId ? notebooks.filter((n) => n.id === nbId) : notebooks;
   const nb = nbId ? scope[0] : undefined;
   const back = nb ? `/nb/${nb.id}/study` : "/home";
-  // Built once on mount (the shell only renders this when the store is ready).
   const [queue, setQueue] = useState<QueueItem[]>(() => (nb && mapId ? mapQuiz(nb, mapId) : reviewQueue(scope, profile, { more })));
   const [idx, setIdx] = useState(0);
   const [retried] = useState(() => new Set<string>());
@@ -30,30 +30,47 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
   const [missed, setMissed] = useState<string[]>([]);
   const [stopped, setStopped] = useState(false);
 
-  const title = nb ? (mapId ? (nb.maps.find((m) => m.id === mapId)?.title ?? nb.title) : nb.title) : "All notebooks";
-
   if (queue.length === 0) {
     const counts = reviewCounts(scope, profile);
     const next = nextDue(scope);
     const capped = counts.fresh > 0 && counts.freshToday === 0;
+    const bare = scope.length === 0 || scope.every((n) => n.maps.every((m) => m.links.length === 0));
     return (
-      <div className="mx-auto max-w-xl space-y-5">
-        <SessionBar back={back} title={`Review · ${title}`} />
-        <h1 className="text-[1.75rem]">{scope.length === 0 || scope.every((n) => n.maps.every((m) => m.links.length === 0)) ? "Nothing to review yet." : "Nothing is due."}</h1>
-        <p className="text-text-2">
-          {scope.length === 0
-            ? "Add some notes first."
-            : capped
-              ? `You've met today's limit for new material, which keeps tomorrow's reviews short. ${next ? `The next review comes due ${dueText(next.toISOString())}.` : ""}`
-              : next
-                ? `Everything you've learned is still fresh. The next review comes due ${dueText(next.toISOString())}.`
-                : "Add notes, or connect ideas in a notebook, and they'll show up here."}
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {capped && <ButtonLink href={`/session?${nbId ? `nb=${nbId}&` : ""}more=1`}>Learn 5 more anyway</ButtonLink>}
-          {scope.length === 0 ? <ButtonLink href="/new">Add notes</ButtonLink> : <ButtonLink href={back} variant={capped ? "secondary" : "primary"}>Other ways to study</ButtonLink>}
-        </div>
-      </div>
+      <Stage disc={false}>
+        <SessionBar back={back} title="" />
+        <Finish
+          icon={bare ? "brain" : "medal"}
+          hue={bare ? 3 : 1}
+          title={bare ? "Nothing to review yet" : "Nothing is due"}
+          line={
+            scope.length === 0
+              ? "Add some notes first."
+              : capped
+                ? `You've met today's limit for new material, which keeps tomorrow's reviews short. ${next ? `The next review comes due ${dueText(next.toISOString())}.` : ""}`
+                : next
+                  ? `The next review comes due ${dueText(next.toISOString())}.`
+                  : "Add notes, or connect ideas in a notebook, and they’ll show up here."
+          }
+          actions={
+            scope.length === 0 ? (
+              <Link href="/new" className={pill}>
+                Add notes
+              </Link>
+            ) : (
+              <>
+                <Link href={back} className={capped ? quietPill : pill}>
+                  Other ways to study
+                </Link>
+                {capped && (
+                  <Link href={`/session?${nbId ? `nb=${nbId}&` : ""}more=1`} className={pill}>
+                    Learn 5 more anyway
+                  </Link>
+                )}
+              </>
+            )
+          }
+        />
+      </Stage>
     );
   }
 
@@ -61,63 +78,77 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
     const next = nextDue(scope);
     const streak = currentStreak(profile);
     const left = reviewQueue(scope, profile).length;
+    const share = stats.done ? stats.correct / stats.done : 0;
+    const again = [...new Set(missed)];
+    const more = left > 0 && !mapId;
     return (
-      <div className="mx-auto max-w-xl space-y-5">
-        <SessionBar back={back} title={`Review · ${title}`} />
-        <div className="sheet px-6 pb-7 pt-8 text-center">
-          <div className="flex justify-center">
-            <Ring value={stats.done ? stats.correct / stats.done : 0} size={156} stroke={10} label={`${stats.correct} of ${stats.done} right`}>
-              <span className="font-display text-[3rem] font-normal leading-none tabular-nums">{stats.done ? Math.round((stats.correct / stats.done) * 100) : 0}%</span>
-              <span className="ui mt-1 text-[0.8125rem] text-text-2">
-                {stats.correct} of {stats.done} right
-              </span>
-            </Ring>
-          </div>
-          <h1 className="mt-6 text-[1.75rem] leading-tight">{left === 0 && !nbId ? "Today's goal is done." : stats.done && stats.correct === stats.done ? "A clean sheet." : stats.correct / Math.max(1, stats.done) >= 0.7 ? "Strong work." : "Every miss is a lesson."}</h1>
-          <p className="ui mt-2 text-[0.9375rem] text-text-2">
-            {missed.length ? "Misses come back soon." : "Nothing to fix."} {next && !left ? `Next review ${dueText(next.toISOString())}.` : ""}
-          </p>
+      <Stage disc={false}>
+        <SessionBar back={back} title="" />
+        <Finish
+          icon={share >= 0.7 ? "trophy" : "medal"}
+          hue={share >= 0.7 ? 2 : 3}
+          celebrate={share >= 0.7}
+          title={left === 0 && !nbId ? "Today’s goal is done" : stats.done && stats.correct === stats.done ? "A clean sheet" : share >= 0.7 ? "Strong work" : "Every miss is a lesson"}
+          line={`${stats.correct} of ${stats.done} right.${next && !left ? ` Next review ${dueText(next.toISOString())}.` : ""}`}
+          actions={
+            <>
+              <Link href={back} className={more ? quietPill : pill}>
+                Done
+              </Link>
+              {more && (
+                <button type="button" onClick={onAgain} className={pill}>
+                  Keep going ({left} more)
+                </button>
+              )}
+            </>
+          }
+        >
           {streak > 0 && (
-            <p className="ui mx-auto mt-5 flex h-10 w-fit items-center gap-2 rounded-pill bg-hl-orange px-4 text-[0.9375rem] font-medium text-ink">
-              <Flame className="size-4 fill-current" strokeWidth={1.75} aria-hidden />
-              {streak}-day streak
+            <p className="mt-4 flex justify-center">
+              <Tally icon="flame">
+                {streak} {streak === 1 ? "day" : "days"} in a row
+              </Tally>
             </p>
           )}
-        </div>
-        {missed.length > 0 && (
-          <section>
-            <Label>Look at again</Label>
-            <ul className="sheet mt-2 divide-y divide-border px-5">
-              {[...new Set(missed)].map((m) => (
-                <li key={m} className="ui py-3 text-[0.9375rem] font-medium">
-                  {m}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          {left > 0 && !mapId && <Button variant="duo" size="lg" onClick={onAgain}>Keep going ({left} more)</Button>}
-          <ButtonLink href={back} variant={left > 0 && !mapId ? "secondary" : "primary"}>
-            Done
-          </ButtonLink>
-          {nb && missed.length > 0 && (
-            <ButtonLink href={`/nb/${nb.id}/ask`} variant="ghost">
-              Talk through what you missed
-            </ButtonLink>
+          {again.length > 0 && (
+            <div className="mx-auto mt-5 max-w-md border-t border-border pt-4 text-[0.9375rem]">
+              <p className="text-text-2">Coming back soon</p>
+              <ul className="mt-1.5 space-y-1">
+                {again.slice(0, 3).map((m) => (
+                  <li key={m} className="line-clamp-1" title={m}>
+                    {m}
+                  </li>
+                ))}
+              </ul>
+              {again.length > 3 && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer py-1.5 text-[0.875rem] text-text-2">{again.length - 3} more</summary>
+                  <ul className="mt-1 space-y-1">
+                    {again.slice(3).map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {nb && (
+                <Link href={`/nb/${nb.id}/ask`} className={cn(textButton, "mt-1")}>
+                  Talk through what you missed
+                </Link>
+              )}
+            </div>
           )}
-        </div>
-      </div>
+        </Finish>
+      </Stage>
     );
   }
 
   const item = queue[idx];
+  const itemNb = notebooks.find((n) => n.id === item.notebookId);
   const done = (r: TutorResult) => {
     setStats((s) => ({ done: s.done + 1, correct: s.correct + (r.correct ? 1 : 0) }));
     const k = keyOf(item);
     if (!r.correct && !r.removed) {
       if (r.topic) setMissed((m) => [...m, r.topic!]);
-      // A miss comes round once more at the end of the sitting.
       if (!retried.has(k)) {
         retried.add(k);
         setQueue((q) => [...q, item]);
@@ -127,10 +158,14 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
   };
 
   return (
-    <div className="mx-auto max-w-xl">
-      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} / ${queue.length}`}>
+    <Stage hue={itemNb ? hueFor(itemNb) : 0}>
+      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} of ${queue.length}`}>
         {stats.done > 0 && (
-          <button type="button" className="ui h-10 shrink-0 rounded-pill bg-surface-2 px-4 text-[0.875rem] font-medium hover:bg-surface-3" onClick={() => setStopped(true)}>
+          <button
+            type="button"
+            className={cn(textButton, "-mx-2")}
+            onClick={() => setStopped(true)}
+          >
             Finish
           </button>
         )}
@@ -140,6 +175,6 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
       ) : (
         <MisconceptionCard key={`${item.mythId}-${idx}`} nbId={item.notebookId} mythId={item.mythId} onFinished={done} onSkip={() => setIdx((i) => i + 1)} />
       )}
-    </div>
+    </Stage>
   );
 }

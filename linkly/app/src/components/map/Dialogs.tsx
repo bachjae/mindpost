@@ -36,7 +36,7 @@ export function LinkDialog({
             aria-label="From concept"
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            className="h-10 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface-2 px-3 font-bold focus:border-primary focus:outline-none"
+            className="ui h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 text-[0.875rem] font-semibold text-text focus:border-[var(--accent,var(--ink))] focus:outline-none"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (
@@ -52,7 +52,7 @@ export function LinkDialog({
               setSource(target);
               setTarget(source);
             }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl border-2 border-border hover:bg-surface-2"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-2 transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text"
           >
             <ArrowLeftRight className="size-4" />
           </button>
@@ -60,7 +60,7 @@ export function LinkDialog({
             aria-label="To concept"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="h-10 min-w-0 flex-1 rounded-2xl border-2 border-border bg-surface-2 px-3 font-bold focus:border-primary focus:outline-none"
+            className="ui h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 text-[0.875rem] font-semibold text-text focus:border-[var(--accent,var(--ink))] focus:outline-none"
           >
             <option value="">Choose…</option>
             {map.concepts.map((c) => (
@@ -70,8 +70,9 @@ export function LinkDialog({
             ))}
           </select>
         </div>
+
         <fieldset>
-          <legend className="mb-2 text-sm font-bold text-text-2">
+          <legend className="ui mb-2 text-[0.8125rem] font-semibold text-text-2">
             {source && target ? (
               <>
                 <span className="text-text">{label(source)}</span> … <span className="text-text">{label(target)}</span>
@@ -80,7 +81,7 @@ export function LinkDialog({
               "Pick the relationship"
             )}
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {LINK_TYPES.map((t) => (
               <Chip key={t.id} active={type === t.id} onClick={() => setType(t.id)} title={t.hint}>
                 {t.label}
@@ -88,22 +89,35 @@ export function LinkDialog({
             ))}
           </div>
         </fieldset>
+
         <div>
-          <label htmlFor="link-why" className="mb-1.5 block text-sm font-bold text-text-2">
-            Why? <span className="font-normal">(optional)</span>
+          <label htmlFor="link-why" className="ui mb-1.5 block text-[0.8125rem] font-semibold text-text-2">
+            Why? <span className="font-normal text-muted">(optional)</span>
           </label>
           <div className="flex items-start gap-2">
-            <Textarea id="link-why" rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Because…" maxLength={600} />
+            <Textarea
+              id="link-why"
+              rows={2}
+              value={explanation}
+              onChange={(e) => setExplanation(e.target.value)}
+              placeholder="Because…"
+              maxLength={600}
+            />
             <MicButton onText={(t) => setExplanation((cur) => (cur ? cur + " " : "") + t)} label="Speak your explanation" />
           </div>
         </div>
-        <div className="flex gap-2 pt-1">
+
+        <div className="flex items-center gap-2 border-t border-border pt-3">
           {onDelete && (
-            <Button variant="ghost" className="text-coral" onClick={onDelete}>
+            <Button variant="danger" size="sm" onClick={onDelete}>
               Delete link
             </Button>
           )}
-          <Button className="ml-auto" disabled={!valid} onClick={() => valid && onSave({ source, target, type: type!, explanation })}>
+          <Button
+            className={valid ? "btn-accent ml-auto" : "ml-auto"}
+            disabled={!valid}
+            onClick={() => valid && onSave({ source, target, type: type!, explanation })}
+          >
             {initial.editing ? "Save" : "Connect & quiz me"}
           </Button>
         </div>
@@ -130,31 +144,47 @@ export function ConceptDialog({
   return (
     <Modal open={open} onClose={onClose} title={initial ? "Edit concept" : "Add a concept"}>
       <form
-        className="space-y-3"
+        className="space-y-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (label.trim()) onSave({ label: label.trim(), description: description.trim() });
         }}
       >
         <div>
-          <label htmlFor="concept-label" className="mb-1.5 block text-sm font-bold text-text-2">
+          <label htmlFor="concept-label" className="ui mb-1.5 block text-[0.8125rem] font-semibold text-text-2">
             Concept
           </label>
-          <Input id="concept-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="e.g. Mitochondria" />
+          <Input
+            id="concept-label"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={60}
+            placeholder="e.g. Mitochondria"
+          />
         </div>
         <div>
-          <label htmlFor="concept-desc" className="mb-1.5 block text-sm font-bold text-text-2">
-            Short description <span className="font-normal">(optional)</span>
+          <label htmlFor="concept-desc" className="ui mb-1.5 block text-[0.8125rem] font-semibold text-text-2">
+            Short description <span className="font-normal text-muted">(optional)</span>
           </label>
-          <Textarea id="concept-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} />
+          <Textarea
+            id="concept-desc"
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={300}
+          />
         </div>
-        <div className="flex gap-2 pt-1">
+        <div className="flex items-center gap-2 border-t border-border pt-3">
           {onDelete && (
-            <Button variant="ghost" className="text-coral" onClick={onDelete}>
+            <Button variant="danger" size="sm" onClick={onDelete}>
               Remove concept
             </Button>
           )}
-          <button type="submit" className={buttonClass("primary", "md", "ml-auto")} disabled={!label.trim()}>
+          <button
+            type="submit"
+            className={buttonClass("primary", "md", label.trim() ? "btn-accent ml-auto" : "ml-auto")}
+            disabled={!label.trim()}
+          >
             Save
           </button>
         </div>

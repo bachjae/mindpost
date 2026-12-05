@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { Check, X } from "lucide-react";
 import { cn } from "@/lib/util";
 
 export type SwipeDir = "left" | "right";
 
-/**
- * A card you can fling left or right (like Tinder). Vertical movement is left to the page, so the feed still scrolls.
- * While dragging, the label for that side fades in; past the threshold, letting go commits.
- */
+/** A card you can swipe. Up and down go to the feed's own scrolling; sideways tilts the card and says what letting go means. */
 export function Swipeable({
   enabled,
   onSwipe,
@@ -58,11 +56,10 @@ export function Swipeable({
     <div
       className={cn("relative touch-pan-y select-none", className)}
       style={{
-        transform: `translateX(${shown}px) rotate(${tilt * 10}deg)`,
+        transform: `translateX(${shown}px) rotate(${tilt * 8}deg)`,
         transition: dragging && !flying ? "none" : "transform 0.26s cubic-bezier(.2,.8,.2,1)",
       }}
       onPointerDown={(e) => {
-        // Links and fields inside the card keep their own clicks; the card itself (even if it's a button) can be dragged.
         if (!enabled || flying || (e.target as HTMLElement).closest("a, input, textarea, select, [data-noswipe]")) return;
         start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null };
       }}
@@ -76,7 +73,7 @@ export function Swipeable({
           if (s.horizontal) {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
             setDragging(true);
-          } else start.current = null; // a scroll: let the feed have it
+          } else start.current = null;
         }
         if (s.horizontal) setDx(mx);
       }}
@@ -96,11 +93,20 @@ export function Swipeable({
       }}
     >
       {children}
-      {/* What letting go will do */}
-      <span aria-hidden className="ui pointer-events-none absolute left-5 top-5 rounded-pill border-2 border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, shown / threshold)), transform: "rotate(-8deg)" }}>
+      <span
+        aria-hidden="true"
+        className="ui pointer-events-none absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-duo-soft px-4 py-2 text-[0.9375rem] font-medium text-duo-text shadow-[var(--shadow)]"
+        style={{ opacity: Math.max(0, Math.min(1, shown / threshold)), transform: "rotate(-6deg)" }}
+      >
+        <Check className="size-3.5" strokeWidth={2.75} />
         {right}
       </span>
-      <span aria-hidden className="ui pointer-events-none absolute right-5 top-5 rounded-pill border-2 border-dashed border-ink bg-surface px-3 py-1 text-[0.875rem] font-semibold" style={{ opacity: Math.max(0, Math.min(1, -shown / threshold)), transform: "rotate(8deg)" }}>
+      <span
+        aria-hidden="true"
+        className="ui pointer-events-none absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-miss-soft px-4 py-2 text-[0.9375rem] font-medium text-miss-text shadow-[var(--shadow)]"
+        style={{ opacity: Math.max(0, Math.min(1, -shown / threshold)), transform: "rotate(6deg)" }}
+      >
+        <X className="size-3.5" strokeWidth={2.75} />
         {left}
       </span>
     </div>

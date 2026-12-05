@@ -1,35 +1,56 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store/StoreProvider";
 import { ToastProvider } from "@/components/Toast";
 
-// One friendly, bold-capable sans for everything: titles, notes and controls.
-const sans = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], style: ["normal", "italic"], display: "swap" });
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: { default: "Linkly: study from your own notes", template: "%s · Linkly" },
-  description: "Linkly turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
-  applicationName: "Linkly",
+  title: { default: "Mindpost: study from your own notes", template: "%s · Mindpost" },
+  description: "Mindpost turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
+  applicationName: "Mindpost",
 };
 
-const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");if(t==="dark"||t==="system")document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:"light"}catch(e){}`;
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f0f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#131218" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${sans.variable} h-full`}>
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full`}
+    >
       <head>
-        {/* Apply the saved theme before paint so there's no flash. Light unless the user picked otherwise. */}
+        {/* Apply saved theme polarity before paint to avoid flashes; defaults to light. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">

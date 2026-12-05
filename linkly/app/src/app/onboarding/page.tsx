@@ -2,8 +2,9 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Icon3D } from "@/components/Icon3D";
 import { Logo } from "@/components/AppShell";
-import { ArtImage } from "@/components/NotebookArt";
+import { Art3D } from "@/components/Art3D";
 import { Button, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
@@ -14,6 +15,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
   const [blocked, setBlocked] = useState(false);
+
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read a device flag after mount
@@ -22,15 +24,17 @@ function AgeGate({ onPass }: { onPass: () => void }) {
       /* storage unavailable */
     }
   }, []);
+
   const now = new Date().getFullYear();
   const years = Array.from({ length: 100 }, (_, i) => now - i);
 
   if (blocked) {
     return (
-      <div className="mx-auto max-w-md text-center">
-        <h1 className="text-[1.5rem]">Linkly is for adults during the beta</h1>
-        <p className="mt-2 text-text-2">You need to be 18 or older to use Linkly right now.</p>
-        <Link href="/" className="link ui mt-6 inline-block text-[0.875rem]">
+      <div data-hue="1" className="lens page mx-auto flex w-full max-w-md flex-col items-center rounded-[1.75rem] px-6 pb-8 pt-7 text-center sm:px-10">
+        <Icon3D name="shield" className="size-24" />
+        <h1 className="mt-3 text-balance text-[2rem]">Mindpost is for adults during the beta</h1>
+        <p className="mt-2 text-text-2">You need to be 18 or older to use it right now.</p>
+        <Link href="/" className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
           Back to the home page
         </Link>
       </div>
@@ -39,7 +43,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
   return (
     <form
-      className="mx-auto w-full max-w-md"
+      className="mx-auto grid w-full max-w-[27rem] items-center sm:max-w-[32rem] lg:max-w-[70rem] lg:grid-cols-[1.15fr_1fr] lg:gap-14 xl:gap-20"
       onSubmit={(e) => {
         e.preventDefault();
         const y = Number(year);
@@ -59,64 +63,84 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         }
       }}
     >
-      <Logo />
-      <div aria-hidden className="relative mt-8 h-32">
-        <span className="absolute left-0 top-4 flex size-24 items-center justify-center rounded-[1.75rem] bg-nb-5"><ArtImage art="books" className="size-20" /></span>
-        <span className="absolute left-20 top-0 flex size-20 rotate-6 items-center justify-center rounded-[1.5rem] bg-nb-1"><ArtImage art="flask" className="size-16" /></span>
-        <span className="absolute left-36 top-8 flex size-20 -rotate-6 items-center justify-center rounded-[1.5rem] bg-nb-3"><ArtImage art="brain" className="size-16" /></span>
+      <Art3D name="hero" eager className="hidden w-full lg:block lg:max-h-[min(34rem,78dvh)]" />
+
+      <div className="min-w-0">
+        <div className="flex items-center justify-between">
+          <Link href="/" aria-label="Mindpost home" className="inline-flex h-10 items-center">
+            <Logo />
+          </Link>
+          <Art3D name="hero" eager className="-my-5 h-24 w-auto min-[24rem]:hidden" />
+        </div>
+        <Art3D name="hero" eager className="-ml-2 mt-3 hidden h-36 w-auto min-[24rem]:block sm:mt-4 sm:h-72 lg:hidden!" />
+
+        <h1 className="mt-3 text-balance text-[2.25rem] sm:text-[3rem] lg:mt-5 xl:text-[3.25rem] tiny:mt-2 tiny:text-[2.5rem]">Study from your own notes.</h1>
+        <p className="mt-2 text-balance text-text-2 lg:text-[1.0625rem] tiny:text-[1rem]">Mindpost turns notes, files and lectures into study notes and quizzes.</p>
+
+        <div
+          data-hue={3}
+          className="lens page mt-5 rounded-[1.75rem] p-5 sm:p-7 lg:mt-7 tiny:mt-5 tiny:p-6"
+        >
+          <label htmlFor="birth-year" className="serif text-[1.375rem]">
+            When were you born?
+          </label>
+          <p className="mt-0.5 text-[0.875rem] text-text-2">
+            The beta is for 18 and over. Your birth date is never saved.
+          </p>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <select
+              aria-label="Birth month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
+              <option value="">Month</option>
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" })}
+                </option>
+              ))}
+            </select>
+
+            <select
+              id="birth-year"
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              aria-label="Birth year"
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
+              <option value="">Year</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            className="mt-3 h-12! w-full rounded-full"
+            disabled={!year || !month}
+          >
+            Continue
+          </Button>
+        </div>
+
+        <p className="mt-3.5 text-center text-[0.8125rem] text-text-2">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </div>
-      <h1 className="mt-6 text-[2.25rem] sm:text-[2.75rem]">
-        Study from your own notes.
-      </h1>
-      <p className="mt-3 text-lg text-text-2">Linkly rewrites your notes so they are clear, quizzes you until they stick, and draws the parts that are easier to see than to read.</p>
-      <div className="sheet mt-8 p-6">
-      <label htmlFor="birth-year" className="label block !text-text">
-        One question first: when were you born?
-      </label>
-      <div className="mt-2 flex gap-2">
-      <select
-        aria-label="Birth month"
-        value={month}
-        onChange={(e) => setMonth(e.target.value)}
-        className="ui h-10 min-w-0 flex-1 rounded-pill border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none!"
-      >
-        <option value="">Month</option>
-        {Array.from({ length: 12 }, (_, i) => (
-          <option key={i} value={i + 1}>
-            {new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" })}
-          </option>
-        ))}
-      </select>
-      <select
-        id="birth-year"
-        value={year}
-        onChange={(e) => setYear(e.target.value)}
-        aria-label="Birth year"
-        className="ui h-10 min-w-0 flex-1 rounded-pill border border-transparent bg-surface-2 px-4 text-[0.9375rem] font-medium focus:border-ink focus:outline-none!"
-      >
-        <option value="">Year</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
-      </div>
-      <Button type="submit" size="lg" className="mt-5 w-full" disabled={!year || !month}>
-        Continue
-      </Button>
-      </div>
-      <p className="ui mt-5 text-[0.75rem] text-text-2">
-        We don&apos;t store your birth date. By continuing you agree to our{" "}
-        <Link href="/terms" className="underline">
-          Terms
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="underline">
-          Privacy Policy
-        </Link>
-        .
-      </p>
     </form>
   );
 }
@@ -145,8 +169,11 @@ function Onboarding() {
       </div>
     );
   }
+
   return (
-    <main className="flex min-h-dvh items-center justify-center px-6 py-10">
+    <main
+      className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5"
+    >
       <AgeGate onPass={() => updateProfile((p) => ({ ...p, ageConfirmed: true }))} />
     </main>
   );

@@ -1,4 +1,4 @@
-// The study guide: the notes Linkly writes from whatever the student brought in (a lecture recording,
+// The study guide: the notes Mindpost writes from whatever the student brought in (a lecture recording,
 // rough notes, slides). It is plain Markdown with a fixed shape, so the app can read it back:
 //
 //   > **In short:** the main point in 2-3 sentences
@@ -30,6 +30,29 @@ const SHORT_RE = /^>?\s*\**\s*(in short|tl;?dr|summary|big idea|overview)\s*:?\s
 
 // Marks come off; a stray "**" a model left unclosed goes too.
 const stripMd = (s: string) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*\*/g, "").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1$2").replace(/`([^`]+)`/g, "$1").trim();
+
+/** A definition in pieces, where each first mention of another key term points at that term. */
+export function linkTerms(text: string, self: number, terms: { term: string }[]): { text: string; to?: number }[] {
+  const names = terms
+    .map((t, to) => ({ to, name: t.term.replace(/\s*\([^)]*\)/g, "").trim() }))
+    .filter((t) => t.to !== self && t.name.length >= 3)
+    .sort((a, b) => b.name.length - a.name.length);
+  if (!names.length) return [{ text }];
+  const re = new RegExp(`(?<![\\p{L}\\d])(${names.map((n) => n.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})((?:e?s)?)(?![\\p{L}\\d])`, "giu");
+  const out: { text: string; to?: number }[] = [];
+  const used = new Set<number>();
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    const to = names.find((n) => n.name.toLowerCase() === m[1].toLowerCase())!.to;
+    if (used.has(to)) continue;
+    used.add(to);
+    if (m.index > at) out.push({ text: text.slice(at, m.index) });
+    out.push({ text: m[0], to });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
 
 /** Tidy raw model text into the guide's shape and pull out the "Title:" / "Subject:" lines. */
 export function readGuideText(raw: string): { title: string; subject: string; guide: string } {

@@ -1,131 +1,221 @@
 import Link from "next/link";
-import { Check, Layers, Mic, PenLine, BookOpen, Zap } from "lucide-react";
 import { Logo } from "@/components/AppShell";
+import { Art3D, type Art3DName } from "@/components/Art3D";
 import { AppStart } from "@/components/AppStart";
-import { ArtImage, type Art } from "@/components/NotebookArt";
-import { ButtonLink } from "@/components/ui";
+import { onGlass } from "@/components/home/Cards";
+import { Hero } from "@/components/landing/Hero";
+import { HeroStage } from "@/components/landing/HeroStage";
+import { TryQuiz } from "@/components/landing/TryQuiz";
 import { APP_BUILD } from "@/lib/api";
+import { cn } from "@/lib/util";
 
-const STEPS: { art: Art; hue: number; title: string; body: string }[] = [
-  { art: "books", hue: 5, title: "Bring your notes", body: "Paste them, upload a PDF or slides, snap a photo, or record the lecture." },
-  { art: "brain", hue: 3, title: "Get clear study notes", body: "Linkly rewrites them with headings, key terms and questions to check yourself." },
-  { art: "calculator", hue: 0, title: "Practise a little, daily", body: "A few minutes of questions a day, spaced so what you learn sticks." },
+const ALSO: { art: Art3DName; hue: number; title: string; body: string }[] = [
+  { art: "calendar", hue: 0, title: "Reviews at the right time", body: "Questions come back further apart as you get them right, and sooner when you miss." },
+  { art: "diagram", hue: 1, title: "Diagrams", body: "See how ideas connect, then hide the labels and test yourself." },
+  { art: "bubble", hue: 3, title: "Explain it back", body: "Teach a topic in your own words and find out what you left out." },
+  { art: "cards", hue: 5, title: "Flashcards and matching", body: "Made from your notes, for when you only have a minute." },
 ];
 
-const WAYS = [
-  { icon: BookOpen, hue: 5, title: "Learn step by step", body: "Read a section, then answer questions on it." },
-  { icon: Layers, hue: 1, title: "Flashcards and quizzes", body: "Written from your notes, marked on the spot." },
-  { icon: PenLine, hue: 0, title: "Explain it back", body: "Teach a topic and see exactly what you missed." },
-  { icon: Mic, hue: 3, title: "Talk to your notes", body: "Ask out loud and hear the answer." },
+const GUIDE = [
+  ["Evaporation", "The sun heats water in oceans and lakes and turns it into vapor."],
+  ["Condensation", "As vapor rises it cools into tiny droplets that form clouds."],
+  ["Precipitation", "When droplets grow heavy they fall as rain, snow, sleet or hail."],
+  ["Runoff", "Water flows over the land and returns to the ocean."],
 ];
 
-/** A question from a real-looking set of notes, answered, inside the lavender card: what using Linkly looks like. */
-function HeroPicture() {
-  const options = ["Stomata", "Chlorophyll", "Glucose"];
+const ASKS = ["Explain photosynthesis simply", "How does sunlight relate to chlorophyll?", "Quiz me on the hardest part"];
+
+const STEPS: { art: Art3DName; hue: number; title: string; body: string }[] = [
+  { art: "notes", hue: 0, title: "Bring your notes", body: "Paste them or a YouTube link, upload a PDF or slides, snap a photo, or record the lecture." },
+  { art: "books", hue: 2, title: "Read them, tidied", body: "Headings, key terms and questions to check yourself." },
+  { art: "puzzle", hue: 3, title: "Practice a little each day", body: "A few minutes of questions, spaced out so it sticks." },
+];
+
+const PRIVACY: [Art3DName, number, string][] = [
+  ["notes", 0, "Without an account, your notebooks are stored on your device."],
+  ["chart", 2, "We don’t sell your data."],
+  ["brain", 5, "AI features send the text they need to Google. On its free tier, Google may use that text to improve its models. You can run the AI on your own device instead."],
+];
+
+const WRAP = "mx-auto w-full max-w-5xl px-5 sm:px-8";
+/** Sections sit at an even rhythm, so a short one doesn't leave a screen of empty page around it. */
+const SCREEN = "pt-20 sm:pt-28 lg:pt-36 tiny:pt-28";
+const H2 = "serif text-[2.125rem] sm:text-[3.25rem] tiny:text-[2.625rem] [@media(max-width:40rem)_and_(max-height:44rem)]:text-[1.875rem]";
+
+function Feature({ id, title, body, children }: { id?: string; title: string; body: string; children: React.ReactNode }) {
   return (
-    <figure aria-label="A quiz question Linkly wrote from photosynthesis notes, answered correctly" className="relative mx-auto w-full max-w-md">
-      <div className="relative rounded-[2rem] bg-nb-5 p-5 pt-16 sm:p-7 sm:pt-20">
-        <ArtImage art="books" className="absolute -right-6 -top-10 size-32 sm:-right-10 sm:size-40" />
-        <ArtImage art="flask" className="absolute -bottom-8 -left-8 size-24 sm:-left-12 sm:size-28" />
-        <span className="ui absolute left-5 top-5 rounded-pill bg-surface/80 px-3 py-1.5 text-[0.8125rem] font-bold sm:left-7 sm:top-7">Photosynthesis · 12 to practise</span>
-        <div className="rounded-3xl bg-surface p-5 shadow-[0_18px_40px_-20px_rgb(24_23_29/0.35)]">
-          <p className="ui text-[0.75rem] font-bold text-pick">NEW QUESTION</p>
-          <p className="mt-1.5 text-[1.25rem] font-bold leading-snug">Which pigment absorbs light inside the chloroplast?</p>
-          <ul className="mt-4 space-y-2.5">
-            {options.map((o, i) => (
-              <li key={o} data-state={i === 1 ? "right" : undefined} className="tile-duo ui flex items-center gap-3 px-3.5 py-3 text-[0.9375rem] font-semibold">
-                <span className="flex size-7 items-center justify-center rounded-lg border-2 border-current/25 text-[0.75rem] font-bold opacity-70">{i === 1 ? <Check className="size-4" strokeWidth={3} /> : i + 1}</span>
-                {o}
-              </li>
-            ))}
-          </ul>
-          <p className="ui mt-4 rounded-2xl bg-duo-soft px-4 py-3 text-[1rem] font-extrabold text-duo-text">Nice! +8 XP</p>
-        </div>
-      </div>
-    </figure>
+    <section id={id} className={cn(WRAP, SCREEN, "scroll-mt-0")}>
+      <h2 className={H2}>{title}</h2>
+      <p className="relative z-10 mt-2 max-w-2xl leading-relaxed [@media(max-width:40rem)_and_(max-height:36rem)]:hidden text-text-2 sm:mt-3 sm:text-[1.0625rem]">{body}</p>
+      <div className="mt-6 sm:mt-10 short:mt-8 tiny:mt-5 [@media(max-width:40rem)_and_(max-height:44rem)]:mt-4">{children}</div>
+    </section>
   );
 }
 
 export default function Landing() {
   if (APP_BUILD) return <AppStart />;
+
   return (
-    <div className="min-h-dvh overflow-x-clip">
-      <header>
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-3 px-5 sm:px-8">
-          <Logo />
-          <span className="ui rounded-pill bg-surface px-2.5 py-1 text-[0.75rem] font-semibold text-text-2">Beta</span>
-          <Link href="/login" className="ui ml-auto flex h-11 items-center rounded-pill bg-surface px-5 text-[0.9375rem] font-semibold shadow-[var(--shadow)] hover:bg-surface-2">
+    <div className="plain min-h-dvh overflow-x-clip bg-bg">
+      <header className="fixed inset-x-0 top-3 z-40 px-3 sm:top-5 [@media(max-height:32rem)]:top-2">
+        <div className="frost dock mx-auto flex h-15 w-full max-w-2xl items-center gap-1 whitespace-nowrap rounded-full pl-4 pr-2 [@media(max-height:32rem)]:h-12 [@media(max-height:32rem)]:pr-1">
+          <Link href="/" aria-label="Mindpost" className="inline-flex max-[21.5rem]:[&_span_span]:hidden">
+            <Logo />
+          </Link>
+          <span className="flex-1" />
+          <a href="#how-h" className="hidden h-10 items-center rounded-full px-3.5 text-[0.875rem] text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text sm:flex">
+            How it works
+          </a>
+          <Link href="/login" className="flex h-10 items-center rounded-full px-3.5 text-[0.875rem] text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text">
             Sign in
+          </Link>
+          <Link
+            href="/home"
+            className="flex h-11 [@media(max-height:32rem)]:h-10 items-center rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+          >
+            Open app
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        <section className="grid grid-cols-1 items-center gap-14 pb-16 pt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-24 lg:pt-14">
-          <div className="min-w-0">
-            <h1 className="text-[2.75rem] tracking-[-0.04em] sm:text-[4.25rem]">Study from your own notes.</h1>
-            <p className="mt-5 max-w-lg text-[1.125rem] leading-relaxed text-text-2 sm:text-[1.25rem]">Linkly turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.</p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <ButtonLink href="/home" size="lg" className="h-14 w-full px-8 text-[1rem] sm:w-auto">
-                Start with your notes
-              </ButtonLink>
-              <span className="ui text-[0.875rem] font-medium text-text-2">Free during the beta. No account needed.</span>
+      <main>
+        <Hero />
+
+        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practice today, and which notebooks are ready.">
+          <div className="flex h-[min(58svh,32rem)] flex-col sm:h-[min(62svh,34rem)]">
+            <HeroStage />
+          </div>
+        </Feature>
+
+        <Feature id="guide" title="Messy notes become a study guide" body="Bring notes in any shape. Mindpost sorts them into clear points and marks the key terms.">
+          <div className="relative grid items-start sm:grid-cols-12">
+            <span aria-hidden className="disc -right-8 -top-10 hidden size-56 bg-[var(--pop-1)] sm:block" />
+            <div
+              data-hue={2}
+              className="lens rounded-[1.75rem] p-5 pb-11 [@media(max-width:40rem)_and_(max-height:44rem)]:pt-4 [@media(max-width:40rem)_and_(max-height:44rem)]:pb-9 [--d:26rem]! [--x:30%]! [--y:60%]! sm:[grid-column:1/7] sm:row-start-1 sm:mt-10 sm:p-9 sm:pb-20 sm:pr-44 tiny:mt-6 tiny:pb-12"
+            >
+              <p className="text-[0.8125rem] text-text-2">Your notes</p>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed sm:mt-3 sm:text-[1rem]">
+                water cycle!! sun heats oceans + lakes, turns to vapor (evaporation). cools higher up, tiny droplets = clouds, condensation. gets heavy, rain/snow. runoff goes back to ocean
+              </p>
+            </div>
+            <div className="-mt-6 ml-4 rounded-[1.75rem] frost relative p-5 sm:[grid-column:5/13] sm:row-start-1 sm:ml-0 sm:mt-0 sm:p-10 tiny:p-8">
+              <p className="serif text-[1.75rem]">Water cycle</p>
+              <dl className="mt-3 space-y-3 leading-relaxed sm:mt-5 sm:space-y-4 sm:text-[1.0625rem]">
+                {GUIDE.map(([term, text], i) => (
+                  <div key={term} className={i > 1 ? "hidden sm:block" : i > 0 ? "[@media(max-width:40rem)_and_(max-height:44rem)]:hidden" : undefined}>
+                    <dt className="inline rounded-md px-1.5 py-0.5 font-medium" style={{ background: "var(--tint-2)" }}>
+                      {term}
+                    </dt>
+                    <dd className="ml-1.5 inline text-text-2">{text}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
-          <HeroPicture />
-        </section>
+        </Feature>
 
-        <section className="py-10" aria-labelledby="how-h">
-          <h2 id="how-h" className="text-[2rem] sm:text-[2.5rem]">
-            How it works
-          </h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map((st) => (
-              <li key={st.title} data-hue={st.hue} className="rounded-card p-6 text-ink" style={{ background: "var(--hue)" }}>
-                <span className="flex size-20 items-center justify-center rounded-3xl bg-surface/60">
-                  <ArtImage art={st.art} className="size-16" />
-                </span>
-                <h3 className="mt-6 text-[1.25rem]">{st.title}</h3>
-                <p className="ui mt-2 text-[0.9375rem] font-medium leading-relaxed text-ink/65">{st.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Feature title="Quiz yourself" body="Every set of notes comes with questions. Try a few here.">
+          <TryQuiz />
+        </Feature>
 
-        <section className="py-10" aria-labelledby="ways-h">
-          <h2 id="ways-h" className="text-[2rem] sm:text-[2.5rem]">
-            Every way to make it stick
+        <Feature title="Talk it through" body="Ask Memo, your tutor, about your notes out loud or by typing. Answers point back to the passages they came from.">
+          <div data-hue={4} className="lens rounded-[1.75rem] px-5 pb-8 pt-4 text-center [--d:24rem]! [--x:50%]! [--y:20%]! sm:pb-14 sm:pt-6 tiny:pb-9 tiny:pt-3">
+            <div className="relative">
+              <Art3D name="mic" className="mx-auto size-32 [@media(max-width:40rem)_and_(max-height:44rem)]:size-24 sm:size-56 short:size-48 tiny:size-36" />
+              <p className="serif mt-2 text-[1.75rem] leading-tight sm:text-[2.5rem] tiny:mt-0 tiny:text-[2.25rem]">What would you like explained?</p>
+              <ul className="mx-auto mt-5 flex max-w-xl flex-wrap justify-center gap-2 sm:mt-7 lg:max-w-none tiny:mt-5">
+                {ASKS.map((q) => (
+                  <li key={q} className="rounded-full frost px-4.5 py-2.5 text-[0.9375rem]">
+                    {q}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Feature>
+
+        <section className={cn(WRAP, SCREEN)} aria-labelledby="also-h">
+          <h2 id="also-h" className={H2}>
+            Also included
           </h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {WAYS.map(({ icon: Icon, hue, title, body }) => (
-              <li key={title} data-hue={hue} className="sheet p-6">
-                <span className="flex size-12 items-center justify-center rounded-2xl text-ink" style={{ background: "var(--hue)" }}>
-                  <Icon className="size-5" strokeWidth={2} aria-hidden />
-                </span>
-                <h3 className="mt-5 text-[1.0625rem]">{title}</h3>
-                <p className="ui mt-1.5 text-[0.9375rem] leading-relaxed text-text-2">{body}</p>
+          <ul className="mt-6 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {ALSO.map(({ art, title, body, hue }) => (
+              <li
+                key={title}
+                data-hue={hue}
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[1.5rem] py-3 pl-5 pr-2 [@media(max-width:40rem)_and_(max-height:36rem)]:pl-4 [@media(max-width:40rem)_and_(max-height:36rem)]:py-2 [--d:12rem]! sm:flex sm:flex-col sm:items-start sm:rounded-[1.75rem] sm:p-7 sm:[--d:16rem]! lg:min-h-80 tiny:min-h-72"
+              >
+                <div>
+                  <h3 className="serif relative text-[1.25rem] sm:text-[1.5rem]">{title}</h3>
+                  <p className="relative mt-1 text-[0.875rem] leading-snug text-text-2 sm:text-[1rem] sm:leading-normal">{body}</p>
+                </div>
+                <Art3D name={art} className="relative size-20 [@media(max-width:40rem)_and_(max-height:36rem)]:size-14 sm:-mb-4 sm:-mr-4 sm:ml-auto sm:mt-auto sm:size-40" />
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="pb-16 pt-8">
-          <div className="relative overflow-hidden rounded-[2rem] bg-ink p-8 text-on-primary sm:p-12">
-            <ArtImage art="brain" className="absolute -bottom-6 -right-4 size-36 opacity-90 sm:right-10 sm:size-48" />
-            <div className="relative max-w-lg">
-              <h2 className="text-[2rem] sm:text-[2.5rem]">Five minutes a day is enough.</h2>
-              <p className="ui mt-2 text-[0.9375rem] opacity-70">Private. Never sold. Never used to train AI.</p>
-              <ButtonLink href="/home" size="lg" variant="paper" className="mt-7 h-14 px-8 text-[1rem]">
-                <Zap className="size-4 fill-current" aria-hidden /> Start now
-              </ButtonLink>
-            </div>
+        <section className={cn(WRAP, SCREEN)} aria-labelledby="how-h">
+          <h2 id="how-h" className={cn(H2, "scroll-mt-28")}>
+            How it works
+          </h2>
+          <ol className="mt-6 grid gap-4 sm:mt-8 sm:grid-cols-3 sm:gap-8">
+            {STEPS.map((st, n) => (
+              <li key={st.title} className="grid grid-cols-[6.5rem_1fr] items-center gap-x-4 sm:block">
+                <span data-hue={st.hue} className="lens flex h-26 items-end justify-center rounded-[1.5rem] [--x:50%]! [--y:60%]! max-sm:[--d:7rem]! sm:h-44 lg:h-56 tiny:h-48">
+                  <Art3D name={st.art} className="relative h-full w-auto" />
+                </span>
+                <div>
+                  <h3 className="text-[1.0625rem] sm:mt-5">
+                    {n + 1}. {st.title}
+                  </h3>
+                  <p className="mt-0.5 text-[0.9375rem] text-text-2 sm:mt-1 sm:text-[1rem]">{st.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className={cn(WRAP, SCREEN)} aria-labelledby="privacy-h">
+          <h2 id="privacy-h" className={H2}>
+            Your notes, your business
+          </h2>
+          <ul className="mt-6 grid gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+            {PRIVACY.map(([art, hue, line]) => (
+              <li
+                key={art}
+                data-hue={hue}
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-80 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72"
+              >
+                <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-newsreader)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">
+                  {line}
+                </p>
+                <Art3D name={art} className="relative size-18 sm:size-28 lg:-mb-4 lg:-mr-4 lg:ml-auto lg:mt-auto lg:size-40 tiny:size-32" />
+              </li>
+            ))}
+          </ul>
+          <Link href="/privacy" className="mt-4 inline-flex h-10 items-center self-start text-[0.9375rem] font-medium underline decoration-border-strong underline-offset-4 hover:decoration-text">
+            Read the privacy policy
+          </Link>
+        </section>
+
+        <section className={cn(WRAP, SCREEN, "pb-12 sm:pb-16")}>
+          <div data-hue={4} className="lens flex flex-col items-center rounded-[2rem] px-6 pt-10 text-center [--d:34rem]! [--x:50%]! [--y:78%]! sm:pt-16 short:pt-12 tiny:pt-10">
+            <h2 className="serif text-[2.5rem] sm:text-[4rem] tiny:text-[3.25rem]">
+              <span className="block text-muted">Five minutes a day</span> is enough.
+            </h2>
+            <Link href="/home" className={cn(onGlass, "justify-center sm:mt-8 tiny:mt-5")}>
+              Start with your notes
+            </Link>
+            <Art3D name="hero" className="mt-4 h-56 w-auto sm:h-96 lg:h-[26rem]" />
           </div>
         </section>
       </main>
 
-      <footer>
-        <div className="ui mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] font-medium text-text-2 sm:px-8">
-          <span>Linkly · 18+ during the beta</span>
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
+          <span className="mr-auto">Mindpost · 18+ during the beta</span>
           <Link href="/privacy" className="hover:text-text">
             Privacy
           </Link>

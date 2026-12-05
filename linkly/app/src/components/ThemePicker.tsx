@@ -1,21 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/util";
+import { Segmented } from "./SettingRow";
 
 type Theme = "light" | "dark" | "system";
-const OPTIONS: { id: Theme; label: string }[] = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "system", label: "Match my device" },
-];
-
-/** Light, dark, or follow the device. Saved on this device; light is the default. */
+/** Light, Dark, or System polarity. Saved on this device; defaults to System. */
 export function ThemePicker() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("system");
   useEffect(() => {
     const t = document.documentElement.dataset.theme;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the theme the head script applied
-    if (t === "dark" || t === "system") setTheme(t);
+    if (t === "light" || t === "dark" || t === "system") setTheme(t);
   }, []);
   const pick = (t: Theme) => {
     setTheme(t);
@@ -27,22 +21,15 @@ export function ThemePicker() {
     }
   };
   return (
-    <div role="radiogroup" aria-label="Appearance" className="flex flex-wrap gap-2">
-      {OPTIONS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={theme === o.id}
-          onClick={() => pick(o.id)}
-          className={cn(
-            "ui h-10 rounded-pill px-4 text-[0.875rem] font-medium transition-colors",
-            theme === o.id ? "bg-ink text-on-primary" : "bg-surface-2 text-text-2 hover:text-text",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Appearance"
+      value={theme}
+      options={[
+        ["light", "Light"],
+        ["dark", "Dark"],
+        ["system", "System"],
+      ]}
+      onChange={pick}
+    />
   );
 }

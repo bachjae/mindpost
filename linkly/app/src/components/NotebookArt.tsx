@@ -1,6 +1,8 @@
-// A soft 3D object for a notebook, chosen from its subject: a flask for the sciences, a calculator for maths,
-// a globe for history and geography, a brain for psychology, a speech bubble for languages, books otherwise.
+// The rendered object that stands for a notebook, chosen automatically by subject:
+// flask (sciences), calculator (maths & economics), globe (history & geography),
+// brain (psychology & medicine), bubble (languages & literature), books (general study).
 import type { Notebook } from "@/lib/types";
+import { Icon3D } from "./Icon3D";
 import { cn } from "@/lib/util";
 
 export type Art = "books" | "flask" | "globe" | "brain" | "calculator" | "bubble";
@@ -18,8 +20,7 @@ export function artFor(nb: Pick<Notebook, "title" | "subject" | "maps">): Art {
   return RULES.find(([, re]) => re.test(text))?.[0] ?? "books";
 }
 
-/** The object as an image. Decorative: the notebook's name is always written next to it. */
+/** The small version of it. Decorative: the notebook's name is always written next to it. */
 export function ArtImage({ art, className }: { art: Art; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- small static PNGs, no optimisation needed
-  return <img src={`/art/${art}.png`} alt="" aria-hidden draggable={false} className={cn("pointer-events-none select-none object-contain", className)} />;
+  return <Icon3D name={art} className={cn(className ?? "size-6", "scale-125")} />;
 }

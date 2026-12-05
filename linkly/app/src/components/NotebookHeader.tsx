@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft } from "lucide-react";
 import { PENDING_LABEL } from "@/lib/enrich";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { daysUntilExam, knownShare, practiceCounts } from "@/lib/srs";
-import { hueOf } from "@/lib/util";
-import { ArtImage, artFor } from "./NotebookArt";
+import { standing } from "@/lib/learner";
+import { daysUntilExam, practiceCounts } from "@/lib/srs";
+import { cn } from "@/lib/util";
+import { Art3D } from "./Art3D";
+import { artFor } from "./NotebookArt";
 import { Spinner } from "./ui";
 import type { Notebook } from "@/lib/types";
 import { NotebookTabs } from "./NotebookTabs";
@@ -15,74 +16,85 @@ export function contents(nb: Notebook): string {
   const cards = nb.flashcards?.length ?? 0;
   const quiz = nb.quiz?.length ?? 0;
   const maps = nb.maps.length;
-  const parts = [cards ? `${cards} ${cards === 1 ? "card" : "cards"}` : "", quiz ? `${quiz} ${quiz === 1 ? "question" : "questions"}` : "", maps ? `${maps} ${maps === 1 ? "diagram" : "diagrams"}` : ""].filter(Boolean);
+  const parts = [
+    cards ? `${cards} ${cards === 1 ? "card" : "cards"}` : "",
+    quiz ? `${quiz} ${quiz === 1 ? "question" : "questions"}` : "",
+    maps ? `${maps} ${maps === 1 ? "diagram" : "diagrams"}` : "",
+  ].filter(Boolean);
   return parts.join(", ");
 }
 
-/** The top of every notebook page: a pastel cover with the notebook's object, its name, what's waiting, then its tabs. */
-export function NotebookHeader({ nb, aside }: { nb: Notebook; aside?: React.ReactNode }) {
+/** The top of every notebook page: its object, its name, one quiet line about it, and the way in. */
+export function NotebookHeader({ nb, aside, practise = true }: { nb: Notebook; aside?: React.ReactNode; practise?: boolean }) {
   const { profile } = useLinkly();
-  const pct = Math.round(knownShare(nb) * 100);
   const waiting = practiceCounts([nb], profile).waiting;
   const days = daysUntilExam(nb);
   const making = nb.pending?.[0];
+  const exam = days === null || days < 0 ? null : days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`;
+  const subject = nb.subject && nb.subject !== "General" ? nb.subject : null;
+  const rest = [standing(nb) || null, exam].filter(Boolean).join(" \u00b7 ");
+
+  // A long name gets smaller letters, so it stays on two lines and the page below stays in sight.
+  const size = nb.title.length > 40 ? "text-[1.1875rem] sm:text-[1.5rem]" : nb.title.length > 15 ? "text-[1.375rem] sm:text-[2.25rem]" : "text-[1.75rem] sm:text-[2.25rem]";
+
+  const side = !!aside || practise;
+
   return (
-    <header className="mb-6" data-hue={hueOf(nb.id)}>
-      <div className="mb-3 flex items-center gap-2 lg:hidden">
-        <Link href="/home" aria-label="Back to home" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-pill text-text-2 hover:bg-surface">
-          <ChevronLeft className="size-6" strokeWidth={2} aria-hidden />
-        </Link>
-        <span className="ml-auto" />
-        {aside}
-      </div>
-      <div className="relative overflow-hidden rounded-card p-6 text-ink sm:p-8" style={{ background: "var(--hue)" }}>
-        <ArtImage art={artFor(nb)} className="absolute right-6 top-1/2 hidden size-44 -translate-y-1/2 sm:block" />
-        <div className="relative sm:max-w-[65%]">
-          <div className="flex items-start justify-between gap-3">
-            <p className="ui pt-1 text-[0.875rem] font-semibold text-ink/60">{[nb.subject && nb.subject !== "General" ? nb.subject : null, contents(nb) || null].filter(Boolean).join(" · ") || "Notebook"}</p>
-            <ArtImage art={artFor(nb)} className="-mr-2 -mt-3 size-16 shrink-0 sm:hidden" />
+    <header className="mb-4 lg:mb-6">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:gap-x-4">
+        <Art3D name={artFor(nb)} eager className="row-span-2 -ml-1 size-14 sm:size-16" />
+        <h1 title={nb.title} className={cn("-mb-[0.15em] line-clamp-2 self-end [overflow-wrap:anywhere] pb-[0.15em]", !side && "col-span-2", size)}>
+          {nb.title}
+        </h1>
+        {side && (
+          <div className="-mr-2 flex items-center self-end sm:row-span-2 sm:mr-0 sm:gap-1 sm:self-center">
+            {aside}
+            {practise && waiting > 0 && <Practise id={nb.id} n={waiting} />}
           </div>
-          <h1 className="mt-1 text-[1.875rem] sm:mt-2 sm:text-[2.5rem]">{nb.title}</h1>
-          <div className="ui mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-[0.8125rem] font-semibold">
-            {waiting > 0 && (
-              <Link href={`/review?nb=${nb.id}`} className="flex h-11 items-center gap-2 rounded-pill bg-ink pl-5 pr-2 text-[0.875rem] text-on-primary transition-transform active:scale-[0.98]">
-                Practise {waiting}
-                <span className="flex size-7 items-center justify-center rounded-pill bg-surface/20">
-                  <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />
-                </span>
-              </Link>
-            )}
-            <span className="flex items-center gap-2 text-ink/70" role="img" aria-label={`${pct}% known`}>
-              <span className="block h-2 w-20 overflow-hidden rounded-pill bg-surface/60" aria-hidden>
-                <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.max(pct, 3)}%` }} />
-              </span>
-              <span className="tabular-nums" aria-hidden>
-                {pct}% known
-              </span>
+        )}
+        <p className={cn("col-span-2 col-start-2 truncate self-start text-nowrap! pt-0.5 text-[0.9375rem] leading-5 text-text-2", side && "sm:col-span-1")}>
+          {making ? (
+            <span className="inline-flex items-center gap-2" role="status" data-testid="pending">
+              <Spinner className="size-3.5" /> {PENDING_LABEL[making]}…
             </span>
-            {days !== null && days >= 0 && <span className="rounded-pill bg-surface/70 px-3 py-1.5">{days === 0 ? "Exam today" : `Exam in ${days} ${days === 1 ? "day" : "days"}`}</span>}
-            {making && (
-              <span className="flex items-center gap-2 text-ink/70" role="status" data-testid="pending">
-                <Spinner className="size-3.5" /> {PENDING_LABEL[making]}…
-              </span>
-            )}
-          </div>
-        </div>
+          ) : (
+            <>
+              {/* A phone has room for what changes; the subject is in the picture. */}
+              {subject && <span className={rest ? "max-sm:hidden" : undefined}>{rest ? `${subject} \u00b7 ` : subject}</span>}
+              {rest || (subject ? null : contents(nb) || "Notes")}
+            </>
+          )}
+        </p>
       </div>
-      <div className="mt-4 flex items-center gap-3">
-        <NotebookTabs nbId={nb.id} className="min-w-0 flex-1" />
-        <div className="hidden shrink-0 gap-1.5 lg:flex">{aside}</div>
-      </div>
+      <NotebookTabs nbId={nb.id} className="mt-6" />
     </header>
   );
 }
 
+/** Wide screens only: on phones the row of ways to study starts with it (StudyPanel). */
+function Practise({ id, n }: { id: string; n: number }) {
+  return (
+    <Link
+      href={`/review?nb=${id}`}
+      aria-label={`Practice, ${n} due today`}
+      className="ml-2 hidden h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
+    >
+      Practice
+      <span className="font-normal tabular-nums opacity-75">{n} today</span>
+    </Link>
+  );
+}
+
+/** A quiet round button for the things you rarely do. */
+export const quietButton = "flex size-10 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text";
+
 export function NotebookMissing() {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <h1 className="text-2xl">Notebook not found</h1>
-      <p className="text-text-2">It may have been deleted.</p>
-      <Link href="/home" className="ui font-semibold underline underline-offset-4">
+    <div className="lens mx-auto mt-[12vh] flex max-w-md flex-col items-center rounded-[1.75rem] px-6 py-12 text-center">
+      <Art3D name="books" eager className="size-24" />
+      <h1 className="mt-4 text-[1.75rem]">Notebook not found</h1>
+      <p className="mt-2 text-[0.9375rem] text-text-2">It may have been deleted or moved.</p>
+      <Link href="/home" className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
         Back home
       </Link>
     </div>

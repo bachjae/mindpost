@@ -1,14 +1,46 @@
 // Offline fallback "AI" used when no GEMINI_API_KEY is set (local dev, tests, demo).
 // Heuristic, deterministic, and grounded only in the notes.
 import type { Task, TaskIn, TaskOut } from "./schemas";
-import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../types";
+import { LINK_TYPES, definitionLine, inSentence, whyQuestion, type LinkType, type QuestionDepth } from "../types";
 import { glyphFor } from "../art/match";
 import { everyday } from "../studyGuide";
 import { maskTerm } from "../pop";
 
 const STOP = new Set(
-  "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
+  "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(
+    " ",
+  ),
 );
+
+/** Lines that open with a label ("In short:", "Note:") are summaries or asides, not terms. */
+const LABEL = /^(in short|in summary|summary|overall|to sum up|key points?|note|notes|tip|remember|example|e\.g)$/i;
+
+/** "What are ribosomes?" but "What is osmosis?": a plural name takes "are". */
+export function whatIs(term: string): string {
+  const last = term.trim().split(/\s+/).pop() ?? "";
+  return /[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last) ? "What are" : "What is";
+}
+
+/** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
+function askAbout(term: string, notes: string): string {
+  const t = term.trim();
+  const first = t.split(/\s+/)[0];
+  const proper = /^[A-Z0-9]{2,}/.test(first) || new RegExp(`[a-z,;]\\s+${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(notes);
+  return proper ? t : t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+/** A first line for a picture: a real sentence from the notes, never the overview that only lists topics. */
+function captionFrom(notes: string, fallback: string): string {
+  const line = sentences(notes)
+    .map((x) =>
+      x
+        .replace(/^>\s*/, "")
+        .replace(/^\*\*in short:\*\*\s*/i, "")
+        .replace(/\*\*/g, ""),
+    )
+    .find((x) => x.split(/\s+/).length >= 5 && !/^these notes cover/i.test(x) && !definitionLine(x));
+  return line ?? fallback;
+}
 
 function sentences(text: string): string[] {
   return text
@@ -35,15 +67,35 @@ function overlap(a: string, b: string): number {
   return n / Math.min(A.size, B.size);
 }
 
-function bestSentences(notes: string, query: string, k = 2): string[] {
+/** `tight` breaks ties toward the sentence most about the query, so a definition beats a line that lists everything. */
+function bestSentences(notes: string, query: string, k = 2, tight = false): string[] {
   return sentences(notes)
     .filter((s) => s.split(/\s+/).length >= 4) // headings aren't evidence
-    .map((s) => ({ s, score: overlap(s, query) }))
+    .filter((s) => !/^(>\s*)?(\*\*in short:\*\*\s*)?these notes cover/i.test(s.trim())) // nor the line that only lists topics
+    .map((s) => {
+      const score = overlap(s, query);
+      const density = score ? (score * Math.min(words(query).length, words(s).length)) / words(s).length : 0;
+      return { s, score, density };
+    })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, k)
+    .sort((a, b) => b.score - a.score || (tight ? b.density - a.density : 0))
+    .filter((x, i, all) => all.findIndex((y) => same(y.s) === same(x.s)) === i) // the same line in the notes and the guide counts once
+    .reduce<{ s: string; score: number }[]>((picked, x, _i, all) => {
+      if (picked.length >= k || picked.includes(x)) return picked;
+      // After the best line, prefer one that covers a word of the question the picks so far don't.
+      const covered = new Set(words(picked.map((p) => p.s).join(" ")).map(stem));
+      const fresh = (t: string) => words(query).some((w) => !covered.has(stem(w)) && words(t).map(stem).includes(stem(w)));
+      const next = picked.length ? (all.find((y) => !picked.includes(y) && fresh(y.s)) ?? x) : x;
+      return [...picked, next];
+    }, [])
     .map((x) => x.s);
 }
+
+const same = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/\*\*|[^a-z0-9 ]/g, "")
+    .trim();
 
 function quote(s: string) {
   return s.split(/\s+/).slice(0, 20).join(" ");
@@ -60,7 +112,10 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   const firstSentence = new Map<string, string>();
   const defined = new Set<string>();
   const add = (term: string, s: string, weight = 1) => {
-    const t = term.trim().replace(/[^\w\s'-]/g, "").replace(/\s+/g, " ");
+    const t = term
+      .trim()
+      .replace(/[^\w\s'-]/g, "")
+      .replace(/\s+/g, " ");
     if (t.length < 3 || t.split(" ").length > 4 || STOP.has(t.toLowerCase())) return;
     const key = t.toLowerCase();
     counts.set(key, (counts.get(key) ?? 0) + weight);
@@ -87,7 +142,7 @@ function extract(input: TaskIn<"extract">): TaskOut<"extract"> {
   }
   const concepts = chosen.map((t) => {
     const s = firstSentence.get(t) ?? "";
-    return { label: titleCase(t), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
+    return { label: t.charAt(0).toUpperCase() + t.slice(1), description: s.length > 180 ? s.slice(0, 177) + "..." : s, sourceQuote: quote(s) };
   });
   const perMap = concepts.length > 12 ? Math.ceil(concepts.length / Math.ceil(concepts.length / 10)) : concepts.length;
   const maps: TaskOut<"extract">["maps"] = [];
@@ -166,15 +221,15 @@ const TREND = new Set<LinkType>(["increases", "decreases"]);
 
 function question(input: TaskIn<"question">): TaskOut<"question"> {
   const { source, target, type } = input.link;
-  const a = source.label;
-  const b = target.label;
+  const a = inSentence(source.label, input.notes);
+  const b = inSentence(target.label, input.notes);
   const v = verb(type);
   const depth: QuestionDepth = input.depth ?? "explain";
   const related = input.related?.[0];
   const templates: Record<QuestionDepth, string[]> = {
     explain: [
       `${whyQuestion(a, type, b)} Walk me through it in your own words.`,
-      `What's the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
+      `What’s the mechanism behind "${a} ${v} ${b}"? Explain it step by step.`,
       `If you had to teach a friend why ${a} ${v} ${b}, what would you say?`,
     ],
     apply: TREND.has(type)
@@ -184,16 +239,16 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
           `If ${a} went down instead of up, what would happen to ${b}? Explain the reason, not just the direction.`,
         ]
       : CAUSAL.has(type)
-      ? [
-          `Imagine there's suddenly much more ${a}. What happens to ${b}, and why?`,
-          `Give a real-world example where ${a} ${v} ${b}. What's happening in it?`,
-          `A classmate's experiment changes ${a}. Use this link to predict what happens to ${b}.`,
-        ]
-      : [
-          `Give another example that fits the same pattern as "${a} ${v} ${b}". Why does it fit?`,
-          `Someone says ${a} has nothing to do with ${b}. How would you use your notes to correct them?`,
-          `Where would you see "${a} ${v} ${b}" outside your notes? Describe it.`,
-        ],
+        ? [
+            `Imagine there’s suddenly much more ${a}. What happens to ${b}, and why?`,
+            `Give a real-world example where ${a} ${v} ${b}. What’s happening in it?`,
+            `A classmate’s experiment changes ${a}. Use this link to predict what happens to ${b}.`,
+          ]
+        : [
+            `Give another example that fits the same pattern as "${a} ${v} ${b}". Why does it fit?`,
+            `Someone says ${a} has nothing to do with ${b}. How would you use your notes to correct them?`,
+            `Where would you see "${a} ${v} ${b}" outside your notes? Describe it.`,
+          ],
     transfer: [
       TREND.has(type)
         ? `Is there a case where more ${a} would NOT ${type === "increases" ? "raise" : "lower"} ${b}? What else in your notes could change the result?`
@@ -201,7 +256,7 @@ function question(input: TaskIn<"question">): TaskOut<"question"> {
           ? `What would happen to ${b} if ${a} stopped completely? Why?`
           : `What would be missing from ${b} without ${a}?`,
       related ? `How is "${a} ${v} ${b}" similar to or different from "${related}"?` : `Which matters more for ${b}: ${a}, or something else in your map? Defend your pick.`,
-      `What's a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
+      `What’s a common mistake people make about how ${a} relates to ${b}? Why is it wrong?`,
     ],
   };
   const seen = new Set((input.previous ?? []).map((q) => q.trim().toLowerCase()));
@@ -243,16 +298,12 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
     return { ...base, verdict: "low_effort", feedback: "Give it a real try. A rough guess is fine.", followUp: input.question };
   }
   const reference =
-    input.mode === "myth" && input.myth
-      ? `${input.myth.correction}`
-      : `${input.link?.explanation ?? ""} ${input.link?.source.description ?? ""} ${input.link?.target.description ?? ""}`;
-  const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : input.myth?.statement ?? "";
+    input.mode === "myth" && input.myth ? `${input.myth.correction}` : `${input.link?.explanation ?? ""} ${input.link?.source.description ?? ""} ${input.link?.target.description ?? ""}`;
+  const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : (input.myth?.statement ?? "");
   const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 3);
   const refText = `${reference} ${evidence.join(" ")}`;
   const score = overlap(ans, refText);
-  const mentionsBoth = input.link
-    ? overlap(ans, input.link.source.label) > 0 && overlap(ans, input.link.target.label) > 0
-    : true;
+  const mentionsBoth = input.link ? overlap(ans, input.link.source.label) > 0 && overlap(ans, input.link.target.label) > 0 : true;
   const sources = evidence.map(quote);
   if (score >= 0.34 || (score >= 0.2 && mentionsBoth && ans.length > 40)) {
     return {
@@ -266,13 +317,15 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
   }
   const verdict = score >= 0.15 ? "partial" : "incorrect";
   const hintSentence = evidence[0] ?? reference;
-  const keyWords = words(hintSentence).filter((w) => !words(ctx).includes(w)).slice(0, 3);
+  const keyWords = words(hintSentence)
+    .filter((w) => !words(ctx).includes(w))
+    .slice(0, 3);
   const misconception =
     input.recentWrong.length >= 2 && input.link && verdict === "incorrect"
       ? {
           title: `Mixing up ${input.link.source.label} and ${input.link.target.label}`,
           statement: `${input.link.source.label} and ${input.link.target.label} work the same way.`,
-          correction: hintSentence || `They play different roles: ${input.link.source.label} ${verb(input.link.type)} ${input.link.target.label}.`,
+          correction: hintSentence || `They play different roles: ${input.link.source.label} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)}.`,
         }
       : null;
   if (input.mustReveal) {
@@ -284,8 +337,8 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
       reveal: {
         answer: hintSentence || reference.trim() || "Check your notes for this link.",
         explanation: input.link
-          ? `So ${input.link.source.label} ${verb(input.link.type)} ${input.link.target.label} because of this.`
-          : input.myth?.correction ?? "",
+          ? `So ${inSentence(input.link.source.label, input.notes)} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)} because of this.`
+          : (input.myth?.correction ?? ""),
         checkQuestion: "Now say it back in your own words: why does this link hold?",
       },
       misconception,
@@ -356,11 +409,132 @@ function listOf(items: string[]): string {
 /** A line from the notes with an idea blanked out, as a hint. */
 function cloze(evidence: string[], idea: string): string {
   const line = evidence.find((e) => mentions(e, idea)) ?? evidence[0];
-  const pattern = idea.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
-  return quote(line).replace(new RegExp(`\\b${pattern}\\w*`, "i"), "___").replace(/[.!?]+$/, "");
+  const pattern = idea
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  return quote(line)
+    .replace(new RegExp(`\\b${pattern}\\w*`, "i"), "___")
+    .replace(/[.!?]+$/, "");
+}
+
+const STUCK = /^(i\s*(don'?t|do not)\s*know|idk|dunno|no idea|not sure|pass|skip|just tell me|tell me|\?+)/i;
+
+type Say = Pick<TaskOut<"chat">, "message" | "kind"> & Partial<TaskOut<"chat">>;
+const say = (r: Say): TaskOut<"chat"> => ({ assessment: NO_ASSESSMENT, countsAsAttempt: false, sources: [], outsideNotes: false, saveable: null, ...r });
+
+/** Demo "Drill me": lines from the notes with their key idea left out, marked by word matching. */
+function drill(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const last = input.messages[input.messages.length - 1]?.text ?? "";
+  const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text);
+  const weak =
+    (input.learner ?? "")
+      .match(/Weak: ([^.]+)\./)?.[1]
+      ?.split(";")
+      .map((w) => w.trim()) ?? [];
+  const facts = sentences(input.notes)
+    .filter((f) => f.split(/\s+/).length >= 6 && f.length < 220)
+    .map((f) => ({ f, idea: keyIdeas([f], "").sort((a, b) => b.length - a.length)[0] ?? "" }))
+    .filter((x) => x.idea)
+    .map((x) => ({ ...x, gap: cloze([x.f], x.idea) }))
+    .filter((x) => x.gap.includes("___"))
+    .sort((a, b) => Number(weak.some((w) => b.f.toLowerCase().includes(w.toLowerCase()))) - Number(weak.some((w) => a.f.toLowerCase().includes(w.toLowerCase()))));
+  if (!facts.length) return say({ message: "There isn't enough in these notes to ask about yet. Add some more first.", kind: "question", outsideNotes: true });
+  const asked = facts.filter((x) => tutor.some((t) => t.includes(x.gap)));
+  const ask = (x: (typeof facts)[number]) => `Here is a line from your notes: "${x.gap}". What fills the gap, and why?`;
+  const at = [...tutor]
+    .reverse()
+    .map((t) => facts.find((x) => t.includes(x.gap)))
+    .find(Boolean);
+  if (!at) return say({ message: ask(facts[0]), kind: "question", sources: [] });
+  const next = facts.find((x) => !asked.includes(x)) ?? facts[(facts.indexOf(at) + 1) % facts.length];
+  const sources = [quote(at.f)];
+  const followedUp = !tutor[tutor.length - 1]?.includes(at.gap);
+  if (STUCK.test(last.trim()) || last.trim().length < 2) {
+    if (input.allowReveal) return say({ message: `It's ${at.idea}: ${at.f} Next. ${ask(next)}`, kind: "reveal", sources });
+    return say({ message: `Let's narrow it. It starts with "${at.idea[0]}". ${ask(at)}`, kind: "hint", sources, assessment: { right: [], missing: at.idea, wrong: "" } });
+  }
+  const right = mentions(last, at.idea) || overlap(last, at.f) >= 0.5;
+  const reason = /\b(because|since|so that|so |therefore|which|means|due to)\b/i.test(last) || last.trim().split(/\s+/).length >= 8;
+  if (right && (reason || followedUp))
+    return say({
+      message: `Right: "${at.idea}" is what the line turns on. Now a different one. ${ask(next)}`,
+      kind: "praise",
+      countsAsAttempt: true,
+      sources,
+      assessment: { right: [at.idea], missing: "", wrong: "" },
+    });
+  if (right)
+    return say({
+      message: `"${at.idea}" is right, but you haven't said why. What makes it that and not something else?`,
+      kind: "question",
+      countsAsAttempt: true,
+      sources,
+      assessment: { right: [at.idea], missing: "the reason", wrong: "" },
+    });
+  if (input.allowReveal)
+    return say({ message: `It's ${at.idea}: ${at.f} Next. ${ask(next)}`, kind: "reveal", countsAsAttempt: true, sources, assessment: { right: [], missing: at.idea, wrong: quote(last) } });
+  return say({
+    message: /^(maybe|i think|i guess|perhaps|probably)\b/i.test(last.trim())
+      ? `That reads like a guess. What in your notes would you base it on? ${ask(at)}`
+      : `If that were so, how would this line read? ${ask(at)}`,
+    kind: "question",
+    countsAsAttempt: true,
+    sources,
+    assessment: { right: [], missing: at.idea, wrong: quote(last) },
+  });
+}
+
+/** Demo "Challenge me": the usual weak points of an argument, one at a time. */
+function challengeTalk(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const students = input.messages.filter((m) => m.role === "student");
+  const last = students[students.length - 1]?.text ?? "";
+  if (students.length === 1 && last.split(/\s+/).length < 5) return say({ message: "State it in one sentence first: what are you claiming, or what is your plan?", kind: "question" });
+  const line = bestSentences(input.notes, last, 1)[0];
+  const turns = students.length - 1;
+  if (turns >= 5)
+    return say({ message: `Here is where it stands. You have defended it ${turns} times. Still open: the evidence that would prove it wrong. Fix that first.`, kind: "check", countsAsAttempt: true });
+  const asks = [
+    line ? `Your notes say: "${quote(line)}". How does that fit with what you are claiming?` : "What is the strongest piece of evidence for that?",
+    "What are you assuming there that you haven't said?",
+    "What would you expect to see if you were wrong?",
+    "What other explanation fits the same facts just as well?",
+    "Is your conclusion wider than your evidence? Where would you draw the line?",
+  ];
+  return say({ message: asks[turns % asks.length], kind: "question", countsAsAttempt: turns > 0, sources: line ? [quote(line)] : [] });
+}
+
+/** Demo "Say it another way". */
+function another(input: TaskIn<"chat">): TaskOut<"chat"> {
+  const reply = [...input.messages].reverse().find((m) => m.role === "lin")?.text ?? "";
+  const line = bestSentences(input.notes, reply, 1)[0] ?? reply;
+  const head = { simpler: "In plainer words", compare: "Think of it as a recipe, where each step needs the one before it", example: "One case from your notes", steps: "Step by step" }[
+    input.rephrase || "simpler"
+  ];
+  return say({ message: `${head}: ${line} Does that version make sense, and what would you add?`, kind: "reveal", sources: [quote(line)] });
+}
+
+function recap(input: TaskIn<"recap">): TaskOut<"recap"> {
+  const avoid = new Set((input.avoid ?? []).map((a) => a.trim().toLowerCase()));
+  const said = input.messages.filter((m) => m.role === "student").map((m) => m.text);
+  const all = input.messages.map((m) => m.text).join(" ");
+  const about = bestSentences(input.notes, all, 5);
+  const learned = about.filter((f) => said.some((t) => overlap(t, f) >= 0.5)).slice(0, 4);
+  const shaky = about.filter((f) => !learned.includes(f)).slice(0, 3);
+  const cards: TaskOut<"recap">["cards"] = [];
+  for (const f of [...shaky, ...learned]) {
+    const idea = keyIdeas([f], "").sort((a, b) => b.length - a.length)[0];
+    const front = idea ? `${cloze([f], idea).replace("___", "____")}.` : "";
+    if (idea && front.includes("____") && !avoid.has(front.toLowerCase())) cards.push({ front, back: idea });
+  }
+  const first = keyIdeas(shaky.length ? shaky : about, "")[0] ?? input.title ?? "this";
+  return { learned, shaky, cards: cards.slice(0, 6), ask: shaky[0] ? [`What else explains this: "${quote(shaky[0])}"?`] : [], next: `Drill me on ${inSentence(first, input.notes)}` };
 }
 
 function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
+  if (input.rephrase && input.messages.some((m) => m.role === "lin")) return another(input);
+  if (input.mode === "drill") return drill(input);
+  if (input.mode === "challenge") return challengeTalk(input);
   const students = input.messages.filter((m) => m.role === "student");
   const tutor = input.messages.filter((m) => m.role === "lin").map((m) => m.text.toLowerCase());
   const last = students[students.length - 1]?.text ?? "";
@@ -368,9 +542,12 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   // Guide mode carries the question being worked on (the app sends it; older callers fall back to the first message).
   // It's a new question when the goal is the message just sent.
   const norm = (t: string) => t.trim().toLowerCase();
-  const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (students[0]?.text ?? "");
-  const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1;
-  const evidence = bestSentences(input.notes, goal, 3);
+  // Explain mode: the goal is the latest message that asks something, so a second question isn't marked as an answer.
+  const asks = (t: string) => /\?\s*$/.test(t.trim()) || /^(what|why|how|when|where|who|which|explain|describe|define|tell me|is|are|does|do|can|could)\b/i.test(t.trim());
+  const lastAsk = [...students].reverse().find((m) => asks(m.text))?.text;
+  const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (lastAsk ?? students[0]?.text ?? "");
+  const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1 || asks(last);
+  const evidence = bestSentences(input.notes, goal, 3, !guide);
   const sources = evidence.map(quote);
   const lowEffort = /^(i\s*don'?t\s*know|idk|dunno|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
   if (!evidence.length) {
@@ -384,12 +561,28 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
       saveable: null,
     };
   }
-  const saveable = { label: titleCase(words(evidence[0]).slice(0, 2).join(" ") || "New idea"), description: evidence[0].slice(0, 200) };
+  // Name the idea after the term a line defines ("Runoff: water that..."), else its first two words.
+  const term = evidence[0].match(/^[-*\s]*\**([A-Za-z][^:.*]{1,38})\**:/)?.[1];
+  const saveable = { label: titleCase(term ?? (words(evidence[0]).slice(0, 2).join(" ") || "New idea")), description: evidence[0].slice(0, 200) };
 
   // Explain mode: answer, or say what landed in an explanation and what to add.
   if (!guide) {
     if (isNewQuestion || lowEffort) {
-      return { assessment: NO_ASSESSMENT, message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`, kind: "reveal", countsAsAttempt: false, sources, outsideNotes: false, saveable: null };
+      return {
+        assessment: NO_ASSESSMENT,
+        // Two lines read in the order the notes give them, so the first step comes first.
+        message: `${evidence
+          .slice(0, 2)
+          .map((e, i) => ({ e, at: input.notes.indexOf(e) < 0 ? Infinity : input.notes.indexOf(e), i }))
+          .sort((a, b) => a.at - b.at || a.i - b.i)
+          .map((x) => x.e)
+          .join(" ")} Can you say why that is, in your own words?`,
+        kind: "reveal",
+        countsAsAttempt: false,
+        sources,
+        outsideNotes: false,
+        saveable: null,
+      };
     }
     const hit = overlap(last, evidence.join(" "));
     const gap = evidence.find((e) => overlap(last, e) < 0.34) ?? evidence[0];
@@ -451,7 +644,9 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   if (lowEffort) {
     return {
       assessment,
-      message: missing ? `Let's make it smaller. Here's a line from your notes: "${cloze(evidence, missing)}". What fills the gap?` : "Let's make it smaller. What is one thing your notes say about this?",
+      message: missing
+        ? `Let's make it smaller. Here's a line from your notes: "${cloze(evidence, missing)}". What fills the gap?`
+        : "Let's make it smaller. What is one thing your notes say about this?",
       kind: "hint",
       countsAsAttempt: false,
       sources,
@@ -477,10 +672,7 @@ function summaryFeedback(input: TaskIn<"summaryFeedback">): TaskOut<"summaryFeed
     covered,
     missing: missing.slice(0, 6),
     incorrect: [],
-    feedback:
-      score >= 70
-        ? "Great recall! You captured most of the big ideas."
-        : "A start. Work on the missing ideas below, then compare with the key points.",
+    feedback: score >= 70 ? "Great recall! You captured most of the big ideas." : "A start. Work on the missing ideas below, then compare with the key points.",
   };
 }
 
@@ -501,7 +693,8 @@ function suggest(input: TaskIn<"suggest">): TaskOut<"suggest"> {
   for (let i = 0; i < cs.length && links.length < 8; i++) {
     for (let j = 0; j < cs.length && links.length < 8; j++) {
       if (i === j) continue;
-      const a = cs[i], b = cs[j];
+      const a = cs[i],
+        b = cs[j];
       if (overlap(a.description ?? "", b.label) > 0) links.push({ source: a.id, target: b.id, type: guessType(a.description ?? "") });
     }
   }
@@ -569,7 +762,13 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
           { name: "Demand", shape: "falling", why: why("demand price falls") || "At a lower price people want to buy more." },
           { name: "Supply", shape: "rising", why: why("supply price rises") || "At a higher price sellers offer more." },
         ],
-        items: [{ ...item(eqm ?? { label: "Equilibrium", description: why("equilibrium") || "The price where supply equals demand." }), parent: "", col: 10 }, ...concepts.filter((c) => c !== eqm).slice(0, 5).map(item)],
+        items: [
+          { ...item(eqm ?? { label: "Equilibrium", description: why("equilibrium") || "The price where supply equals demand." }), parent: "", col: 10 },
+          ...concepts
+            .filter((c) => c !== eqm)
+            .slice(0, 5)
+            .map(item),
+        ],
         edges: [],
       };
     }
@@ -650,7 +849,10 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   }
 
   // Balance: "Assets = Liabilities + Equity".
-  const eq = !focus && (!input.prefer || input.prefer === "auto" || input.prefer === "balance") && input.notes.match(/([A-Za-z][\w ]{1,30}?)\s*=\s*([A-Za-z][\w ]{1,30}?(?:\s*\+\s*[A-Za-z][\w ]{1,30}?)+)\s*(?:[.\n]|$)/);
+  const eq =
+    !focus &&
+    (!input.prefer || input.prefer === "auto" || input.prefer === "balance") &&
+    input.notes.match(/([A-Za-z][\w ]{1,30}?)\s*=\s*([A-Za-z][\w ]{1,30}?(?:\s*\+\s*[A-Za-z][\w ]{1,30}?)+)\s*(?:[.\n]|$)/);
   if (eq) {
     const left = [eq[1].trim()];
     const right = eq[2].split("+").map((x) => x.trim());
@@ -686,26 +888,41 @@ function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
     }
     const [a, b] = items;
     items.forEach((it, i) => (it.side = i === 0 ? "left" : i === 1 ? "right" : i % 3 === 2 ? "both" : i % 2 ? "right" : "left"));
-    return { ...blank, kind: "compare", title: input.title, caption: `${a.label} and ${b?.label ?? "the rest"}, side by side.`, items, edges: [], sides: { left: a.label, right: b?.label ?? "Others" } };
+    return {
+      ...blank,
+      kind: "compare",
+      title: input.title,
+      caption: `${a.label} and ${b?.label ?? "the rest"}, side by side.`,
+      items,
+      edges: [],
+      sides: { left: a.label, right: b?.label ?? "Others" },
+    };
   }
   const kind: TaskOut<"diagram">["kind"] = prefer
     ? prefer
     : focus
-    ? "cause_effect"
-    : edges.length
-      ? "cause_effect" // real connections beat a guess from keywords
-      : /\bcycle\b|\brepeats?\b|\bloop\b/.test(notesLower)
-        ? "cycle"
-        : /\b(1[0-9]{3}|20[0-9]{2})\b|\bcentury\b/.test(notesLower)
-          ? "timeline"
-          : "process";
+      ? "cause_effect"
+      : edges.length
+        ? "cause_effect" // real connections beat a guess from keywords
+        : /\bcycle\b|\brepeats?\b|\bloop\b/.test(notesLower)
+          ? "cycle"
+          : /\b(1[0-9]{3}|20[0-9]{2})\b|\bcentury\b/.test(notesLower)
+            ? "timeline"
+            : "process";
   const ordered = kind === "cycle" || kind === "process" || kind === "timeline" ? [...concepts].sort((a, b) => pos(a.label) - pos(b.label)) : concepts;
   const items = ordered.map(item);
   if (kind === "timeline") {
     for (const it of items) it.when = (it.detail.match(/\b(1[0-9]{3}|20[0-9]{2})\b/) ?? [""])[0] || "Then";
   }
   const names = new Set(items.map((i) => i.label));
-  const firstSentence = sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title;
+  const firstSentence = captionFrom(
+    input.notes,
+    kind === "cycle"
+      ? "Each step leads to the next, and the last leads back to the first."
+      : kind === "cause_effect"
+        ? "Follow the arrows: each shows how one idea leads to the next."
+        : "How the ideas in your notes fit together.",
+  );
   return {
     ...blank,
     kind,
@@ -740,7 +957,17 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
       const q = at(b);
       const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
       const pad = 10;
-      shapes.push({ ...blankShape, kind: "arrow", x: p.x + ((q.x - p.x) / d) * pad, y: p.y + ((q.y - p.y) / d) * pad, x2: q.x - ((q.x - p.x) / d) * pad, y2: q.y - ((q.y - p.y) / d) * pad, color: "orange", text: t.verb, about: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
+      shapes.push({
+        ...blankShape,
+        kind: "arrow",
+        x: p.x + ((q.x - p.x) / d) * pad,
+        y: p.y + ((q.y - p.y) / d) * pad,
+        x2: q.x - ((q.x - p.x) / d) * pad,
+        y2: q.y - ((q.y - p.y) / d) * pad,
+        color: "orange",
+        text: t.verb,
+        about: bestSentences(input.notes, st, 1)[0] ?? `${st}.`,
+      });
       break;
     }
   }
@@ -748,11 +975,15 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
     const p = at(i);
     const about = c.description || bestSentences(input.notes, c.label, 1)[0] || "";
     const known = glyphFor(c.label, about);
-    shapes.push(known ? { ...blankShape, kind: "picture", ...p, w: 15, text: c.label, about } : { ...blankShape, kind: "circle", ...p, w: 15, h: 15, color: (["blue", "green", "yellow", "purple", "orange"] as const)[i % 5], text: c.label, about });
+    shapes.push(
+      known
+        ? { ...blankShape, kind: "picture", ...p, w: 15, text: c.label, about }
+        : { ...blankShape, kind: "circle", ...p, w: 15, h: 15, color: (["blue", "green", "yellow", "purple", "orange"] as const)[i % 5], text: c.label, about },
+    );
     if (known) shapes.push({ ...blankShape, kind: "label", x: p.x, y: p.y + 12.5, text: c.label });
   });
   const outdoors = /sun|rain|cloud|river|ocean|plant|tree|soil|mountain|weather/i.test(ideas.map((c) => c.label).join(" "));
-  return { title: input.title, caption: sentences(input.notes).find((x) => x.split(/\s+/).length >= 5) ?? input.title, background: outdoors ? "sky" : "paper", shapes };
+  return { title: input.title, caption: captionFrom(input.notes, "How the ideas in your notes fit together."), background: outdoors ? "sky" : "paper", shapes };
 }
 
 /** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
@@ -790,7 +1021,9 @@ function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
     covered,
     missing: missing.slice(0, 6),
     incorrect: [],
-    feedback: !top ? "You covered every idea in this topic. Next time, add the reasons that connect them." : `You have ${covered.length} of ${total} ideas. Start with ${top.idea}: it is the biggest gap.`,
+    feedback: !top
+      ? "You covered every idea in this topic. Next time, add the reasons that connect them."
+      : `You have ${covered.length} of ${total} ideas. Start with ${top.idea}: it is the biggest gap.`,
     followUp: top ? `Where does ${top.idea} fit in? Explain it in a sentence or two.` : "",
   };
 }
@@ -801,7 +1034,11 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const described = all.filter((c) => (c.description ?? "").length > 12);
   const mask = (text: string, label: string) => text.replace(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____");
   const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
-    const wrong = all.filter((o) => o.label !== c.label).sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11)).slice(0, 3).map((o) => o.label);
+    const wrong = all
+      .filter((o) => o.label !== c.label)
+      .sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11))
+      .slice(0, 3)
+      .map((o) => o.label);
     while (wrong.length < 3) wrong.push(["None of these", "It is not in the notes", "All ideas equally"][wrong.length]);
     const at = i % 4;
     const options = [...wrong];
@@ -814,7 +1051,7 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
       for (const lt of LINK_TYPES) {
         const at = st.indexOf(` ${lt.verb} `);
         if (at > 0) {
-          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim());
+          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim(), input.notes);
           break;
         }
       }
@@ -832,7 +1069,8 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
     const next = wantShort ? (sh.shift() ?? c.shift()) : (c.shift() ?? sh.shift());
     if (next) questions.push(next);
   }
-  if (!questions.length) questions.push({ type: "short", topic: input.topics[0].title, prompt: `Summarise ${input.title} in two sentences.`, options: [], answer: 0, model: sentences(input.notes)[0] ?? input.title });
+  if (!questions.length)
+    questions.push({ type: "short", topic: input.topics[0].title, prompt: `Summarize ${input.title} in two sentences.`, options: [], answer: 0, model: sentences(input.notes)[0] ?? input.title });
   return { questions };
 }
 
@@ -842,7 +1080,11 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
       const a = it.answer.trim();
       if (a.split(/\s+/).length < 2) return { score: 0, feedback: "No real answer given." };
       const s = overlap(a, `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`);
-      return s >= 0.34 ? { score: 1, feedback: "The key reasoning is there." } : s >= 0.15 ? { score: 0.5, feedback: "Partly right, but the key reason is missing." } : { score: 0, feedback: "This doesn't match what your notes say." };
+      return s >= 0.34
+        ? { score: 1, feedback: "The key reasoning is there." }
+        : s >= 0.15
+          ? { score: 0.5, feedback: "Partly right, but the key reason is missing." }
+          : { score: 0, feedback: "This doesn't match what your notes say." };
     }),
   };
 }
@@ -852,7 +1094,10 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
  * scaffold (key questions to answer) so the rest of the flow still works offline.
  */
 function generate(input: TaskIn<"generate">): TaskOut<"generate"> {
-  const raw = input.topic.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "");
+  const raw = input.topic
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[?.!]+$/, "");
   const topic = raw.length > 60 ? raw.slice(0, 60).replace(/\s+\S*$/, "") : raw;
   const name = titleCase(topic);
   const notes = [
@@ -887,7 +1132,7 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
   if (/Demo mode: no AI model is connected/.test(input.notes)) {
     const topic = (input.notes.match(/study plan for (.+?) instead of real facts/)?.[1] ?? input.title ?? "this topic").trim();
     const asked = input.notes.match(/^Question to answer: (.+\?)$/m)?.[1];
-    add(asked ?? `What is ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
+    add(asked ?? `${whatIs(topic)} ${topic}?`, `Write the ${asked ? "answer" : "definition"} from your textbook here. (Demo mode: connect an AI model for real answers.)`);
     add(`Why does ${topic} matter?`, "Its purpose and where it is used.");
     add(`What are the key parts of ${topic}?`, "List the main pieces and what each one does.");
     add(`What causes ${topic}?`, "The conditions or events that make it happen.");
@@ -896,15 +1141,21 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     return { flashcards: cards };
   }
   for (const line of input.notes.split("\n")) {
-    const m = line.replace(/^\s*[-*•]\s*/, "").match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m) add(`What is ${m[1].trim().replace(/^the\s+/i, "")}?`, m[2].trim());
+    const m = line
+      .replace(/^\s*[-*•>]\s*/, "")
+      .replace(/\*\*|__/g, "")
+      .match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
+    if (m && !LABEL.test(m[1].trim())) add(`${whatIs(m[1])} ${askAbout(m[1], input.notes)}?`, m[2].trim());
   }
   for (const sn of sentences(input.notes)) {
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m) add(`What does ${m[1].replace(/^the\s+/i, "").trim()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) add(`What does ${inSentence(m[1], input.notes)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
   }
   if (!cards.length) {
-    for (const sn of sentences(input.notes).filter((x) => x.split(/\s+/).length >= 6).slice(0, count)) add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
+    for (const sn of sentences(input.notes)
+      .filter((x) => x.split(/\s+/).length >= 6)
+      .slice(0, count))
+      add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
   }
   return { flashcards: cards.length ? cards : [{ front: input.title || "Key idea", back: input.notes.slice(0, 200) }] };
 }
@@ -937,7 +1188,7 @@ function definitions(text: string): { term: string; def: string }[] {
   const seen = new Set<string>();
   const add = (term: string, def: string) => {
     const key = term.toLowerCase();
-    if (seen.has(key) || STOP.has(key)) return;
+    if (seen.has(key) || STOP.has(key) || LABEL.test(key)) return;
     seen.add(key);
     out.push({ term: term.charAt(0).toUpperCase() + term.slice(1), def: def.trim().replace(/^(an?|the)\s+/i, (a) => a.toLowerCase()) });
   };
@@ -945,7 +1196,11 @@ function definitions(text: string): { term: string; def: string }[] {
     const s = raw.replace(/\*\*/g, "");
     const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,3}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
     // "The second stage is ...", "So this is ...", "The modern number is ...": words that point at something, not the name of an idea.
-    const pointer = m && /^(it|this|that|they|there|here|these|those|example|note|question|so|and|but|today|now|what|which|one|you|we)\b|\b(first|second|third|fourth|last|next|other|main|whole|same) (one|thing|stage|step|part|point|reason|type|kind)\b|\b(number|answer|thing|way|reason|idea|point|problem)$/i.test(m[1].trim());
+    const pointer =
+      m &&
+      /^(it|this|that|they|there|here|these|those|example|note|question|so|and|but|today|now|what|which|one|you|we)\b|\b(first|second|third|fourth|last|next|other|main|whole|same) (one|thing|stage|step|part|point|reason|type|kind)\b|\b(number|answer|thing|way|reason|idea|point|problem)$/i.test(
+        m[1].trim(),
+      );
     if (m && !pointer) add(m[1].trim(), m[2]);
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
@@ -953,12 +1208,17 @@ function definitions(text: string): { term: string; def: string }[] {
     if (also) add(also[2], `Another name for the ${also[1].toLowerCase()}.`);
     const called = s.match(new RegExp(`\\b(an?|the)\\s+([a-z][\\w-]*(?:\\s+[a-z][\\w-]*)?)\\s+called\\s+(?:the\\s+)?([A-Za-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}(.*)$`, "i"));
     if (called && !/^also$/i.test(called[2].split(/\s+/).at(-1) ?? "")) {
-      const rest = called[4].replace(/^[\s,]*(and|which|that|so)?\s*/i, "").replace(/\s+and\s+(that|this)\b.*$/i, "").replace(/[.!?]+$/, "");
+      const rest = called[4]
+        .replace(/^[\s,]*(and|which|that|so)?\s*/i, "")
+        .replace(/\s+and\s+(that|this)\b.*$/i, "")
+        .replace(/[.!?]+$/, "");
       // "ATP adenosine triphosphate": the short name, with the long one in brackets.
       const name = called[3].replace(/^([A-Z0-9]{2,})\s+([a-z][a-z-]*(?:\s+[a-z-]+)+)$/, "$1 ($2)");
       add(name, `${called[1].toLowerCase()} ${called[2].toLowerCase()}${rest.split(/\s+/).length >= 3 ? `: ${rest}` : ""}.`);
     }
-    const named = s.match(new RegExp(`^(.{12,200}?)\\s+(?:and\\s+)?(?:that|this)(?:\\s+(?:process|stage|step|reaction|part))?\\s+is\\s+called\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[a-z][\\w-]*){0,2}?)${NAME_END}`, "i"));
+    const named = s.match(
+      new RegExp(`^(.{12,200}?)\\s+(?:and\\s+)?(?:that|this)(?:\\s+(?:process|stage|step|reaction|part))?\\s+is\\s+called\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[a-z][\\w-]*){0,2}?)${NAME_END}`, "i"),
+    );
     if (named) add(named[2], `${named[1].replace(/\s+(and|so)$/i, "")}.`);
   }
   return out;
@@ -977,7 +1237,12 @@ function signpost(s: string): string | null {
   const out: string[] = [];
   for (const w of m[1].split(/\s+/)) {
     const c = w.replace(/[.,;:!?]+$/, "");
-    if (/^(which|that|and|also|where|who|is|are|was|happens?|it|its|so|because|this|in|on|at|with|gets?|does|doesn't|you|we|called|has|have|of|to)$/i.test(c) || out.at(-1)?.toLowerCase() === c.toLowerCase() || out.length >= 4) break;
+    if (
+      /^(which|that|and|also|where|who|is|are|was|happens?|it|its|so|because|this|in|on|at|with|gets?|does|doesn't|you|we|called|has|have|of|to)$/i.test(c) ||
+      out.at(-1)?.toLowerCase() === c.toLowerCase() ||
+      out.length >= 4
+    )
+      break;
     out.push(c);
     if (c !== w) break;
   }
@@ -989,7 +1254,8 @@ function signpost(s: string): string | null {
  * its own headings kept, otherwise a heading every few sentences) and its definitions become terms and questions.
  */
 function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
-  const src = input.source.replace(/\r/g, "");
+  // Bold and italics marks from pasted markdown would split terms ("**In short:**"); the notes add their own.
+  const src = input.source.replace(/\r/g, "").replace(/\*\*|__/g, "");
   // Speech has no full stops: the places a speaker restarts ("okay so", "alright") stand in for them.
   const text =
     input.kind === "transcript"
@@ -999,7 +1265,10 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
           .replace(/\s{2,}/g, " ")
           .split(/(?<=[.!?])\s+/)
           // Greetings and class logistics aren't notes.
-          .filter((x) => x.split(/\s+/).length >= 4 && !/\b(good (morning|afternoon|evening)|let'?s get started|homework|midterm|any questions|does that make sense|next week|last time we|see you)\b/i.test(x))
+          .filter(
+            (x) =>
+              x.split(/\s+/).length >= 4 && !/\b(good (morning|afternoon|evening)|let'?s get started|homework|midterm|any questions|does that make sense|next week|last time we|see you)\b/i.test(x),
+          )
           .flatMap((x) => breakLong(x))
           .join(" ")
           .replace(/(^|[.!?]\s+)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase())
@@ -1008,11 +1277,14 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   if (input.part?.n === 0) return { title: input.title || "My notes", subject: "General", guide: firstSentence };
   if (input.want === "terms") {
     const found = definitions(text).slice(0, 10);
-    return { title: "", subject: "", guide: found.length ? `## Key terms\n${found.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "" };
+    return { title: "", subject: "", guide: found.length ? `## Key terms\n${found.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "" };
   }
   const isHeading = (l: string) => /^#+\s/.test(l) || (l.length <= 60 && l.split(/\s+/).length <= 8 && !/[.!?,;:]$/.test(l) && !/^[-*•\d]/.test(l) && /^[A-Z0-9]/.test(l));
   const sections: { heading: string; lines: string[] }[] = [];
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
   const structured = lines.filter(isHeading).length >= 2 && lines.length >= 4;
   if (structured) {
     for (const l of lines) {
@@ -1028,11 +1300,26 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
     const first = lines[0] && isHeading(lines[0]) ? lines[0].replace(/^#+\s*/, "") : "";
     const rest = first ? text.slice(text.indexOf(lines[0]) + lines[0].length) : text;
     // Notes written in blocks with a blank line between them are already in sections: each is named after the first term it defines.
-    const blocks = rest.split(/\n\s*\n/).map((b) => b.trim()).filter((b) => b.split(/\s+/).length >= 3);
+    const blocks = rest
+      .split(/\n\s*\n/)
+      .map((b) => b.trim())
+      .filter((b) => b.split(/\s+/).length >= 3);
     if (blocks.length >= 2 && blocks.length <= 10) {
       for (const b of blocks) {
-        const named = definitions(b)[0]?.term;
-        sections.push({ heading: named ?? b.split(/\s+/).slice(0, 3).join(" ").replace(/[:.,;]+$/, ""), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
+        // "In short: ..." names its own block.
+        const label = b.match(/^([A-Za-z][\w.]*(?:\s+\w+){0,2})\s*:\s+/);
+        if (label && LABEL.test(label[1])) {
+          sections.push({ heading: label[1].charAt(0).toUpperCase() + label[1].slice(1).toLowerCase(), lines: sentences(b.slice(label[0].length)).filter((x) => x.split(/\s+/).length >= 2) });
+          continue;
+        }
+        // A bulleted list of equal ideas ("- Evaporation: ...", "- Condensation: ...") is named after them all;
+        // otherwise the block is about its first term, and the rest are details of it.
+        const named = definitions(b).map((d) => d.term);
+        const rows = b.split("\n").filter((l) => l.trim());
+        const parallel = rows.length >= 2 && rows.every((l) => /^\s*[-*•]\s+/.test(l) && definitions(l).length > 0);
+        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+        const heading = !parallel || named.length < 2 ? named[0] : named.length >= 3 ? `${named[0]}, ${low(named[1])} and more` : `${named[0]} and ${low(named[1])}`;
+        sections.push({ heading: heading ?? subjectOf(b), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
       }
     } else {
       const sents = sentences(rest).filter((x) => x.split(/\s+/).length >= 3);
@@ -1047,7 +1334,9 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
       const per = sents.length <= 12 ? sents.length || 1 : Math.ceil(sents.length / Math.min(6, Math.ceil(sents.length / 6)));
       for (let i = starts.length ? sents.length : 0; i < sents.length; i += per) {
         const chunk = sents.slice(i, i + per);
-        const named = definitions(chunk.join("\n")).slice(0, 2).map((d) => d.term);
+        const named = definitions(chunk.join("\n"))
+          .slice(0, 2)
+          .map((d) => d.term);
         sections.push({ heading: sents.length <= per ? first || input.title || "Notes" : named.length ? named.join(" and ") : `Part ${sections.length + 1}`, lines: chunk });
       }
     }
@@ -1068,12 +1357,26 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   for (const sn of sentences(text)) {
     if (checks.length >= 6) break;
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m) checks.push(`Q: What does ${m[1].replace(/^the\s+/i, "").trim().toLowerCase()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
+    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) checks.push(`Q: What does ${inSentence(m[1], text)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
   }
+  // Notes with their own headings are summed up by those headings, so the line names every part, not just the defined terms.
+  const named = structured
+    ? sections
+        .filter((s) => s.lines.length)
+        .map((s) => s.heading)
+        .filter((h): h is string => !!h && !/^Part \d+$/.test(h) && h !== input.title)
+    : [];
+  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : t.replace(/^\w/, (c) => c.toLowerCase()));
   const guide = [
-    terms.length >= 3 ? `> **In short:** These notes cover ${terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())).join(", ")}${terms.length > 6 ? " and more" : ""}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
+    named.length > terms.length && named.length >= 3
+      ? `> **In short:** These notes cover ${listOf(named.length <= 5 ? named.map(lower) : [...named.slice(0, 4).map(lower), `${named.length - 4} more topics`])}.`
+      : terms.length >= 3
+        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.replace(/^\w/, (c) => c.toLowerCase()))), ...(terms.length > 6 ? ["more"] : [])])}.`
+        : firstSentence
+          ? `> **In short:** ${end(firstSentence)}`
+          : "",
     body,
-    terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def}`).join("\n")}` : "",
+    terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "",
     checks.length ? `## Check yourself\n${checks.join("\n\n")}` : "",
   ]
     .filter(Boolean)
@@ -1103,20 +1406,29 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
     options.splice(at, 0, right);
     out.push({ question, options, answer: at, why });
   };
-  defs.forEach((d, i) => add(`Which term means: "${maskTerm(d.def.replace(/[.!?]+$/, ""), d.term)}"?`, d.term, [...defs.slice(i + 1), ...defs.slice(0, i)].map((x) => x.term), `${d.term}: ${d.def}`));
+  defs.forEach((d, i) =>
+    add(
+      `Which term means “${maskTerm(d.def.replace(/[.!?]+$/, ""), d.term)}”?`,
+      d.term,
+      [...defs.slice(i + 1), ...defs.slice(0, i)].map((x) => x.term),
+      `${d.term}: ${d.def}`,
+    ),
+  );
   // Then a missing word: only in a sentence short enough to read at a glance, and only a subject word
   // (one the notes use more than once), with other subject words as the wrong answers.
   const uses = new Map<string, number>();
   for (const w of words(input.notes)) if (!everyday(w)) uses.set(w, (uses.get(w) ?? 0) + 1);
   // Not number words: "around ____ to thirty two" is a guess, not a question.
-  const subject = [...uses.entries()].filter(([w, n]) => n >= 2 && !/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|million)$/.test(w)).map(([w]) => w);
+  const subject = [...uses.entries()]
+    .filter(([w, n]) => n >= 2 && !/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|million)$/.test(w))
+    .map(([w]) => w);
   for (const sn of sentences(input.notes)) {
     if (out.length >= count || subject.length < 3) break;
     const len = sn.split(/\s+/).length;
     const w = (sn.match(/[A-Za-z]{6,}/g) ?? []).find((x) => subject.includes(x.toLowerCase()));
     // Not a heading, not the overview line that only lists what the notes cover, and not a word said twice in it.
     if (w && sn.toLowerCase().split(w.toLowerCase()).length > 2) continue;
-    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover/i.test(sn)) continue;
+    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover\b/i.test(sn) || /^[^:]{1,40}:\s/.test(sn)) continue;
     const at = subject.indexOf(w.toLowerCase());
     add(`Fill the gap: "${sn.replace(w, "____")}"`, w.toLowerCase(), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))], sn);
   }
@@ -1144,9 +1456,37 @@ export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promis
     mark,
     generate,
     flashcards,
+    recap,
     transcribe: () => {
       throw new Error("Reading handwriting needs the Gemini AI key. Ask the site owner to add GEMINI_API_KEY.");
     },
   };
   return fns[task](input as never) as TaskOut<T>;
+}
+
+/** Verbs that end a sentence's subject: "The nucleus | stores ...", "Active transport | moves ...". */
+const SUBJECT_END =
+  /^(is|are|was|were|has|have|had|can|could|will|would|may|must|do|does|stores?|carr(?:y|ies)|contains?|moves?|makes?|modif(?:y|ies)|controls?|produces?|comes?|uses?|turns?|breaks?|reads?|links?|requires?|includes?|forms?|helps?|takes?|gives?|happens?|occurs?|means?|allows?|causes?|creates?|keeps?|holds?|sends?|leads?|builds?|lets?|works?|acts?|protects?|surrounds?|connects?|changes?|becomes?|releases?|absorbs?|converts?|transports?|regulates?|sorts?|packages?|digests?)$/i;
+
+const ALWAYS_VERB = /^(is|are|was|were|has|have|had|can|could|will|would|may|must|do|does)$/i;
+
+/**
+ * Name a block of notes after what its first sentence is about: the words before its verb.
+ * "The nucleus stores the cell's DNA" is about "The nucleus", not "The nucleus stores".
+ */
+export function subjectOf(block: string): string {
+  const words = block
+    .replace(/^\s*[-*•>]\s*/, "")
+    .replace(/\*\*|__/g, "")
+    .split(/\s+/);
+  const clean = (w: string) => w.replace(/[^A-Za-z]/g, "");
+  const stop = words.slice(0, 6).findIndex((w, i) => {
+    const v = clean(w);
+    if (i === 0 || !SUBJECT_END.test(v)) return false;
+    // "transport", "form", "release" are nouns too: a bare one is a verb only after a plural ("Ribosomes form").
+    return ALWAYS_VERB.test(v) || /s$/i.test(v) || /s$/i.test(clean(words[i - 1]));
+  });
+  const picked = stop > 0 ? words.slice(0, stop) : words.slice(0, 3);
+  const text = picked.join(" ").replace(/[:.,;]+$/, "");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

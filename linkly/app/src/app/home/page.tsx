@@ -1,66 +1,53 @@
 "use client";
 import { APP_BUILD } from "@/lib/api";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, FileText, Mic, Plus, Sparkles } from "lucide-react";
-import { AppShell, StreakChip } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
+import { Art3D, hueFor, type Art3DName } from "@/components/Art3D";
+import { Icon3D } from "@/components/Icon3D";
+import { CaretRight } from "@phosphor-icons/react";
+import { NotebookCard } from "@/components/home/Cards";
 import { contents } from "@/components/NotebookHeader";
-import { ArtImage, artFor } from "@/components/NotebookArt";
+import { artFor } from "@/components/NotebookArt";
 import { TodayCard } from "@/components/TodayCard";
-import { buttonClass } from "@/components/ui";
 import { PENDING_LABEL } from "@/lib/enrich";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { daysUntilExam, knownShare, practiceCounts } from "@/lib/srs";
+import { standing } from "@/lib/learner";
+import { daysUntilExam, practiceCounts } from "@/lib/srs";
 import type { Notebook, Profile } from "@/lib/types";
-import { hueOf } from "@/lib/util";
+import { cn } from "@/lib/util";
 
-/** A notebook as a pastel card: its object, what's waiting, its name, how well it's known, and the way in. */
-function NotebookCard({ nb, profile }: { nb: Notebook; profile: Profile }) {
+function NotebookLink({ nb, profile, roomy }: { nb: Notebook; profile: Profile; roomy: boolean }) {
   const waiting = practiceCounts([nb], profile).waiting;
   const days = daysUntilExam(nb);
-  const pct = Math.round(knownShare(nb) * 100);
   const making = nb.pending?.[0];
-  const meta = [nb.subject && nb.subject !== "General" ? nb.subject : null, nb.isDemo ? "Sample" : null].filter(Boolean).join(" · ") || "Notebook";
+  const exam = days === null || days < 0 ? null : days === 0 ? "Exam today" : days === 1 ? "Exam tomorrow" : `Exam in ${days} days`;
+  // One quiet line: the first of what's being made, the exam, where you stand, what's inside.
+  const sub = (making ? `${PENDING_LABEL[making]}\u2026` : exam || standing(nb) || contents(nb).split(", ").slice(0, 2).join(", ")) || "Notes";
+
   return (
-    <Link href={`/nb/${nb.id}`} data-hue={hueOf(nb.id)} className="group flex h-full flex-col rounded-card p-5 text-ink transition-transform duration-200 hover:-translate-y-0.5" style={{ background: "var(--hue)" }}>
-      <div className="flex items-start justify-between gap-3">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-surface/60">
-          <ArtImage art={artFor(nb)} className="size-11" />
-        </span>
-        {days !== null && days >= 0 ? (
-          <span className="ui rounded-pill bg-surface/70 px-3 py-1.5 text-[0.75rem] font-bold">{days === 0 ? "Exam today" : `Exam in ${days}d`}</span>
-        ) : waiting > 0 ? (
-          <span className="ui rounded-pill bg-surface/70 px-3 py-1.5 text-[0.75rem] font-bold tabular-nums">{waiting} to practise</span>
-        ) : (
-          <span className="ui rounded-pill bg-surface/40 px-3 py-1.5 text-[0.75rem] font-semibold text-ink/60">Up to date</span>
-        )}
-      </div>
-      <p className="ui mt-5 text-[0.8125rem] font-semibold text-ink/55">{meta}</p>
-      <h3 className="mt-1 text-[1.25rem] leading-snug">{nb.title}</h3>
-      <p className="ui mt-1 text-[0.8125rem] font-medium text-ink/60">{making ? `${PENDING_LABEL[making]}…` : contents(nb) || "Notes"}</p>
-      <div className="mt-auto flex items-center gap-3 pt-6">
-        <span className="ui flex flex-1 items-center gap-2.5 text-[0.75rem] font-bold tabular-nums text-ink/70">
-          <span className="block h-2 flex-1 overflow-hidden rounded-pill bg-surface/60" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% known`}>
-            <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.max(pct, 2)}%` }} />
-          </span>
-          {pct}%
-        </span>
-        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-ink text-on-primary transition-transform group-hover:rotate-45">
-          <ArrowUpRight className="size-5" strokeWidth={2.25} />
-        </span>
-      </div>
+    <Link href={`/nb/${nb.id}`} className="group block h-full rounded-[1.5rem]">
+      <NotebookCard compact roomy={roomy} art={artFor(nb)} hue={hueFor(nb)} title={nb.title} sub={sub} ready={waiting > 0 ? `${waiting} today` : "Up to date"} />
     </Link>
   );
 }
+
+const QUICK: { href: string; art: Art3DName; title: string; sub: string }[] = [
+  { href: "/new", art: "notes", title: "Add notes", sub: "Paste, upload or record" },
+  { href: "/feed", art: "cards", title: "Flashcards", sub: "A minute at a time" },
+  { href: "/play", art: "puzzle", title: "Match", sub: "Terms to meanings" },
+  { href: "/study", art: "chart", title: "Progress", sub: "Streak and levels" },
+];
 
 function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-const WAYS = [
-  { icon: FileText, title: "Paste your notes", body: "Messy is fine. They come back clear, with key terms marked.", href: "/new", hue: 5 },
-  { icon: Mic, title: "Record a lecture", body: "Talk or play it. It's written down, then written up.", href: "/new", hue: 1 },
-  { icon: Sparkles, title: "Name a topic", body: "No notes yet? Get a study set written for you.", href: "/new?tab=topic", hue: 0 },
+const WAYS: { hue: number; art: Art3DName; title: string; body: string; href: string }[] = [
+  { hue: 0, art: "notes", title: "Paste your notes", body: "Messy is fine. They come back clear.", href: "/new" },
+  { hue: 3, art: "video", title: "Paste a YouTube link", body: "The video becomes notes you can study.", href: "/new?tab=youtube" },
+  { hue: 4, art: "mic", title: "Record a lecture", body: "It\u2019s written down, then written up.", href: "/new" },
+  { hue: 2, art: "books", title: "Name a topic", body: "No notes yet? Start here.", href: "/new?tab=topic" },
 ];
 
 export default function HomePage() {
@@ -70,81 +57,113 @@ export default function HomePage() {
   if (notebooks.length === 0) {
     return (
       <AppShell>
-        <div className="mx-auto flex max-w-xl flex-col items-center py-6 text-center sm:py-14">
-          <ArtImage art="books" className="size-36 sm:size-44" />
-          <h1 className="mt-4 text-[2rem] sm:text-[2.75rem]">What are you studying?</h1>
-          <p className="mt-3 max-w-md text-[1.0625rem] text-text-2">Bring it in any way you have it. Linkly writes the study notes, then quizzes you on them until they stick.</p>
-          <ul className="mt-8 w-full space-y-3 text-left">
-            {WAYS.map(({ icon: Icon, title, body, href, hue }) => (
+        <div className="sm:py-8">
+          <h1 className="text-[clamp(1.875rem,8.3vw,2.5rem)] sm:text-[3.75rem]">What are you studying?</h1>
+          <p className="mt-2.5 max-w-lg text-[0.9375rem] leading-relaxed text-text-2 sm:mt-4 sm:text-[1.0625rem]">Mindpost writes the study notes, then quizzes you on them until they stick.</p>
+          <ul className="mt-5 grid gap-2.5 sm:mt-9 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+            {WAYS.map(({ art, title, body, href, hue }) => (
               <li key={title}>
-                <Link href={href} data-hue={hue} className="sheet flex items-center gap-4 p-4 transition-transform hover:-translate-y-0.5">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-ink" style={{ background: "var(--hue)" }}>
-                    <Icon className="size-5" strokeWidth={2} aria-hidden />
+                <Link
+                  href={href}
+                  data-hue={hue}
+                  className="lens group flex h-full items-center gap-4 rounded-[1.5rem] px-4 py-1.5 [--d:10rem]! [--x:3.5rem]! [--y:50%]! sm:min-h-48 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:[--d:15rem]! sm:[--x:50%]! sm:[--y:30%]!"
+                >
+                  <Art3D name={art} eager className="relative size-18 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:mx-auto sm:size-44" />
+                  <span className="relative sm:min-h-[3.75rem]">
+                    <span className="block font-medium">{title}</span>
+                    <span className="mt-0.5 block text-balance text-[0.875rem] text-text-2">{body}</span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="ui block text-[1rem] font-bold leading-snug">{title}</span>
-                    <span className="ui block text-[0.875rem] text-text-2">{body}</span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href="/new" className={buttonClass("primary", "lg", "mt-8 w-full sm:w-auto")}>
-            <Plus className="size-5" strokeWidth={2.5} aria-hidden /> Add notes
+          <Link
+            href="/new"
+            className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:mt-8 sm:inline-flex sm:w-auto"
+          >
+            Add notes
           </Link>
         </div>
       </AppShell>
     );
   }
 
+  // Two or four sit in pairs, so no row ends in a hole. A short shelf gets bigger cards.
+  const pairs = notebooks.length <= 2 || notebooks.length === 4;
+  const roomy = notebooks.length <= 2;
+
   return (
     <AppShell>
-      <header className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
-        <div className="min-w-0">
-          <p className="ui text-[0.9375rem] font-medium text-text-2">
-            {greeting()}
-            {name ? `, ${name}` : ""}
-          </p>
-          <h1 className="mt-1 text-[2rem] sm:text-[2.75rem]">Ready to study?</h1>
-        </div>
-        <StreakChip className="mb-1 shrink-0 lg:hidden" />
-      </header>
-
-      <TodayCard notebooks={notebooks} />
-
-      {syncError && (
-        <p role="alert" className="ui mt-6 rounded-2xl bg-bad-soft p-3 text-[0.875rem] text-bad">
-          Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
-        </p>
-      )}
-
-      <section className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[1.375rem]">Your notebooks</h2>
-          <Link href="/new" className="ui flex h-9 items-center gap-1.5 rounded-pill bg-surface px-4 text-[0.8125rem] font-semibold shadow-[var(--shadow)] hover:bg-surface-2">
-            <Plus className="size-4" strokeWidth={2.5} aria-hidden /> New
+      {/* On wide screens the page is as tall as the window, and the Today row takes up the slack (4.5rem is the shell's padding). */}
+      <div className="flex flex-col xl:min-h-[calc(100svh-4.5rem)]">
+        <header className="mb-4 flex items-center justify-between gap-4 sm:mb-6">
+          <h1 className={cn("text-[clamp(1.75rem,8.2vw,2.125rem)] sm:text-[2.5rem]", (name?.length ?? 0) < 6 && "xl:text-[2.75rem]")}>
+            <span className="inline-block sm:text-muted">
+              {greeting()}
+              {name ? `, ${name}` : ""}.
+            </span>{" "}
+            <span className="hidden sm:inline-block">Ready to study?</span>
+          </h1>
+          <Link
+            href="/talk"
+            aria-label="Ask Memo about your notes"
+            title="Ask about your notes"
+            className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex"
+          >
+            <Icon3D name="spark" className="size-7" />
+            Ask Memo
           </Link>
-        </div>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {notebooks.map((nb) => (
-            <li key={nb.id}>
-              <NotebookCard nb={nb} profile={profile} />
-            </li>
-          ))}
-        </ul>
-      </section>
+        </header>
 
-      {mode === "guest" && (
-        <p className="ui mt-12 text-center text-[0.8125rem] text-muted">
-          Saved on this device only.{" "}
-          {!APP_BUILD && (
-            <Link href="/login" className="font-semibold text-text-2 underline underline-offset-4 hover:text-text">
-              Sign in to sync
-            </Link>
-          )}
-        </p>
-      )}
+        <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(22rem,40svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
+          <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
+          {/* The other ways in, as one quiet list: a small object, a name and a line. On a phone, a 2 by 2 grid ruled like the list. */}
+          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 max-sm:[&>li]:border-border max-sm:[&>li:nth-child(-n+2)]:border-b max-sm:[&>li:nth-child(odd)]:border-r xl:flex xl:flex-col">
+            {QUICK.map(({ href, art, title, sub }) => (
+              <li key={href} className="xl:flex-1">
+                <Link href={href} className="group flex h-full items-center gap-3.5 px-4 py-3 transition-colors hover:bg-[var(--bg)] sm:px-5 sm:py-3.5">
+                  <Art3D name={art} eager className="size-9 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-10" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-medium">{title}</span>
+                    <span className="block truncate text-[0.8125rem] text-text-2 max-sm:hidden">{sub}</span>
+                  </span>
+                  <CaretRight aria-hidden className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 max-sm:hidden" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {syncError && (
+          <p role="alert" className="mt-4 rounded-2xl bg-bad-soft px-4 py-3 text-[0.875rem] text-bad">
+            Couldn’t sync: {syncError}. Changes are kept in this tab.
+          </p>
+        )}
+
+        <section className="animate-rise relative mt-5 [animation-delay:110ms] sm:mt-8" aria-labelledby="notebooks-heading">
+          <h2 id="notebooks-heading" className="serif text-[1.5rem] sm:text-[1.75rem]">
+            Your notebooks
+          </h2>
+          <ul className={cn("mt-3 grid gap-2.5 sm:mt-3.5 sm:grid-cols-2 sm:gap-3", !pairs && "xl:grid-cols-3")}>
+            {notebooks.map((nb) => (
+              <li key={nb.id}>
+                <NotebookLink nb={nb} profile={profile} roomy={roomy} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {mode === "guest" && (
+          <p className="ui mt-5 text-[0.8125rem] text-muted">
+            Saved locally on this device.{" "}
+            {!APP_BUILD && (
+              <Link href="/login" className="font-medium text-text-2 underline underline-offset-4 hover:text-text">
+                Sign in to sync
+              </Link>
+            )}
+          </p>
+        )}
+      </div>
     </AppShell>
   );
 }

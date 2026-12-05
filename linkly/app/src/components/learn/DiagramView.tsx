@@ -4,14 +4,15 @@
 // and a diagram built from a template where every idea is a small drawing. Layout is computed here, never by the AI,
 // so nothing overlaps on any screen. Three ways to use it: tap to explore, play it step by step, or test yourself.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, GraduationCap, Image as ImageIcon, Pause, Play, RefreshCw, Shapes, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Pause, Play, RefreshCw, X } from "lucide-react";
+import { Sparkles } from "@/components/Icon3D";
 import { Glyph } from "@/components/art/glyphs";
 import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
 import { KIND_LABEL } from "@/lib/diagram";
-import type { Diagram, Sketch } from "@/lib/types";
+import { definitionLine, type Diagram, type Sketch } from "@/lib/types";
 import { cn } from "@/lib/util";
 export { KIND_LABEL };
 
@@ -48,11 +49,15 @@ interface Ctx {
   select: (i: number) => void;
   quiz: Quiz | null;
   narrow: boolean;
+  /** Height there is for the drawing, in pixels (Infinity when it doesn't matter). */
+  room: number;
+  /** The two ideas being talked about right now. */
+  lit: number[];
 }
 
 const key = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
 
-const DCtx = createContext<Ctx>({ entries: [], selected: null, select: () => {}, quiz: null, narrow: true });
+const DCtx = createContext<Ctx>({ entries: [], selected: null, select: () => {}, quiz: null, narrow: true, room: Infinity, lit: [] });
 
 const TONES = 6;
 const tone = (i: number) => `tone-${((i % TONES) + TONES) % TONES}`;
@@ -72,18 +77,31 @@ export function EntryArt({ entry, size, className }: { entry: Pick<Entry, "label
   return <Glyph name={name || "?"} label={entry.label} tint={tintFor(entry.label)} size={size} className={className} />;
 }
 
-function useWidth<T extends HTMLElement>() {
+function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [w, setW] = useState(0);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setW(el.clientWidth);
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return [ref, w] as const;
+  return [ref, size.w, size.h] as const;
+}
+
+/** The window's height: how tall a drawing may get follows from it. */
+function useWindowHeight() {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const read = () => setH(window.innerHeight);
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return h;
 }
 
 // ---------- tiles ----------
@@ -103,14 +121,14 @@ function sizes(narrow: boolean, tight = false) {
 function labelSize(label: string, tw: number): number {
   const longest = Math.max(...label.split(/[\s-]+/).map((w) => w.length), 1);
   // The longest word fits on one line, and the whole label fits in three lines.
-  const word = (tw - 12) / (longest * 0.62);
+  const word = (tw - 16) / (longest * 0.62);
   const whole = ((tw - 12) * 3) / (label.length * 0.6);
   return Math.max(9, Math.min(tw >= 110 ? 13 : 12, Math.floor(Math.min(word, whole) * 2) / 2));
 }
 
 /** One idea as a picture with its name. In a quiz it stays blank until found. */
 function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; art: number }) {
-  const { entries, selected, select, quiz } = useContext(DCtx);
+  const { entries, selected, select, quiz, lit } = useContext(DCtx);
   const e = entries[i];
   if (!e) return null;
   const hidden = !!quiz && !quiz.found.has(i);
@@ -126,17 +144,20 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       onClick={() => select(i)}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
       className={cn(
-        "diagram-node absolute flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 text-center transition-[transform,box-shadow,background-color] duration-150",
-        hidden ? "border-dashed border-border-strong bg-surface-2 text-muted" : tone(i),
-        !quiz && "hover:-translate-y-0.5 hover:shadow-md",
-        selected === i && !quiz && "is-picked z-10",
-        found && "is-found !bg-hl-green",
-        wrong && "art-shake !border-dashed !bg-hl-pink",
+        "diagram-node absolute flex flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center shadow-xs transition-[transform,box-shadow,background-color,border-color] duration-150",
+        hidden ? "border-dashed border-border-strong bg-surface-2 text-muted" : cn("border-border-strong/70", tone(i)),
+        !quiz && "hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
+        selected === i && !quiz && "is-picked z-10 ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
+        lit.includes(i) && !quiz && "z-10 border-[var(--ink)] ring-2 ring-[var(--ink)]",
+        found && "is-found !border-good/60 !bg-hl-green",
+        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
       )}
     >
-      {badge !== undefined && <span className="ui absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-pill bg-ink text-[0.6875rem] font-bold text-on-ink shadow-sm">{badge}</span>}
+      {badge !== undefined && (
+        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">{badge}</span>
+      )}
       {found && (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-pill bg-ink text-on-ink">
+        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-good text-white shadow-xs">
           <Check className="size-3" strokeWidth={3.5} aria-hidden />
         </span>
       )}
@@ -158,7 +179,7 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
 
 /** An idea as a small chip (picture + name on one line): used inside compare circles and lists. */
 function ChipNode({ i, className }: { i: number; className?: string }) {
-  const { entries, selected, select, quiz } = useContext(DCtx);
+  const { entries, selected, select, quiz, lit } = useContext(DCtx);
   const e = entries[i];
   const hidden = !!quiz && !quiz.found.has(i);
   const wrong = quiz?.wrong === i;
@@ -170,11 +191,12 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
       aria-pressed={selected === i}
       onClick={() => select(i)}
       className={cn(
-        "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border-2 bg-surface px-2 py-1.5 text-left text-[0.8125rem] font-bold leading-tight transition-shadow",
-        hidden ? "border-dashed border-border-strong text-muted" : "border-border",
-        selected === i && !quiz && "is-picked",
-        quiz?.found.has(i) && "is-found !bg-hl-green",
-        wrong && "art-shake !border-dashed !bg-hl-pink",
+        "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border bg-surface px-2.5 py-1.5 text-left text-[0.8125rem] font-semibold leading-tight shadow-2xs transition-all",
+        hidden ? "border-dashed border-border-strong text-muted" : "border-border hover:border-border-strong",
+        selected === i && !quiz && "is-picked ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
+        lit.includes(i) && !quiz && "border-[var(--ink)] ring-2 ring-[var(--ink)]",
+        quiz?.found.has(i) && "is-found !border-good/60 !bg-hl-green",
+        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
         className,
       )}
     >
@@ -213,7 +235,8 @@ const bez = (p: [P, P, P, P], t: number): P => {
 function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxes: Box[]; w: number; h: number; pickedEdge?: number | null; onEdge?: (edge: number) => void }) {
   const labels = useMemo(() => {
     const placed: { x: number; y: number; w: number; h: number }[] = [];
-    const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+    const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+      Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
     return wires.map((wire) => {
       if (!wire.label) return null;
       const size = { w: wire.label.length * 6.4 + 18, h: 22 };
@@ -251,7 +274,10 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
+        const cls = cn(
+          "ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight",
+          on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2",
+        );
         return wire.edge !== undefined && onEdge ? (
           <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
@@ -309,16 +335,28 @@ function layers(n: number, edges: Edge[]): number[][] {
 function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: number; pickedEdge: number | null; onEdge: (e: number) => void }) {
   const { entries, narrow } = useContext(DCtx);
   const n = entries.length;
-  const { tw, th, art } = sizes(narrow);
+  // Left to right with the biggest tiles that fit (arrows short enough to lose their words if need be), otherwise top to bottom.
+  const { tw, th, art, hgap } = useMemo(() => {
+    const cols = layers(n, edges).length;
+    const across = (
+      [
+        [false, 104],
+        [false, 64],
+        [true, 64],
+        [true, 36],
+      ] as const
+    ).find(([small, gap]) => cols * sizes(small).tw + (cols - 1) * gap <= width);
+    if (narrow || cols < 2 || !across) return { ...sizes(narrow), hgap: 0 };
+    const size = sizes(across[0]);
+    return { ...size, hgap: Math.min(104, Math.floor((width - cols * size.tw) / (cols - 1))) };
+  }, [n, edges, narrow, width]);
   const layout = useMemo(() => {
     const rows = layers(n, edges);
     const boxes: Box[] = Array.from({ length: n }, () => ({ x: 0, y: 0, w: tw, h: th }));
     const gap = 12;
-    // Left to right when it fits, otherwise top to bottom.
-    const hgap = 104;
     const wideW = rows.length * tw + (rows.length - 1) * hgap;
     const tallest = Math.max(...rows.map((r) => r.length * th + (r.length - 1) * 18));
-    if (!narrow && wideW <= width && rows.length > 1) {
+    if (hgap) {
       rows.forEach((row, c) => {
         const colH = row.length * th + (row.length - 1) * 18;
         row.forEach((i, k) => (boxes[i] = { x: c * (tw + hgap), y: (tallest - colH) / 2 + k * (th + 18), w: tw, h: th }));
@@ -336,12 +374,12 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
         chunk.forEach((i, k) => (boxes[i] = { x: k * (tw + gap), y, w: tw, h: th, ...{ rowW } } as Box));
         y += th + (s + per < row.length ? 46 : 0);
       }
-      if (r < rows.length - 1) y += 64;
+      if (r < rows.length - 1) y += narrow ? 50 : 64;
     });
     // Centre every row.
     for (const b of boxes) b.x += (w - (b as Box & { rowW: number }).rowW) / 2;
     return { boxes, w, h: y, vertical: true };
-  }, [n, edges, narrow, width, tw, th]);
+  }, [n, edges, narrow, width, tw, th, hgap]);
 
   const wires = useMemo<Wire[]>(() => {
     const { boxes, vertical } = layout;
@@ -361,15 +399,30 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
           const y1 = a.y + a.h;
           const y2 = b.y - 6;
           const bend = Math.max(18, (y2 - y1) * 0.5);
-          p = [[ax, y1], [ax, y1 + bend], [bx, y2 - bend], [bx, y2]];
+          p = [
+            [ax, y1],
+            [ax, y1 + bend],
+            [bx, y2 - bend],
+            [bx, y2],
+          ];
         } else if (b.y + b.h <= a.y + 1) {
           const y1 = a.y;
           const y2 = b.y + b.h + 6;
           const bend = Math.max(18, (y1 - y2) * 0.5);
-          p = [[ax, y1], [ax, y1 - bend], [bx, y2 + bend], [bx, y2]];
+          p = [
+            [ax, y1],
+            [ax, y1 - bend],
+            [bx, y2 + bend],
+            [bx, y2],
+          ];
         } else {
           // Same row: hop over the top.
-          p = [[ax, a.y], [ax, a.y - 34], [bx, b.y - 40], [bx, b.y - 6]];
+          p = [
+            [ax, a.y],
+            [ax, a.y - 34],
+            [bx, b.y - 40],
+            [bx, b.y - 6],
+          ];
         }
       } else {
         const ay = a.y + a.h / 2 + oa;
@@ -378,15 +431,30 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
           const x1 = a.x + a.w;
           const x2 = b.x - 6;
           const bend = (x2 - x1) * 0.5;
-          p = [[x1, ay], [x1 + bend, ay], [x2 - bend, by], [x2, by]];
+          p = [
+            [x1, ay],
+            [x1 + bend, ay],
+            [x2 - bend, by],
+            [x2, by],
+          ];
         } else if (b.x + b.w <= a.x + 1) {
           const x1 = a.x;
           const x2 = b.x + b.w + 6;
           const bend = (x1 - x2) * 0.5;
-          p = [[x1, ay], [x1 - bend, ay], [x2 + bend, by], [x2, by]];
+          p = [
+            [x1, ay],
+            [x1 - bend, ay],
+            [x2 + bend, by],
+            [x2, by],
+          ];
         } else {
           // Same column: loop round the left side.
-          p = [[a.x, ay], [a.x - 44, ay], [b.x - 50, by], [b.x - 6, by]];
+          p = [
+            [a.x, ay],
+            [a.x - 44, ay],
+            [b.x - 50, by],
+            [b.x - 6, by],
+          ];
         }
       }
       return { key: `${k}`, p, color: line(e.from), label: edges.length > n + 1 ? undefined : e.label, edge: k };
@@ -406,11 +474,14 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
 // ---------- cycle: a ring ----------
 
 function Cycle({ width }: { width: number }) {
-  const { entries, narrow } = useContext(DCtx);
+  const { entries, narrow, room } = useContext(DCtx);
   const n = entries.length;
-  const tight = narrow && n > 6;
-  const { tw, th, art } = sizes(narrow, tight);
-  const S = Math.min(width, narrow ? 360 : n > 6 ? 560 : 480);
+  const full = n > 6 ? 560 : 480;
+  // On a short window the ring is drawn smaller, with smaller tiles, as long as they still clear each other.
+  const small = narrow || (room < full && n <= 8);
+  const tight = small && n > (narrow ? 5 : 6);
+  const { tw, th, art } = sizes(small, tight);
+  const S = Math.min(width, narrow ? 360 : small ? Math.max(384, Math.min(room - 16, 440)) : full);
   const R = S / 2 - Math.max(tw, th) / 2 - 2;
   const angle = (i: number) => (i / n) * 2 * Math.PI - Math.PI / 2;
   const pt = (a: number, r = R): P => [S / 2 + r * Math.cos(a), S / 2 + r * Math.sin(a)];
@@ -421,28 +492,28 @@ function Cycle({ width }: { width: number }) {
   // Each arrow runs along the ring between two tiles, where there is room for one.
   const half = (Math.hypot(tw, th) / 2 + 2) / R;
   const step = (2 * Math.PI) / n;
-  const room = step - 2 * half;
+  const gap = step - 2 * half;
   return (
     <Stage w={S} h={S} className="my-2">
       <svg className="pointer-events-none absolute inset-0" width={S} height={S} aria-hidden>
         <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--border)" strokeWidth="10" />
         {entries.map((_, i) => {
-          const a1 = angle(i) + (room > 0.12 ? half : step / 2 - 0.05);
-          const a2 = angle(i) + (room > 0.12 ? step - half : step / 2 + 0.05);
+          const a1 = angle(i) + (gap > 0.12 ? half : step / 2 - 0.05);
+          const a2 = angle(i) + (gap > 0.12 ? step - half : step / 2 + 0.05);
           const [x1, y1] = pt(a1);
           const [x2, y2] = pt(a2);
           const ang = ((a2 + Math.PI / 2) * 180) / Math.PI;
           return (
             <g key={i} fill="none" strokeLinecap="round">
-              {room > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="4" />}
+              {gap > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="4" />}
               <path d="M-9,-7 L4,0 L-9,7 z" transform={`translate(${x2} ${y2}) rotate(${ang})`} fill={line(i)} stroke={line(i)} strokeWidth="2" strokeLinejoin="round" />
             </g>
           );
         })}
       </svg>
       <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center opacity-80">
-        <Glyph name="cycle" size={narrow ? 40 : 56} />
-        <span className="label mt-1">repeats</span>
+        <Glyph name="cycle" size={small ? 40 : 56} />
+        <span className="mt-1 text-[0.8125rem] text-text-2">Repeats</span>
       </span>
       {boxes.map((b, i) => (
         <Tile key={i} i={i} box={b} art={art} badge={i + 1} />
@@ -456,10 +527,12 @@ function Cycle({ width }: { width: number }) {
 function Steps({ width, loopBack = false }: { width: number; loopBack?: boolean }) {
   const { entries, narrow } = useContext(DCtx);
   const n = entries.length;
-  const { tw, th, art } = sizes(narrow);
-  const gx = narrow ? 26 : 44;
+  // In one line when smaller tiles make that possible, otherwise winding over several.
+  const oneLine = !narrow && n * 118 + (n - 1) * 44 > width && n * 92 + (n - 1) * 32 <= width;
+  const { tw, th, art } = sizes(narrow || oneLine);
+  const gx = narrow ? 26 : oneLine ? 32 : 44;
   const gy = 40;
-  const per = Math.max(2, Math.min(narrow ? 3 : 5, Math.floor((width + gx) / (tw + gx)), n));
+  const per = Math.max(2, Math.min(narrow ? 3 : 8, Math.floor((width + gx) / (tw + gx)), n));
   const rows = Math.ceil(n / per);
   const W = per * tw + (per - 1) * gx;
   const boxes: Box[] = entries.map((_, i) => {
@@ -477,10 +550,20 @@ function Steps({ width, loopBack = false }: { width: number; loopBack?: boolean 
       const x1 = right ? a.x + a.w + 3 : a.x - 3;
       const x2 = right ? b.x - 7 : b.x + b.w + 7;
       const y = a.y + a.h / 2;
-      p = [[x1, y], [x1 + (x2 - x1) / 3, y], [x1 + ((x2 - x1) * 2) / 3, y], [x2, y]];
+      p = [
+        [x1, y],
+        [x1 + (x2 - x1) / 3, y],
+        [x1 + ((x2 - x1) * 2) / 3, y],
+        [x2, y],
+      ];
     } else {
       const x = a.x + a.w / 2;
-      p = [[x, a.y + a.h + 3], [x, a.y + a.h + 14], [x, b.y - 18], [x, b.y - 7]];
+      p = [
+        [x, a.y + a.h + 3],
+        [x, a.y + a.h + 14],
+        [x, b.y - 18],
+        [x, b.y - 7],
+      ];
     }
     return { key: `${i}`, p, color: line(i) };
   });
@@ -498,9 +581,19 @@ function Steps({ width, loopBack = false }: { width: number; loopBack?: boolean 
 // ---------- parts and types: a tree ----------
 
 function Tree({ edges, width }: { edges: Edge[]; width: number }) {
-  const { entries, narrow } = useContext(DCtx);
+  const { entries, narrow, room } = useContext(DCtx);
   const n = entries.length;
-  const { tw, th, art } = sizes(narrow, narrow);
+  const deep = useMemo(() => {
+    const up = (i: number, seen: number[] = []): number => {
+      const e = edges.find((x) => x.to === i);
+      return e && !seen.includes(e.from) ? 1 + up(e.from, [...seen, i]) : 0;
+    };
+    return 1 + Math.max(0, ...entries.map((_, i) => up(i)));
+  }, [entries, edges]);
+  // A deep tree on a short window is drawn smaller.
+  const small = narrow || deep * 122 + (deep - 1) * 44 > room;
+  const { tw, th, art } = sizes(small, narrow);
+  const vgap = small && !narrow ? 32 : 44;
   const layout = useMemo(() => {
     const kids = (i: number) => edges.filter((e) => e.from === i).map((e) => e.to);
     const roots = entries.map((_, i) => i).filter((i) => !edges.some((e) => e.to === i));
@@ -521,13 +614,13 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
         const xs = cs.map((c) => place(c, depth + 1));
         x = (xs[0] + xs[xs.length - 1]) / 2;
       }
-      boxes[i] = { x, y: depth * (th + 44), w: tw, h: th };
+      boxes[i] = { x, y: depth * (th + vgap), w: tw, h: th };
       return x;
     };
     for (const r of order) if (!seen.has(r)) place(r, 0);
     for (let i = 0; i < n; i++) if (!seen.has(i)) place(i, 0);
-    return { boxes: boxes as Box[], w: leaf * slot - gap, h: (depthMax + 1) * th + depthMax * 44 };
-  }, [entries, edges, n, narrow, tw, th]);
+    return { boxes: boxes as Box[], w: leaf * slot - gap, h: (depthMax + 1) * th + depthMax * vgap };
+  }, [entries, edges, n, narrow, tw, th, vgap]);
 
   if (layout.w > width) return <Outline edges={edges} />;
   const wires: Wire[] = edges.map((e, k) => {
@@ -537,7 +630,16 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     const x2 = b.x + b.w / 2;
     const y1 = a.y + a.h;
     const y2 = b.y - 6;
-    return { key: `${k}`, p: [[x1, y1], [x1, y1 + 22], [x2, y2 - 22], [x2, y2]], color: line(e.from) };
+    return {
+      key: `${k}`,
+      p: [
+        [x1, y1],
+        [x1, y1 + vgap / 2],
+        [x2, y2 - vgap / 2],
+        [x2, y2],
+      ],
+      color: line(e.from),
+    };
   });
   return (
     <Stage w={layout.w} h={layout.h} className="my-3">
@@ -562,7 +664,11 @@ function Outline({ edges }: { edges: Edge[] }) {
     return (
       <li key={i}>
         <ChipNode i={i} className={cn(depth === 0 && tone(i))} />
-        {cs.length > 0 && <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>{cs.map((c) => render(c, depth + 1))}</ul>}
+        {cs.length > 0 && (
+          <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>
+            {cs.map((c) => render(c, depth + 1))}
+          </ul>
+        )}
       </li>
     );
   };
@@ -585,7 +691,7 @@ function Venn({ d }: { d: Diagram }) {
         ))}
       </div>
     ) : (
-      <p className="ui py-2 text-center text-[0.75rem] text-muted">Nothing here</p>
+      <p className="ui py-2 text-center text-[0.8125rem] text-muted">Nothing here</p>
     );
   if (narrow) {
     return (
@@ -630,8 +736,8 @@ function Venn({ d }: { d: Diagram }) {
 function Timeline({ d, width }: { d: Diagram; width: number }) {
   const { entries, narrow } = useContext(DCtx);
   const n = entries.length;
-  const { tw, th, art } = sizes(narrow);
   const gx = 22;
+  const { tw, th, art } = sizes(narrow || n * 118 + (n - 1) * gx > width);
   const W = n * tw + (n - 1) * gx;
   if (!narrow && W <= width) {
     const boxes = entries.map((_, i) => ({ x: i * (tw + gx), y: 54, w: tw, h: th }));
@@ -640,7 +746,7 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
         <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-pill bg-border" />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.75rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
+            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.8125rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
               {d.items[i]?.when || i + 1}
             </span>
             <span aria-hidden className="h-4 w-0.5" style={{ background: line(i) }} />
@@ -657,7 +763,7 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
       {entries.map((_, i) => (
         <li key={i} className="relative">
           <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-pill border-[3px] border-surface" style={{ background: line(i) }} />
-          {d.items[i]?.when && <div className="ui mb-1 text-[0.75rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
+          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
           <ChipNode i={i} />
         </li>
       ))}
@@ -675,7 +781,7 @@ function trendExamples(d: Diagram, items: Item[]): Item[] {
 }
 
 function Trend({ d, items }: { d: Diagram; items: Item[] }) {
-  const { selected, select } = useContext(DCtx);
+  const { selected, select, room } = useContext(DCtx);
   const [pickedTrend, setPicked] = useState(0);
   const trend = d.trends[Math.min(pickedTrend, d.trends.length - 1)];
   const placed = trendExamples(d, items).filter((i) => i.row > 0 && i.col > 0);
@@ -705,26 +811,40 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
               role="radio"
               aria-checked={i === pickedTrend}
               onClick={() => setPicked(i)}
-              className={cn("ui h-9 rounded-pill border-2 px-3.5 text-[0.8125rem] font-bold transition-colors", i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary")}
+              className={cn(
+                "ui h-9 rounded-pill border-2 px-3.5 text-[0.8125rem] font-bold transition-colors",
+                i === pickedTrend ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text-2 hover:border-primary",
+              )}
             >
               {t.quantity}
             </button>
           ))}
         </div>
       )}
-      <div className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2">
+      <div
+        className="mx-auto grid max-w-lg grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-2"
+        style={Number.isFinite(room) ? { width: Math.max(300, ((room - 180) * cols) / rows + 56), maxWidth: "min(100%, 32rem)" } : undefined}
+      >
         <span />
-        <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] font-bold text-text-2">
+        <div className="ui flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-bold text-text-2">
           <span className="flex items-center gap-1">
             {axis(d.axes.x, "Across")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.across !== "none" && <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>{trend.quantity} {trend.across}</span>}
+          {trend && trend.across !== "none" && (
+            <span className={cn("rounded-pill px-2 py-0.5", chip(trend.across))}>
+              {trend.quantity} {trend.across}
+            </span>
+          )}
         </div>
-        <div className="ui flex flex-col items-center gap-1 text-[0.75rem] font-bold text-text-2 [writing-mode:vertical-rl]">
+        <div className="ui flex flex-col items-center gap-1 text-[0.8125rem] font-bold text-text-2 [writing-mode:vertical-rl]">
           <span className="flex items-center gap-1">
             {axis(d.axes.y, "Down")} <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
-          {trend && trend.down !== "none" && <span className={cn("rounded-pill px-0.5 py-2", chip(trend.down))}>{trend.quantity} {trend.down}</span>}
+          {trend && trend.down !== "none" && (
+            <span className={cn("rounded-pill px-0.5 py-2", chip(trend.down))}>
+              {trend.quantity} {trend.down}
+            </span>
+          )}
         </div>
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-hidden={!placed.length}>
           {Array.from({ length: rows * cols }, (_, k) => {
@@ -741,10 +861,15 @@ function Trend({ d, items }: { d: Diagram; items: Item[] }) {
                 data-node={it.label}
                 aria-pressed={selected === idx}
                 onClick={() => select(idx)}
-                className={cn("ui flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-ink/70 text-[0.6875rem] font-bold leading-tight sm:text-[0.8125rem]", selected === idx && "ring-4 ring-primary/40")}
+                className={cn(
+                  "ui flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border-2 border-ink/70 text-[0.6875rem] font-bold leading-tight sm:text-[0.8125rem]",
+                  selected === idx && "ring-4 ring-primary/40",
+                )}
                 style={{ background: bg, color: strength > 0.5 ? "var(--on-primary)" : "var(--text)" }}
               >
-                <span className="max-w-full truncate px-0.5" title={it.label}>{it.label}</span>
+                <span className="max-w-full truncate px-0.5" title={it.label}>
+                  {it.label}
+                </span>
                 {it.value && <span className="max-w-full truncate px-0.5 text-[0.5625rem] font-bold opacity-80 sm:text-[0.6875rem]">{it.value}</span>}
               </button>
             ) : (
@@ -776,12 +901,25 @@ function Balance({ d }: { d: Diagram }) {
       <div className="flex flex-wrap items-end justify-center gap-x-1 gap-y-2">
         {list.map((i, k) => (
           <div key={i} className="flex items-center gap-1">
-            {k > 0 && <span className="ui text-xl font-extrabold text-text-2" aria-hidden>+</span>}
+            {k > 0 && (
+              <span className="ui text-xl font-extrabold text-text-2" aria-hidden>
+                +
+              </span>
+            )}
             <div className="flex flex-col items-center gap-1">
               <div className="relative" style={{ width: tw, height: th }}>
                 <Tile i={i} box={{ x: 0, y: 0, w: tw, h: th }} art={art} />
               </div>
-              {d.items[i]?.value && <span className={cn("ui rounded-pill px-2 py-0.5 text-[0.75rem] font-extrabold tabular-nums", /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green")}>{d.items[i].value}</span>}
+              {d.items[i]?.value && (
+                <span
+                  className={cn(
+                    "ui rounded-pill px-2 py-0.5 text-[0.8125rem] font-extrabold tabular-nums",
+                    /^\s*[-−]/.test(d.items[i].value) ? "bg-coral-soft text-coral" : "bg-green-soft text-green",
+                  )}
+                >
+                  {d.items[i].value}
+                </span>
+              )}
             </div>
           </div>
         ))}
@@ -793,7 +931,10 @@ function Balance({ d }: { d: Diagram }) {
     <div className="my-3">
       <div className={cn("flex gap-2", equal ? "items-end" : "items-center")}>
         {pan(side("left"))}
-        <span className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-pill bg-ink text-xl text-on-ink" : "text-3xl text-text-2")} aria-label={equal ? "equals" : "becomes"}>
+        <span
+          className={cn("ui flex shrink-0 items-center justify-center font-extrabold", equal ? "mb-8 size-10 rounded-pill bg-ink text-xl text-on-ink" : "text-3xl text-text-2")}
+          aria-label={equal ? "equals" : "becomes"}
+        >
           {equal ? "=" : <ArrowRight className="size-8" strokeWidth={3} aria-hidden />}
         </span>
         {pan(side("right"))}
@@ -827,7 +968,7 @@ const SHAPES: Record<Diagram["curves"][number]["shape"], (t: number) => number> 
 };
 
 function Graph({ d }: { d: Diagram }) {
-  const { entries, selected, select, quiz } = useContext(DCtx);
+  const { entries, selected, select, quiz, room } = useContext(DCtx);
   const curves = d.curves ?? [];
   const [picked, setPicked] = useState<number | null>(null);
   const X0 = 58;
@@ -863,7 +1004,13 @@ function Graph({ d }: { d: Diagram }) {
   const cur = picked !== null ? curves[picked] : null;
   return (
     <div className="my-2">
-      <svg viewBox="0 0 400 300" className="mx-auto block h-auto w-full max-w-xl" role="img" aria-label={`Graph of ${d.axes.y || "y"} against ${d.axes.x || "x"}`} style={{ fontFamily: "var(--font-ui)" }}>
+      <svg
+        viewBox="0 0 400 300"
+        className="mx-auto block h-auto w-full max-w-xl"
+        role="img"
+        aria-label={`Graph of ${d.axes.y || "y"} against ${d.axes.x || "x"}`}
+        style={{ fontFamily: "var(--font-ui)", maxWidth: Number.isFinite(room) ? Math.min(576, ((room - 64) * 4) / 3) : undefined }}
+      >
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <path key={g} d={`M${X0} ${py(g)}H${X0 + GW}M${px(g)} ${Y0}V${Y0 - GH}`} stroke="var(--border)" strokeWidth="1" />
         ))}
@@ -884,7 +1031,16 @@ function Graph({ d }: { d: Diagram }) {
           const hidden = !!quiz && !quiz.found.has(p.i);
           const on = selected === p.i;
           return (
-            <g key={p.i} role="button" tabIndex={0} aria-label={hidden ? "Unnamed point" : entries[p.i].label} data-node={hidden ? undefined : entries[p.i].label} onClick={() => select(p.i)} onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && select(p.i)} className="cursor-pointer outline-none">
+            <g
+              key={p.i}
+              role="button"
+              tabIndex={0}
+              aria-label={hidden ? "Unnamed point" : entries[p.i].label}
+              data-node={hidden ? undefined : entries[p.i].label}
+              onClick={() => select(p.i)}
+              onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && select(p.i)}
+              className="cursor-pointer outline-none"
+            >
               <path d={`M${X0} ${p.y}H${p.x}V${Y0}`} stroke="var(--muted)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
               <circle cx={p.x} cy={p.y} r="16" fill="transparent" />
               <circle cx={p.x} cy={p.y} r={on ? 8 : 6.5} fill={on ? "var(--primary)" : "var(--surface)"} stroke={p.color} strokeWidth="3" />
@@ -900,7 +1056,13 @@ function Graph({ d }: { d: Diagram }) {
       {curves.length > 0 && (
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {curves.map((c, k) => (
-            <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(picked === k ? null : k)} className={cn("ui flex h-9 items-center gap-2 rounded-pill border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}>
+            <button
+              key={k}
+              type="button"
+              aria-pressed={picked === k}
+              onClick={() => setPicked(picked === k ? null : k)}
+              className={cn("ui flex h-9 items-center gap-2 rounded-pill border-2 px-3 text-[0.8125rem] font-bold", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface")}
+            >
               <span aria-hidden className="h-1.5 w-5 rounded-pill" style={{ background: line(k) }} />
               {c.name}
             </button>
@@ -923,11 +1085,20 @@ function Formula({ d }: { d: Diagram }) {
   const tokens = (d.relation.match(/[A-Za-zΑ-ω]+(?:_[A-Za-z0-9]+)?|[0-9]+(?:\.[0-9]+)?|\S/g) ?? []).slice(0, 40);
   const used = new Set<number>();
   return (
-    <div className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-[2.5rem]" role="group" aria-label={`Formula: ${d.relation}`}>
+    <div
+      className="my-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-3 text-center font-display text-4xl font-extrabold sm:text-[2.5rem]"
+      role="group"
+      aria-label={`Formula: ${d.relation}`}
+    >
       {tokens.map((t, k) => {
         const i = entries.findIndex((e, idx) => e.symbol === t && !used.has(idx));
         const j = i >= 0 ? i : entries.findIndex((e) => e.symbol === t);
-        if (j < 0) return <span key={k} className="text-text-2">{t === "*" ? "×" : t}</span>;
+        if (j < 0)
+          return (
+            <span key={k} className="text-text-2">
+              {t === "*" ? "×" : t}
+            </span>
+          );
         used.add(j);
         const hidden = !!quiz && !quiz.found.has(j);
         return (
@@ -938,7 +1109,13 @@ function Formula({ d }: { d: Diagram }) {
             aria-label={hidden ? `Symbol ${t}` : `${t}: ${entries[j].label}`}
             aria-pressed={selected === j}
             onClick={() => select(j)}
-            className={cn("diagram-node min-w-12 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5", tone(j), selected === j && !quiz && "is-picked", quiz?.found.has(j) && "is-found", quiz?.wrong === j && "art-shake !border-coral")}
+            className={cn(
+              "diagram-node min-w-12 rounded-2xl border-2 px-3 py-2 italic transition-transform hover:-translate-y-0.5",
+              tone(j),
+              selected === j && !quiz && "is-picked",
+              quiz?.found.has(j) && "is-found",
+              quiz?.wrong === j && "art-shake !border-coral",
+            )}
           >
             {t}
           </button>
@@ -948,35 +1125,95 @@ function Formula({ d }: { d: Diagram }) {
   );
 }
 
-// ---------- lists under the picture ----------
+// ---------- lists beside or under the picture ----------
+
+const foldHead = "ui flex h-10 cursor-pointer list-none items-center gap-2 text-[0.875rem] text-text-2 transition-colors hover:text-text [&::-webkit-details-marker]:hidden";
+
+/** The names of the parts and nothing else: tapping one says what it means. */
+function Legend({ title, numbered, only, flow = false }: { title: string; numbered?: boolean; only?: number[]; flow?: boolean }) {
+  const { entries, selected, select, narrow, room } = useContext(DCtx);
+  const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i] && entries.filter((e) => e.label === entries[i].label).length === 1); // an arrow's word said five times names nothing
+  if (!list.length) return null;
+  // Under a small picture the names run on like a line of text; beside a big one they are a column, or two.
+  const two = narrow || list.length > 7 || list.length * 38 + 120 > room;
+  return (
+    <section aria-label={title} className={flow ? "-mx-1" : undefined}>
+      {!flow && <p className="px-2 text-[0.875rem] text-text-2">{title}</p>}
+      <ul className={flow ? "flex flex-wrap" : cn("mt-1 grid gap-y-0.5", two ? "grid-cols-2 gap-x-1" : "grid-cols-1")}>
+        {list.map((i) => {
+          const e = entries[i];
+          return (
+            <li key={i} className="min-w-0">
+              <button
+                type="button"
+                data-row={e.label}
+                aria-pressed={selected === i}
+                title={e.extra ? "Not in your notes" : undefined}
+                onClick={() => select(i)}
+                className={cn(
+                  "flex w-full items-center rounded-full text-left text-[0.875rem] leading-tight transition-colors",
+                  flow ? "min-h-10 gap-1.5 px-1 pr-2" : "min-h-9 gap-2.5 px-2 py-1 pointer-coarse:min-h-10",
+                  selected === i ? "bg-[var(--track)] font-semibold text-text" : e.extra ? "text-text-2 hover:bg-[var(--track)]" : "text-text hover:bg-[var(--track)]",
+                )}
+              >
+                {numbered ? (
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-[0.8125rem] font-semibold tabular-nums text-text" aria-hidden>
+                    {list.indexOf(i) + 1}
+                  </span>
+                ) : (
+                  !two && <EntryArt entry={e} size={26} className="shrink-0" />
+                )}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {e.symbol && <span className="mr-1.5 font-display italic">{e.symbol}</span>}
+                  {e.label}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Every idea with its picture and explanation, so nothing is just a word. */
-function KeyList({ title, numbered, only }: { title: string; numbered?: boolean; only?: number[] }) {
+function KeyList({ title, numbered, only, open }: { title: string; numbered?: boolean; only?: number[]; open: (rows: number) => boolean }) {
   const { entries, selected, select } = useContext(DCtx);
   const list = (only ?? entries.map((_, i) => i)).filter((i) => entries[i]);
   if (!list.length) return null;
   return (
-    <details className="group mt-3 border-t border-border pt-1" open={list.length <= 4}>
-      <summary className="ui flex h-10 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 transition-transform group-open:rotate-90" strokeWidth={2.5} aria-hidden />
-        {title}
-        <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{list.length}</span>
+    <details className="group mt-1" open={open(list.length)}>
+      <summary className={foldHead}>
+        <ChevronRight className="size-4 text-muted transition-transform duration-150 group-open:rotate-90" strokeWidth={2} aria-hidden />
+        <span>{title}</span>
+        <span className="tabular-nums text-muted">{list.length}</span>
       </summary>
-      <div className="grid gap-1.5 pb-1 sm:grid-cols-2">
+      <div className="mt-1 grid gap-x-4 gap-y-1 pb-1 sm:grid-cols-2">
         {list.map((i) => {
           const e = entries[i];
           const detail = stripLabel(e.label, e.detail);
           return (
-            <button key={i} type="button" data-row={e.label} aria-pressed={selected === i} onClick={() => select(i)} className={cn("flex w-full items-start gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-surface-2", selected === i && "bg-primary-soft")}>
+            <button
+              key={i}
+              type="button"
+              data-row={e.label}
+              aria-pressed={selected === i}
+              onClick={() => select(i)}
+              className={cn("flex w-full items-start gap-3 rounded-2xl p-2 text-left transition-colors", selected === i ? "bg-[var(--track)]" : "hover:bg-[var(--track)]")}
+            >
               <span className="relative shrink-0">
-                <EntryArt entry={e} size={42} />
-                {numbered && <span className="ui absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-pill bg-ink text-[0.625rem] font-bold text-on-ink">{i + 1}</span>}
+                <EntryArt entry={e} size={40} />
+                {numbered && (
+                  <span className="absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[0.8125rem] font-semibold tabular-nums text-on-primary">
+                    {i + 1}
+                  </span>
+                )}
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
-                <span className="ui flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-bold leading-snug">
-                  {e.symbol && <span className="font-display italic text-primary-text">{e.symbol}</span>}
+                <span className="ui flex flex-wrap items-center gap-x-2 text-[0.875rem] font-semibold leading-snug text-text">
+                  {e.symbol && <span className="font-display italic text-[var(--accent-text,var(--primary-text))]">{e.symbol}</span>}
                   {e.label}
-                  {e.extra && <span className="ui rounded-pill bg-surface-2 px-1.5 text-[0.625rem] font-semibold text-muted">not in your notes</span>}
+                  {e.extra && <span className="ui text-[0.8125rem] font-normal text-muted">Not in your notes</span>}
                 </span>
                 {detail && <span className="mt-0.5 block text-[0.875rem] leading-snug text-text-2">{detail}</span>}
               </span>
@@ -989,34 +1226,75 @@ function KeyList({ title, numbered, only }: { title: string; numbered?: boolean;
 }
 
 /** Each arrow written out: from, verb, to, and the reason it holds. */
-function Connections({ edges, picked, onPick }: { edges: Edge[]; picked: number | null; onPick: (e: number) => void }) {
+function Connections({ edges, picked, onPick, open }: { edges: Edge[]; picked: number | null; onPick: (e: number) => void; open: (rows: number) => boolean }) {
   const { entries } = useContext(DCtx);
   if (!edges.length) return null;
   return (
-    <details className="group mt-3 border-t border-border pt-1" open={edges.length <= 3}>
-      <summary className="ui flex h-10 cursor-pointer list-none items-center gap-2 text-[0.8125rem] font-bold text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 transition-transform group-open:rotate-90" strokeWidth={2.5} aria-hidden />
-        How they connect
-        <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[0.6875rem] tabular-nums">{edges.length}</span>
+    <details className="group mt-1" open={open(edges.length)}>
+      <summary className={foldHead}>
+        <ChevronRight className="size-4 text-muted transition-transform duration-150 group-open:rotate-90" strokeWidth={2} aria-hidden />
+        <span>How they connect</span>
+        <span className="tabular-nums text-muted">{edges.length}</span>
       </summary>
-      <ol className="grid gap-2 pb-1 sm:grid-cols-2">
+      <ol className="mt-1 grid gap-x-4 gap-y-1 pb-1 sm:grid-cols-2">
         {edges.map((e, k) => (
           <li key={k}>
-            <button type="button" onClick={() => onPick(k)} aria-pressed={picked === k} className={cn("w-full rounded-2xl border-2 p-3 text-left transition-colors", picked === k ? "border-primary bg-primary-soft" : "border-border bg-surface hover:border-border-strong")}>
-              <span className="ui flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.875rem] font-bold">
-                <EntryArt entry={entries[e.from]} size={24} />
+            <button
+              type="button"
+              onClick={() => onPick(k)}
+              aria-pressed={picked === k}
+              className={cn("w-full rounded-2xl p-2.5 text-left transition-colors", picked === k ? "bg-[var(--track)]" : "hover:bg-[var(--track)]")}
+            >
+              <span className="ui flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.875rem] font-semibold text-text">
+                <EntryArt entry={entries[e.from]} size={22} />
                 {entries[e.from].label}
-                <span className="font-semibold text-text-2">{e.label || "leads to"}</span>
-                <ArrowRight className="size-4 shrink-0" style={{ color: line(e.from) }} strokeWidth={3} aria-hidden />
-                <EntryArt entry={entries[e.to]} size={24} />
+                <span className="font-normal text-text-2">{e.label || "leads to"}</span>
+                <ArrowRight className="size-3.5 shrink-0" style={{ color: line(e.from) }} strokeWidth={2.5} aria-hidden />
+                <EntryArt entry={entries[e.to]} size={22} />
                 {entries[e.to].label}
               </span>
-              {e.why && <span className="mt-1.5 block text-[0.875rem] leading-snug text-text-2">{e.why}</span>}
+              {e.why && <span className="mt-1 block text-[0.875rem] leading-snug text-text-2">{e.why}</span>}
             </button>
           </li>
         ))}
       </ol>
     </details>
+  );
+}
+
+/** The connection being read about, drawn over an illustration: both parts ringed, an arrow from one to the other. */
+function PictureLink({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 40) return null;
+  const [ux, uy] = [dx / len, dy / len];
+  const R = 30;
+  // A gentle bow, so it doesn't lie on the picture's own arrows.
+  const bow = Math.min(90, len * 0.2);
+  const c: P = [(from.x + to.x) / 2 + uy * bow, Math.max(16, (from.y + to.y) / 2 - ux * bow)];
+  const away = (p: { x: number; y: number }, r: number): P => {
+    const l = Math.hypot(c[0] - p.x, c[1] - p.y) || 1;
+    return [p.x + ((c[0] - p.x) / l) * r, p.y + ((c[1] - p.y) / l) * r];
+  };
+  const [x1, y1] = away(from, R + 4);
+  const [x2, y2] = away(to, R + 12);
+  const ang = (Math.atan2(y2 - c[1], x2 - c[0]) * 180) / Math.PI;
+  const d = `M${x1} ${y1}Q${c[0]} ${c[1]} ${x2} ${y2}`;
+  return (
+    <g aria-hidden className="pointer-events-none" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {[
+        { stroke: "#fff", w: 11 },
+        { stroke: "var(--art-ink)", w: 5 },
+      ].map(({ stroke, w }) => (
+        <g key={stroke} stroke={stroke} strokeWidth={w}>
+          <circle cx={from.x} cy={from.y} r={R} />
+          <circle cx={to.x} cy={to.y} r={R} />
+          <path d={d} />
+          <path d="M-12 -9L2 0L-12 9z" fill={stroke} transform={`translate(${x2} ${y2}) rotate(${ang})`} />
+        </g>
+      ))}
+    </g>
   );
 }
 
@@ -1033,11 +1311,18 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "ui flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 text-[0.8125rem] font-medium transition-colors";
+const toolBtn = "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.875rem] transition-colors";
+const toolOff = "text-text-2 hover:bg-[var(--track)] hover:text-text";
+
+/** Drawings that sit well in a column, with their key beside them. The rest use the whole width. */
+const BESIDE: Diagram["kind"][] = ["cycle", "graph", "trend"];
+/** A figure at least this wide (px) has room for a column beside its drawing. */
+const ASIDE_FROM = 720;
+const MIN_ART = 288;
 
 /**
  * A whole figure: the picture (illustration or template diagram), what the tapped part means,
- * a step-by-step player, a label quiz, and the written key underneath.
+ * a step-by-step player, a label quiz, and the written key beside or under it.
  */
 export function DiagramView({
   diagram,
@@ -1048,6 +1333,11 @@ export function DiagramView({
   onSketch,
   sketching = false,
   diagramNonce = 0,
+  heading,
+  tools,
+  bare = false,
+  link,
+  chrome = 24,
   className,
 }: {
   diagram: Diagram;
@@ -1061,9 +1351,21 @@ export function DiagramView({
   sketching?: boolean;
   /** Changes when the student asks for another template: switches to the diagram view. */
   diagramNonce?: number;
+  /** The figure's name, at the start of the toolbar. */
+  heading?: ReactNode;
+  /** More controls for the toolbar (redraw). */
+  tools?: ReactNode;
+  /** Only the drawing and its controls: no list of parts and no summary (the caller explains it). */
+  bare?: boolean;
+  /** The connection being talked about, by the names of its ideas: lit up in the drawing. */
+  link?: { from: string; to: string } | null;
+  /** Rem of the window that everything except the drawing takes up; the drawing's height is what is left. */
+  chrome?: number;
   className?: string;
 }) {
-  const [boxRef, width] = useWidth<HTMLDivElement>();
+  const [figRef, figWidth] = useSize<HTMLElement>();
+  const [boxRef, width, height] = useSize<HTMLDivElement>();
+  const windowHeight = useWindowHeight();
   const narrow = width > 0 && width < 560;
 
   const items = useMemo(() => {
@@ -1084,15 +1386,24 @@ export function DiagramView({
       .filter((e) => e.from >= 0 && e.to >= 0 && e.from !== e.to && !seen.has(`${e.from}>${e.to}`) && seen.add(`${e.from}>${e.to}`));
   }, [d, items, index]);
   // Templates that need data they didn't get fall back to plain steps.
-  const kind = (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim()) ? "process" : d.kind;
+  const kind =
+    (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim())
+      ? "process"
+      : d.kind;
 
   const fit = useMemo(() => fitScene(d.title, items), [d.title, items]);
   const hasPicture = !!fit || !!sketch;
   const [view, setView] = useState<View | null>(null);
   const shown: View = view ?? (hasPicture ? "picture" : "diagram");
 
-  const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
-  const sceneEntries = useMemo<Entry[]>(() => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [fit, items]);
+  const itemEntries = useMemo<Entry[]>(
+    () => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })),
+    [items, kind],
+  );
+  const sceneEntries = useMemo<Entry[]>(
+    () => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []),
+    [fit, items],
+  );
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
   const pictureIs = fit ? "scene" : sketch ? "sketch" : "none";
   const entries = shown === "diagram" ? itemEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
@@ -1190,7 +1501,22 @@ export function DiagramView({
     return () => clearTimeout(t);
   }, [playing, playAt, order]);
 
-  const ctx: Ctx = { entries, selected, select, quiz, narrow };
+  // A tree narrow enough goes beside its key; a wide one needs the whole width.
+  const leaves = items.filter((it) => !edges.some((e) => items[e.from].label === it.label)).length;
+  const beside = !compact && !bare && figWidth >= ASIDE_FROM && (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : BESIDE.includes(kind));
+  // What sits under a drawing that uses the whole width takes some of its height.
+  const under = beside || bare ? 0 : 6;
+  const room = compact || !windowHeight ? Infinity : Math.max(MIN_ART, windowHeight - (chrome + under) * 16);
+  const artWidth = compact ? undefined : `calc(max(${MIN_ART / 16}rem, 100svh - ${chrome + under}rem) * 1.6)`;
+
+  const lit = useMemo(() => {
+    if (!link) return [];
+    const at = [link.from, link.to].map((l) => entries.findIndex((e) => key(e.label) === key(l)));
+    return at.every((i) => i >= 0) ? at : [];
+  }, [link, entries]);
+  const litEdge = lit.length ? edges.findIndex((e) => e.from === lit[0] && e.to === lit[1]) : -1;
+
+  const ctx: Ctx = { entries, selected, select, quiz, narrow, room, lit: shown === "diagram" ? lit : [] };
   const sel = selected !== null ? entries[selected] : null;
   const edge = pickedEdge !== null && shown === "diagram" ? edges[pickedEdge] : null;
   const quizDone = !!quiz && quiz.at >= quiz.order.length;
@@ -1198,12 +1524,204 @@ export function DiagramView({
   const firstTry = quiz ? Math.max(0, quiz.order.length - quiz.misses) : 0;
   const label = shown === "picture" ? (fit ? fit.scene.title : (sketch?.title ?? "Picture")) : KIND_LABEL[kind];
 
+  const nextBtn = "flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-text-2 transition-colors hover:text-text";
+  const stepping = (playing || playAt >= 0) && canPlay;
+  const previous = stepping && (
+    <button type="button" onClick={() => (setPlaying(false), stepTo(playAt - 1))} aria-label="Previous" className={nextBtn}>
+      <ChevronLeft className="size-4" strokeWidth={2} aria-hidden />
+    </button>
+  );
+  const following = stepping && (
+    <button type="button" onClick={() => (setPlaying(false), stepTo(playAt + 1))} aria-label="Next" className={nextBtn}>
+      <ChevronRight className="size-4" strokeWidth={2} aria-hidden />
+    </button>
+  );
+
+  const prompt = quiz && (
+    <div
+      className={cn("flex gap-3 rounded-2xl px-4 py-3 text-text", beside ? "flex-col" : "mb-3 items-center", quizDone && firstTry === quiz.order.length ? "bg-good-soft" : "bg-[var(--track)]")}
+      role="status"
+      aria-live="polite"
+    >
+      {quizDone ? (
+        <>
+          <Glyph name={firstTry === quiz.order.length ? "star" : "check"} size={34} />
+          <div className="min-w-0 flex-1">
+            <div className="ui text-[0.9375rem] font-semibold text-text">
+              {firstTry} of {quiz.order.length} first try
+            </div>
+            <div className="ui text-[0.875rem] text-text-2">{firstTry === quiz.order.length ? "You know this one." : "Try again until every one is first try."}</div>
+          </div>
+          <button type="button" onClick={startQuiz} className="h-10 shrink-0 self-start rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary">
+            Again
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1">
+            <div className="text-[0.875rem] text-text-2">{shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}</div>
+            <div className="serif text-[1.375rem] leading-tight text-text" data-quiz-target={quizTarget?.label}>
+              {quizTarget?.label}
+            </div>
+          </div>
+          <div className="shrink-0 text-[0.875rem] tabular-nums text-text-2">
+            {quiz.at + 1} of {quiz.order.length}
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  const caption = definitionLine(d.caption)
+    ? kind === "cycle"
+      ? "Each step leads to the next, and the last leads back to the first."
+      : kind === "cause_effect"
+        ? "Follow the arrows: each shows how one idea leads to the next."
+        : ""
+    : d.caption;
+  const summary = bare ? "" : shown === "picture" && sketch && !fit ? sketch.caption || caption : caption;
+  const tappable = (entries.length > 0 || !!edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length);
+  const saying = !!edge || !!sel;
+  const meaning = sel && (stripLabel(sel.label, sel.detail) || "One of the ideas in this topic.");
+
+  /* One place for words: the summary, until something is tapped. */
+  const words =
+    quiz || (bare && !saying) || !(tappable || summary) ? null : (
+      <div
+        className={cn("px-1", beside ? "min-h-29 px-2" : compact || saying ? "mt-3 flex min-h-11 items-center gap-3" : "mt-3 min-h-11 content-center")}
+        aria-live="polite"
+        data-detail={tappable ? "" : undefined}
+      >
+        {edge ? (
+          <div className="min-w-0 flex-1">
+            <div className="ui text-[0.9375rem] font-semibold leading-snug text-text">
+              {entries[edge.from]?.label} <span className="font-normal text-text-2">{edge.label || "leads to"}</span> {entries[edge.to]?.label}
+            </div>
+            <div className="mt-0.5 text-[0.875rem] leading-snug text-text-2">{edge.why || "Explain this connection in your own words to make it yours."}</div>
+          </div>
+        ) : sel ? (
+          <>
+            {!beside && previous}
+            {!beside && !narrow && <EntryArt entry={sel} size={42} className="shrink-0" />}
+            <div className="min-w-0 flex-1">
+              <div className={cn("flex items-center gap-2", beside && stepping && "mb-1")}>
+                <div className="ui flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[0.9375rem] font-semibold leading-snug text-text">
+                  {sel.symbol && <span className="font-display italic">{sel.symbol}</span>}
+                  <span>{sel.label}</span>
+                  {canPlay && playAt >= 0 && (
+                    <span className="text-[0.8125rem] font-normal tabular-nums text-muted">
+                      {playAt + 1}/{order.length}
+                    </span>
+                  )}
+                </div>
+                {beside && previous}
+                {beside && following}
+              </div>
+              <div className="text-[0.875rem] leading-snug text-text-2">
+                {meaning}
+                {sel.extra && " Not in your notes."}
+              </div>
+            </div>
+            {!beside && following}
+          </>
+        ) : (
+          <p className={cn("leading-snug text-text-2", beside ? "text-[0.9375rem]" : "text-[0.875rem] sm:text-[0.9375rem]")}>
+            {summary && <span className={cn("text-text", (beside || narrow) && "block")}>{summary} </span>}
+            {tappable && !(summary && narrow && shown === "picture") && <span className={cn((beside || narrow) && "block", beside && summary && "mt-1")}>Tap any part to see what it means.</span>}
+          </p>
+        )}
+      </div>
+    );
+
+  // A list under the drawing starts open when the whole page still fits with it open.
+  const openIf = (taken: number) => (rows: number) =>
+    compact || !windowHeight ? rows <= 4 : !narrow && height + taken + 48 + Math.ceil(rows / 2) * 66 <= room + under * 16 - (figWidth < ASIDE_FROM ? 190 : 64);
+  const only = shown === "diagram" && kind === "trend" ? trendExamples(d, items).map((it) => items.indexOf(it)) : undefined;
+  const listTitle =
+    shown === "picture"
+      ? pictureIs === "scene"
+        ? "In the picture"
+        : "What the picture shows"
+      : kind === "trend"
+        ? "Examples"
+        : kind === "formula"
+          ? "What each symbol means"
+          : kind === "process" || kind === "cycle"
+            ? "Step by step"
+            : "What each one is";
+  const numbered = shown === "picture" ? pictureIs === "scene" && narrow : kind === "process" || kind === "cycle";
+  const hasList = !compact && !bare && !quiz && (shown === "picture" ? pictureIs !== "none" : !only || only.length > 0);
+  const lists = !hasList ? null : beside || (shown === "picture" && narrow) ? (
+    <Legend title={listTitle} numbered={numbered} only={only} flow={!beside} />
+  ) : (
+    <>
+      {shown === "diagram" && kind === "cause_effect" && <Connections edges={edges} picked={pickedEdge} onPick={pickEdge} open={openIf(48)} />}
+      <KeyList title={listTitle} numbered={numbered} only={only} open={openIf(shown === "diagram" && kind === "cause_effect" ? 48 + Math.ceil(edges.length / 2) * 66 : 0)} />
+    </>
+  );
+
+  const drawing = (
+    <div ref={boxRef} className={cn("min-w-0 self-start", shown === "diagram" && !compact && !beside && !narrow && "pt-2")}>
+      {shown === "picture" ? (
+        pictureIs === "scene" && fit ? (
+          // The names on the picture keep their size when it is drawn small.
+          <div className={cn("mx-auto", !narrow && width < 720 && "[&_.art-spot>rect+text]:text-[16px]")} style={{ maxWidth: artWidth }}>
+            <PictureFrame label={fit.scene.title}>
+              {fit.scene.art((id) => fit.used.has(id))}
+              {lit.length > 0 && !quiz && <PictureLink from={fit.entries[lit[0]].part} to={fit.entries[lit[1]].part} />}
+              <Spots
+                spots={fit.entries.map((e) => ({ x: e.part.x, y: e.part.y, lx: e.part.lx, ly: e.part.ly, label: e.label }))}
+                narrow={narrow}
+                selected={selected}
+                onSelect={select}
+                quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null}
+              />
+            </PictureFrame>
+          </div>
+        ) : sketch ? (
+          <div className="mx-auto" style={{ maxWidth: artWidth }}>
+            <SketchView sketch={sketch} selected={selected} onSelect={select} />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
+            <Glyph name="art" size={68} />
+            <p className="ui max-w-xs text-[0.9375rem] font-semibold text-text">No ready-made picture for this topic yet.</p>
+            {onSketch && (
+              <button
+                type="button"
+                onClick={onSketch}
+                disabled={sketching}
+                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary disabled:opacity-60"
+              >
+                <Sparkles className="size-3.5" aria-hidden />
+                {sketching ? "Drawing…" : "Draw it for me"}
+              </button>
+            )}
+          </div>
+        )
+      ) : width === 0 ? null : (
+        <>
+          {kind === "process" && <Steps width={width} />}
+          {kind === "cycle" && <Cycle width={width} />}
+          {kind === "cause_effect" && <Layered edges={edges} width={width} pickedEdge={pickedEdge ?? (litEdge >= 0 ? litEdge : null)} onEdge={pickEdge} />}
+          {kind === "hierarchy" && <Tree edges={edges} width={width} />}
+          {kind === "compare" && <Venn d={d} />}
+          {kind === "timeline" && <Timeline d={d} width={width} />}
+          {kind === "trend" && <Trend d={d} items={items} />}
+          {kind === "balance" && <Balance d={d} />}
+          {kind === "graph" && <Graph d={d} />}
+          {kind === "formula" && <Formula d={d} />}
+        </>
+      )}
+    </div>
+  );
+
   return (
-    <figure className={cn("diagram", className)} aria-label={`${shown === "picture" ? "Picture" : `${KIND_LABEL[kind]} diagram`}: ${d.title}`} data-kind={kind} data-view={shown}>
+    <figure ref={figRef} className={cn("diagram", className)} aria-label={`${shown === "picture" ? "Picture" : `${KIND_LABEL[kind]} diagram`}: ${d.title}`} data-kind={kind} data-view={shown}>
       {titled && (
         <div className="mb-3 flex items-baseline gap-3">
           <div className="min-w-0 flex-1">
-            {(compact || key(label) !== key(d.title)) && <div className="label">{label}</div>}
+            {(compact || key(label) !== key(d.title)) && <div className="text-[0.8125rem] text-text-2">{label}</div>}
             {!compact && <div className="font-display text-xl font-medium leading-tight">{d.title}</div>}
           </div>
           {onRedraw && (
@@ -1214,166 +1732,85 @@ export function DiagramView({
         </div>
       )}
 
-      {/* View and mode */}
+      {/* Name, view and mode in one row; two on a phone */}
       {!compact && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="ui flex rounded-pill bg-surface-2 p-0.5">
-              {(
-                [
-                  ["picture", "Picture", ImageIcon],
-                  ["diagram", "Diagram", Shapes],
-                ] as const
-              ).map(([v, text, Icon]) => (
-                <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => switchTo(v)} className={cn("flex h-9 items-center gap-1.5 rounded-pill px-3 text-[0.8125rem] font-medium transition-colors", shown === v ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}>
-                  <Icon className="size-4" strokeWidth={2.25} aria-hidden />
-                  {text}
-                </button>
-              ))}
+        <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2.5">
+          {(heading || tools) && (
+            <div className={cn("items-center gap-3", figWidth >= ASIDE_FROM ? "contents" : "flex w-full")}>
+              <div className="min-w-0 flex-1">{heading}</div>
+              <div className={cn("shrink-0", figWidth >= ASIDE_FROM && "order-last")}>{tools}</div>
             </div>
           )}
-          <div className="ml-auto flex shrink-0 gap-2">
+          {(hasPicture || onSketch) && (
+            <div role="tablist" aria-label="View" className="inline-flex rounded-full bg-[var(--track)] p-0.5">
+              {(
+                [
+                  ["picture", "Picture"],
+                  ["diagram", "Diagram"],
+                ] as const
+              ).map(([v, text]) => {
+                const active = shown === v;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchTo(v)}
+                    className={cn(
+                      "flex h-9 items-center rounded-full px-3.5 text-[0.875rem] transition-colors",
+                      active ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:text-text",
+                    )}
+                  >
+                    {text}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className={cn("flex shrink-0 gap-0.5", !((heading || tools) && figWidth >= ASIDE_FROM) && "ml-auto")}>
             {canPlay && !quiz && (
-              <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-ink text-on-primary" : "bg-surface-2 text-text hover:bg-surface-3")}>
-                {playing ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
+              <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-primary text-on-primary" : toolOff)}>
+                {playing ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
                 <span className={narrow && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
               </button>
             )}
             {canQuiz && (
-              <button type="button" onClick={() => (quiz ? setQuiz(null) : startQuiz())} aria-pressed={!!quiz} aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"} className={cn(toolBtn, quiz ? "bg-ink text-on-ink" : "bg-surface-2 text-text hover:bg-surface-3")}>
-                {quiz ? <X className="size-4" strokeWidth={2.5} aria-hidden /> : <GraduationCap className="size-4" strokeWidth={2.25} aria-hidden />}
-                {quiz ? "Stop test" : "Test me"}
+              <button
+                type="button"
+                onClick={() => (quiz ? setQuiz(null) : startQuiz())}
+                aria-pressed={!!quiz}
+                aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"}
+                className={cn(toolBtn, quiz ? "bg-primary text-on-primary" : toolOff)}
+              >
+                {quiz && <X className="size-3.5" strokeWidth={2.25} aria-hidden />}
+                {quiz ? "Stop test" : narrow ? "Test" : "Test me"}
               </button>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Quiz prompt sits above the picture so the target is read first. */}
-      {quiz && (
-        <div className={cn("mb-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-ink", quizDone && firstTry === quiz.order.length ? "bg-hl-green" : "bg-hl-yellow")} role="status" aria-live="polite">
-          {quizDone ? (
-            <>
-              <Glyph name={firstTry === quiz.order.length ? "star" : "check"} size={36} />
-              <div className="min-w-0 flex-1">
-                <div className="ui text-[0.9375rem] font-semibold">
-                  {firstTry} of {quiz.order.length} first try
-                </div>
-                <div className="ui text-[0.8125rem] opacity-80">{firstTry === quiz.order.length ? "You know this one." : "Try again until every one is first try."}</div>
-              </div>
-              <button type="button" onClick={startQuiz} className="ui h-10 shrink-0 rounded-pill bg-ink px-4 text-[0.8125rem] font-medium text-on-ink">
-                Again
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="min-w-0 flex-1">
-                <div className="ui text-[0.8125rem] font-medium opacity-75">{shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}</div>
-                <div className="font-display text-xl font-medium leading-tight" data-quiz-target={quizTarget?.label}>
-                  {quizTarget?.label}
-                </div>
-              </div>
-              <div className="ui shrink-0 text-[0.8125rem] font-semibold tabular-nums opacity-75">
-                {quiz.at + 1} / {quiz.order.length}
-              </div>
-            </>
-          )}
         </div>
       )}
 
       <DCtx.Provider value={ctx}>
-        <div ref={boxRef} className="min-w-0">
-          {shown === "picture" ? (
-            pictureIs === "scene" && fit ? (
-              <PictureFrame label={fit.scene.title}>
-                {fit.scene.art((id) => fit.used.has(id))}
-                <Spots spots={fit.entries.map((e) => ({ x: e.part.x, y: e.part.y, lx: e.part.lx, ly: e.part.ly, label: e.label }))} narrow={narrow} selected={selected} onSelect={select} quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null} />
-              </PictureFrame>
-            ) : sketch ? (
-              <SketchView sketch={sketch} selected={selected} onSelect={select} />
-            ) : (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border-strong bg-surface-2/60 px-5 py-9 text-center">
-                <Glyph name="art" size={72} />
-                <p className="ui max-w-xs text-[0.9375rem] font-semibold">No ready-made picture for this topic yet.</p>
-                <p className="max-w-xs text-[0.875rem] text-text-2">The tutor can draw one from your notes. It may take a minute on a local AI.</p>
-                {onSketch && (
-                  <button type="button" onClick={onSketch} disabled={sketching} className="ui flex h-10 items-center gap-2 rounded-pill bg-primary px-5 text-[0.9375rem] font-medium text-on-primary disabled:opacity-60">
-                    <Sparkles className="size-4" aria-hidden />
-                    {sketching ? "Drawing…" : "Draw it for me"}
-                  </button>
-                )}
-              </div>
-            )
-          ) : width === 0 ? null : (
+        {/* The quiz prompt sits above the picture so the target is read first; with a column beside it, at the top of that. */}
+        {!beside && prompt}
+        <div className={beside ? "grid grid-cols-[minmax(0,1fr)_15.5rem] gap-5" : undefined}>
+          {drawing}
+          {beside ? (
+            <div className="min-w-0">
+              {prompt}
+              {words}
+              {lists}
+            </div>
+          ) : (
             <>
-              {kind === "process" && <Steps width={width} />}
-              {kind === "cycle" && <Cycle width={width} />}
-              {kind === "cause_effect" && <Layered edges={edges} width={width} pickedEdge={pickedEdge} onEdge={pickEdge} />}
-              {kind === "hierarchy" && <Tree edges={edges} width={width} />}
-              {kind === "compare" && <Venn d={d} />}
-              {kind === "timeline" && <Timeline d={d} width={width} />}
-              {kind === "trend" && <Trend d={d} items={items} />}
-              {kind === "balance" && <Balance d={d} />}
-              {kind === "graph" && <Graph d={d} />}
-              {kind === "formula" && <Formula d={d} />}
+              {words}
+              {lists && <div className="mt-1 last:-mb-1">{lists}</div>}
             </>
           )}
         </div>
-
-        {/* What the tapped thing means */}
-        {!quiz && (entries.length > 0 || edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length) && (
-          <div className="mt-3 flex min-h-[4.25rem] items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5" aria-live="polite" data-detail>
-            {edge ? (
-              <div className="min-w-0 flex-1">
-                <div className="ui text-[0.9375rem] font-bold leading-snug">
-                  {entries[edge.from]?.label} <span className="font-semibold text-text-2">{edge.label || "leads to"}</span> {entries[edge.to]?.label}
-                </div>
-                <div className="text-[0.875rem] leading-snug text-text-2">{edge.why || "Explain this connection in your own words to make it yours."}</div>
-              </div>
-            ) : sel ? (
-              <>
-                {(playing || playAt >= 0) && canPlay && (
-                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt - 1))} aria-label="Previous" className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface text-text-2 hover:text-text">
-                    <ChevronLeft className="size-5" strokeWidth={2.5} aria-hidden />
-                  </button>
-                )}
-                <EntryArt entry={sel} size={44} className="shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="ui text-[0.9375rem] font-bold leading-snug">
-                    {sel.symbol && <span className="mr-1.5 font-display italic text-primary-text">{sel.symbol}</span>}
-                    <span className="hl">{sel.label}</span>
-                    {canPlay && playAt >= 0 && <span className="ml-2 text-[0.75rem] font-semibold tabular-nums text-muted">{playAt + 1}/{order.length}</span>}
-                  </div>
-                  <div className="text-[0.875rem] leading-snug text-text-2">{stripLabel(sel.label, sel.detail) || "One of the ideas in this topic."}</div>
-                </div>
-                {(playing || playAt >= 0) && canPlay && (
-                  <button type="button" onClick={() => (setPlaying(false), stepTo(playAt + 1))} aria-label="Next" className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface text-text-2 hover:text-text">
-                    <ChevronRight className="size-5" strokeWidth={2.5} aria-hidden />
-                  </button>
-                )}
-              </>
-            ) : (
-              <p className="ui px-1 text-[0.875rem] text-text-2">Tap any part to see what it means{canPlay ? ", or press Play to go through it step by step." : "."}</p>
-            )}
-          </div>
-        )}
-
-        {!compact && !quiz && (
-          <>
-            {shown === "diagram" && kind === "cause_effect" && <Connections edges={edges} picked={pickedEdge} onPick={pickEdge} />}
-            {shown === "picture" && pictureIs !== "none" && <KeyList title={pictureIs === "scene" ? "In the picture" : "What the picture shows"} numbered={pictureIs === "scene" && narrow} />}
-            {shown === "diagram" && kind !== "trend" && <KeyList title={kind === "formula" ? "What each symbol means" : kind === "process" || kind === "cycle" ? "Step by step" : "What each one is"} numbered={kind === "process" || kind === "cycle"} />}
-            {shown === "diagram" && kind === "trend" && trendExamples(d, items).length > 0 && <KeyList title="Examples" only={trendExamples(d, items).map((it) => items.indexOf(it))} />}
-          </>
-        )}
       </DCtx.Provider>
 
-      {d.caption && !quiz && (
-        <figcaption className="mt-3 flex gap-2.5 text-[0.9375rem] leading-snug">
-          <span aria-hidden className="h-auto w-1.5 shrink-0 rounded-pill bg-hl-yellow" />
-          <span>{shown === "picture" && sketch && !fit ? sketch.caption || d.caption : d.caption}</span>
-        </figcaption>
-      )}
       {/* Screen readers get the relationships as text. */}
       {edges.length > 0 && (
         <ul className="sr-only">

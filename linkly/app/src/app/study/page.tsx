@@ -1,153 +1,263 @@
 "use client";
 import Link from "next/link";
-import { Flame, Zap } from "lucide-react";
+import { useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Art3D } from "@/components/Art3D";
 import { Badges } from "@/components/Badges";
-import { contents } from "@/components/NotebookHeader";
-import { ArtImage, artFor } from "@/components/NotebookArt";
-import { ButtonLink } from "@/components/ui";
-import { useLinkly } from "@/lib/store/StoreProvider";
+import { Icon3D, type Icon3DName } from "@/components/Icon3D";
+import { MethodChart } from "@/components/MethodChart";
+import { artFor } from "@/components/NotebookArt";
+import { Ring } from "@/components/ui";
+import { standing } from "@/lib/learner";
 import { knownShare, practiceCounts } from "@/lib/srs";
-import type { Profile } from "@/lib/types";
-import { addDays, cn, currentStreak, dayKey, hueOf } from "@/lib/util";
+import { useLinkly } from "@/lib/store/StoreProvider";
+import type { Notebook, Profile } from "@/lib/types";
+import { addDays, cn, currentStreak, dayKey } from "@/lib/util";
 import { levelInfo } from "@/lib/xp";
 
-/** Answers per day this week as rounded bars: today in highlighter, earlier days in paper. */
-function WeekChart({ profile }: { profile: Profile }) {
-  const today = dayKey();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const counts = days.map((k) => profile.days[k]?.reviews ?? 0);
-  const max = Math.max(4, ...counts);
-  const total = counts.reduce((a, b) => a + b, 0);
-  const active = counts.filter(Boolean).length;
+const lastWeek = (today = dayKey()) => Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+const H2 = "serif text-[1.375rem] sm:text-[1.5rem]";
+
+function Stat({ icon, value, label }: { icon: Icon3DName; value: string; label: React.ReactNode }) {
   return (
-    <section aria-labelledby="chart-h" className="sheet p-5 sm:p-6">
-      <h2 id="chart-h" className="text-[1.0625rem] leading-tight">
-        {total ? "This week" : "Your week starts here"}
-      </h2>
-      <p className="ui mt-1 text-[0.875rem] text-text-2">{active ? `${total} answered · ${active} of 7 days` : "Each answer fills a bar."}</p>
-      <ol className="ui mt-5 grid h-32 grid-cols-7 items-end gap-2" aria-label="Answers per day">
-        {days.map((k, i) => {
-          const isToday = k === today;
-          const h = Math.max(8, (counts[i] / max) * 100);
-          const d = new Date(`${k}T12:00`);
-          return (
-            <li key={k} className="flex h-full flex-col items-center justify-end gap-2">
-              <span className="text-[0.75rem] tabular-nums text-text-2">{counts[i] || ""}</span>
-              <span
-                className={cn("animate-grow w-full max-w-12 rounded-xl", counts[i] ? (isToday ? "bg-duo" : "bg-nb-5") : isToday ? "border-2 border-dashed border-border-strong" : "bg-surface-2")}
-                style={{ height: `${h}%`, animationDelay: `${i * 40}ms` }}
-                aria-label={`${d.toLocaleDateString(undefined, { weekday: "long" })}: ${counts[i]} answered`}
-              />
-              <span className={cn("text-[0.8125rem]", isToday ? "font-medium text-text" : "text-text-2")}>{d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}</span>
-            </li>
-          );
-        })}
+    <li className="relative flex min-w-0 items-center gap-3">
+      <Icon3D name={icon} className="hidden size-10 sm:block" />
+      <span className="min-w-0">
+        <span className="serif block text-[1.625rem] leading-none tabular-nums">{value}</span>
+        <span className="mt-1 block text-[0.8125rem] leading-tight text-text-2">{label}</span>
+      </span>
+    </li>
+  );
+}
+
+/** The numbers, once each: level, run of days, how the week went. */
+function Numbers({ profile }: { profile: Profile }) {
+  const week = lastWeek().map((k) => profile.days[k]);
+  const sum = (f: "reviews" | "correct" | "xp") => week.reduce((n, d) => n + (d?.[f] ?? 0), 0);
+  const reviews = sum("reviews");
+  const lv = levelInfo(profile.xp);
+  const streak = currentStreak(profile);
+  const best = Math.max(profile.longestStreak ?? 0, streak);
+
+  return (
+    <ul
+      aria-label="So far"
+      data-hue={4}
+      className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:gap-x-6 sm:px-6 sm:[&>li]:flex-1 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-6"
+    >
+      <li className="relative col-span-full flex items-center gap-3.5">
+        <span role="progressbar" aria-label="Progress to the next level" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="flex">
+          <Ring value={lv.progress} size={58} stroke={5} color="var(--orange)" track="var(--track)">
+            <Icon3D name="medal" className="size-9" />
+          </Ring>
+        </span>
+        <span>
+          <span className="serif block text-[1.625rem] leading-none">Level {lv.level}</span>
+          <span className="mt-1 block text-[0.8125rem] leading-tight text-text-2 tabular-nums">
+            {(lv.need - lv.into).toLocaleString()} XP to level {lv.level + 1}
+          </span>
+        </span>
+      </li>
+      <Stat
+        icon="flame"
+        value={String(streak)}
+        label={
+          <>
+            {streak === 1 ? "day" : "days"} in a row
+            {best > streak && <span className="hidden lg:inline">, best {best}</span>}
+          </>
+        }
+      />
+      {reviews > 0 && <Stat icon="target" value={`${Math.round((sum("correct") / reviews) * 100)}%`} label="right this week" />}
+      <Stat icon="bolt" value={sum("xp").toLocaleString()} label="XP this week" />
+    </ul>
+  );
+}
+
+/** Answers per day this week. */
+function WeekChart({ profile, className }: { profile: Profile; className?: string }) {
+  const today = dayKey();
+  const days = lastWeek(today).map((k) => ({ k, n: profile.days[k]?.reviews ?? 0, date: new Date(`${k}T12:00`) }));
+  const max = Math.max(8, ...days.map((d) => d.n));
+  const total = days.reduce((a, d) => a + d.n, 0);
+
+  return (
+    <section aria-labelledby="week-h" data-hue={0} className={cn("lens flex flex-col rounded-[1.5rem] px-5 pb-4 pt-4.5 sm:px-6", className)}>
+      <div className="relative flex items-baseline justify-between gap-3">
+        <h2 id="week-h" className={H2}>
+          This week
+        </h2>
+        {total > 0 && <p className="text-[0.875rem] text-text-2">{total === 1 ? "1 answer" : `${total} answers`}</p>}
+      </div>
+      <ol aria-label="Answers per day" className="relative mt-3 grid min-h-34 flex-1 grid-cols-7 gap-2">
+        {days.map(({ k, n, date }) => (
+          <li key={k} className="flex min-h-0 flex-col items-center gap-1.5 text-[0.8125rem]">
+            <span className="sr-only">
+              {date.toLocaleDateString(undefined, { weekday: "long" })}: {n}
+            </span>
+            <span aria-hidden className={cn("h-4 leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}>
+              {n > 0 && n}
+            </span>
+            <span aria-hidden className="relative w-full max-w-7 flex-1">
+              {n > 0 ? (
+                <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />
+              ) : (
+                <span className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-[var(--track)]" />
+              )}
+            </span>
+            <span aria-hidden className={cn(k === today ? "font-semibold text-text" : "text-text-2")}>
+              {date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
+            </span>
+          </li>
+        ))}
       </ol>
     </section>
   );
 }
 
-/** Progress, across every notebook: level and streak, the week, and how well each notebook is known. */
+const FIRST = 4;
+
+function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; profile: Profile; className?: string }) {
+  const [all, setAll] = useState(false);
+  const rows = notebooks.map((nb) => ({ nb, waiting: practiceCounts([nb], profile).waiting })).sort((a, b) => b.waiting - a.waiting);
+  const few = rows.length < 3;
+
+  return (
+    <section aria-labelledby="by-notebook-h" data-hue={1} className={cn("lens flex flex-col rounded-[1.5rem] px-5 pb-4 pt-4.5 sm:px-6", className)}>
+      <div className="relative flex items-center justify-between gap-3">
+        <h2 id="by-notebook-h" className={H2}>
+          By notebook
+        </h2>
+        {rows.length > FIRST && (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+            className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text"
+          >
+            {all ? "Show fewer" : `Show all ${rows.length}`}
+          </button>
+        )}
+      </div>
+      <ul className={cn("relative mt-2 flex flex-col divide-y divide-border", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
+        {(all ? rows : rows.slice(0, FIRST)).map(({ nb, waiting }) => {
+          const pct = Math.round(knownShare(nb) * 100);
+          return (
+            <li key={nb.id} className={cn("flex items-center gap-3", few ? "py-4" : "py-3")}>
+              <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
+              <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
+                <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
+                <span
+                  className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--track)]"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuetext={standing(nb) || "Not started"}
+                  aria-label="How well this is known"
+                >
+                  <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
+                </span>
+                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct >= 5 ? `${pct}% known` : "Just started", standing(nb).match(/^\d+ shaky/)?.[0]].filter(Boolean).join(" · ")}</span>
+              </Link>
+              <Link
+                href={`/review?nb=${nb.id}`}
+                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} due today` : ""}`}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
+              >
+                Practice
+                {!!waiting && <span className="font-normal tabular-nums text-text-2">{waiting} today</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const VIEWS = [
+  ["overview", "Overview"],
+  ["badges", "Badges"],
+] as const;
+type View = (typeof VIEWS)[number][0];
+
+/** How the studying is going: the numbers, the week and each notebook on one screen, badges on the other. */
 export default function StudyHub() {
   const { notebooks, profile } = useLinkly();
-  const today = dayKey();
-  const week = Array.from({ length: 7 }, (_, i) => profile.days[addDays(today, i - 6)]);
-  const reviews = week.reduce((n, d) => n + (d?.reviews ?? 0), 0);
-  const correct = week.reduce((n, d) => n + (d?.correct ?? 0), 0);
-  const weekXp = week.reduce((n, d) => n + (d?.xp ?? 0), 0);
-  const lv = levelInfo(profile.xp);
-  const streak = currentStreak(profile);
+  const [view, setView] = useState<View>("overview");
+  const tabs = useRef<HTMLDivElement>(null);
+  const waiting = practiceCounts(notebooks, profile).waiting;
+
+  function onKey(e: React.KeyboardEvent) {
+    const i = VIEWS.findIndex(([v]) => v === view);
+    const to = { ArrowRight: (i + 1) % VIEWS.length, ArrowLeft: (i + VIEWS.length - 1) % VIEWS.length, Home: 0, End: VIEWS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setView(VIEWS[to][0]);
+    tabs.current?.querySelectorAll<HTMLElement>("[role=tab]")[to]?.focus();
+  }
 
   return (
     <AppShell>
-      <header className="mb-6">
-        <p className="ui text-[0.875rem] text-text-2">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="mt-1 text-[2rem] sm:text-[2.75rem]">Your progress</h1>
-      </header>
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
-        <div className="min-w-0 space-y-5">
-          <section aria-label="Level" className="relative overflow-hidden rounded-card bg-nb-5 p-6 text-ink sm:p-7">
-            <ArtImage art="brain" className="absolute -right-3 -top-3 size-28 sm:right-4 sm:top-1/2 sm:size-36 sm:-translate-y-1/2" />
-            <div className="relative flex items-center gap-4 sm:max-w-[70%]">
-              <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-surface/70">
-                <span className="ui text-[0.6875rem] font-bold leading-none text-ink/60">Level</span>
-                <span className="font-display text-[1.875rem] font-extrabold leading-none tabular-nums">{lv.level}</span>
-              </span>
-              <div className="min-w-0 flex-1 pr-16 sm:pr-0">
-                <p className="ui flex items-baseline justify-between gap-2 text-[0.9375rem] font-semibold">
-                  <span className="font-bold tabular-nums">{(profile.xp ?? 0).toLocaleString()} XP</span>
-                  <span className="tabular-nums text-ink/60">
-                    {lv.need - lv.into} to level {lv.level + 1}
-                  </span>
-                </p>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-pill bg-surface/60" role="progressbar" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
-                  <div className="h-full rounded-pill bg-ink transition-[width] duration-500" style={{ width: `${Math.max(3, Math.round(lv.progress * 100))}%` }} />
-                </div>
-              </div>
-            </div>
-          </section>
-          <section aria-label="This week in numbers">
-            <dl className="ui grid grid-cols-3 gap-3 text-center">
-              {[
-                { k: "day streak", v: String(streak), icon: true, hue: 4 },
-                { k: "right this week", v: reviews ? `${Math.round((correct / reviews) * 100)}%` : "0%", hue: 1 },
-                { k: "XP this week", v: weekXp.toLocaleString(), hue: 0 },
-              ].map((s) => (
-                <div key={s.k} data-hue={s.hue} className="rounded-card px-2 py-5 text-ink" style={{ background: "var(--hue)" }}>
-                  <dd className="flex items-center justify-center gap-1 font-display text-[1.75rem] font-extrabold leading-none tabular-nums">
-                    {s.icon && <Flame className={cn("size-5", streak > 0 ? "fill-flame text-flame" : "text-muted")} aria-hidden />}
-                    {s.v}
-                  </dd>
-                  <dt className="mt-2 text-[0.75rem] font-semibold text-ink/60">{s.k}</dt>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <WeekChart profile={profile} />
-
-          {notebooks.length === 0 ? (
-            <ButtonLink href="/new" size="lg" className="w-full">
-              Add notes to start
-            </ButtonLink>
-          ) : (
-            <section>
-              <h2 className="mb-3 text-[1.125rem]">By notebook</h2>
-              <ul className="space-y-3">
-                {notebooks.map((nb) => {
-                  const waiting = practiceCounts([nb], profile).waiting;
-                  const pct = Math.round(knownShare(nb) * 100);
-                  return (
-                    <li key={nb.id} data-hue={hueOf(nb.id)} className="sheet flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
-                      <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: "var(--hue)" }}>
-                        <ArtImage art={artFor(nb)} className="size-11" />
-                      </span>
-                      <Link href={`/nb/${nb.id}/study`} className="min-w-0 flex-1 basis-48">
-                        <h3 className="text-[1.0625rem] leading-tight hover:underline">{nb.title}</h3>
-                        <p className="ui mt-0.5 text-[0.875rem] text-text-2">{contents(nb) || "Notes"}</p>
-                        <div className="mt-3 flex items-center gap-3">
-                          <div className="h-2 flex-1 overflow-hidden rounded-pill bg-surface-3" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% known`}>
-                            <div className="h-full rounded-pill bg-ink" style={{ width: `${Math.max(pct, 2)}%` }} />
-                          </div>
-                          <span className="ui shrink-0 text-[0.8125rem] tabular-nums text-text-2">{pct}% known</span>
-                        </div>
-                      </Link>
-                      <Link href={`/review?nb=${nb.id}`} className={cn("ui flex h-10 shrink-0 items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-medium active:scale-[0.98]", waiting ? "border border-border bg-surface hover:bg-surface-2" : "bg-surface-2 hover:bg-surface-3")}>
-                        <Zap className={cn("size-4", waiting > 0 && "fill-current")} aria-hidden /> {waiting ? `Practise ${waiting}` : "Practise"}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+      {/* On wide screens the page is as tall as the window (4.5rem is the shell's padding). */}
+      <div className="flex flex-col xl:min-h-[calc(100svh-4.5rem)]">
+        <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3.5 sm:mb-6">
+          <h1 className="mr-auto text-[2.125rem] sm:text-[2.75rem]">Your progress</h1>
+          <div ref={tabs} role="tablist" aria-label="View" onKeyDown={onKey} className="frost order-last flex w-full rounded-full p-1 sm:order-none sm:w-auto">
+            {VIEWS.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                id={`tab-${v}`}
+                aria-controls={`panel-${v}`}
+                aria-selected={view === v}
+                tabIndex={view === v ? 0 : -1}
+                onClick={() => setView(v)}
+                className={cn(
+                  "flex h-10 flex-1 items-center justify-center rounded-full px-5 text-[0.9375rem] transition-colors",
+                  view === v ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "font-medium text-text-2 hover:text-text",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {waiting > 0 && (
+            <Link
+              href="/review"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6"
+            >
+              Review {waiting}
+            </Link>
           )}
+        </header>
+
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={view !== "overview"} className="flex flex-1 flex-col gap-3 sm:gap-4">
+          <Numbers profile={profile} />
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:has-[[aria-expanded=true]]:items-start">
+            <WeekChart profile={profile} className="xl:min-h-[clamp(15rem,43svh,28rem)]" />
+            {notebooks.length > 0 ? (
+              <ByNotebook notebooks={notebooks} profile={profile} />
+            ) : (
+              <div data-hue={1} className="lens flex flex-col items-center justify-center gap-4 rounded-[1.5rem] px-5 py-5 [--x:50%]! [--y:30%]!">
+                <Art3D name="notes" className="relative size-24 lg:size-40" />
+                <Link
+                  href="/new"
+                  className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                >
+                  Add notes to start
+                </Link>
+              </div>
+            )}
+          </div>
+          <MethodChart profile={profile} />
         </div>
 
-        <aside className="space-y-5">
+        <div role="tabpanel" id="panel-badges" aria-labelledby="tab-badges" hidden={view !== "badges"} className="flex flex-1 flex-col">
           <Badges />
-        </aside>
+        </div>
       </div>
     </AppShell>
   );

@@ -51,7 +51,10 @@ export function recordStudy(p: Profile, delta: Partial<DayStats>, today = dayKey
 }
 
 export function weekStats(p: Profile, today = dayKey()) {
-  let reviews = 0, starsLit = 0, mythsBusted = 0, activeDays = 0;
+  let reviews = 0,
+    starsLit = 0,
+    mythsBusted = 0,
+    activeDays = 0;
   const dots: { key: string; active: boolean }[] = [];
   for (let i = 6; i >= 0; i--) {
     const k = addDays(today, -i);
@@ -65,6 +68,24 @@ export function weekStats(p: Profile, today = dayKey()) {
     }
   }
   return { reviews, starsLit, mythsBusted, activeDays, dots };
+}
+
+/** Start a lowercase phrase of three words or more with a capital, for display. Leaves "pH", "iPhone" and short terms alone. */
+export function asSentence(s: string): string {
+  return /^[a-z]+(\s+\S+){2,}/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/** Typeset plain text for reading: curly apostrophes and curly double quotes. */
+export function typeset(s: string): string {
+  return s.replace(/(\w)'(\w)/g, "$1’$2").replace(/"([^"\n]+)"/g, "“$1”");
+}
+
+/** A question as shown: curly quotes and apostrophes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
+export function tidyQuestion(q: string): string {
+  const curly = typeset;
+  const m = q.match(/^Which term means:?\s*["“](.+)["”]\?$/);
+  if (m) return curly(`Which term means “${asSentence(m[1])}”?`);
+  return curly(q.replace(/"([^"]+)"/g, "“$1”"));
 }
 
 export function clamp(n: number, lo: number, hi: number) {

@@ -7,7 +7,7 @@ import { appList, appName } from "@/lib/guard";
 import { nativeGuard, type NativeGuardState } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
-const box = "space-y-3 rounded-2xl bg-surface-2 p-4";
+const box = "space-y-4 py-6";
 
 function Step({ n, done, title, body, action }: { n: number; done: boolean; title: string; body: string; action?: React.ReactNode }) {
   return (
@@ -24,7 +24,7 @@ function Step({ n, done, title, body, action }: { n: number; done: boolean; titl
   );
 }
 
-/** In the Android app: the phone itself notices the distracting apps opening. No setup outside Linkly. */
+/** In the Android app: the phone itself notices the distracting apps opening. No setup outside Mindpost. */
 export function AndroidGuard() {
   const toast = useToast();
   const { notebooks, profile } = useLinkly();
@@ -52,7 +52,7 @@ export function AndroidGuard() {
       if (enabled && next.missing?.length) toast(`Not on this phone: ${next.missing.map(appName).join(", ")}.`);
       else toast(enabled ? "Scroll guard is on." : "Scroll guard is off.", enabled ? "good" : undefined);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't change the scroll guard.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t change the scroll guard.", "bad");
     } finally {
       setBusy(false);
     }
@@ -68,7 +68,7 @@ export function AndroidGuard() {
           Catch me when I open them
         </h3>
         <p className="ui text-[0.8125rem] text-text-2">
-          When you open {apps.length ? appList(apps) : "one of your apps"} and reviews are waiting, Linkly comes up first. After that it leaves the app alone for 20 minutes.
+          When you open {apps.length ? appList(apps) : "one of your apps"} and reviews are waiting, Mindpost comes up first. After that it leaves the app alone for 20 minutes.
         </p>
       </div>
       <ol className="space-y-4">
@@ -76,7 +76,7 @@ export function AndroidGuard() {
           n={1}
           done={s.usageAccess}
           title="Allow usage access"
-          body="Lets Linkly see which app is open. It never sees what you do inside it."
+          body="Lets Mindpost see which app is open. It never sees what you do inside it."
           action={
             <Button size="sm" variant="ink" onClick={() => nativeGuard.openUsageAccess()}>
               Open settings
@@ -97,7 +97,7 @@ export function AndroidGuard() {
         <Step
           n={3}
           done={s.overlay}
-          title="Let Linkly come to the front (optional)"
+          title="Let Mindpost come to the front (optional)"
           body="With “Display over other apps”, your reviews open by themselves. Without it you get a notification to tap."
           action={
             <Button size="sm" variant="secondary" className="border border-ink bg-transparent" onClick={() => nativeGuard.openOverlay()}>

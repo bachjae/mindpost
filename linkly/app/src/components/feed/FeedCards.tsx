@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronsUp, Mic, NotebookText, Sparkles, X } from "lucide-react";
-import { IdeaIcon } from "@/components/learn/icons";
+import { ArrowRight, Check, CheckCircle, X, XCircle } from "@phosphor-icons/react";
+import { Art3D, hueFor } from "@/components/Art3D";
+import { Icon3D } from "@/components/Icon3D";
+import { artFor } from "@/components/NotebookArt";
 import type { FeedCard } from "@/lib/feed";
-import { hueOf } from "@/lib/util";
+import { useLinkly } from "@/lib/store/StoreProvider";
+import { asSentence, cn, typeset } from "@/lib/util";
 import { QuickQuestion } from "../practice/QuickQuestion";
-import { cn } from "@/lib/util";
+import { Confetti, OptionBody, optionClass, pill, Tally, textButton, type OptionState } from "../practice/Stage";
 import { Swipeable, type SwipeDir } from "./Swipeable";
 
 export type Grade = "again" | "good" | "easy";
@@ -45,61 +48,116 @@ function useKeys(active: boolean, handlers: Partial<Record<"left" | "right" | "u
   }, [active]);
 }
 
-function Frame({ card, label, children, rail = true }: { card: FeedCard; label: string; children: React.ReactNode; rail?: boolean }) {
+/** The card's surroundings: which notebook it is from, two ways out of it, and room for its buttons. */
+function Frame({ card, children, rail = true }: { card: FeedCard; children: React.ReactNode; rail?: boolean }) {
+  const { getNotebook } = useLinkly();
+  const nb = getNotebook(card.nbId);
   return (
-    <div className="relative flex h-full flex-col" data-hue={hueOf(card.nbId)}>
-      <div className="ui mb-3 flex items-center gap-2 px-1 text-[0.8125rem] text-text-2">
-        <span className="rounded-pill px-3 py-1 font-bold text-ink" style={{ background: "var(--hue)" }}>
-          {label}
-        </span>
-        <span className="line-clamp-2 min-w-0 leading-snug">{card.topic}</span>
+    <div className="m-auto flex max-h-full w-full flex-col">
+      <div className="ui mb-3 flex h-10 shrink-0 items-center gap-2.5 text-[0.875rem] text-text-2 low:mb-1.5">
+        {nb && <Art3D name={artFor(nb)} className="size-9 shrink-0" />}
+        <span className="min-w-0 flex-1 truncate">{card.topic}</span>
+        {rail && (
+          <>
+            <Link href={`/nb/${card.nbId}/ask`} aria-label="Talk about this" title="Talk about this" className="frost flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Icon3D name="mic" className="size-6" />
+            </Link>
+            <Link href={`/nb/${card.nbId}`} aria-label="Open the notebook" title="Open the notebook" className="frost flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Icon3D name="notes" className="size-6" />
+            </Link>
+          </>
+        )}
       </div>
       {children}
-      {rail && (
-        // Like the buttons down the side of a video: talk it through, or open the notebook.
-        <div className="absolute -right-1 bottom-24 flex flex-col gap-2 sm:-right-16 sm:bottom-1/3">
-          <Link href={`/nb/${card.nbId}/ask`} aria-label="Talk about this" className="flex size-11 items-center justify-center rounded-pill bg-surface shadow-sm hover:bg-surface-2">
-            <Mic className="size-5" strokeWidth={1.75} aria-hidden />
-          </Link>
-          <Link href={`/nb/${card.nbId}`} aria-label="Open the notebook" className="flex size-11 items-center justify-center rounded-pill bg-surface shadow-sm hover:bg-surface-2">
-            <NotebookText className="size-5" strokeWidth={1.75} aria-hidden />
-          </Link>
-        </div>
-      )}
     </div>
   );
 }
 
-const roundBtn = "flex h-14 w-16 items-center justify-center disabled:opacity-35 disabled:pointer-events-none";
+const face = "lens flex h-[min(24rem,52dvh)] w-full flex-col rounded-[2rem] p-6 text-left sm:h-[min(26rem,58dvh)] sm:p-9";
+/** Serif, and smaller the more there is of it. */
+const said = (t: string, small = false) =>
+  cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
 
-function Verdict({ right, children }: { right: boolean; children?: React.ReactNode }) {
+const eyebrow = "ui mb-3 text-[0.8125rem] font-medium tracking-wide text-muted uppercase";
+
+const grade = "ui tile-duo flex h-13 items-center justify-center gap-2 rounded-full! px-3 text-[0.9375rem] font-medium disabled:pointer-events-none";
+
+/** Three ways to say how it went. They appear once the answer does. */
+function GradeDock({ flipped, done, onAgain, onEasy, onGood }: { flipped: boolean; done: boolean; onAgain: () => void; onEasy: () => void; onGood: () => void }) {
+  const disabled = !flipped || done;
   return (
-    <div className={cn("animate-pop-in mt-4 rounded-2xl p-4", right ? "bg-duo-soft text-duo-text" : "bg-miss-soft text-miss-text")} role="status">
-      <div className="ui flex items-center gap-2.5 text-[1.25rem] font-extrabold">
-        <span className="animate-check flex size-9 items-center justify-center rounded-pill bg-surface">
-          {right ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <X className="size-5" strokeWidth={3} aria-hidden />}
-        </span>
+    <div className={cn("mt-4 grid shrink-0 grid-cols-3 gap-2.5 transition-opacity low:mt-3", !flipped && "invisible opacity-0")}>
+      <button type="button" aria-label="Didn’t know it" title="Left arrow" disabled={disabled} onClick={onAgain} className={cn(grade, "text-miss-text!")}>
+        <X aria-hidden className="size-4" weight="bold" />
+        <span aria-hidden>Again</span>
+      </button>
+      <button type="button" aria-label="Too easy" title="Up arrow" disabled={disabled} onClick={onEasy} className={grade}>
+        <span aria-hidden>Easy</span>
+      </button>
+      <button type="button" aria-label="Knew it" title="Right arrow" disabled={disabled} onClick={onGood} className={cn(grade, "text-duo-text!")}>
+        <Check aria-hidden className="size-4" weight="bold" />
+        <span aria-hidden>Knew it</span>
+      </button>
+    </div>
+  );
+}
+
+/** Two sides of a swipe, as buttons. */
+function TwoWays({ left, right, onLeft, onRight }: { left: string; right: string; onLeft: () => void; onRight: () => void }) {
+  return (
+    <div className="mt-4 grid shrink-0 grid-cols-2 gap-2.5 low:mt-3">
+      <button type="button" title="Left arrow" onClick={onLeft} className={grade}>
+        {left}
+      </button>
+      <button type="button" title="Right arrow" onClick={onRight} className={grade}>
+        {right}
+      </button>
+    </div>
+  );
+}
+
+function Verdict({ right, children, onNext }: { right: boolean; children?: React.ReactNode; onNext?: () => void }) {
+  return (
+    <div className="animate-pop-in mt-5 border-t border-border pt-5" role="status">
+      <p className={cn("ui flex items-center gap-2 text-[1.0625rem] font-medium", right ? "text-duo-text" : "text-miss-text")}>
+        {right ? <CheckCircle weight="fill" aria-hidden className="size-6" /> : <XCircle weight="fill" aria-hidden className="size-6" />}
         {right ? "Right" : "Not quite"}
-      </div>
-      {children && <p className="ui mt-2 text-[0.9375rem] font-semibold">{children}</p>}
+      </p>
+      {children && <p className="mt-2 text-[1rem] leading-relaxed text-text">{children}</p>}
+      {onNext && <NextButton onNext={onNext} />}
     </div>
   );
 }
 
-function NextHint({ onNext }: { onNext: () => void }) {
+function NextButton({ onNext }: { onNext: () => void }) {
   return (
-    <button type="button" onClick={onNext} className="ui mx-auto mt-4 flex items-center gap-1.5 rounded-pill px-4 py-2 text-[0.875rem] text-text-2 hover:text-text">
-      <ChevronsUp className="size-4 animate-bounce" aria-hidden /> Swipe up for the next one
-    </button>
+    <div className="mt-4 flex justify-end">
+      <button type="button" onClick={onNext} title="Down arrow" className={cn(pill, "h-11 px-6")}>
+        Next
+        <ArrowRight className="size-4" weight="bold" aria-hidden />
+      </button>
+    </div>
   );
 }
 
-/** Tinder for flashcards: tap to flip, then swipe right if you knew it, left if not. */
-export function FlipCard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "flip" }> }) {
+/** A card with two sides: tap or press Space to turn it, then swipe, tap or use the arrow keys to grade it. */
+function TwoSided({
+  card,
+  active,
+  onGrade,
+  onNext,
+  front,
+  back,
+  backLabel,
+  shownLabel,
+  ...rest
+}: CardProps & { card: FeedCard; front: string; back: string; backLabel: string; shownLabel?: string; "data-testid"?: string }) {
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState<Grade | null>(null);
   const fling = useRef<((d: SwipeDir) => void) | null>(null);
-  const grade = (g: Grade) => {
+  const { getNotebook } = useLinkly();
+  const nb = getNotebook(card.nbId);
+  const give = (g: Grade) => {
     if (done) return;
     setDone(g);
     onGrade(card, g);
@@ -109,150 +167,77 @@ export function FlipCard({ card, active, onGrade, onNext }: CardProps & { card: 
     space: () => setFlipped((f) => !f),
     left: () => (flipped ? fling.current?.("left") : setFlipped(true)),
     right: () => (flipped ? fling.current?.("right") : setFlipped(true)),
-    up: () => flipped && grade("easy"),
+    up: () => flipped && give("easy"),
   });
   return (
-    <Frame card={card} label={card.fresh ? "New" : "Review"}>
-      <Swipeable enabled={flipped && !done} onSwipe={(d) => grade(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="flex-1">
-        <button
-          type="button"
-          onClick={() => setFlipped(true)}
-          aria-label={flipped ? "Answer shown" : "Show the answer"}
-          className="flex h-full min-h-[22rem] w-full flex-col rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6 text-left"
-        >
-          <span className="ui flex flex-wrap items-center gap-2 text-[0.875rem] font-medium">
-            <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
-              <IdeaIcon item={{ label: card.a }} className="size-4" />
-              {card.a}
-            </span>
-            <ArrowRight className="size-4 text-muted" aria-hidden />
-            <span className="flex h-9 items-center gap-1.5 rounded-pill bg-surface-2 px-3.5">
-              <IdeaIcon item={{ label: card.b }} className="size-4" />
-              {card.b}
-            </span>
+    <Frame card={card}>
+      <Swipeable enabled={flipped && !done} onSwipe={(d) => give(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="min-h-0">
+        <button type="button" onClick={() => setFlipped(true)} aria-label={flipped ? shownLabel : "Show the answer"} data-hue={nb ? hueFor(nb) : 0} className={face} data-testid={rest["data-testid"]}>
+          {/* The glass itself can't scroll (its glow hangs over the edge), so a long answer scrolls inside it. */}
+          <span className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+            <span className={cn(said(front, flipped), !flipped && "my-auto")}>{typeset(front)}</span>
+            {flipped && (
+              <span className="animate-rise mt-5 block border-t border-border pt-5">
+                <span className="ui block text-[0.875rem] text-text-2">{backLabel}</span>
+                <span className="mt-1.5 block text-[1.0625rem] leading-relaxed">{typeset(asSentence(back))}</span>
+              </span>
+            )}
           </span>
-          <span className={cn("block font-display font-bold leading-snug transition-all", flipped ? "mt-5 text-[1.5rem]" : "my-auto py-6 text-[2rem]")}>{card.question}</span>
-          {flipped ? (
-            <span className="animate-rise mt-5 block border-t border-border pt-5">
-              <span className="label">From your notes</span>
-              <span className="read mt-1.5 block text-[1.0625rem]">
-                <span className="hl hl-sweep">{card.answer}</span>
-              </span>
+          {!flipped && (
+            <span aria-hidden="true" className="ui mt-3 block text-[0.875rem] text-text-2">
+              Tap to see the answer
             </span>
-          ) : (
-            <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>
           )}
         </button>
       </Swipeable>
-      <div className="mt-4 flex items-center justify-center gap-5">
-        <button type="button" aria-label="Didn't know it" disabled={!flipped || !!done} onClick={() => fling.current?.("left")} className={cn(roundBtn, "btn-duo-red")}>
-          <X className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-        <button type="button" aria-label="Too easy" disabled={!flipped || !!done} onClick={() => grade("easy")} className={cn(roundBtn, "btn-duo-quiet")}>
-          <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
-        <button type="button" aria-label="Knew it" disabled={!flipped || !!done} onClick={() => fling.current?.("right")} className={cn(roundBtn, "btn-duo")}>
-          <Check className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-      </div>
+      <GradeDock flipped={flipped} done={!!done} onAgain={() => fling.current?.("left")} onEasy={() => give("easy")} onGood={() => fling.current?.("right")} />
     </Frame>
   );
 }
 
-/** A flashcard from an AI study set: same feel as the flip card, a plain question on the front. */
-export function QACard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "card" }> }) {
-  const [flipped, setFlipped] = useState(false);
-  const [done, setDone] = useState<Grade | null>(null);
-  const fling = useRef<((d: SwipeDir) => void) | null>(null);
-  const grade = (g: Grade) => {
-    if (done) return;
-    setDone(g);
-    onGrade(card, g);
-    setTimeout(onNext, 450);
-  };
-  useKeys(active, {
-    space: () => setFlipped((f) => !f),
-    left: () => (flipped ? fling.current?.("left") : setFlipped(true)),
-    right: () => (flipped ? fling.current?.("right") : setFlipped(true)),
-    up: () => flipped && grade("easy"),
-  });
-  return (
-    <Frame card={card} label={card.fresh ? "New flashcard" : "Flashcard"}>
-      <Swipeable enabled={flipped && !done} onSwipe={(d) => grade(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="flex-1">
-        <button
-          type="button"
-          onClick={() => setFlipped(true)}
-          aria-label={flipped ? undefined : "Show the answer"}
-          className="flex h-full min-h-[22rem] w-full flex-col rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6 text-left"
-          data-testid="flashcard"
-        >
-          <span className={cn("block font-display font-bold leading-snug transition-all", flipped ? "text-[1.5rem]" : "my-auto py-6 text-[2rem]")}>{card.front}</span>
-          {flipped ? (
-            <span className="animate-rise mt-5 block border-t border-border pt-5">
-              <span className="label">Answer</span>
-              <span className="read mt-1.5 block text-[1.0625rem]">
-                <span className="hl hl-sweep">{card.back}</span>
-              </span>
-            </span>
-          ) : (
-            <span className="ui block text-center text-[0.9375rem] text-text-2">Think of the answer, then tap to check</span>
-          )}
-        </button>
-      </Swipeable>
-      <div className="mt-4 flex items-center justify-center gap-5">
-        <button type="button" aria-label="Didn't know it" disabled={!flipped || !!done} onClick={() => fling.current?.("left")} className={cn(roundBtn, "btn-duo-red")}>
-          <X className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-        <button type="button" aria-label="Too easy" disabled={!flipped || !!done} onClick={() => grade("easy")} className={cn(roundBtn, "btn-duo-quiet")}>
-          <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-        </button>
-        <button type="button" aria-label="Knew it" disabled={!flipped || !!done} onClick={() => fling.current?.("right")} className={cn(roundBtn, "btn-duo")}>
-          <Check className="size-7" strokeWidth={3} aria-hidden />
-        </button>
-      </div>
-    </Frame>
-  );
+/** One connection between two ideas. */
+export function FlipCard(p: CardProps & { card: Extract<FeedCard, { kind: "flip" }> }) {
+  return <TwoSided {...p} front={p.card.question} back={p.card.answer} backLabel="From your notes" shownLabel="Answer shown" />;
 }
 
-/** Swipe right if it's true, left if it's false. */
+/** A flashcard from the study set. */
+export function QACard(p: CardProps & { card: Extract<FeedCard, { kind: "card" }> }) {
+  return <TwoSided {...p} front={p.card.front} back={p.card.back} backLabel="Answer" data-testid="flashcard" />;
+}
+
+/** Swipe right if true, left if false. */
 export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { card: Extract<FeedCard, { kind: "truefalse" }> }) {
   const [answer, setAnswer] = useState<boolean | null>(null);
   const fling = useRef<((d: SwipeDir) => void) | null>(null);
   const right = answer !== null && answer === card.truth;
-  const choose = (said: boolean) => {
+  const choose = (v: boolean) => {
     if (answer !== null) return;
-    setAnswer(said);
-    onGrade(card, said === card.truth ? "good" : "again");
-    if (said === card.truth) setTimeout(onNext, 900);
+    setAnswer(v);
+    onGrade(card, v === card.truth ? "good" : "again");
+    if (v === card.truth) setTimeout(onNext, 900);
   };
   useKeys(active, { left: () => fling.current?.("left"), right: () => fling.current?.("right") });
   return (
-    <Frame card={card} label="True or false?">
+    <Frame card={card}>
       {answer === null ? (
-        <Swipeable enabled onSwipe={(d) => choose(d === "right")} left="False" right="True" controlRef={fling} className="flex-1">
-          <div className="flex h-full min-h-[22rem] flex-col justify-center rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6">
-            <p className="font-display text-[1.875rem] font-bold leading-snug">{card.statement}</p>
-            <p className="ui mt-6 text-[0.9375rem] text-text-2">Swipe right if it&apos;s true, left if it&apos;s false.</p>
-          </div>
-        </Swipeable>
+        <>
+          <Swipeable enabled onSwipe={(d) => choose(d === "right")} left="False" right="True" controlRef={fling} className="min-h-0">
+            <div data-hue={2} className={face}>
+              <p className={eyebrow}>True or false?</p>
+              <p className={cn(said(card.statement), "my-auto")}>{typeset(card.statement)}</p>
+            </div>
+          </Swipeable>
+          <TwoWays left="False" right="True" onLeft={() => fling.current?.("left")} onRight={() => fling.current?.("right")} />
+        </>
       ) : (
-        <div className="flex-1">
-          <div className="sheet p-6">
-            <p className="font-display text-[1.5rem] font-medium leading-snug">{card.statement}</p>
-            <p className="ui mt-2 text-[0.9375rem] text-text-2">You said {answer ? "true" : "false"}. It&apos;s {card.truth ? "true" : "false"}.</p>
-          </div>
-          <Verdict right={right}>{right ? null : card.correction}</Verdict>
-          {!right && <NextHint onNext={onNext} />}
-        </div>
-      )}
-      {answer === null && (
-        <div className="mt-4 flex items-center justify-center gap-5">
-          <button type="button" onClick={() => fling.current?.("left")} className="btn-duo-red ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
-            False
-          </button>
-          <button type="button" onClick={() => fling.current?.("right")} className="btn-duo ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
-            True
-          </button>
+        <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={2}>
+          <p className={said(card.statement, true)}>{typeset(card.statement)}</p>
+          <p className="ui mt-2 text-[0.9375rem] text-text-2">
+            You said {answer ? "true" : "false"}. It is {card.truth ? "true" : "false"}.
+          </p>
+          <Verdict right={right} onNext={right ? undefined : onNext}>
+            {right ? null : card.correction}
+          </Verdict>
         </div>
       )}
     </Frame>
@@ -269,137 +254,117 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
     if (o === card.answer) setTimeout(onNext, 900);
   };
   return (
-    <Frame card={card} label="Which idea is this?">
-      <div className="sheet p-6">
-        <p className="read text-[1.25rem] leading-relaxed">{card.description}</p>
+    <Frame card={card}>
+      <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={3}>
+        <p className={eyebrow}>Which idea is this?</p>
+        <p className={said(card.description)}>{typeset(card.description)}</p>
+        <div className="-mx-6 mt-6 divide-y divide-border border-t border-border sm:-mx-9 low:mt-4">
+          {card.options.map((o, i) => {
+            const state: OptionState = !picked ? "idle" : o === card.answer ? "right" : o === picked ? "wrong" : "dim";
+            return (
+              <button key={o} type="button" onClick={() => pick(o)} data-state={state} className={optionClass(state, "px-6! sm:px-9!")}>
+                <OptionBody state={state} index={i}>
+                  {typeset(o)}
+                </OptionBody>
+              </button>
+            );
+          })}
+        </div>
+        {picked && picked !== card.answer && <NextButton onNext={onNext} />}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {card.options.map((o) => {
-          const isAnswer = o === card.answer;
-          const state = picked ? (isAnswer ? "right" : o === picked ? "wrong" : "idle") : "idle";
-          return (
-            <button
-              key={o}
-              type="button"
-              onClick={() => pick(o)}
-              data-state={state === "idle" ? undefined : state}
-              className={cn("tile-duo ui flex min-h-16 items-center justify-center gap-2 px-3 py-3 text-center text-[0.9375rem] font-semibold", state === "wrong" && "animate-shake")}
-            >
-              <IdeaIcon item={{ label: o }} className="size-5" />
-              {o}
-            </button>
-          );
-        })}
-      </div>
-      {picked && picked !== card.answer && <NextHint onNext={onNext} />}
     </Frame>
   );
 }
 
-/** Myth or fact? Swipe left for myth. (It's always something the student once got wrong.) */
+/** Myth or fact? Swipe left for myth. */
 export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card: Extract<FeedCard, { kind: "myth" }> }) {
-  const [said, setSaid] = useState<"myth" | "fact" | null>(null);
+  const [answer, setAnswer] = useState<"myth" | "fact" | null>(null);
   const fling = useRef<((d: SwipeDir) => void) | null>(null);
   useKeys(active, { left: () => fling.current?.("left"), right: () => fling.current?.("right") });
   const choose = (d: SwipeDir) => {
     const s = d === "left" ? "myth" : "fact";
-    setSaid(s);
+    setAnswer(s);
     onAnswer(card, s === "myth");
   };
   return (
-    <Frame card={card} label="Myth or fact?">
-      {said === null ? (
+    <Frame card={card}>
+      {answer === null ? (
         <>
-          <Swipeable enabled onSwipe={choose} left="Myth" right="Fact" controlRef={fling} className="flex-1">
-            <div className="flex h-full min-h-[22rem] flex-col justify-center rounded-3xl border-2 border-b-[5px] border-border bg-surface p-6">
-              <p className="font-display text-[1.75rem] font-bold leading-snug">&ldquo;{card.statement}&rdquo;</p>
-              <p className="ui mt-6 text-[0.9375rem] text-text-2">Swipe left if it&apos;s a myth, right if it&apos;s a fact.</p>
+          <Swipeable enabled onSwipe={choose} left="Myth" right="Fact" controlRef={fling} className="min-h-0">
+            <div data-hue={5} className={face}>
+              <p className={eyebrow}>Myth or fact?</p>
+              <p className={cn(said(card.statement), "my-auto")}>&ldquo;{typeset(card.statement)}&rdquo;</p>
             </div>
           </Swipeable>
-          <div className="mt-4 flex items-center justify-center gap-5">
-            <button type="button" onClick={() => fling.current?.("left")} className="btn-duo-red ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
-              Myth
-            </button>
-            <button type="button" onClick={() => fling.current?.("right")} className="btn-duo ui flex h-12 w-32 items-center justify-center text-[0.875rem]">
-              Fact
-            </button>
-          </div>
+          <TwoWays left="Myth" right="Fact" onLeft={() => fling.current?.("left")} onRight={() => fling.current?.("right")} />
         </>
       ) : (
-        <div className="flex-1">
-          <div className="sheet p-6">
-            <p className="font-display text-[1.375rem] font-medium leading-snug line-through decoration-1">&ldquo;{card.statement}&rdquo;</p>
-          </div>
-          <Verdict right={said === "myth"}>{card.correction}</Verdict>
-          <NextHint onNext={onNext} />
+        <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={5}>
+          <p className={cn(said(card.statement, true), "text-muted line-through decoration-1")}>&ldquo;{typeset(card.statement)}&rdquo;</p>
+          <Verdict right={answer === "myth"} onNext={onNext}>
+            {card.correction}
+          </Verdict>
         </div>
       )}
     </Frame>
   );
 }
 
-/** A line from the notes, to read: the breather between questions. */
-export function FactCard({ card }: CardProps & { card: Extract<FeedCard, { kind: "fact" }> }) {
+/** A line from the notes: a breather between questions. */
+export function FactCard({ card, onNext }: CardProps & { card: Extract<FeedCard, { kind: "fact" }> }) {
+  // "Term: what it means" reads as a labelled definition, not a quote.
+  const m = card.text.match(/^([^:]{1,40}):\s+(.+)$/);
+  const body = m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : card.text;
   return (
-    <Frame card={card} label="From your notes">
-      <div className="flex flex-1 flex-col justify-center rounded-card p-7 text-ink" style={{ background: "var(--hue)" }}>
-        <p className="read text-[1.5rem] leading-relaxed">&ldquo;{card.text}&rdquo;</p>
-        <p className="ui mt-6 text-[0.875rem] opacity-70">{card.topic}</p>
+    <Frame card={card}>
+      <div className={face} data-hue={1}>
+        <p className={eyebrow}>{m ? m[1].trim() : "From your notes"}</p>
+        <p className={cn(said(body), "my-auto")}>{typeset(body)}</p>
+        <NextButton onNext={onNext} />
       </div>
     </Frame>
   );
 }
 
-/** A question marked on the spot: choose the answer, or type it. */
+/** A quiz question, or a term to type, inside the feed. */
 export function QuickCard({ card, active, onQuick, onNext, run }: CardProps & { card: Extract<FeedCard, { kind: "quick" }> }) {
+  const { getNotebook } = useLinkly();
+  const nb = getNotebook(card.nbId);
   return (
-    <Frame card={card} label={card.q.kind === "choice" ? (card.q.fresh ? "New question" : "Quiz") : "Type it"} rail={false}>
-      <div className="flex min-h-[22rem] flex-1 flex-col justify-center overflow-y-auto rounded-3xl border-2 border-b-[5px] border-border bg-surface p-5 sm:p-6" data-noswipe>
-        <QuickQuestion q={card.q} big autoFocus={active} run={run} onAnswered={(right) => onQuick(card, right)} onNext={onNext} />
+    <Frame card={card} rail={false}>
+      <div data-hue={nb ? hueFor(nb) : 0} className="lens page flex min-h-0 flex-col rounded-[2rem]" data-noswipe>
+        <div className="min-h-0 overflow-y-auto px-5 pb-5 pt-6 sm:px-9 sm:pb-7 sm:pt-8 low:py-4">
+          <QuickQuestion q={card.q} big autoFocus={active} run={run} onAnswered={(right) => onQuick(card, right)} onNext={onNext} />
+        </div>
       </div>
     </Frame>
   );
 }
 
-const CONFETTI = ["#58cc02", "#1cb0f6", "#ffc800", "#ff9600", "#ce82ff", "#ff4b4b"];
-
-/** A handful of paper thrown up from one point. */
-export function Confetti({ n = 26 }: { n?: number }) {
+/** Every ten cards: how it's going, and a place to stop. */
+export function Checkpoint({ answered, right, streak, xp, active, onNext }: { answered: number; right: number; streak: number; xp: number; active: boolean; onNext: () => void }) {
+  const good = answered > 0 && right / answered >= 0.7;
   return (
-    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/3">
-      {Array.from({ length: n }, (_, i) => {
-        const angle = (i / n) * Math.PI * 2 + (i % 3) * 0.3;
-        const dist = 90 + ((i * 53) % 110);
-        return (
-          <span
-            key={i}
-            className="confetti-bit"
-            style={{ background: CONFETTI[i % CONFETTI.length], animationDelay: `${(i % 5) * 30}ms`, ["--dx" as string]: `${Math.cos(angle) * dist}px`, ["--dy" as string]: `${Math.sin(angle) * dist - 40}px`, ["--rot" as string]: `${(i % 2 ? 1 : -1) * (180 + i * 20)}deg` }}
-          />
-        );
-      })}
-    </span>
-  );
-}
-
-/** Every so often: how it's going, and an easy way to stop. */
-export function Checkpoint({ answered, right, streak, xp, active }: { answered: number; right: number; streak: number; xp: number; active: boolean }) {
-  const pct = answered ? Math.round((right / answered) * 100) : 0;
-  return (
-    <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">
-      {active && pct >= 70 && <Confetti />}
-      <p className="ui text-[1.0625rem] text-text-2">{pct >= 90 ? "On fire" : pct >= 70 ? "Nice run" : "Keep at it"}</p>
-      <p className="mt-2 font-display text-[4rem] font-extrabold leading-none tabular-nums text-[#ffb100]">+{xp}</p>
-      <p className="ui mt-2 text-[1.0625rem]">
-        XP this sitting · {answered} answered · {pct}% right
+    <div className="frost relative m-auto w-full rounded-[2rem] px-6 py-9 text-center sm:px-10 low:py-5">
+      {active && good && <Confetti />}
+      <Icon3D name={good ? "trophy" : "medal"} className="mx-auto size-28 low:size-20" />
+      <p className="serif mt-4 text-[2.25rem] leading-tight">{answered ? `${right} of ${answered} right` : "Ten cards seen"}</p>
+      <p className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
+        {xp > 0 && <Tally icon="bolt">+{xp} XP</Tally>}
+        {streak > 0 && (
+          <Tally icon="flame">
+            {streak} {streak === 1 ? "day" : "days"} in a row
+          </Tally>
+        )}
       </p>
-      {streak > 0 && <p className="ui mt-4 rounded-pill bg-[#fff0d9] px-4 py-2 text-[0.9375rem] font-extrabold text-[#ff9600]">{streak}-day streak</p>}
-      <p className="ui mt-8 flex items-center gap-1.5 text-[0.9375rem] text-text-2">
-        <ChevronsUp className="size-4 animate-bounce" aria-hidden /> Keep going
-      </p>
-      <Link href="/home" className="ui mt-3 text-[0.9375rem] font-medium underline underline-offset-4">
-        Done for now
-      </Link>
+      <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row low:mt-4">
+        <button type="button" onClick={onNext} className={pill}>
+          Keep going
+        </button>
+        <Link href="/home" className={textButton}>
+          Done for now
+        </Link>
+      </div>
     </div>
   );
 }

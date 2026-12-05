@@ -28,47 +28,73 @@ import type { ConceptMap } from "@/lib/types";
 import { isGhost, linkVerb } from "@/lib/types";
 import { conceptLevel, conceptMastery, isDue, linkLevel, LEVEL_LABELS, type MasteryLevel } from "@/lib/srs";
 import { linkLine } from "@/lib/lines";
+import { cn } from "@/lib/util";
 
 /** React Flow arrow markers need a real color, not a CSS variable. */
 function lineHex(): string {
-  if (typeof document === "undefined") return "#1b1b19";
-  return getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1b1b19";
+  if (typeof document === "undefined") return "#7c66dc";
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue("--text-2").trim() ||
+    getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() ||
+    "#7c66dc"
+  );
 }
-import { cn } from "@/lib/util";
 
-type ConceptData = { label: string; level: MasteryLevel; mastery: number; pending: boolean; focus: boolean; unlinked: boolean; ghostOnly: boolean };
-type LinkData = { label: string; level: MasteryLevel; due: boolean; ghost: boolean; selected: boolean; color: string };
-
-const DOT: Record<MasteryLevel, { fill: string; stroke: string }> = {
-  strong: { fill: "var(--ink)", stroke: "var(--ink)" },
-  learning: { fill: "var(--surface-3)", stroke: "var(--ink)" },
-  weak: { fill: "var(--surface)", stroke: "var(--ink)" },
-  new: { fill: "var(--surface)", stroke: "var(--muted)" },
+type ConceptData = {
+  label: string;
+  level: MasteryLevel;
+  mastery: number;
+  pending: boolean;
+  focus: boolean;
+  unlinked: boolean;
+  ghostOnly: boolean;
+};
+type LinkData = {
+  label: string;
+  level: MasteryLevel;
+  due: boolean;
+  ghost: boolean;
+  selected: boolean;
+  color: string;
 };
 
-/** A concept: status dot + name. */
+const DOT_COLOR: Record<MasteryLevel, string> = {
+  strong: "var(--good)",
+  learning: "var(--warn)",
+  weak: "var(--bad)",
+  new: "var(--muted)",
+};
+
+/** Precision graph node: mastery status indicator + tight-tracked concept label. */
 const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node<ConceptData>>) {
-  const dot = DOT[data.level];
+  const dotColor = DOT_COLOR[data.level];
   const dashed = data.ghostOnly || data.unlinked;
   const status = data.ghostOnly ? "to explain" : data.unlinked ? "not connected" : LEVEL_LABELS[data.level].toLowerCase();
+
   return (
     <div
       className={cn(
-        "ui relative flex min-w-28 max-w-56 items-center gap-2.5 rounded-[3px] border bg-surface py-2 pl-2.5 pr-3.5",
-        selected ? "border-ink outline outline-1 outline-ink" : "border-ink",
-        data.pending && "outline-2 outline-dashed outline-ink outline-offset-4",
-        data.focus && "outline-2 outline-ink outline-offset-4",
+        "ui relative flex min-w-32 max-w-60 items-center gap-2.5 rounded-xl border bg-surface/95 py-2.5 pl-3 pr-3.5 shadow-sm backdrop-blur-sm transition-all",
+        selected
+          ? "border-[var(--accent,var(--ink))] ring-2 ring-[var(--accent-soft,rgba(124,102,220,0.28))]"
+          : dashed
+            ? "border-dashed border-border-strong"
+            : "border-border-strong/75 hover:border-border-strong",
+        data.pending && "ring-2 ring-[var(--accent,var(--ink))] border-dashed border-[var(--accent,var(--ink))]",
+        data.focus && "ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
       )}
     >
       {(["Top", "Right", "Bottom", "Left"] as const).map((p) => (
         <Handle key={p} id={p} type="source" position={Position[p]} />
       ))}
-      <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden className="shrink-0">
-        <circle cx="9" cy="9" r="7" fill={dashed ? "var(--surface)" : dot.fill} stroke={dashed ? "var(--muted)" : dot.stroke} strokeWidth="1.5" strokeDasharray={dashed ? "3 2.5" : undefined} />
-      </svg>
+      <span
+        aria-hidden
+        className={cn("size-2.5 shrink-0 rounded-full", dashed && "border border-dashed border-muted bg-transparent")}
+        style={dashed ? undefined : { background: dotColor }}
+      />
       <div className="min-w-0">
-        <div className="text-[0.875rem] font-medium leading-tight">{data.label}</div>
-        <div className="text-[0.6875rem] text-muted">{status}</div>
+        <div className="text-[0.875rem] font-semibold leading-tight text-text">{data.label}</div>
+        <div className="mono mt-0.5 text-[0.8125rem] text-muted">{status}</div>
       </div>
     </div>
   );
@@ -77,7 +103,8 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
 const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, markerEnd } = props;
   const [path, lx, ly] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
-  const color = data?.color ?? "var(--ink)";
+  const color = data?.selected ? "var(--accent, var(--ink))" : (data?.color ?? "var(--text-2)");
+
   return (
     <>
       <BaseEdge
@@ -86,24 +113,27 @@ const LinkEdge = memo(function LinkEdge(props: EdgeProps<Edge<LinkData>>) {
         markerEnd={markerEnd}
         style={{
           stroke: color,
-          strokeWidth: data?.selected ? 2.5 : 1.25,
+          strokeWidth: data?.selected ? 2.5 : 1.5,
           strokeLinecap: "round",
-          strokeOpacity: 1,
-          strokeDasharray: data?.ghost ? "6 5" : data?.due ? "1.5 5" : undefined,
+          strokeOpacity: data?.ghost ? 0.75 : 1,
+          strokeDasharray: data?.ghost ? "6 5" : data?.due ? "2 5" : undefined,
         }}
         interactionWidth={24}
       />
       <EdgeLabelRenderer>
         <div
           className={cn(
-            "ui nodrag nopan pointer-events-auto absolute cursor-pointer rounded-[2px] border bg-bg px-1.5 py-px text-[0.6875rem] leading-snug",
-            data?.ghost ? "border-dashed text-text-2" : "text-text",
-            data?.selected && "bg-text text-bg",
+            "ui nodrag nopan pointer-events-auto absolute cursor-pointer rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium leading-snug shadow-2xs transition-colors",
+            data?.selected
+              ? "border-[var(--accent,var(--ink))] bg-[var(--accent,var(--ink))] text-[var(--on-accent,var(--on-primary))]"
+              : data?.ghost
+                ? "border-dashed border-border-strong bg-surface/90 text-text-2 hover:text-text"
+                : "border-border-strong/70 bg-surface/95 text-text hover:border-border-strong",
           )}
-          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, borderColor: color }}
+          style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
         >
           {data?.ghost ? `${data.label}?` : data?.label}
-          {data?.due && !data.ghost ? <span className="ml-1 text-muted">(due)</span> : null}
+          {data?.due && !data.ghost ? <span className="mono ml-1 text-[0.8125rem] opacity-75">(due)</span> : null}
         </div>
       </EdgeLabelRenderer>
     </>
@@ -164,7 +194,6 @@ function Canvas(props: CanvasProps) {
     return map.links.map((l) => {
       const ghost = isGhost(l);
       // Join the sides that face each other, so the curve (and its label) runs between the boxes.
-      // Boxes are about 180 x 56: compare the gaps between their edges, not their centers.
       const a = at.get(l.source);
       const b = at.get(l.target);
       const dx = a && b ? b.x - a.x : 0;
@@ -179,9 +208,18 @@ function Canvas(props: CanvasProps) {
         sourceHandle,
         targetHandle,
         type: "link",
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: lineHex() },
-        data: { label: linkVerb(l.type), level: linkLevel(l, now), due: isDue(l.card, now), ghost, selected: l.id === selectedLinkId, color: linkLine(l.type).color },
-        ariaLabel: ghost ? `Suggested link: ${linkVerb(l.type)}. Not explained yet` : `Link: ${linkVerb(l.type)}. ${LEVEL_LABELS[linkLevel(l, now)]}`,
+        markerEnd: { type: MarkerType.ArrowClosed, width: 15, height: 15, color: lineHex() },
+        data: {
+          label: linkVerb(l.type),
+          level: linkLevel(l, now),
+          due: isDue(l.card, now),
+          ghost,
+          selected: l.id === selectedLinkId,
+          color: linkLine(l.type).color,
+        },
+        ariaLabel: ghost
+          ? `Suggested link: ${linkVerb(l.type)}. Not explained yet`
+          : `Link: ${linkVerb(l.type)}. ${LEVEL_LABELS[linkLevel(l, now)]}`,
       };
     });
   }, [map, selectedLinkId]);
@@ -197,7 +235,10 @@ function Canvas(props: CanvasProps) {
     if (!linkMode) setPendingSource(null);
   }, [linkMode]);
 
-  const onNodesChange = useCallback((changes: NodeChange<Node<ConceptData>>[]) => setNodes((ns) => applyNodeChanges(changes, ns)), []);
+  const onNodesChange = useCallback(
+    (changes: NodeChange<Node<ConceptData>>[]) => setNodes((ns) => applyNodeChanges(changes, ns)),
+    [],
+  );
 
   const handleConnect = useCallback(
     (c: Connection) => {
@@ -234,14 +275,21 @@ function Canvas(props: CanvasProps) {
       fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }}
       minZoom={0.25}
       maxZoom={2}
-      connectionLineStyle={{ stroke: "var(--ink)", strokeWidth: 1.25, strokeDasharray: "6 4" }}
+      connectionLineStyle={{ stroke: "var(--accent, var(--ink))", strokeWidth: 1.5, strokeDasharray: "6 4" }}
       deleteKeyCode={null}
       proOptions={{ hideAttribution: true }}
       className={cn(linkMode && "cursor-crosshair")}
     >
-      <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="var(--border-strong)" />
+      <Background variant={BackgroundVariant.Dots} gap={24} size={1.25} color="var(--border-strong)" />
       <Controls position="bottom-left" showInteractive={false} />
-      <MiniMap position="bottom-right" pannable zoomable className="!hidden md:!block" nodeColor={() => "var(--ink)"} maskColor="rgba(17,20,24,0.05)" />
+      <MiniMap
+        position="bottom-right"
+        pannable
+        zoomable
+        className="!hidden md:!block"
+        nodeColor={() => "var(--accent, var(--ink))"}
+        maskColor="rgba(15, 18, 28, 0.08)"
+      />
     </ReactFlow>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Layers, Repeat } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "@phosphor-icons/react";
 import { AppShell } from "@/components/AppShell";
-import { ButtonLink, Spinner } from "@/components/ui";
+import { Icon3D } from "@/components/Icon3D";
+import { pill, quietPill, textButton } from "@/components/practice/Stage";
+import { Spinner } from "@/components/ui";
 import { appName } from "@/lib/guard";
 import { hasNativeGuard, nativeGuard } from "@/lib/guard-native";
 import { useLinkly } from "@/lib/store/StoreProvider";
@@ -33,62 +36,61 @@ function Nudge() {
   const streak = currentStreak(profile);
   const something = review > 0 || cards > 0;
 
-  if (skipped) {
-    return (
-      <div className="sheet flex flex-col items-center gap-3 px-6 py-14 text-center">
-        <h1 className="text-[1.75rem] leading-tight">Enjoy the break.</h1>
-        <p className="max-w-sm text-text-2">Switch back to {app ?? "your app"} whenever you like. Your reviews will keep.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className={something ? "sheet-ink flex flex-col gap-6 px-6 py-10" : "sheet flex flex-col gap-6 px-6 py-10"}>
-      <div>
-        {app && <p className="ui text-[0.9375rem] opacity-75">Before {app}…</p>}
-        {something ? (
-          <h1 className="mt-1 text-[1.75rem] leading-tight">
-            <span className="font-display tabular-nums">{total || review}</span> {total ? (total === 1 ? "review is" : "reviews are") : review === 1 ? "connection is" : "connections are"} waiting
-          </h1>
-        ) : (
-          <h1 className="mt-1 text-[1.75rem] leading-tight">You&apos;re all caught up.</h1>
-        )}
-        <p className="read mt-3 max-w-md opacity-80">
-          {something
-            ? `Five minutes now${streak > 0 ? ` keeps your ${streak}-day streak going` : ""}, then ${app ? `${app} is all yours` : "you're free"}.`
-            : `Nothing is due right now. ${app ? `Go enjoy ${app}.` : "Enjoy the break."}`}
-        </p>
-      </div>
-      <div className="flex w-full flex-col gap-2">
-        {review > 0 && (
-          <ButtonLink href="/session" size="lg" variant="paper">
-            <Repeat className="size-5" strokeWidth={1.75} aria-hidden /> Review {review}
-          </ButtonLink>
-        )}
-        {something && (
-          <ButtonLink href="/feed" size="lg" variant={review > 0 ? "ink" : "paper"} className={review > 0 ? "border border-on-primary/40" : undefined}>
-            <Layers className="size-5" strokeWidth={1.75} aria-hidden /> Swipe the feed{cards ? ` · ${cards} ${cards === 1 ? "flashcard" : "flashcards"}` : ""}
-          </ButtonLink>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setSkipped(true);
-            // In the Android app, go straight back to the app they opened.
-            if (hasNativeGuard()) nativeGuard.back().catch(() => {});
-          }}
-          className="ui h-10 rounded-pill text-[0.9375rem] font-medium underline-offset-4 opacity-75 hover:underline hover:opacity-100">
-          {something ? "Not now" : "Close"}
-        </button>
+  const panel = (hue: number, icon: "clock" | "cap" | "play", kicker: string | null, title: string, line: string, actions?: React.ReactNode) => (
+    <div className="relative isolate mx-auto w-full max-w-xl">
+      <span aria-hidden className="disc -right-8 -top-8 -z-10 size-44 sm:-right-16 sm:-top-14 sm:size-64" style={{ background: `var(--pop-${hue})` }} />
+      <div className="frost animate-pop-in rounded-[2rem] px-6 py-8 text-center sm:px-12 sm:py-10 low:py-6">
+        <Icon3D name={icon} className="mx-auto size-24 sm:size-32 low:size-20" />
+        {kicker && <p className="ui mt-4 text-[0.9375rem] text-text-2">{kicker}</p>}
+        <h1 className="mt-1.5 text-[2.25rem] text-balance sm:text-[2.75rem] low:text-[2rem]">{title}</h1>
+        <p className="mx-auto mt-3 max-w-sm text-[1rem] text-text-2">{line}</p>
+        {actions && <div className="mx-auto mt-6 flex max-w-xs flex-col gap-2.5 low:mt-4">{actions}</div>}
       </div>
     </div>
+  );
+
+  if (skipped) return panel(1, "play", null, "Enjoy the break.", `Switch back to ${app ?? "your app"} whenever you like. Your reviews will keep.`);
+
+  const n = total || review;
+  return panel(
+    something ? 4 : 1,
+    something ? "clock" : "cap",
+    app ? `Before ${app}…` : "Before you scroll",
+    something ? `${n} ${total ? (n === 1 ? "review is" : "reviews are") : n === 1 ? "connection is" : "connections are"} waiting` : "You’re all caught up",
+    something
+      ? `Five minutes now${streak > 0 ? ` keeps your ${streak}-day streak going` : ""}, then ${app ? `${app} is all yours` : "you\u2019re free"}.`
+      : `Nothing is due. ${app ? `Go and enjoy ${app}.` : "Enjoy the break."}`,
+    <>
+      {review > 0 && (
+        <Link href="/session" className={pill}>
+          Review {review}
+          <ArrowRight className="size-4" weight="bold" aria-hidden />
+        </Link>
+      )}
+      {something && (
+        <Link href="/feed" className={review > 0 ? quietPill : pill}>
+          {cards ? `Flip ${cards} ${cards === 1 ? "flashcard" : "flashcards"}` : "Flip some flashcards"}
+        </Link>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          setSkipped(true);
+          // In the Android app, go straight back to the app they opened.
+          if (hasNativeGuard()) nativeGuard.back().catch(() => {});
+        }}
+        className={textButton}
+      >
+        {something ? "Not now" : "Close"}
+      </button>
+    </>,
   );
 }
 
 export default function NudgePage() {
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-xl">
+      <div className="stage stage-chrome justify-center">
         <Suspense
           fallback={
             <div className="flex h-48 items-center justify-center">

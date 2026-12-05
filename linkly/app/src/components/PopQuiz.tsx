@@ -1,13 +1,14 @@
 "use client";
 // Pop quiz: every few minutes, while the student is looking around the app, one question from their own
-// notes slides in. They choose or type the answer; it counts as a review and earns points. "Later" puts it off.
-// How often is a setting (Settings > Pop quiz); it never interrupts a study session or typing.
+// notes slides in on a small sheet of glass. Answering counts as a review and earns XP; "Later" dismisses.
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { X, Zap } from "lucide-react";
+import { Icon3D } from "@/components/Icon3D";
 import { pickPop, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
+import { cn } from "@/lib/util";
 import { QuickQuestion } from "./practice/QuickQuestion";
+import { textButton } from "./practice/Stage";
 
 const GAP = { some: 4 * 60_000, often: 90_000 } as const;
 const FIRST = 40_000;
@@ -51,7 +52,6 @@ export function PopQuiz() {
     const now = () => show();
     window.addEventListener("linkly:pop", now);
     return () => window.removeEventListener("linkly:pop", now);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -69,7 +69,6 @@ export function PopQuiz() {
       if (document.hidden || typing || !show()) setTick((n) => n + 1);
     }, wait);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, q, blocked, tick, pathname]);
 
   // Leaving for a study session puts the question away.
@@ -80,22 +79,25 @@ export function PopQuiz() {
 
   if (!q || blocked) return null;
   const close = () => setQ(null);
+
   return (
     <aside
       role="dialog"
       aria-label="Pop quiz"
       data-testid="pop-quiz"
-      className="animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-[0_24px_60px_-12px_rgb(24_23_29/0.35)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
+      className="frost dock animate-pop-in fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.75rem] p-5 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[25rem]"
     >
-      <div className="ui mb-3 flex items-center gap-2 text-[0.8125rem]">
-        <span className="flex items-center gap-1 rounded-pill bg-nb-5 px-3 py-1 font-bold text-ink">
-          <Zap className="size-3.5 fill-current" aria-hidden /> Pop quiz
-        </span>
-        <span className="min-w-0 flex-1 truncate text-text-2">{q.topic}</span>
-        <button type="button" onClick={close} aria-label={done ? "Close" : "Later"} className="flex h-9 items-center gap-1 rounded-pill px-2.5 font-medium text-text-2 hover:bg-surface-2 hover:text-text">
-          {done ? <X className="size-4" aria-hidden /> : "Later"}
-        </button>
+      <div className="mb-3 flex items-center gap-2.5">
+        <Icon3D name="bolt" className="size-8" />
+        <span className="min-w-0 flex-1 truncate text-[0.875rem] text-text-2">Pop quiz, {q.topic}</span>
+        {/* Once it is answered, the button under the verdict closes it. */}
+        {!done && (
+          <button type="button" onClick={close} className={cn(textButton, "-mr-2")}>
+            Later
+          </button>
+        )}
       </div>
+
       <QuickQuestion key={q.key} q={q} onAnswered={() => setDone(true)} onNext={close} nextLabel="Got it" />
     </aside>
   );

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, GraduationCap, List, Network, Pencil, Plus, Spline, Trash2, Wand2, X } from "lucide-react";
+import { ArrowRight, List, Pencil, Plus, Spline, Trash2, Wand2, X } from "lucide-react";
+import { GraduationCap, Network } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { conceptById, newLink, updateMap } from "@/lib/notebook";
 import { tidyMap } from "@/lib/layout";
@@ -35,26 +36,49 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
   const level = linkLevel(link);
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 text-left transition-colors hover:bg-surface-2">
-        <span aria-hidden className={cn("self-stretch border-l border-ink", ghost && "border-dashed")} />
+      <button
+        type="button"
+        onClick={onOpen}
+        className="group flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3.5 text-left transition-all hover:border-border-strong hover:bg-surface-2/60"
+      >
+        <span aria-hidden className={cn("self-stretch border-l-2", ghost ? "border-dashed border-muted" : "border-[var(--accent,var(--ink))]")} />
         <div className="min-w-0 flex-1">
-          <div className="ui flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium leading-snug">
+          <div className="ui flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.9375rem] font-semibold leading-snug text-text">
             <span>{conceptById(map, link.source)?.label}</span>
-            <span className="text-sm font-normal text-text-2">{linkVerb(link.type)}</span>
+            <span className="text-[0.8125rem] font-normal text-text-2">{linkVerb(link.type)}</span>
             <span>{conceptById(map, link.target)?.label}</span>
           </div>
           <div className="mt-1.5">
-            {ghost ? <Badge className="!bg-hl-yellow !text-ink">New · explain it</Badge> : <Badge tone={LEVEL_TONE[level]}>{LEVEL_LABELS[level]}{isDue(link.card) ? " · due" : ""}</Badge>}
+            {ghost ? (
+              <Badge tone="info">New · explain it</Badge>
+            ) : (
+              <Badge tone={LEVEL_TONE[level]}>
+                {LEVEL_LABELS[level]}
+                {isDue(link.card) ? " · due" : ""}
+              </Badge>
+            )}
           </div>
         </div>
-        <ArrowRight className="size-5 shrink-0 text-muted" aria-hidden />
+        <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text" aria-hidden />
       </button>
     </li>
   );
 }
 
 /** The map as lists: what to explain, what's fading, what's learned, and loose ideas. */
-function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts }: { map: ConceptMap; onOpenLink: (id: string) => void; onAddLink: () => void; onEditConcept: (id: string) => void; allowEditConcepts: boolean }) {
+function MapList({
+  map,
+  onOpenLink,
+  onAddLink,
+  onEditConcept,
+  allowEditConcepts,
+}: {
+  map: ConceptMap;
+  onOpenLink: (id: string) => void;
+  onAddLink: () => void;
+  onEditConcept: (id: string) => void;
+  allowEditConcepts: boolean;
+}) {
   const ghosts = map.links.filter(isGhost);
   const fading = map.links.filter((l) => !isGhost(l) && isDue(l.card));
   const rest = map.links.filter((l) => !isGhost(l) && !isDue(l.card));
@@ -63,30 +87,37 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
   const section = (title: string, hint: string, links: LinkRecord[]) =>
     links.length > 0 && (
       <section>
-        <h3 className="text-[1.0625rem]">{title}</h3>
-        <p className="ui mt-0.5 text-sm text-text-2">{hint}</p>
-        <ul className="mt-2 space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[1rem] font-bold tracking-[-0.015em] text-text">{title}</h3>
+          <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.8125rem] text-muted">{links.length}</span>
+        </div>
+        <p className="ui mt-0.5 text-[0.8125rem] text-text-2">{hint}</p>
+        <ul className="mt-2.5 space-y-2">
           {links.map((l) => (
             <LinkRow key={l.id} map={map} link={l} onOpen={() => onOpenLink(l.id)} />
           ))}
         </ul>
       </section>
     );
+
   return (
-    <div className="mx-auto h-full max-w-3xl space-y-6 overflow-y-auto px-4 pb-24 pt-4">
+    <div className="mx-auto h-full max-w-3xl space-y-6 overflow-y-auto px-4 pb-24 pt-5">
       {section("To explain", "Found in your notes. Explain each one to make it yours.", ghosts)}
       {section("Due", "Review these before you forget them.", fading)}
       {section("Your links", "Tap one to practice it.", rest)}
       {map.links.length === 0 && <p className="ui text-sm text-text-2">No links yet. Add one to connect two ideas.</p>}
       <section>
-        <h3 className="text-[1.0625rem]">Ideas</h3>
-        <ul className="mt-2 flex flex-wrap gap-2">
+        <h3 className="text-[1rem] font-bold tracking-[-0.015em] text-text">Ideas</h3>
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {map.concepts.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => allowEditConcepts && onEditConcept(c.id)}
-                className={cn("ui flex h-10 items-center rounded-pill border px-4 text-sm font-medium", loose.includes(c) ? "border-dashed border-border-strong text-text-2" : "border-border bg-surface")}
+                className={cn(
+                  "ui flex h-9 items-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors",
+                  loose.includes(c) ? "border-dashed border-border-strong text-text-2 hover:text-text" : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
+                )}
                 title={loose.includes(c) ? "Not connected yet" : LEVEL_LABELS[conceptLevel(map, c.id)]}
               >
                 {c.label}
@@ -94,7 +125,7 @@ function MapList({ map, onOpenLink, onAddLink, onEditConcept, allowEditConcepts 
             </li>
           ))}
         </ul>
-        {loose.length > 0 && <p className="ui mt-2 text-xs text-text-2">A dashed idea isn&apos;t connected to anything yet.</p>}
+        {loose.length > 0 && <p className="ui mt-2 text-[0.8125rem] text-muted">A dashed idea isn’t connected to anything yet.</p>}
       </section>
       <Button variant="secondary" className="w-full" onClick={onAddLink}>
         <Plus className="size-4" aria-hidden /> Add a link
@@ -151,7 +182,10 @@ export function MapWorkspace({
 
   const saveLink = (v: { source: string; target: string; type: LinkType; explanation: string }) => {
     if (linkDraft?.editing) {
-      setMap((m) => ({ ...m, links: m.links.map((l) => (l.id === linkDraft.editing ? { ...l, source: v.source, target: v.target, type: v.type, explanation: v.explanation || undefined } : l)) }));
+      setMap((m) => ({
+        ...m,
+        links: m.links.map((l) => (l.id === linkDraft.editing ? { ...l, source: v.source, target: v.target, type: v.type, explanation: v.explanation || undefined } : l)),
+      }));
       setLinkDraft(null);
       return;
     }
@@ -177,11 +211,17 @@ export function MapWorkspace({
 
   const saveConcept = (v: { label: string; description: string }) => {
     if (conceptDraft?.id) {
-      setMap((m) => ({ ...m, concepts: m.concepts.map((c) => (c.id === conceptDraft.id ? { ...c, label: v.label, description: v.description || undefined } : c)) }));
+      setMap((m) => ({
+        ...m,
+        concepts: m.concepts.map((c) => (c.id === conceptDraft.id ? { ...c, label: v.label, description: v.description || undefined } : c)),
+      }));
     } else {
       const maxX = Math.max(0, ...map.concepts.map((c) => c.x));
       const minY = Math.min(...map.concepts.map((c) => c.y), 0);
-      setMap((m) => ({ ...m, concepts: [...m.concepts, { id: uid(8), label: v.label, description: v.description || undefined, x: maxX + 240, y: minY + 40 }] }));
+      setMap((m) => ({
+        ...m,
+        concepts: [...m.concepts, { id: uid(8), label: v.label, description: v.description || undefined, x: maxX + 240, y: minY + 40 }],
+      }));
     }
     setConceptDraft(null);
   };
@@ -205,21 +245,21 @@ export function MapWorkspace({
   const hint = coach ? null : !canvas ? null : linkMode ? (
     <>Tap one concept, then another, to connect them.</>
   ) : map.links.length === 0 ? (
-    <>Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>).</>
-  ) : ghostCount > 0 && !panel ? (
     <>
-      {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} suggested from your notes. Select one to explain it.
+      Drag from one concept’s edge to another to connect them (or tap <b>Connect</b>).
     </>
+  ) : ghostCount > 0 && !panel ? (
+    <>{ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} suggested from your notes. Select one to explain it.</>
   ) : null;
 
   return (
     <div className="relative flex h-full min-h-0 w-full">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="z-10 flex flex-col gap-2 bg-bg px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="z-10 flex flex-col gap-2 border-b border-border bg-surface/80 px-3.5 py-2 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-1.5">
             {nextQuizLink && (
-              <Button size="sm" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
-                <GraduationCap className="size-4" aria-hidden /> Quiz me
+              <Button size="sm" className="btn-accent" onClick={() => setPanel({ kind: "tutor", linkId: nextQuizLink.id })}>
+                <GraduationCap className="size-3.5" aria-hidden /> Quiz me
               </Button>
             )}
             {allowEditConcepts && map.links.length > 0 && (
@@ -229,15 +269,15 @@ export function MapWorkspace({
             )}
             {canvas && (
               <Button variant={linkMode ? "primary" : "secondary"} size="sm" aria-pressed={linkMode} onClick={() => setLinkMode((v) => !v)} title="Tap one concept, then another, to connect them">
-                <Spline className="size-4" aria-hidden /> {linkMode ? "Tap two concepts" : "Connect"}
+                <Spline className="size-3.5" aria-hidden /> {linkMode ? "Tap two concepts" : "Connect"}
               </Button>
             )}
             <Button variant="secondary" size="sm" onClick={() => setLinkDraft({})}>
-              <Plus className="size-4" aria-hidden /> Link
+              <Plus className="size-3.5" aria-hidden /> Link
             </Button>
             {allowEditConcepts && (
               <Button variant="secondary" size="sm" onClick={() => setConceptDraft({})}>
-                <Plus className="size-4" aria-hidden /> Concept
+                <Plus className="size-3.5" aria-hidden /> Concept
               </Button>
             )}
             {canvas && allowEditConcepts && (
@@ -250,36 +290,43 @@ export function MapWorkspace({
                 }}
                 title="Re-arrange so linked ideas sit near each other"
               >
-                <Wand2 className="size-4" aria-hidden /> Tidy up
+                <Wand2 className="size-3.5" aria-hidden /> Tidy up
               </Button>
             )}
             {onViewChange && (
-              <div role="group" aria-label="View" className="ml-auto flex shrink-0 rounded-pill border border-border bg-surface p-0.5">
+              <div role="group" aria-label="View" className="ml-auto inline-flex shrink-0 rounded-xl border border-border bg-surface-2/70 p-0.5">
                 <button
                   type="button"
                   aria-pressed={canvas}
                   onClick={() => onViewChange("canvas")}
-                  className={cn("ui flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium transition-colors", canvas ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}
+                  className={cn(
+                    "ui flex h-7.5 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-all",
+                    canvas ? "bg-surface text-text shadow-2xs ring-1 ring-border-strong/60 font-semibold" : "text-text-2 hover:text-text",
+                  )}
                 >
-                  <Network className="size-4" aria-hidden /> Map
+                  <Network className="size-3.5" aria-hidden /> Map
                 </button>
                 <button
                   type="button"
                   aria-pressed={!canvas}
                   onClick={() => onViewChange("list")}
-                  className={cn("ui flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium transition-colors", !canvas ? "bg-ink text-on-primary" : "text-text-2 hover:text-text")}
+                  className={cn(
+                    "ui flex h-7.5 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-all",
+                    !canvas ? "bg-surface text-text shadow-2xs ring-1 ring-border-strong/60 font-semibold" : "text-text-2 hover:text-text",
+                  )}
                 >
-                  <List className="size-4" aria-hidden /> List
+                  <List className="size-3.5" aria-hidden /> List
                 </button>
               </div>
             )}
           </div>
           {hint && (
-            <p role="status" className="ui rounded-pill border border-border bg-surface px-4 py-2 text-sm text-text-2">
+            <p role="status" className="ui rounded-lg border border-border bg-surface-2/60 px-3 py-1.5 text-[0.8125rem] text-text-2">
               {hint}
             </p>
           )}
         </div>
+
         <div className="relative min-h-0 flex-1">
           {coach && <div className="pointer-events-none absolute inset-x-3 bottom-16 z-10 flex justify-center md:bottom-6">{coach}</div>}
           {canvas ? (
@@ -294,75 +341,101 @@ export function MapWorkspace({
               onEditConcept={(id) => allowEditConcepts && setConceptDraft({ id })}
             />
           ) : (
-            <MapList map={map} onOpenLink={(id) => setPanel({ kind: "link", linkId: id })} onAddLink={() => setLinkDraft({})} onEditConcept={(id) => setConceptDraft({ id })} allowEditConcepts={allowEditConcepts} />
+            <MapList
+              map={map}
+              onOpenLink={(id) => setPanel({ kind: "link", linkId: id })}
+              onAddLink={() => setLinkDraft({})}
+              onEditConcept={(id) => setConceptDraft({ id })}
+              allowEditConcepts={allowEditConcepts}
+            />
           )}
         </div>
       </div>
 
       {panel && (
         <>
-          <div className="fixed inset-0 z-30 bg-[rgba(0,0,0,0.4)] md:hidden" aria-hidden onClick={() => setPanel(null)} />
+          <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-xs md:hidden" aria-hidden onClick={() => setPanel(null)} />
           <aside
             className={cn(
-              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col border-t border-ink bg-bg",
-              "md:static md:z-auto md:h-auto md:w-[26.25rem] md:rounded-none md:border-l-2 md:border-t-0 md:shadow-none",
+              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-2xl border-t border-border-strong bg-surface shadow-2xl",
+              "md:static md:z-auto md:h-auto md:w-[25rem] md:rounded-none md:border-l md:border-t-0 md:border-border md:shadow-none",
             )}
             aria-label={panel.kind === "tutor" ? "Quiz" : "Link details"}
           >
-            <div className="relative flex h-10 shrink-0 items-center justify-center px-3">
-              <span aria-hidden className="h-1.5 w-10 rounded-pill bg-border md:hidden" />
-              <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="absolute right-2 top-0.5 flex size-9 items-center justify-center rounded-pill text-text-2 hover:bg-surface-2 hover:text-text">
-                <X className="size-5" />
+            <div className="relative flex h-11 shrink-0 items-center justify-between border-b border-border/70 px-4">
+              <span aria-hidden className="mx-auto h-1.5 w-10 rounded-pill bg-border-strong md:hidden" />
+              <span className="ui hidden text-[0.8125rem] font-medium text-muted md:inline">{panel.kind === "tutor" ? "Quiz" : "Connection"}</span>
+              <button
+                type="button"
+                onClick={() => setPanel(null)}
+                aria-label="Close panel"
+                className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <X className="size-4" />
               </button>
             </div>
+
             <div className="min-h-0 flex-1">
               {panel.kind === "tutor" && (
-                <div className="h-full overflow-y-auto p-5 pt-1">
-                <RecallCard
-                  key={panel.linkId}
-                  nbId={nbId}
-                  mapId={mapId}
-                  linkId={panel.linkId}
-                  onFinished={(r) => {
-                    onQuizFinished?.(r);
-                    setPanel(null);
-                  }}
-                  onSkip={() => setPanel(null)}
-                />
+                <div className="h-full overflow-y-auto p-5">
+                  <RecallCard
+                    key={panel.linkId}
+                    nbId={nbId}
+                    mapId={mapId}
+                    linkId={panel.linkId}
+                    onFinished={(r) => {
+                      onQuizFinished?.(r);
+                      setPanel(null);
+                    }}
+                    onSkip={() => setPanel(null)}
+                  />
                 </div>
               )}
               {panel.kind === "link" && panelLink && (
-                <div className="space-y-4 p-5 pt-3">
-                  <div className="font-display pr-10 text-xl font-medium leading-snug">
+                <div className="space-y-4 p-5">
+                  <div className="font-display text-lg font-bold leading-snug text-text">
                     {conceptById(map, panelLink.source)?.label}{" "}
-                    <span className="ui align-middle text-sm italic text-text-2">
-                      {linkVerb(panelLink.type)}
-                    </span>{" "}
+                    <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-0.5 align-middle text-[0.8125rem] font-medium text-text-2">{linkVerb(panelLink.type)}</span>{" "}
                     {conceptById(map, panelLink.target)?.label}
                   </div>
-                  {panelLink.explanation && <p className="read rounded-2xl bg-surface-2 px-4 py-3 text-text-2">“{panelLink.explanation}”</p>}
+                  {panelLink.explanation && <p className="read rounded-xl border border-border bg-surface-2/50 px-4 py-3 text-[0.9375rem] text-text-2">“{panelLink.explanation}”</p>}
                   {isGhost(panelLink) ? (
-                    <p className="ui rounded-2xl bg-surface-2 p-3 text-sm font-medium"><span className="hl">New.</span> This connection was found in your notes. Explain it to make it yours.</p>
+                    <p className="ui rounded-xl border border-border bg-surface-2/60 p-3 text-[0.8125rem] font-medium text-text-2">
+                      <span className="hl rounded-[5px] px-1 py-px font-semibold text-text">New.</span> This connection was found in your notes. Explain it in your own words to lock it in.
+                    </p>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       <Badge tone={LEVEL_TONE[linkLevel(panelLink)]}>{LEVEL_LABELS[linkLevel(panelLink)]}</Badge>
                       {isDue(panelLink.card) && <Badge tone="warn">Review due</Badge>}
-                      {panelLink.card && <Badge>Next review {new Date(panelLink.card.due).toLocaleDateString()}</Badge>}
+                      {panelLink.card && (
+                        <Badge>
+                          Next review <span className="mono">{new Date(panelLink.card.due).toLocaleDateString()}</span>
+                        </Badge>
+                      )}
                     </div>
                   )}
-                  <Button className="w-full" size="lg" onClick={() => setPanel({ kind: "tutor", linkId: panelLink.id })}>
-                    <GraduationCap className="size-5" aria-hidden /> {isGhost(panelLink) ? "Explain this link" : "Quiz me on this link"}
+                  <Button className="btn-accent w-full" size="lg" onClick={() => setPanel({ kind: "tutor", linkId: panelLink.id })}>
+                    <GraduationCap className="size-4" aria-hidden /> {isGhost(panelLink) ? "Explain this link" : "Quiz me on this link"}
                   </Button>
                   <div className="flex gap-2">
                     <Button
                       variant="secondary"
+                      size="sm"
                       className="flex-1"
-                      onClick={() => setLinkDraft({ source: panelLink.source, target: panelLink.target, type: panelLink.type, explanation: panelLink.explanation, editing: panelLink.id })}
+                      onClick={() =>
+                        setLinkDraft({
+                          source: panelLink.source,
+                          target: panelLink.target,
+                          type: panelLink.type,
+                          explanation: panelLink.explanation,
+                          editing: panelLink.id,
+                        })
+                      }
                     >
-                      <Pencil className="size-4" aria-hidden /> Edit
+                      <Pencil className="size-3.5" aria-hidden /> Edit
                     </Button>
-                    <Button variant="secondary" className="flex-1 text-coral" onClick={() => deleteLink(panelLink.id)}>
-                      <Trash2 className="size-4" aria-hidden /> Delete
+                    <Button variant="danger" size="sm" className="flex-1" onClick={() => deleteLink(panelLink.id)}>
+                      <Trash2 className="size-3.5" aria-hidden /> Delete
                     </Button>
                   </div>
                 </div>

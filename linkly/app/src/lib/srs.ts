@@ -214,7 +214,7 @@ export function dueLinks(notebooks: Notebook[], now = new Date()): QueueItem[] {
   return items.sort((a, b) => b.urgency - a.urgency);
 }
 
-/** Links to learn: Lin's ghost links and student links never quizzed. Notebooks with the nearest exam first. */
+/** Links to learn: Memo's ghost links and student links never quizzed. Notebooks with the nearest exam first. */
 export function newLinks(notebooks: Notebook[], now = new Date()): QueueItem[] {
   const ordered = [...notebooks].sort((a, b) => (upcomingExam(a, now) ?? 999) - (upcomingExam(b, now) ?? 999));
   const items: QueueItem[] = [];
@@ -284,7 +284,7 @@ export function studyPlan(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
   return { queue, due: due.length + myths.length, fresh: fresh.length, freshAllowed };
 }
 
-/** After a lesson: the map's fading links, then the ones still to learn (Lin's ghost links first). */
+/** After a lesson: the map's fading links, then the ones still to learn (Memo's ghost links first). */
 export function mapQuiz(nb: Notebook, mapId: string, now = new Date(), size = 12): QueueItem[] {
   const map = nb.maps.find((m) => m.id === mapId);
   if (!map) return [];

@@ -1,5 +1,5 @@
 "use client";
-// Runs one Linkly AI task on the on-device model, with the same instructions, JSON repair and
+// Runs one Mindpost AI task on the on-device model, with the same instructions, JSON repair and
 // validation the server models use.
 import type { Task, TaskIn, TaskOut } from "../schemas";
 import { maxTokensFor as serverTokens, runWithModel } from "../pipeline";

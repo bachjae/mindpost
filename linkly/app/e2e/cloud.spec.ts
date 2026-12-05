@@ -113,10 +113,11 @@ test("reminder opt-in is stored, and deleting the account removes everything", a
   await signIn(page, email);
   const uid = sql(`select id from auth.users where email='${email}'`);
   await page.goto(`${BASE}/settings`);
-  const toggle = page.getByRole("switch");
+  const toggle = page.getByRole("switch", { name: /email me/i });
   await toggle.click();
   await expect.poll(() => sql(`select email_nudges from profiles where user_id='${uid}'`)).toBe("t");
 
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Your data" }).click();
   await page.getByRole("button", { name: /delete all my data/i }).click();
   const confirmBox = page.getByRole("textbox", { name: /delete/i });
   if (await confirmBox.count()) await confirmBox.fill("DELETE");

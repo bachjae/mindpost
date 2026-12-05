@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
-import { BookmarkPlus } from "lucide-react";
-import { Button } from "@/components/ui";
+import { useId, useState } from "react";
+import { Check } from "lucide-react";
 import type { ConceptMap } from "@/lib/types";
+import { cn } from "@/lib/util";
 
 /** Lets the student save a concept the tutor suggested into one of the notebook's maps. */
 export function SaveToMap({
@@ -16,38 +16,36 @@ export function SaveToMap({
 }) {
   const [mapId, setMapId] = useState(maps[0]?.id ?? "");
   const [saved, setSaved] = useState(false);
+  const id = useId(); // one per reply, so each picker keeps its own label
   if (!maps.length) return null;
+
   return (
-    <div className="ui mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2.5 text-[0.8125rem]">
-      <span className="font-semibold">Save “{saveable.label}” as a concept?</span>
-      <label className="sr-only" htmlFor="save-map">
+    <div className="flex flex-wrap items-center gap-2 text-[0.875rem]">
+      <span className="px-1 text-text-2">
+        Save <strong className="font-semibold text-text">{saveable.label}</strong> to
+      </span>
+      <label className="sr-only" htmlFor={id}>
         Map to save into
       </label>
-      <select
-        id="save-map"
-        value={mapId}
-        onChange={(e) => setMapId(e.target.value)}
-        disabled={saved}
-        className="h-9 rounded-lg border border-border bg-bg px-2 text-sm"
-      >
+      <select id={id} value={mapId} onChange={(e) => setMapId(e.target.value)} disabled={saved} className="pick max-w-56 truncate disabled:opacity-60">
         {maps.map((m) => (
           <option key={m.id} value={m.id}>
             {m.title}
           </option>
         ))}
       </select>
-      <Button
-        size="sm"
-        variant="secondary"
+      <button
+        type="button"
         disabled={saved || !mapId}
         onClick={() => {
           onSave(mapId);
           setSaved(true);
         }}
+        className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium transition-colors", saved ? "text-text-2" : "bg-[var(--track)] text-text hover:bg-surface-3")}
       >
-        <BookmarkPlus className="size-4" aria-hidden />
+        {saved && <Check className="size-4" aria-hidden />}
         {saved ? "Saved" : "Save to map"}
-      </Button>
+      </button>
     </div>
   );
 }

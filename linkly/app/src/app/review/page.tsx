@@ -1,15 +1,15 @@
 "use client";
-// Review: today's questions as one short lesson. A set of about a dozen, one at a time, each checked on the spot,
-// then a results screen. /review covers every notebook; /review?nb=ID one notebook.
+// Review: today's questions, one at a time, checked on the spot. /review covers every notebook; /review?nb=ID one of them.
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Target, X, Zap } from "lucide-react";
+import { ArrowRight } from "@phosphor-icons/react";
 import { AppShell } from "@/components/AppShell";
-import { Confetti } from "@/components/feed/FeedCards";
-import { ArtImage } from "@/components/NotebookArt";
+import { hueFor } from "@/components/Art3D";
 import { LessonQuestion } from "@/components/practice/LessonQuestion";
-import { buttonClass, Spinner } from "@/components/ui";
+import { Finish, pill, quietPill, Stage, Tally } from "@/components/practice/Stage";
+import { SessionBar } from "@/components/study/SessionBar";
+import { Skeleton } from "@/components/ui";
 import { reviewSet } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { currentStreak } from "@/lib/util";
@@ -20,8 +20,8 @@ export default function ReviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center">
-          <Spinner />
+        <div className="px-5 pt-4 sm:px-6">
+          <Skeleton kind="session" />
         </div>
       }
     >
@@ -55,19 +55,20 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
 
   if (!queue.length) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-        <ArtImage art="brain" className="size-36" />
-        <h1 className="mt-4 text-[1.75rem] sm:text-[2.25rem]">Nothing to review yet</h1>
-        <p className="mt-2 max-w-sm text-text-2">Questions and cards appear here once a notebook has study notes. Add notes, or open a notebook and make its quiz.</p>
-        <div className="mt-7 flex gap-3">
-          <Link href="/new" className={buttonClass("primary", "lg")}>
-            Add notes
-          </Link>
-          <Link href={exit} className={buttonClass("secondary", "lg")}>
-            Back
-          </Link>
-        </div>
-      </div>
+      <Stage disc={false}>
+        <SessionBar back={exit} title="" />
+        <Finish
+          icon="brain"
+          hue={3}
+          title="Nothing to review yet"
+          line="Questions appear here once a notebook has its study notes."
+          actions={
+            <Link href="/new" className={pill}>
+              Add notes
+            </Link>
+          }
+        />
+      </Stage>
     );
   }
 
@@ -75,82 +76,66 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
   const progress = (at + (answered && !done ? 1 : 0)) / queue.length;
 
   if (done) {
-    const pct = Math.round((stats.right / queue.length) * 100);
+    const pct = stats.right / queue.length;
     const streak = currentStreak(profile);
-    const tiles = [
-      { label: "Total XP", value: String(stats.xp), icon: Zap, color: "#ffc800" },
-      { label: pct >= 80 ? "Amazing" : "Accuracy", value: `${pct}%`, icon: Target, color: "#58cc02" },
-      { label: "Streak", value: `${streak}`, icon: Flame, color: "#ff9600" },
-    ];
     return (
-      <div className="relative flex min-h-[80dvh] flex-col items-center justify-center pb-40 text-center" data-testid="review-done">
-        {pct >= 70 && <Confetti />}
-        <ArtImage art="books" className="size-40" />
-        <h1 className="mt-2 text-[2rem] text-[#ffb100] sm:text-[2.5rem]">Review complete!</h1>
-        <p className="ui mt-2 font-semibold text-text-2">
-          {stats.right} of {queue.length} right
-        </p>
-        <ul className="mt-8 grid w-full max-w-md grid-cols-3 gap-3">
-          {tiles.map(({ label, value, icon: Icon, color }) => (
-            <li key={label} className="overflow-hidden rounded-2xl border-2" style={{ borderColor: color, background: color }}>
-              <p className="ui py-1 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white">{label}</p>
-              <p className="ui flex items-center justify-center gap-1.5 rounded-xl bg-surface py-4 text-[1.25rem] font-extrabold tabular-nums" style={{ color }}>
-                <Icon className="size-5" strokeWidth={2.5} aria-hidden /> {value}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <div className="fixed inset-x-0 bottom-0 border-t-2 border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto flex max-w-3xl flex-col-reverse gap-3 px-5 py-5 sm:flex-row sm:justify-between sm:px-6 sm:py-7">
-            <button type="button" onClick={onAgain} className="btn-duo-quiet ui h-12 px-6 text-[0.875rem]">
-              Another round
-            </button>
-            <Link href={exit} className="btn-duo ui flex h-12 items-center justify-center px-8 text-[0.9375rem] sm:w-44">
-              Continue
-            </Link>
-          </div>
-        </div>
-      </div>
+      <Stage disc={false} data-testid="review-done">
+        <SessionBar back={exit} title="" />
+        <Finish
+          icon={pct >= 0.7 ? "trophy" : "medal"}
+          hue={pct >= 0.7 ? 2 : 3}
+          celebrate={pct >= 0.7}
+          title={pct === 1 ? "A clean sheet" : "Review complete"}
+          line={`${stats.right} of ${queue.length} right`}
+          actions={
+            <>
+              <button type="button" onClick={onAgain} className={quietPill}>
+                Another round
+              </button>
+              <Link href={exit} className={pill}>
+                Continue
+                <ArrowRight className="size-4" weight="bold" aria-hidden />
+              </Link>
+            </>
+          }
+        >
+          <p className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <Tally icon="bolt">+{stats.xp} XP</Tally>
+            {streak > 0 && (
+              <Tally icon="flame">
+                {streak} {streak === 1 ? "day" : "days"} in a row
+              </Tally>
+            )}
+          </p>
+        </Finish>
+      </Stage>
     );
   }
 
   const q = queue[at];
+  const nb = notebooks.find((n) => n.id === q.nbId);
   return (
-    <div className="pb-48">
-      <div className="flex items-center gap-4 pt-2 sm:pt-4">
-        <Link href={exit} aria-label="Close" className="flex size-10 shrink-0 items-center justify-center rounded-pill text-muted transition-colors hover:bg-surface hover:text-text">
-          <X className="size-6" strokeWidth={2.5} aria-hidden />
-        </Link>
-        <div className="relative h-4 flex-1 overflow-hidden rounded-pill bg-surface-3" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Review progress">
-          <div className="h-full rounded-pill bg-duo transition-[width] duration-500 ease-out" style={{ width: `${Math.max(progress * 100, 3)}%` }}>
-            <div className="mx-2 mt-1 h-1 rounded-pill bg-white/30" />
-          </div>
-        </div>
-        <span className="ui shrink-0 text-[0.875rem] font-bold tabular-nums text-muted">
-          {at + 1}/{queue.length}
-        </span>
-      </div>
-      <div className="mx-auto mt-10 max-w-2xl sm:mt-14">
-        <LessonQuestion
-          key={q.key}
-          q={q}
-          run={run}
-          continueLabel={at === queue.length - 1 ? "Finish" : "Continue"}
-          onAnswered={(right, xp) => {
-            setAnswered(true);
-            setRun((r) => (right ? r + 1 : 0));
-            setStats((s) => ({ right: s.right + (right ? 1 : 0), xp: s.xp + xp }));
-            if (!right && !missed.has(q.id)) {
-              setMissed((m) => new Set(m).add(q.id));
-              setQueue((list) => [...list, { ...q, key: `${q.key}-again` }]);
-            }
-          }}
-          onContinue={() => {
-            setAnswered(false);
-            setAt((i) => i + 1);
-          }}
-        />
-      </div>
-    </div>
+    <Stage hue={nb ? hueFor(nb) : 0} disc={false}>
+      <SessionBar narrow back={exit} title="Review" value={progress} count={`${at + 1} of ${queue.length}`} />
+      <LessonQuestion
+        key={q.key}
+        q={q}
+        run={run}
+        continueLabel={at === queue.length - 1 ? "Finish" : "Continue"}
+        onAnswered={(right, xp) => {
+          setAnswered(true);
+          setRun((r) => (right ? r + 1 : 0));
+          setStats((s) => ({ right: s.right + (right ? 1 : 0), xp: s.xp + xp }));
+          if (!right && !missed.has(q.id)) {
+            setMissed((m) => new Set(m).add(q.id));
+            setQueue((list) => [...list, { ...q, key: `${q.key}-again` }]);
+          }
+        }}
+        onContinue={() => {
+          setAnswered(false);
+          setAt((i) => i + 1);
+        }}
+      />
+    </Stage>
   );
 }

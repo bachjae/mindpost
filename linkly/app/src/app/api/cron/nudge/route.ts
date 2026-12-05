@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const origin = process.env.APP_URL ?? "https://linkly.vercel.app";
-  const from = process.env.NUDGE_FROM ?? "Lin from Linkly <lin@linkly.app>";
+  const from = process.env.NUDGE_FROM ?? "Memo from Mindpost <lin@linkly.app>";
   const rows = ((data ?? []) as Row[]).filter((r) => r.fading > 0);
   const sent: string[] = [];
   let failed = 0;
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
         body: JSON.stringify({
           from,
           to: r.email,
-          subject: `${r.fading} reviews due in Linkly`,
+          subject: `${r.fading} reviews due in Mindpost`,
           html: emailHtml(origin, r),
           headers: { "List-Unsubscribe": `<${origin}/unsubscribe?token=${r.unsubscribe_token}>` },
         }),

@@ -1,17 +1,20 @@
 "use client";
+import { noteStudy } from "@/lib/methods";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Zap } from "lucide-react";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Checkpoint, FactCard, FlipCard, MythCard, QACard, QuickCard, TrueFalseCard, WhichCard, type CardProps, type Grade } from "@/components/feed/FeedCards";
-import { ButtonLink, Spinner } from "@/components/ui";
+import { Icon3D } from "@/components/Icon3D";
+import { Finish, pill, Tally } from "@/components/practice/Stage";
+import { Spinner } from "@/components/ui";
 import { buildFeed, feedItemId, type FeedCard } from "@/lib/feed";
 import { fx } from "@/lib/fx";
 import { applyLinkReview, applyMythReview } from "@/lib/notebook";
 import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { Rating } from "@/lib/types";
-import { cn, currentStreak, recordStudy } from "@/lib/util";
+import { currentStreak, recordStudy } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
 
 type Item = { type: "card"; card: FeedCard } | { type: "checkpoint"; key: string };
@@ -19,7 +22,7 @@ const BATCH = 12;
 const CHECK_EVERY = 10;
 const RATING: Record<Grade, Rating> = { again: 1, good: 3, easy: 4 };
 
-/** Practice: full-screen cards, one at a time. Swipe up for the next; choose, type or swipe to answer. */
+/** Practice: one card at a time, swiped, tapped or answered from the keyboard. */
 export default function FeedPage() {
   return (
     <Suspense
@@ -38,14 +41,13 @@ export default function FeedPage() {
 
 function Feed() {
   const { notebooks: all, profile, updateNotebook, updateProfile, ready } = useLinkly();
-  // ?nb=<id> keeps practice to one notebook.
   const only = useSearchParams().get("nb");
   const notebooks = useMemo(() => (only ? all.filter((n) => n.id === only) : all), [all, only]);
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
   const [score, setScore] = useState({ answered: 0, right: 0, xp: 0, run: 0 });
-  // A one-time hint on how practice works, until the first answer.
   const [coach, setCoach] = useState(false);
+
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read a per-device flag after mount
@@ -64,6 +66,7 @@ function Feed() {
       /* fine */
     }
   }, [coach, score.answered]);
+
   const seenRef = useRef(new Set<string>());
   const madeRef = useRef(0);
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
@@ -73,7 +76,6 @@ function Feed() {
     booksRef.current = notebooks;
   });
 
-  // Cards are made a batch at a time, from the notebooks as they are now (so a card just answered moves back).
   const more = useCallback(() => {
     const cards = buildFeed(booksRef.current, profile, { seed, count: BATCH, offset: madeRef.current, seen: seenRef.current });
     if (!cards.length) return;
@@ -89,17 +91,14 @@ function Feed() {
   }, [profile, seed]);
 
   useEffect(() => {
-    // The first batch once the notebooks are loaded.
     if (ready && madeRef.current === 0) more();
   }, [ready, more]);
 
-  // Material still being written when practice opened (a brand-new notebook): start as soon as there is some.
   const total = notebooks.reduce((n, nb) => n + (nb.flashcards?.length ?? 0) + (nb.quiz?.length ?? 0) + nb.maps.reduce((k, m) => k + m.links.length, 0), 0);
   useEffect(() => {
     if (ready && total > 0 && items.length === 0) more();
   }, [ready, total, items.length, more]);
 
-  // Which card fills the screen; top up before it runs out.
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -129,7 +128,6 @@ function Feed() {
     return () => window.removeEventListener("keydown", onKey);
   }, [next]);
 
-  /** Count an answer for this sitting. Returns the bonus points a run of right answers adds. */
   const count = (right: boolean) => {
     const bonus = right ? Math.min(5, Math.max(0, score.run - 1)) : 0;
     setScore((s) => ({ answered: s.answered + 1, right: s.right + (right ? 1 : 0), xp: s.xp + xpFor(right, s.run), run: right ? s.run + 1 : 0 }));
@@ -148,7 +146,7 @@ function Feed() {
         updatedAt: now.toISOString(),
         flashcards: (cur.flashcards ?? []).map((c) => (c.id === card.cardId ? { ...c, card: schedule(c.card, rating, now) } : c)),
       }));
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }));
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }), "cards", [{ id: card.cardId, right }]));
       return;
     }
     if (card.kind !== "flip" && card.kind !== "truefalse") return;
@@ -158,7 +156,7 @@ function Feed() {
       starsLit = r.starsLit;
       return r.nb;
     });
-    updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, starsLit, xp }));
+    updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, starsLit, xp }), card.kind === "flip" ? "cards" : "truefalse", [{ id: card.linkId, right }]));
   };
 
   const onAnswer: CardProps["onAnswer"] = (card, right) => {
@@ -171,11 +169,10 @@ function Feed() {
         busted = r.busted;
         return r.nb;
       });
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, mythsBusted: busted ? 1 : 0, xp }));
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, mythsBusted: busted ? 1 : 0, xp }), "truefalse", [{ id: card.mythId, right }]));
     } else updateProfile((p) => recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }));
   };
 
-  // Quick questions schedule and record themselves; here they only count towards this sitting.
   const onQuick: CardProps["onQuick"] = (_card, right) => void count(right);
 
   const streak = currentStreak(profile);
@@ -185,60 +182,68 @@ function Feed() {
   return (
     <AppShell immersive>
       {empty ? (
-        <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-          {making ? (
-            <>
-              <Spinner className="size-6" />
-              <h1 className="text-[1.75rem] leading-tight">Writing your cards…</h1>
-              <p className="max-w-xs text-text-2">Practice starts as soon as the first ones are ready.</p>
-            </>
-          ) : (
-            <>
-              <h1 className="text-[1.75rem] leading-tight">Practice starts with your notes.</h1>
-              <p className="max-w-xs text-text-2">Add some notes and Linkly turns them into questions and cards.</p>
-              <ButtonLink href="/new" size="lg">
-                Add notes
-              </ButtonLink>
-            </>
-          )}
-        </div>
+        making ? (
+          <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+            <Icon3D name="cards" className="size-28" />
+            <h1 className="text-[2.25rem]">Writing your cards</h1>
+            <p className="max-w-xs text-[1rem] text-text-2">Practice starts as soon as the first ones arrive.</p>
+            <Spinner className="size-5 text-text-2" />
+          </div>
+        ) : (
+          <div className="plain mx-auto flex h-full max-w-2xl flex-col px-5">
+            <Finish
+              icon="cards"
+              hue={4}
+              title="Practice starts with your notes"
+              line="Add some and Mindpost turns them into cards and questions."
+              actions={
+                <Link href="/new" className={pill}>
+                  Add notes
+                </Link>
+              }
+            />
+          </div>
+        )
       ) : (
         <div className="relative h-full">
-          <h1 className="sr-only">Practice</h1>
-          {/* This sitting, always in view: points, the run of right answers, the streak */}
-          <div className={cn("ui pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center", coach && "hidden")}>
-            <span className="flex items-center gap-3 rounded-pill border border-border bg-surface/90 px-4 py-1.5 text-[0.8125rem] font-medium backdrop-blur" role="status" aria-label={`${score.xp} points this sitting`}>
-              <span className="flex items-center gap-1 tabular-nums">
-                <Zap className="size-3.5 fill-hl-yellow text-warn" strokeWidth={2} aria-hidden /> {score.xp} XP
-              </span>
-              {score.run >= 2 && (
-                <>
-                  <span className="h-3 w-px bg-border" aria-hidden />
-                  <span key={score.run} className="animate-bump tabular-nums text-good">
-                    {score.run} in a row
-                  </span>
-                </>
-              )}
-              <span className="h-3 w-px bg-border" aria-hidden />
-              <span className="flex items-center gap-1 tabular-nums">
-                <Flame className={cn("size-3.5", streak > 0 && "fill-flame text-flame")} strokeWidth={2} aria-hidden /> {streak}
-              </span>
-            </span>
-          </div>
-          {coach && (
-            <div className="ui pointer-events-none absolute inset-x-0 top-1.5 z-10 flex justify-center px-4">
-              <p className="animate-rise max-w-sm rounded-2xl bg-ink px-4 py-2 text-center text-[0.8125rem] leading-snug text-on-primary sm:max-w-none">
-                <span className="sm:hidden">Swipe up for the next card. On flip cards, swipe right if you knew it, left if not.</span>
-                <span className="hidden sm:inline">Answer the card, then ↓ for the next. Flip cards: space shows the answer, → knew it, ← didn&apos;t.</span>
+          <h1 className="sr-only">Flashcards</h1>
+          {/* How to use it, until the first answer; then the score so far. */}
+          <div className="ui pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4 low:top-1.5">
+            {coach ? (
+              <p className="frost dock animate-rise max-w-full rounded-full px-4 py-2 text-center text-[0.8125rem] text-text-2">
+                <span className="sm:hidden">Swipe right if you knew it, left if not</span>
+                <span className="hidden sm:inline">Space turns a card, left and right grade it, down is next</span>
               </p>
-            </div>
-          )}
-          <div id="feed-scroller" ref={scrollerRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]" aria-label="Cards" role="feed">
+            ) : score.answered > 0 ? (
+              <span className="frost dock flex items-center gap-5 rounded-full px-4 py-1 low:py-0.5" role="status" aria-label={`${score.xp} points this sitting`}>
+                <Tally icon="bolt">{score.xp} XP</Tally>
+                {score.run >= 2 && (
+                  <span key={score.run} className="animate-bump">
+                    <Tally icon="flame">{score.run} in a row</Tally>
+                  </span>
+                )}
+              </span>
+            ) : null}
+          </div>
+
+          <div
+            id="feed-scroller"
+            ref={scrollerRef}
+            className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]"
+            aria-label="Cards"
+            role="feed"
+          >
             {items.map((it, i) => (
-              <section key={it.type === "card" ? it.card.key : it.key} className="flex h-full snap-start snap-always items-stretch justify-center px-4 pb-6 pt-14" aria-posinset={i + 1} aria-setsize={-1} role="article">
-                <div className="flex w-full max-w-md flex-col lg:max-w-lg">
+              <section
+                key={it.type === "card" ? it.card.key : it.key}
+                className="flex h-full snap-start snap-always items-stretch justify-center px-4 pb-4 pt-14 low:pt-11"
+                aria-posinset={i + 1}
+                aria-setsize={-1}
+                role="article"
+              >
+                <div className="relative isolate flex min-h-0 w-full max-w-2xl flex-col">
                   {it.type === "checkpoint" ? (
-                    <Checkpoint answered={score.answered} right={score.right} streak={streak} xp={score.xp} active={i === active} />
+                    <Checkpoint answered={score.answered} right={score.right} streak={streak} xp={score.xp} active={i === active} onNext={next} />
                   ) : (
                     renderCard(it.card, { active: i === active, onGrade, onAnswer, onQuick, onNext: next, run: score.run })
                   )}

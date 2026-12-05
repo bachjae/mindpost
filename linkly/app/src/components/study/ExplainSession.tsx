@@ -1,17 +1,23 @@
 "use client";
-// Explain it back (the Feynman technique): teach a topic from memory, then see exactly what was missing.
+// Explain it back: teach a topic from memory, then see exactly what was covered and what was left out.
+import { noteStudy } from "@/lib/methods";
 import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import { linkStatement } from "@/lib/lesson";
-import { updateMap, studyText } from "@/lib/notebook";
+import { explainRecap, addRecap } from "@/lib/learner";
+import { addStudyCards, updateMap, studyText } from "@/lib/notebook";
 import type { ExplainResult } from "@/lib/types";
 import { recordStudy } from "@/lib/util";
 import { DiagramView } from "../learn/DiagramView";
 import { topicDiagram } from "@/lib/diagram";
-import { Check } from "lucide-react";
-import { IdeaIcon } from "../learn/icons";
-import { Button, ButtonLink, EmptyState, Label, Ring, Spinner } from "../ui";
+import Link from "next/link";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { useToast } from "../Toast";
+import { Art3D, hueFor } from "../Art3D";
+import { artFor } from "../NotebookArt";
+import { Finish, pill, quietPill, Stage, textButton } from "../practice/Stage";
+import { Ring, Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
 import { SessionBar } from "./SessionBar";
 
@@ -25,12 +31,24 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
   const [result, setResult] = useState<ExplainResult | null>(null);
   const [showDiagram, setShowDiagram] = useState(false);
   const [round, setRound] = useState(1);
+  const [kept, setKept] = useState(false);
+  const toast = useToast();
 
   if (!nb || !map) {
     return (
-      <EmptyState title="Topic not found" body="It may have been deleted.">
-        <ButtonLink href="/home">Back to the library</ButtonLink>
-      </EmptyState>
+      <Stage disc={false}>
+        <SessionBar back="/home" title="" />
+        <Finish
+          icon="folder"
+          title="Topic not found"
+          line="It may have been deleted."
+          actions={
+            <Link href="/home" className={pill}>
+              Back to the library
+            </Link>
+          }
+        />
+      </Stage>
     );
   }
 
@@ -47,8 +65,9 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         explanation: text.trim(),
       });
       const r: ExplainResult = { ...out, score: Math.round(out.score), at: new Date().toISOString(), text: text.trim() };
-      updateNotebook(nbId, (cur) => updateMap(cur, mapId, (m) => ({ ...m, explain: r })));
-      updateProfile((p) => recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }));
+      updateNotebook(nbId, (cur) => addRecap(updateMap(cur, mapId, (m) => ({ ...m, explain: r })), explainRecap(r, map.title)));
+      setKept(false);
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }), "explain", map.links.map((l) => ({ id: l.id }))));
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -57,131 +76,154 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
     }
   };
 
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-
   if (result) {
     const gaps = result.missing.length + result.incorrect.length;
     return (
-      <div className="mx-auto max-w-xl space-y-5">
-        <SessionBar back={`/nb/${nbId}/study`} title={`Explain · ${map.title}`} />
-        <header className="sheet p-5">
-          <div className="flex items-center gap-4">
-            <Ring value={result.score / 100} size={96} stroke={8} label={`Coverage ${result.score}%`}>
-              <span className="font-display text-[1.75rem] font-normal leading-none tabular-nums">{result.score}%</span>
-              <span className="ui text-[0.6875rem] text-text-2">Coverage</span>
-            </Ring>
-            <div className="min-w-0 flex-1">
-              <p className="ui text-[0.9375rem] text-text-2">{gaps === 0 ? "Full marks" : result.score >= 70 ? "Nearly there" : "Keep at it"}</p>
-              <h1 className="mt-1 text-[1.75rem] leading-tight">{gaps === 0 ? "Nothing missing." : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close.`}</h1>
+      <Stage disc={false}>
+        <SessionBar back={`/nb/${nbId}/study`} title={map.title} />
+        <div className="relative my-auto py-4">
+          <span aria-hidden className="disc -right-10 -top-4 -z-10 size-40 sm:-right-20 sm:size-64" style={{ background: `var(--pop-${hueFor(nb)})` }} />
+          <div className="frost animate-pop-in rounded-[2rem] px-5 py-6 sm:px-8 sm:py-7">
+            <header className="flex items-center gap-5 sm:gap-7">
+              <Ring value={result.score / 100} size={104} stroke={8} track="var(--track)" color="var(--orange)" label={`Coverage ${result.score}%`}>
+                <span className="serif text-[1.75rem] leading-none">{result.score}%</span>
+                <span className="ui mt-0.5 text-[0.8125rem] text-text-2">Coverage</span>
+              </Ring>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[1.75rem] sm:text-[2.25rem]">{gaps === 0 ? "Nothing missing" : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close`}</h1>
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-text-2">{result.feedback}</p>
+              </div>
+            </header>
+
+            <div className="mt-5 divide-y divide-border border-t border-border [&>section]:py-4">
+              {result.incorrect.length > 0 && (
+                <section>
+                  <h2 className="text-[1rem]">Not quite right</h2>
+                  <ul className="mt-2 space-y-2.5">
+                    {result.incorrect.map((x, i) => (
+                      <li key={i} className="flex gap-3 text-[0.9375rem] leading-snug">
+                        <XCircle weight="fill" aria-hidden className="size-5 shrink-0 text-miss-text" />
+                        <span className="min-w-0">
+                          {x.fix} <span className="text-text-2">You said: {x.said}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {result.missing.length > 0 && (
+                <section>
+                  <h2 className="text-[1rem]">You left out</h2>
+                  <ul className={result.missing.length > 3 ? "mt-2 grid gap-x-8 gap-y-3 sm:grid-cols-2" : "mt-2 space-y-2.5"}>
+                    {result.missing.map((x, i) => (
+                      <li key={i} className="min-w-0 text-[0.9375rem] leading-snug">
+                        <span className="font-medium">{x.idea}</span>
+                        <span className="mt-0.5 line-clamp-3 text-[0.875rem] text-text-2" title={x.fix}>
+                          {x.fix}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {result.covered.length > 0 && (
+                <section>
+                  <h2 className="text-[1rem]">You explained</h2>
+                  <ul className="ui mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[0.9375rem] text-duo-text">
+                    {result.covered.map((c) => (
+                      <li key={c} className="inline-flex items-center gap-1.5">
+                        <CheckCircle weight="fill" aria-hidden className="size-5 shrink-0" /> {c}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {result.followUp && (
+                <section>
+                  <h2 className="text-[1rem]">Try this next</h2>
+                  <p className="mt-1 text-[0.9375rem] leading-relaxed text-text-2">{result.followUp}</p>
+                </section>
+              )}
             </div>
           </div>
-          <p className="mt-4 text-[0.9375rem] text-text-2">{result.feedback}</p>
-        </header>
+        </div>
 
-        {result.incorrect.length > 0 && (
-          <section>
-            <Label className="!text-text">Not quite right</Label>
-            <ul className="sheet mt-2 divide-y divide-border px-4">
-              {result.incorrect.map((x, i) => (
-                <li key={i} className="py-3">
-                  <p className="text-text-2"><span className="hl hl-pink">{x.said}</span></p>
-                  <p className="mt-1">{x.fix}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {result.missing.length > 0 && (
-          <section>
-            <Label className="!text-text">You left out</Label>
-            <ul className="mt-2 space-y-2">
-              {result.missing.map((x, i) => (
-                <li key={i} className="sheet flex gap-3 p-3.5">
-                  <IdeaIcon item={{ label: x.idea, detail: x.fix }} className="mt-0.5 size-5 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="ui block text-[0.9375rem] font-semibold">{x.idea}</span>
-                    <span className="mt-0.5 block text-[0.9375rem] leading-snug text-text-2">{x.fix}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {result.covered.length > 0 && (
-          <section>
-            <Label>You explained</Label>
-            <ul className="ui mt-2 flex flex-wrap gap-1.5">
-              {result.covered.map((c) => (
-                <li key={c} className="flex items-center gap-1 rounded-pill bg-hl-green px-3 py-1.5 text-[0.8125rem] font-medium text-ink">
-                  <Check className="size-3" strokeWidth={3} aria-hidden /> {c}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {result.followUp && (
-          <p className="sheet p-4 text-[1.0625rem] font-medium">
-            <span className="label mb-1 block">Try this next</span>
-            {result.followUp}
-          </p>
-        )}
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <div className="flex shrink-0 flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
           {gaps > 0 && (
-            <Button
-              variant="duo"
-              size="lg"
+            <button
+              type="button"
               onClick={() => {
                 setResult(null);
                 setText("");
                 setRound((r) => r + 1);
               }}
+              className={pill}
             >
               Explain it again
-            </Button>
+            </button>
           )}
-          <ButtonLink href={`/nb/${nbId}/study`} variant={gaps > 0 ? "secondary" : "primary"}>
-            Done
-          </ButtonLink>
-          <ButtonLink href={`/nb/${nbId}/ask?q=${encodeURIComponent(result.missing[0] ? `Explain ${result.missing[0].idea} to me` : `Quiz me on ${map.title}`)}`} variant="ghost">
-            Talk it through
-          </ButtonLink>
+          {gaps > 0 && (
+            <button
+              type="button"
+              disabled={kept}
+              onClick={() => {
+                const { cards } = explainRecap(result, map.title);
+                updateNotebook(nbId, (cur) => addStudyCards({ ...cur, recaps: (cur.recaps ?? []).map((x) => (x.at === result.at ? { ...x, kept: true } : x)) }, cards));
+                setKept(true);
+                toast(cards.length === 1 ? "Card added." : `${cards.length} cards added.`, "good");
+              }}
+              className={quietPill}
+            >
+              {kept ? "Gaps are in your flashcards" : "Keep the gaps as cards"}
+            </button>
+          )}
+          <div className="flex items-center justify-center sm:ml-auto">
+            <Link
+              href={result.missing[0] ? `/nb/${nbId}/ask?q=${encodeURIComponent(`Explain ${result.missing[0].idea} to me`)}` : `/nb/${nbId}/ask?mode=drill&q=${encodeURIComponent(map.title)}`}
+              className={textButton}
+            >
+              Talk it through
+            </Link>
+            <Link href={`/nb/${nbId}/study`} className={gaps > 0 ? textButton : pill}>
+              Done
+            </Link>
+          </div>
         </div>
-      </div>
+      </Stage>
     );
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <SessionBar back={`/nb/${nbId}/study`} title={`Explain it back${round > 1 ? ` · attempt ${round}` : ""}`} />
-      <header className="space-y-2">
-        <Label>Teach it from memory</Label>
-        <h1 className="text-[1.75rem] leading-tight">{map.title}</h1>
-        <p className="text-text-2">No peeking. Say what each idea is and how they connect.</p>
-      </header>
-      <AnswerField value={text} onChange={setText} rows={6} autoFocus disabled={busy} label="Your explanation" placeholder="Start with the big idea, then walk through it step by step." />
-      {error && (
-        <p role="alert" className="ui rounded-2xl bg-bad-soft p-3 text-[0.875rem] font-medium text-bad">
-          {error}
-        </p>
-      )}
-      <Button variant="duo" size="lg" onClick={() => void submit()} disabled={busy || !text.trim()} className="w-full">
-        {busy ? <Spinner /> : null} Find my gaps
-      </Button>
-      <div className="ui flex items-center justify-between text-[0.8125rem] text-text-2">
-        <span className="tabular-nums">{words} words</span>
-        <button type="button" className="h-10 rounded-pill border border-border bg-surface px-4 font-medium hover:text-text" onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
+    <Stage hue={hueFor(nb)}>
+      <SessionBar back={`/nb/${nbId}/study`} title={round > 1 ? `Explain it back, attempt ${round}` : "Explain it back"} />
+      <div className="animate-rise my-auto py-4 low:py-1">
+        <div className="flex items-center gap-4">
+          <Art3D name={artFor(nb)} eager className="size-16 shrink-0 sm:size-20 low:size-14" />
+          <div className="min-w-0">
+            <h1 className="text-[2rem] sm:text-[2.5rem] low:text-[1.75rem]">{map.title}</h1>
+            <p className="mt-1.5 text-[0.9375rem] text-text-2">Say what each idea is and how they connect, without looking.</p>
+          </div>
+        </div>
+        <AnswerField value={text} onChange={setText} rows={6} autoFocus disabled={busy} label="Your explanation" placeholder="Start anywhere, as if to someone new to it" className="mt-6 low:mt-4" />
+        {error && (
+          <p role="alert" className="ui mt-3 px-1 text-[0.9375rem] text-miss-text">
+            {error}
+          </p>
+        )}
+        {showDiagram && (
+          <div className="lens quiet mt-4 rounded-[1.75rem] p-3">
+            <DiagramView diagram={topicDiagram(map)} compact titled={false} />
+          </div>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-row-reverse flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2">
+        <button type="button" onClick={() => void submit()} disabled={busy || !text.trim()} className={`${pill} max-sm:w-full`}>
+          {busy ? <Spinner /> : null} Find my gaps
+        </button>
+        <button type="button" className={`${textButton} max-sm:w-full sm:-ml-3.5`} onClick={() => setShowDiagram((v) => !v)} aria-expanded={showDiagram}>
           {showDiagram ? "Hide diagram" : "Peek at diagram"}
         </button>
       </div>
-      {showDiagram && (
-        <div className="sheet p-3">
-          <DiagramView diagram={topicDiagram(map)} compact titled={false} />
-        </div>
-      )}
-    </div>
+    </Stage>
   );
 }

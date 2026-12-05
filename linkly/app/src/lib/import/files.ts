@@ -13,7 +13,7 @@ export class FileImportError extends Error {
 }
 
 const SCANNED_PDF_ERROR =
-  "This PDF looks like scanned images. Add photos of the pages instead (Photo of notes) so Linkly can read them.";
+  "This PDF looks like scanned images. Add photos of the pages instead (Photo of notes) so Mindpost can read them.";
 
 function decodeXml(s: string): string {
   return s

@@ -95,6 +95,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           longestStreak: Math.max(p.longestStreak, localProfile.longestStreak),
           lastStudyDay: [p.lastStudyDay, localProfile.lastStudyDay].filter(Boolean).sort().pop() ?? null,
           days: { ...localProfile.days, ...p.days },
+          methods: p.methods ?? localProfile.methods,
+          lastMethod: { ...localProfile.lastMethod, ...p.lastMethod },
         };
         await sb.from("profiles").upsert({ user_id: s.user.id, data: p, email_nudges: p.emailNudges });
         await idb.del(PROFILE_KEY);
