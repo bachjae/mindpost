@@ -31,6 +31,8 @@ export interface PlatePart {
   optional?: boolean;
   /** Drawn by the art itself (a curve, a country): no dot at its point. */
   bare?: boolean;
+  /** Colour of its name, matching the line it names (1-3; none = ink). */
+  tone?: number;
 }
 
 export interface Plate {
@@ -50,6 +52,8 @@ export interface Plate {
   art?: (m: ArtMap) => ReactNode;
   /** Names sit next to their parts (maps, graphs, geometry) instead of in the margins. */
   inline?: boolean;
+  /** Points along the drawn lines, in box units: inline names keep off them. */
+  ink?: [number, number][];
 }
 
 const SERVIER = "Servier Medical Art, CC BY 3.0";

@@ -16,9 +16,9 @@ type Idea = { label: string; detail: string };
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 const NONE = /$^/;
 
-function entry(id: string, label: string, detail: string, x: number, y: number, ideas: Idea[], bare = false): PlateEntry {
+function entry(id: string, label: string, detail: string, x: number, y: number, ideas: Idea[], bare = false, tone?: number): PlateEntry {
   const item = ideas.findIndex((i) => norm(i.label) === norm(label));
-  return { part: { id, name: label, about: detail, match: NONE, x, y, bare }, label, detail: detail || (item >= 0 ? ideas[item].detail : ""), item };
+  return { part: { id, name: label, about: detail, match: NONE, x, y, bare, tone }, label, detail: detail || (item >= 0 ? ideas[item].detail : ""), item };
 }
 
 function plateOf(id: string, title: string, box: Plate["box"], credit: string, art: Plate["art"]): Plate {
@@ -122,7 +122,7 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     }
     if (best < 0) return;
     const name = f.label.trim() || `y = ${pretty(f.expr)}`;
-    entries.push(entry(`f${k}`, name, f.detail || (f.label.trim() ? `y = ${pretty(f.expr)}` : ""), px(xs[best]), py(samples[k][best]), ideas, true));
+    entries.push(entry(`f${k}`, name, f.detail || (f.label.trim() ? `y = ${pretty(f.expr)}` : ""), px(xs[best]), py(samples[k][best]), ideas, true, k % 4 || undefined));
   });
 
   const shapes: ReactNode[] = [];
@@ -226,7 +226,9 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       </g>
     );
   };
-  return { plate: plateOf("plot", title, [0, 0, W, H], "", art), entries };
+  const ink: [number, number][] = [];
+  samples.forEach((ys) => ys.forEach((y, i) => i % 3 === 0 && Number.isFinite(y) && inY(y) && ink.push([px(xs[i]), py(y)])));
+  return { plate: { ...plateOf("plot", title, [0, 0, W, H], "", art), ink }, entries };
 }
 
 // ---------------------------------------------------------------- geometry
@@ -270,6 +272,15 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   const entries: PlateEntry[] = [];
   const shapes: ReactNode[] = [];
   const texts: { x: number; y: number; t: string }[] = [];
+  const ink: [number, number][] = [];
+  const trace = (ax: number, ay: number, bx: number, by: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
+    for (let i = 0; i <= n; i++) {
+      const x = ax + ((bx - ax) * i) / n;
+      const y = ay + ((by - ay) * i) / n;
+      if (x >= 0 && x <= W && y >= 0 && y <= H) ink.push([x, y]);
+    }
+  };
   // Where a whole line crosses the frame.
   const extend = (p: { x: number; y: number }, q: { x: number; y: number }, both: boolean) => {
     const dx = q.x - p.x;
@@ -278,19 +289,33 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     const n = Math.hypot(dx, dy) || 1;
     const e = { x: p.x + (dx / n) * far, y: p.y + (dy / n) * far };
     const s = both ? { x: p.x - (dx / n) * far, y: p.y - (dy / n) * far } : p;
+    trace(px(s.x), py(s.y), px(e.x), py(e.y));
     return `M${px(s.x)} ${py(s.y)}L${px(e.x)} ${py(e.y)}`;
   };
+  let tones = 0;
   v.lines.forEach((l, i) => {
     const pts = l.through.map(get).filter((p) => !!p);
     const named = l.label.trim();
+    // A side with its own meaning (sin θ, the hypotenuse) gets a colour, and so does its name.
+    const tone = named && l.detail.trim() && l.kind === "segment" ? (tones++ % 3) + 1 : 0;
     const tell = (x: number, y: number) => {
       if (!named) return;
-      if (l.detail.trim()) entries.push(entry(`l${i}`, named, l.detail, x, y, ideas, true));
+      if (l.detail.trim()) entries.push(entry(`l${i}`, named, l.detail, x, y, ideas, true, tone || undefined));
       else texts.push({ x, y, t: named });
     };
     if ((l.kind === "segment" || l.kind === "line" || l.kind === "ray") && pts.length >= 2) {
       const [p, q] = pts;
-      shapes.push(<path key={i} d={l.kind === "segment" ? `M${px(p.x)} ${py(p.y)}L${px(q.x)} ${py(q.y)}` : extend(p, q, l.kind === "line")} className="visual-ink" strokeWidth="2" fill="none" />);
+      if (l.kind === "segment") trace(px(p.x), py(p.y), px(q.x), py(q.y));
+      const whole = l.kind !== "segment";
+      shapes.push(
+        <path
+          key={i}
+          d={whole ? extend(p, q, l.kind === "line") : `M${px(p.x)} ${py(p.y)}L${px(q.x)} ${py(q.y)}`}
+          className={tone ? INK[tone] : whole ? "visual-axis" : "visual-ink"}
+          strokeWidth={tone ? 2.5 : whole ? 1.25 : 2}
+          fill="none"
+        />,
+      );
       // A side's name sits off its middle, on the side away from the figure's centre.
       const mx = (p.x + q.x) / 2;
       const my = (p.y + q.y) / 2;
@@ -300,7 +325,11 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       const sgn = (mx - cx) * nx + (my - cy) * ny >= 0 ? 1 : -1;
       tell(px(mx) + (sgn * nx * 14) / n, py(my) - (sgn * ny * 14) / n);
     } else if (l.kind === "polygon" && pts.length >= 3) {
-      shapes.push(<path key={i} d={`M${pts.map((p) => `${px(p.x)} ${py(p.y)}`).join("L")}Z`} className="visual-shape" strokeWidth="2" strokeLinejoin="round" />);
+      pts.forEach((p, j) => {
+        const q = pts[(j + 1) % pts.length];
+        trace(px(p.x), py(p.y), px(q.x), py(q.y));
+      });
+      shapes.unshift(<path key={i} d={`M${pts.map((p) => `${px(p.x)} ${py(p.y)}`).join("L")}Z`} className="visual-shape" strokeWidth="2" strokeLinejoin="round" />);
       const gx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
       const gy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
       tell(px(gx), py(gy));
@@ -308,6 +337,7 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       const c = circles.find((c) => c.l === l);
       if (!c) return;
       shapes.push(<circle key={i} cx={px(c.c.x)} cy={py(c.c.y)} r={c.r * k} className="visual-ink" strokeWidth="2" fill="none" />);
+      for (let j = 0; j < 72; j++) ink.push([px(c.c.x) + Math.cos((j / 72) * 2 * Math.PI) * c.r * k, py(c.c.y) + Math.sin((j / 72) * 2 * Math.PI) * c.r * k]);
       tell(px(c.c.x + c.r * 0.72), py(c.c.y + c.r * 0.72));
     } else if ((l.kind === "angle" || l.kind === "right_angle") && pts.length === 3) {
       const [p, o, q] = pts;
@@ -347,7 +377,7 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       ))}
     </g>
   );
-  return { plate: plateOf("geometry", title, [0, 0, W, H], "", art), entries };
+  return { plate: { ...plateOf("geometry", title, [0, 0, W, H], "", art), ink }, entries };
 }
 
 // ---------------------------------------------------------------- map
@@ -479,7 +509,9 @@ function centreOf(d: string, key: string): [number, number] {
 function mapFit(v: Visual, title: string, ideas: Idea[], world: World): PlateFit | null {
   const K = world.k;
   const byName = new Map<string, number>();
-  world.countries.forEach((c, i) => [c.n, ...c.a].forEach((n) => byName.set(norm(n), i)));
+  // Other names first, so a country's own name always wins ("China" is also an alternative name of Hong Kong).
+  world.countries.forEach((c, i) => c.a.forEach((n) => byName.has(norm(n)) || byName.set(norm(n), i)));
+  world.countries.forEach((c, i) => byName.set(norm(c.n), i));
   const find = (name: string): number[] => {
     const n = norm(name).replace(/^the /, "");
     const al = ALIAS[n];
@@ -530,12 +562,18 @@ function mapFit(v: Visual, title: string, ideas: Idea[], world: World): PlateFit
         maxY = Math.max(maxY, y + r);
       }),
     );
-  // Not too tall for a page: widen a tall view.
+  // Not too tall for a page: widen a tall view. Not a thin strip either: deepen a wide one.
   const wantW = (maxY - minY) * 1.25;
   if (maxX - minX < wantW) {
     const c = (minX + maxX) / 2;
     minX = c - wantW / 2;
     maxX = c + wantW / 2;
+  }
+  const wantH = (maxX - minX) / 2;
+  if (maxY - minY < wantH) {
+    const c = (minY + maxY) / 2;
+    minY = c - wantH / 2;
+    maxY = c + wantH / 2;
   }
   const box: Plate["box"] = [minX, minY, maxX - minX, maxY - minY];
 
@@ -567,6 +605,17 @@ function mapFit(v: Visual, title: string, ideas: Idea[], world: World): PlateFit
     entries.push(entry(`p${k}`, p.label, [p.when.trim(), p.detail].filter(Boolean).join(": "), x, y, ideas));
   });
 
+  // The routes' curves, so names keep off them (same bend as drawn below).
+  const ink: [number, number][] = [];
+  routes.forEach((r) =>
+    r.pts.slice(1).forEach((b, i) => {
+      const a = r.pts[i];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const q = [(a[0] + b[0]) / 2 + dy * 0.18, (a[1] + b[1]) / 2 - dx * 0.18 - Math.abs(dx) * 0.06];
+      for (let t = 0; t <= 1; t += 0.05) ink.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * q[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * q[1] + t * t * b[1]]);
+    }),
+  );
   const id = `map-${Math.round(minX)}-${Math.round(minY)}`;
   const art = (mm: ArtMap) => {
     const sw = 1 / mm.s;
@@ -619,7 +668,7 @@ function mapFit(v: Visual, title: string, ideas: Idea[], world: World): PlateFit
       </g>
     );
   };
-  return { plate: plateOf("map", title, box, "Map: Natural Earth", art), entries };
+  return { plate: { ...plateOf("map", title, box, "Map: Natural Earth", art), ink }, entries };
 }
 
 // ----------------------------------------------------------------

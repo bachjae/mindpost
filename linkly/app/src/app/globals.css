@@ -1000,6 +1000,9 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-c1 { stroke: #2f6f9f; @variant dark { stroke: #7fb3dc; } }
 .visual-c2 { stroke: #c0582b; @variant dark { stroke: #ec9a6f; } }
 .visual-c3 { stroke: #3f8a5a; @variant dark { stroke: #82c59a; } }
+.visual-name[data-tone="1"] { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-name[data-tone="2"] { fill: #b04f25; @variant dark { fill: #ec9a6f; } }
+.visual-name[data-tone="3"] { fill: #367a4f; @variant dark { fill: #82c59a; } }
 .visual-area { fill: rgba(47, 111, 159, 0.16); @variant dark { fill: rgba(127, 179, 220, 0.2); } }
 .visual-dash { stroke: var(--text-2); }
 .visual-angle { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { stroke: #ec9a6f; fill: rgba(236, 154, 111, 0.18); } }

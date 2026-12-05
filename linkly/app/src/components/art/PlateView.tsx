@@ -134,6 +134,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
       const x0 = (width - dw) / 2;
       const y0 = 4;
       const at = entries.map((e) => ({ x: x0 + (e.part.x - bx) * s, y: y0 + (e.part.y - by) * s }));
+      const ink = (plate.ink ?? []).map(([x, y]) => ({ x: x0 + (x - bx) * s, y: y0 + (y - by) * s }));
       const placed: { x: number; y: number; w: number; h: number }[] = [];
       const H = 18;
       const G = 8;
@@ -160,6 +161,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
           at.forEach((p, j) => {
             if (j !== i) v += over(c, { x: p.x - 7, y: p.y - 7, w: 14, h: 14 }) * 6;
           });
+          for (const p of ink) if (p.x > c.x - 2 && p.x < c.x + c.w + 2 && p.y > c.y - 1 && p.y < c.y + c.h + 1) v += 90;
           const out = Math.max(0, 2 - c.x) + Math.max(0, c.x + c.w - (width - 2)) + Math.max(0, y0 - c.y) + Math.max(0, c.y + c.h - (y0 + dh + 14));
           return v + out * 400;
         };
@@ -201,7 +203,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
     const edgeL = x0 - gap;
     const edgeR = x0 + dw + gap;
     return { mode: "wide" as const, x0, y0, dw, dh, h: dh + 12, at, side, ly, edgeL, edgeR, colL, colR };
-  }, [width, narrow, maxHeight, entries, bx, by, bw, bh, plate.inline]);
+  }, [width, narrow, maxHeight, entries, bx, by, bw, bh, plate.inline, plate.ink]);
 
   if (!layout) return <div style={{ height: 240 }} />;
   const { x0, y0, dw, dh, h, at } = layout;
@@ -250,7 +252,7 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                     </text>
                   </g>
                 ) : (
-                  <text x={b.x + 2} y={b.y + b.h / 2 + 0.5} dominantBaseline="central" fontSize={FONT - 0.5} fontWeight={on || found ? 650 : 550} className="plate-name visual-name" data-found={found || undefined}>
+                  <text x={b.x + 2} y={b.y + b.h / 2 + 0.5} dominantBaseline="central" fontSize={FONT - 0.5} fontWeight={on || found ? 650 : 550} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined}>
                     {found && "✓ "}
                     {e.label}
                   </text>
