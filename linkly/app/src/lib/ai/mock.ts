@@ -974,8 +974,16 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
 function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
   const covered: string[] = [];
   const missing: TaskOut<"explain">["missing"] = [];
+  const said = new Set(words(input.explanation).map(stem));
+  // Described without its name ("the droplets get heavy and fall as rain or snow" is precipitation): most of
+  // what the notes say about it, in at least three words.
+  const described = (desc: string) => {
+    const d = [...new Set(words(desc).map(stem))];
+    const hit = d.filter((w) => said.has(w)).length;
+    return hit >= 3 && hit / d.length >= 0.4;
+  };
   for (const c of input.concepts) {
-    if (overlap(input.explanation, c.label) > 0) covered.push(c.label);
+    if (overlap(input.explanation, c.label) > 0 || (c.description && described(c.description))) covered.push(c.label);
     else missing.push({ idea: c.label, fix: c.description || bestSentences(input.notes, c.label, 1)[0] || c.label });
   }
   for (const st of input.links) {
@@ -1000,7 +1008,12 @@ function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
 /** Demo exam: multiple choice from concept definitions, written questions from the links. */
 function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const all = input.topics.flatMap((t) => t.concepts.map((c) => ({ ...c, topic: t.title })));
-  const described = all.filter((c) => (c.description ?? "").length > 12);
+  // A description has to say something beyond the name: "Clouds are carried" would ask "_____ are carried".
+  const described = all.filter((c) => {
+    const d = stripLabel(c.description ?? "", c.label);
+    const name = new Set(words(c.label).map(stem));
+    return d.length > 12 && words(d).filter((w) => !name.has(stem(w))).length >= 3;
+  });
   const mask = (text: string, label: string) => text.replace(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____");
   const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
     const wrong = all.filter((o) => o.label !== c.label).sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11)).slice(0, 3).map((o) => o.label);
@@ -1014,14 +1027,22 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const short: TaskOut<"exam">["questions"] = input.topics.flatMap((t) =>
     t.links.map((st) => {
       let q = `Explain in your own words: ${st}.`;
+      let ends: string[] = [];
       for (const lt of LINK_TYPES) {
         const at = st.indexOf(` ${lt.verb} `);
         if (at > 0) {
-          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim());
+          ends = [st.slice(0, at).trim(), st.slice(at + lt.verb.length + 2).trim()];
+          q = whyQuestion(ends[0], lt.id, ends[1]);
           break;
         }
       }
-      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 2, true).join(" ") || `${st}.` };
+      // The model answer says what happens at each end (that is the reason), not only the line naming the link.
+      const defs = ends
+        .map((e) => t.concepts.find((c) => c.label.toLowerCase() === e.toLowerCase()))
+        .filter((c): c is (typeof t.concepts)[number] => !!c && words(stripLabel(c.description ?? "", c.label)).length >= 3)
+        .map((c) => `${c.label}: ${stripLabel(c.description!, c.label)}`.replace(/([^.!?])$/, "$1."));
+      const model = defs.length === 2 ? defs.join(" ") : bestSentences(input.notes, st, 2, true).join(" ") || `${st}.`;
+      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model };
     }),
   );
   // Two choice questions for every written one, interleaved, weak ideas first, and last paper's questions last.

@@ -169,6 +169,28 @@ describe("demo AI: study tasks", () => {
     { label: "Precipitation", description: "Droplets fall as rain." },
     { label: "Collection", description: "Water gathers in oceans." },
   ];
+  it("leaves out a choice question whose description says nothing beyond the name", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const out = await runMock("exam", { notes, title: "Water", topics: [{ title: "Water cycle", concepts: [...concepts, { label: "Clouds", description: "Clouds are carried" }], links: [] }], count: 10, weak: [] });
+    expect(out.questions.some((q) => /are carried/.test(q.prompt))).toBe(false);
+  });
+
+  it("a written question's model answer gives the reason, so a right answer gets full marks", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const ideas = [
+      { label: "Evaporation", description: "The sun heats water in oceans and lakes and turns it into water vapor that rises into the air." },
+      { label: "Condensation", description: "As water vapor rises it cools and changes into tiny droplets that form clouds." },
+      { label: "Precipitation", description: "When cloud droplets grow heavy they fall as rain, snow, sleet or hail." },
+      { label: "Runoff", description: "Water that flows over the land surface into streams and rivers and returns to the ocean." },
+    ];
+    const chain = "Evaporation leads to condensation, condensation leads to precipitation, and precipitation leads to runoff.";
+    const out = await runMock("exam", { notes: `${ideas.map((c) => `${c.label}: ${c.description}`).join("\n")}\n${chain}`, title: "Water", topics: [{ title: "Water cycle", concepts: ideas, links: ["Evaporation leads to Condensation"] }], count: 6, weak: [] });
+    const q = out.questions.find((x) => x.type === "short")!;
+    expect(q.model).toContain("cools");
+    const marks = await runMock("mark", { notes: chain, items: [{ prompt: q.prompt, model: q.model, answer: "Warm water vapor rises and cools, so it condenses into tiny droplets that form clouds." }] });
+    expect(marks.results[0].score).toBe(1);
+  });
+
   it("writes an exam with answerable choice questions and marks written answers", async () => {
     const { runMock } = await import("@/lib/ai/mock");
     const out = await runMock("exam", { notes, title: "Water", topics: [{ title: "Water cycle", concepts, links: ["Evaporation leads to Condensation"] }], count: 5, weak: [] });
@@ -187,5 +209,15 @@ describe("demo AI: study tasks", () => {
     expect(out.covered).toEqual(["Evaporation", "Condensation"]);
     expect(out.missing.map((m) => m.idea)).toEqual(["Precipitation", "Collection"]);
     expect(out.followUp).toContain("Precipitation");
+  });
+  it("counts an idea described without its name, but not one that only shares a word", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const ideas = [
+      { label: "Precipitation", description: "When cloud droplets grow heavy they fall as rain, snow, sleet or hail." },
+      { label: "Transpiration", description: "Plants absorb water through their roots and release vapor from their leaves." },
+    ];
+    const out = await runMock("explain", { notes, topic: "Water cycle", concepts: ideas, links: [], explanation: "Water vapor cools into droplets, and when the droplets get heavy they fall as rain or snow." });
+    expect(out.covered).toEqual(["Precipitation"]);
+    expect(out.missing.map((m) => m.idea)).toEqual(["Transpiration"]);
   });
 });
