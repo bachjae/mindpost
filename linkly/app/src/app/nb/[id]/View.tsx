@@ -264,7 +264,7 @@ export default function NotebookPage() {
 
       <ShareDialog notebookId={nb.id} open={share} onClose={() => setShare(false)} />
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this notebook?">
-        <p className="text-[0.9375rem] text-text-2">This removes its notes, cards, diagrams and all study progress. It can&apos;t be undone.</p>
+        <p className="text-[0.9375rem] text-text-2">This removes its notes, cards, diagrams and all study progress. It can’t be undone.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
             Cancel

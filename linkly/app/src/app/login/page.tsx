@@ -81,7 +81,7 @@ export default function LoginPage() {
 
             {!enabled ? (
               <>
-                <p className="mt-2 text-pretty text-text-2">Accounts aren&apos;t set up on this server yet. Your notes and progress are saved on this device.</p>
+                <p className="mt-2 text-pretty text-text-2">Accounts aren’t set up on this server yet. Your notes and progress are saved on this device.</p>
                 <ButtonLink href="/home" className="mt-6 h-12! w-full rounded-full">
                   Go to my notebooks
                 </ButtonLink>
@@ -137,7 +137,7 @@ export default function LoginPage() {
                 )}
 
                 <p className="mt-4 text-[0.8125rem] text-text-2">
-                  By continuing you confirm you&apos;re 18 or over and agree to the{" "}
+                  By continuing you confirm you’re 18 or over and agree to the{" "}
                   <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
                     Terms
                   </Link>{" "}

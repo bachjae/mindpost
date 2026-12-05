@@ -280,7 +280,8 @@ export default function SettingsPage() {
                     <div role="alertdialog" aria-labelledby="del-title" className="basis-full space-y-3 pt-1">
                       <h3 id="del-title">Delete everything?</h3>
                       <p className="text-[0.9375rem] text-text-2">
-                        This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type <strong className="text-text">DELETE</strong> to confirm.
+                        This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can’t be undone. Type{" "}
+                        <strong className="text-text">DELETE</strong> to confirm.
                       </p>
                       <input
                         aria-label="Type DELETE to confirm"

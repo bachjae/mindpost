@@ -136,7 +136,7 @@ export default function HomePage() {
 
         {syncError && (
           <p role="alert" className="mt-4 rounded-2xl bg-bad-soft px-4 py-3 text-[0.875rem] text-bad">
-            Couldn&apos;t sync: {syncError}. Changes are kept in this tab.
+            Couldn’t sync: {syncError}. Changes are kept in this tab.
           </p>
         )}
 

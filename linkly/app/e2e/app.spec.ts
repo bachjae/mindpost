@@ -145,7 +145,7 @@ test("written answers: answer from memory, get marked, see the answer, miss come
   if (total > 1) {
     // Giving up shows the answer and queues the card again.
     await expect(q).not.toHaveText("Writing a question");
-    await page.getByRole("button", { name: "I don't know" }).click();
+    await page.getByRole("button", { name: "I don’t know" }).click();
     await expect(page.locator('[data-verdict="incorrect"]')).toBeVisible();
     await expect(page.getByText("The answer", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
