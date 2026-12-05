@@ -355,8 +355,8 @@ Transpiration is when plants release water vapor from their leaves.`;
       topics: [{ title: "Water cycle", concepts: [{ label: "Evaporation", description: "Evaporation: the sun heats water and turns it into vapor" }, { label: "Condensation", description: "water vapor cools and forms clouds" }, { label: "Precipitation", description: "water falls from clouds as rain" }, { label: "Collection", description: "water gathers in rivers and lakes" }], links: ["Evaporation leads to Condensation"] }],
       count: 5,
       weak: [],
-      learner: DEFAULT_PROFILE.learner,
-      level: DEFAULT_PROFILE.level,
+      learner: "",
+      level: "standard",
     });
     const evap = exam.questions.find((q) => q.model.startsWith("Evaporation"))!;
     expect(evap.model).toBe("Evaporation: the sun heats water and turns it into vapor");

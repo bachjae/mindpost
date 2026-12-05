@@ -1,7 +1,7 @@
 "use client";
 // Written review session: one recall question at a time, due items first, misses loop once at the end.
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { mapQuiz, nextDue, reviewCounts, reviewQueue, type QueueItem } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
@@ -29,6 +29,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
   const [stats, setStats] = useState({ done: 0, correct: 0 });
   const [missed, setMissed] = useState<string[]>([]);
   const [stopped, setStopped] = useState(false);
+  const countedAt = useRef(-1);
 
   if (queue.length === 0) {
     const counts = reviewCounts(scope, profile);
@@ -144,11 +145,17 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
 
   const item = queue[idx];
   const itemNb = notebooks.find((n) => n.id === item.notebookId);
-  const done = (r: TutorResult) => {
+  // Counted when marked, not on Continue, so Finish right after an answer still counts it.
+  const counted = (r: TutorResult) => {
+    if (countedAt.current === idx) return;
+    countedAt.current = idx;
     setStats((s) => ({ done: s.done + 1, correct: s.correct + (r.correct ? 1 : 0) }));
+    if (!r.correct && !r.removed && r.topic) setMissed((m) => [...m, r.topic!]);
+  };
+  const done = (r: TutorResult) => {
+    counted(r);
     const k = keyOf(item);
     if (!r.correct && !r.removed) {
-      if (r.topic) setMissed((m) => [...m, r.topic!]);
       if (!retried.has(k)) {
         retried.add(k);
         setQueue((q) => [...q, item]);
@@ -159,7 +166,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
 
   return (
     <Stage hue={itemNb ? hueFor(itemNb) : 0}>
-      <SessionBar back={back} title="Review" value={idx / queue.length} count={`${idx + 1} of ${queue.length}`}>
+      <SessionBar back={back} title={nbId ? "Write it out" : "Review"} value={idx / queue.length} count={`${idx + 1} of ${queue.length}`}>
         {stats.done > 0 && (
           <button
             type="button"
@@ -171,9 +178,9 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
         )}
       </SessionBar>
       {item.kind === "link" ? (
-        <RecallCard key={`${item.linkId}-${idx}`} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} onFinished={done} onSkip={() => setIdx((i) => i + 1)} />
+        <RecallCard key={`${item.linkId}-${idx}`} nbId={item.notebookId} mapId={item.mapId} linkId={item.linkId} onFinished={done} onMarked={counted} onSkip={() => setIdx((i) => i + 1)} />
       ) : (
-        <MisconceptionCard key={`${item.mythId}-${idx}`} nbId={item.notebookId} mythId={item.mythId} onFinished={done} onSkip={() => setIdx((i) => i + 1)} />
+        <MisconceptionCard key={`${item.mythId}-${idx}`} nbId={item.notebookId} mythId={item.mythId} onFinished={done} onMarked={counted} onSkip={() => setIdx((i) => i + 1)} />
       )}
     </Stage>
   );
