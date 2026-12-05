@@ -266,7 +266,7 @@ Use 6-20 shapes. Put causes on the left or top and effects on the right or botto
 
   walkthrough: `Narrate the topic like a tutor drawing it on a whiteboard, one link at a time. The narration may be read aloud: plain sentences, no symbols.
 Order the steps so the story makes sense (causes before effects, whole before parts). Use every link id exactly once.
-intro: 1 sentence on what this map is about. Each step "say": 1-2 short sentences explaining HOW or WHY that link holds, in plain words, using the notes. outro: 1 sentence tying it together.`,
+intro: 1 sentence on what this map is about. Each step "say": 1-2 short sentences explaining HOW or WHY that link holds, in plain words, using the notes. The screen shows the link above each step, so don't restate it, and don't open with "your notes say" or similar: say it once in the intro if at all. outro: 1 sentence tying it together.`,
 
   challenge: `The app proposed the link "<source> <type> <target>" from the student's notes. The student argues it is wrong or not related.
 Judge the argument against the notes.

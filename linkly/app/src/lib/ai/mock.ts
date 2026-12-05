@@ -986,14 +986,19 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
   return { title: input.title, caption: captionFrom(input.notes, input.title), background: outdoors ? "sky" : "paper", shapes };
 }
 
-/** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
+/** Demo walkthrough: one sentence from the notes per link. The screen already shows the link as the step's
+ * title, so a step neither repeats it nor says where the sentence came from (the intro says that once),
+ * and no sentence is used for two steps. */
 function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
+  const used = new Set<string>();
   const steps = input.links.map((l) => {
-    const evidence = bestSentences(input.notes, l.statement, 1)[0];
-    return { id: l.id, say: evidence ? `${l.statement}. Your notes put it this way: "${quote(evidence)}"` : `${l.statement}.` };
+    const evidence = bestSentences(input.notes, l.statement, 3).find((x) => !used.has(x.trim().toLowerCase()));
+    if (evidence) used.add(evidence.trim().toLowerCase());
+    const line = evidence?.trim().replace(/^[-*•]\s*/, "");
+    return { id: l.id, say: line ? (/[.!?]$/.test(line) ? line : `${line}.`) : `${l.statement}.` };
   });
   return {
-    intro: `Let's walk through ${input.title} one connection at a time.`,
+    intro: `Let's walk through ${input.title} one connection at a time, using your notes.`,
     steps,
     outro: "That is the whole picture. Next, try explaining it back without looking.",
   };

@@ -203,6 +203,21 @@ describe("demo AI: study tasks", () => {
     const marks = await runMock("mark", { notes, items: [{ prompt: "How does evaporation lead to condensation?", model: "Warm vapour rises and cools into droplets.", answer: "The warm vapour rises, cools and becomes droplets" }, { prompt: "x", model: "y", answer: "no" }] });
     expect(marks.results.map((r) => r.score)).toEqual([1, 0]);
   });
+  it("walks through the links without repeating the link or saying 'your notes' on every step", async () => {
+    const { runMock } = await import("@/lib/ai/mock");
+    const water = "Evaporation: heat turns liquid water into vapour.\nCondensation: vapour cools into droplets that form clouds.\nPrecipitation: heavy droplets fall as rain.\nEvaporation leads to condensation because warm vapour rises and cools.\nCondensation leads to precipitation when the droplets grow heavy.";
+    const links = [
+      { id: "a", statement: "Evaporation leads to Condensation" },
+      { id: "b", statement: "Condensation leads to Precipitation" },
+    ];
+    const out = await runMock("walkthrough", { notes: water, title: "Water cycle", links } as never);
+    const says = out.steps.map((s) => s.say);
+    expect(says).toHaveLength(2);
+    for (const say of says) expect(say).not.toMatch(/your notes|notes say|notes put/i);
+    expect(says[0]).not.toMatch(/^Evaporation leads to Condensation/);
+    expect(new Set(says).size).toBe(2);
+    expect([out.intro, ...says].join(" ").match(/your notes/gi)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
   it("finds the gaps in an explanation", async () => {
     const { runMock } = await import("@/lib/ai/mock");
     const out = await runMock("explain", { notes, topic: "Water cycle", concepts, links: [], explanation: "Evaporation is when heat turns water into vapour, then condensation makes droplets." });
