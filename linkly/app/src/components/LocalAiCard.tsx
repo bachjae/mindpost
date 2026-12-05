@@ -37,7 +37,7 @@ export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () =>
       setOn(true);
       toast("The on-device AI is ready. Your AI features now run on this device.", "good");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't start the AI.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t start the AI.", "bad");
     }
   };
 
@@ -69,7 +69,7 @@ export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () =>
           </div>
           {s.notKept && (
             <p className="text-[0.875rem] text-text-2" role="note">
-              This browser didn&apos;t keep the download (a private window, or not enough space), so it will download again next time.
+              This browser didn’t keep the download (a private window, or not enough space), so it will download again next time.
             </p>
           )}
         </>
@@ -86,7 +86,10 @@ export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () =>
                   aria-checked={selected}
                   disabled={working}
                   onClick={() => setPick(m.key)}
-                  className={cn("block min-h-10 w-full rounded-2xl px-3 py-2 text-left text-[0.875rem] transition-colors", selected ? "bg-surface shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)]")}
+                  className={cn(
+                    "block min-h-10 w-full rounded-2xl px-3 py-2 text-left text-[0.875rem] transition-colors",
+                    selected ? "bg-surface shadow-[var(--shadow)]" : "text-text-2 hover:bg-[var(--track)]",
+                  )}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span className={cn(selected && "font-semibold text-text")}>{m.name}</span>

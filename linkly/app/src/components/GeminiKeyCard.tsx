@@ -26,7 +26,7 @@ export function GeminiKeyCard({ onChange, open, onToggle }: { onChange?: (on: bo
   const save = async () => {
     const key = draft.trim();
     setError(null);
-    if (!looksLikeKey(key)) return setError("That doesn't look like a Gemini key. It is one long run of letters and numbers, usually starting with AIza.");
+    if (!looksLikeKey(key)) return setError("That doesn’t look like a Gemini key. It is one long run of letters and numbers, usually starting with AIza.");
     setBusy(true);
     setGeminiKey(key);
     try {
@@ -45,7 +45,7 @@ export function GeminiKeyCard({ onChange, open, onToggle }: { onChange?: (on: bo
         setSaved(key);
         setDraft("");
         onChange?.(true);
-        toast("Saved. Gemini couldn't be reached just now; it will be used from the next request.");
+        toast("Saved. Gemini couldn’t be reached just now; it will be used from the next request.");
       }
     } finally {
       setBusy(false);

@@ -53,15 +53,7 @@ function applyTheme(theme: ThemeChoice) {
   }
 }
 
-export function CommandPalette({
-  open,
-  onOpenChange,
-  isFocusMode = false,
-}: {
-  open: boolean;
-  onOpenChange: (next: boolean) => void;
-  isFocusMode?: boolean;
-}) {
+export function CommandPalette({ open, onOpenChange, isFocusMode = false }: { open: boolean; onOpenChange: (next: boolean) => void; isFocusMode?: boolean }) {
   const router = useRouter();
   const { ready, notebooks, profile } = useLinkly();
   const [query, setQuery] = useState("");
@@ -127,9 +119,9 @@ export function CommandPalette({
         id: "act-review",
         group: "Go to",
         title: "Review",
-        subtitle: "Practise what is due today",
+        subtitle: "Practice what is due today",
         keywords: "review practice quiz flashcards due study today srs",
-        badge: due > 0 ? `${due} to practise` : "All done",
+        badge: due > 0 ? `${due} to practice` : "All done",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--accent)_32%,var(--border))] bg-accent-soft text-accent">
             <Zap className="size-3.5" strokeWidth={2} aria-hidden />
@@ -275,10 +267,7 @@ export function CommandPalette({
     return items
       .map((item) => ({
         item,
-        score: Math.max(
-          scoreMatch(q, item.title) * 1.2,
-          scoreMatch(q, `${item.title} ${item.subtitle ?? ""} ${item.keywords}`),
-        ),
+        score: Math.max(scoreMatch(q, item.title) * 1.2, scoreMatch(q, `${item.title} ${item.subtitle ?? ""} ${item.keywords}`)),
       }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -360,9 +349,9 @@ export function CommandPalette({
             onClick={() => onOpenChange(false)}
             className="-mr-2 flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text"
             aria-label="Close command palette"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
+          >
+            <X className="size-4" aria-hidden />
+          </button>
         </div>
 
         {/* Results */}
@@ -378,9 +367,7 @@ export function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={group} className="mb-2 last:mb-0">
-                  <div className="px-2.5 pb-1 pt-1.5 text-[0.8125rem] font-medium text-muted">
-                    {group}
-                  </div>
+                  <div className="px-2.5 pb-1 pt-1.5 text-[0.8125rem] font-medium text-muted">{group}</div>
                   <div className="space-y-0.5">
                     {groupItems.map((item) => {
                       const idx = runningIdx++;
@@ -396,25 +383,19 @@ export function CommandPalette({
                           onClick={item.onSelect}
                           className={cn(
                             "ui group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
-                            active
-                              ? "bg-surface-2 text-text"
-                              : "text-text hover:bg-surface-2/70",
+                            active ? "bg-surface-2 text-text" : "text-text hover:bg-surface-2/70",
                           )}
                         >
                           {item.icon}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[0.875rem] font-medium leading-snug">{item.title}</span>
-                            {item.subtitle && (
-                              <span className="block truncate text-[0.8125rem] text-text-2">{item.subtitle}</span>
-                            )}
+                            {item.subtitle && <span className="block truncate text-[0.8125rem] text-text-2">{item.subtitle}</span>}
                           </span>
                           {item.badge && (
                             <span
                               className={cn(
                                 "shrink-0 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium tabular-nums",
-                                item.activeState
-                                  ? "bg-primary text-on-primary"
-                                  : "bg-surface-2 text-text-2",
+                                item.activeState ? "bg-primary text-on-primary" : "bg-surface-2 text-text-2",
                               )}
                             >
                               {item.badge}

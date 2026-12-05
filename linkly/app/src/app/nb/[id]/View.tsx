@@ -2,12 +2,14 @@
 // Notes: one page to read, with the ways to study it beside it and everything else out of the way.
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Share2, Square, Trash2 } from "lucide-react";
+import { ChevronDown, Square } from "lucide-react";
+import { MoreMenu } from "@/components/MoreMenu";
+import { Trash } from "@phosphor-icons/react";
 import { hueFor } from "@/components/Art3D";
 import { AppShell } from "@/components/AppShell";
 import { Icon3D } from "@/components/Icon3D";
 import { Modal } from "@/components/Modal";
-import { NotebookHeader, NotebookMissing, quietButton } from "@/components/NotebookHeader";
+import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
 import { GuideOutline, GuideView } from "@/components/notes/GuideView";
 import { ShareDialog } from "@/components/ShareDialog";
 import { StudyPanel } from "@/components/StudyPanel";
@@ -81,7 +83,7 @@ export default function NotebookPage() {
         pending: queue(cur, cur.quiz?.length ? [] : ["quiz"]),
       }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't write the notes. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t write the notes. Try again.", "bad");
     } finally {
       setBusy(null);
       setPart("");
@@ -146,13 +148,15 @@ export default function NotebookPage() {
   const actions = (
     <>
       {!APP_BUILD && (
-        <button type="button" aria-label="Share" title="Share" className={quietButton} onClick={() => setShare(true)}>
-          <Share2 className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
+        <button
+          type="button"
+          className="press flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-medium text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text"
+          onClick={() => setShare(true)}
+        >
+          Share
         </button>
       )}
-      <button type="button" aria-label="Delete notebook" title="Delete notebook" className={cn(quietButton, "hover:text-bad")} onClick={() => setConfirmDelete(true)}>
-        <Trash2 className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
-      </button>
+      <MoreMenu label="More actions" items={[{ label: "Delete notebook", danger: true, icon: <Trash className="size-4.5" aria-hidden />, onSelect: () => setConfirmDelete(true) }]} />
     </>
   );
 
@@ -228,7 +232,12 @@ export default function NotebookPage() {
           {guide && !adding && (
             <div className="mt-3.5 flex flex-wrap gap-x-6 px-1 sm:px-2">
               {addButton}
-              <button type="button" onClick={() => void write()} disabled={busy !== null} className="inline-flex h-10 items-center gap-2 text-[0.9375rem] text-text-2 hover:text-text disabled:opacity-60">
+              <button
+                type="button"
+                onClick={() => void write()}
+                disabled={busy !== null}
+                className="inline-flex h-10 items-center gap-2 text-[0.9375rem] text-text-2 hover:text-text disabled:opacity-60"
+              >
                 {busy === "write" && <Spinner className="size-3.5" />}
                 {busy === "write" ? `Rewriting${part ? `, ${part}` : ""}…` : "Rewrite notes"}
               </button>
@@ -255,9 +264,7 @@ export default function NotebookPage() {
 
       <ShareDialog notebookId={nb.id} open={share} onClose={() => setShare(false)} />
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this notebook?">
-        <p className="text-[0.9375rem] text-text-2">
-          This removes its notes, cards, diagrams and all study progress. It can&apos;t be undone.
-        </p>
+        <p className="text-[0.9375rem] text-text-2">This removes its notes, cards, diagrams and all study progress. It can’t be undone.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
             Cancel

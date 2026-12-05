@@ -99,7 +99,7 @@ async function writeNotes(complete: Complete, input: z.infer<typeof NotesIn>, ma
     if (!problems.length) break;
     retry = { text, problem: `Those notes fall short: ${problems.join("; ")}. Write the complete notes again in the same shape.` };
   }
-  if (!best || wordCount(best.guide) < Math.min(40, sourceWords / 2)) throw new Error("The AI couldn't write notes from that. Please try again.");
+  if (!best || wordCount(best.guide) < Math.min(40, sourceWords / 2)) throw new Error("The AI couldn’t write notes from that. Please try again.");
   return best;
 }
 
@@ -116,6 +116,6 @@ async function writeTopicNotes(complete: Complete, input: TaskIn<"generate">, ma
     if (wordCount(out.guide) >= 250) break;
     retry = { text, problem: 'Far too short. Write the full 500-900 words this time, with 3-6 "## " sections, key terms and check questions.' };
   }
-  if (!best || best.notes.length < 80) throw new Error("The AI couldn't write notes for that topic. Please try again.");
+  if (!best || best.notes.length < 80) throw new Error("The AI couldn’t write notes for that topic. Please try again.");
   return best;
 }

@@ -13,7 +13,7 @@ import { fx } from "@/lib/fx";
 import { maskTerm, typable } from "@/lib/pop";
 import { SessionBar } from "@/components/study/SessionBar";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { asSentence, cn, recordStudy } from "@/lib/util";
+import { asSentence, cn, recordStudy, typeset } from "@/lib/util";
 
 /** The clock, read in handlers and timers only (never while rendering). */
 const nowMs = () => Date.now();
@@ -39,7 +39,15 @@ const shuffled = <T,>(xs: T[], rand: () => number) => {
   return a;
 };
 
-const short = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t);
+/** A long meaning is cut where a clause ends, so the tile still reads as a whole sentence; failing that, at a word. */
+const short = (t: string, n = 110) => {
+  if (t.length <= n) return t;
+  const cut = [...t.slice(0, n).matchAll(/,\s|\s(?:from|which|that|through|so|because|when|while)\s/g)]
+    .map((m) => m.index)
+    .filter((i) => i >= 40)
+    .pop();
+  return cut ? `${t.slice(0, cut).replace(/[\s,;:]+$/, "")}.` : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`;
+};
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 function Game() {
@@ -49,10 +57,7 @@ function Game() {
   const [round, setRound] = useState(0);
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
   const pool = useMemo(
-    () =>
-      notebooks
-        .filter((n) => !only || n.id === only)
-        .flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
+    () => notebooks.filter((n) => !only || n.id === only).flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, only, notebooks.length],
   );
@@ -61,8 +66,8 @@ function Game() {
     const picked = shuffled(pool, rand).slice(0, PAIRS);
     return shuffled(
       picked.flatMap((p) => [
-        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: p.term, full: p.term },
-        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: asSentence(short(p.meaning)), full: asSentence(p.meaning) },
+        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: typeset(p.term), full: typeset(p.term) },
+        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: typeset(asSentence(short(p.meaning))), full: typeset(asSentence(p.meaning)) },
       ]),
       rand,
     );
@@ -116,7 +121,13 @@ function Game() {
         const finish = nowMs();
         setEnd(finish);
         const total = finish - (start ?? finish) + misses * 2000;
-        updateProfile((p) => noteStudy(recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }), "match", [...next].map((id) => ({ id }))));
+        updateProfile((p) =>
+          noteStudy(
+            recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }),
+            "match",
+            [...next].map((id) => ({ id })),
+          ),
+        );
         if (!best || total < best) {
           setBest(total);
           try {
@@ -200,7 +211,7 @@ function Game() {
           actions={
             <>
               <Link href={only ? `/feed?nb=${only}` : "/feed"} className={quietPill}>
-                Practise
+                Practice
               </Link>
               <button type="button" onClick={again} className={pill}>
                 Play again
@@ -211,7 +222,11 @@ function Game() {
       ) : (
         <div className="flex min-h-0 flex-1 flex-col justify-center pt-2">
           <ul
-            className="grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:max-h-[40rem] lg:grid-cols-4"
+            className={cn(
+              "grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-3 lg:max-h-[40rem]",
+              // Rows always come out full: 12 tiles sit 3 or 4 across, 10 sit 5 across, 8 sit 4 across, 6 sit 3 across.
+              tiles.length % 4 === 0 ? (tiles.length % 3 === 0 ? "sm:grid-cols-3 lg:grid-cols-4" : "sm:grid-cols-4") : tiles.length % 5 === 0 ? "sm:grid-cols-5" : "sm:grid-cols-3",
+            )}
             aria-label="Tiles"
           >
             {tiles.map((t) => {

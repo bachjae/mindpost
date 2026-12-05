@@ -143,7 +143,7 @@ test("review: a round of mixed questions; one answered wrong comes back at the e
       await expect(card.getByRole("status")).toContainText(/Nice|in a row/);
       right++;
     } else {
-      await card.getByRole("button", { name: "Don't know" }).first().click();
+      await card.getByRole("button", { name: "Don’t know" }).first().click();
     }
     asked.push(text);
     await card.getByRole("status").getByRole("button").click();
@@ -179,7 +179,7 @@ test("learn: the notes are read a section at a time, each followed by its questi
         await card.getByRole("button", { name: q.options[q.answer], exact: false }).first().click();
         await expect(card.getByRole("status")).toContainText("Right");
       } else {
-        await card.getByRole("button", { name: "Don't know" }).click();
+        await card.getByRole("button", { name: "Don’t know" }).click();
       }
       answered++;
       await card.getByRole("button", { name: /Next question|Next section|Finish/ }).click();

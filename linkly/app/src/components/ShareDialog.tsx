@@ -34,7 +34,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
   async function create() {
     const sb = getSupabase();
     if (!sb || !nb) {
-      setError("Sharing isn't available right now.");
+      setError("Sharing isn’t available right now.");
       return;
     }
     setBusy(true);
@@ -53,22 +53,13 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Couldn't copy. Select the link and copy it manually.");
+      setError("Couldn’t copy. Select the link and copy it manually.");
     }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-title"
-        className="sheet animate-pop-in w-full max-w-md space-y-4 border border-border-strong/60 p-6 shadow-2xl"
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="sheet animate-pop-in w-full max-w-md space-y-4 border border-border-strong/60 p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="emblem-hue flex size-9 shrink-0 items-center justify-center rounded-xl">
@@ -81,21 +72,14 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
               {nb && <p className="ui max-w-[16rem] truncate text-[0.8125rem] text-muted">{nb.title}</p>}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text">
             <X className="size-4" aria-hidden />
           </button>
         </div>
 
         {mode === "guest" ? (
           <>
-            <p className="text-[0.9375rem] leading-relaxed text-text-2">
-              Sign in to generate a read-only share snapshot for classmates.
-            </p>
+            <p className="text-[0.9375rem] leading-relaxed text-text-2">Sign in to generate a read-only share snapshot for classmates.</p>
             <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button variant="ghost" onClick={onClose}>
                 Close
@@ -107,9 +91,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
           </>
         ) : (
           <>
-            <p className="text-[0.9375rem] leading-relaxed text-text-2">
-              Classmates can view and copy this notebook&apos;s maps and notes. Your progress, answers and review schedule stay private.
-            </p>
+            <p className="text-[0.9375rem] leading-relaxed text-text-2">Classmates can view and copy this notebook’s maps and notes. Your progress, answers and review schedule stay private.</p>
             {url ? (
               <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-2/70 p-1.5 pl-3">
                 <Link2 className="size-4 shrink-0 text-muted" aria-hidden />
@@ -135,11 +117,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
                 {error}
               </p>
             )}
-            {url && (
-              <p className="ui text-[0.8125rem] text-muted">
-                Anyone with this link can view this snapshot. Subsequent edits stay private unless shared again.
-              </p>
-            )}
+            {url && <p className="ui text-[0.8125rem] text-muted">Anyone with this link can view this snapshot. Subsequent edits stay private unless shared again.</p>}
             <div className="flex justify-end border-t border-border pt-3">
               <Button variant="ghost" size="sm" onClick={onClose}>
                 Done

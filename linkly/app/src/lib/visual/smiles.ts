@@ -186,7 +186,7 @@ export function layoutMol(atoms: Atom[], bonds: Bond[]): Mol {
     let cx: number, cy: number, a0: number, start: number, dir: number;
     if (placed.length >= 2) {
       // Fused: find two placed neighbours in ring order and build on the far side of the shared edge.
-      let j = placed.find((p) => xy[ring[(p + 1) % m]]) ?? placed[0];
+      const j = placed.find((p) => xy[ring[(p + 1) % m]]) ?? placed[0];
       const k = (j + 1) % m;
       const A = xy[ring[j]]!, B = xy[ring[k]]!;
       const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;

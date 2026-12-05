@@ -10,21 +10,20 @@ export function SessionBar({
   value,
   count,
   children,
+  narrow = false,
 }: {
   back: string;
   title: string;
   value?: number;
   count?: string;
   children?: React.ReactNode;
+  /** Line the bar up with a 40rem content column. */
+  narrow?: boolean;
 }) {
   const pct = value === undefined ? 0 : Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div className={cn("z-20 -mx-2 flex shrink-0 items-center gap-4 px-2 py-2", value !== undefined && "sticky top-0 bg-bg")}>
-      <Link
-        href={back}
-        aria-label="Close"
-        className="frost flex size-10 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:text-text"
-      >
+    <div className={cn("z-20 -mx-2 flex shrink-0 items-center gap-4 px-2 py-2", value !== undefined && "sticky top-0 bg-bg", narrow && "sm:mx-auto sm:w-full sm:max-w-[40rem] sm:px-0")}>
+      <Link href={back} aria-label="Close" className="frost flex size-10 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:text-text">
         <X className="size-4.5" strokeWidth={1.85} aria-hidden />
       </Link>
       {value !== undefined ? (

@@ -12,10 +12,13 @@ import { Spinner } from "@/components/ui";
 import { callAi } from "@/lib/ai/client";
 import { topicDiagram } from "@/lib/diagram";
 import { linkStatement, walkInput, walkSteps } from "@/lib/lesson";
-import { updateMap } from "@/lib/notebook";
+import { studyText, updateMap } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { speak, speakSupported, stopSpeaking } from "@/lib/voice/speak";
-import { cn } from "@/lib/util";
+import { inSentence, linkVerb } from "@/lib/types";
+import { cn, typeset } from "@/lib/util";
+
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** One screen of the walkthrough: the opening line, one connection, or the closing line. */
 interface Page {
@@ -76,6 +79,7 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
   }, [nb, map, updateNotebook, profile]);
 
   const steps = useMemo(() => (map ? walkSteps(map, map.lesson?.walk) : []), [map]);
+  const notes = useMemo(() => (nb ? studyText(nb) : ""), [nb]);
   const pages = useMemo<Page[]>(() => {
     if (!map) return [];
     const name = (c: string) => map.concepts.find((x) => x.id === c)?.label ?? "";
@@ -84,11 +88,15 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
       ...(walk?.intro ? [{ para: 0, title: steps.length === 1 ? "One connection" : `${steps.length} connections`, text: walk.intro }] : []),
       ...steps.map((s, k) => {
         const link = map.links.find((l) => l.id === s.linkId);
-        return { para: k + 1, title: link ? linkStatement(map, link) : "", text: s.say, link: link && { from: name(link.source), to: name(link.target) } };
+        // The heading reads as a sentence ("Condensation produces clouds"), and the words under it don't open by repeating it.
+        const title = link ? `${name(link.source)} ${linkVerb(link.type)} ${inSentence(name(link.target), notes)}` : "";
+        const said = link ? s.say.replace(new RegExp(`^\\s*${esc(linkStatement(map, link))}\\.\\s*`, "i"), "") : s.say;
+        const text = said ? said.charAt(0).toUpperCase() + said.slice(1) : s.say;
+        return { para: k + 1, title, text, link: link && { from: name(link.source), to: name(link.target) } };
       }),
       { para: steps.length + 1, title: "Done", text: walk?.outro || "Now say it in your own words." },
     ];
-  }, [map, steps]);
+  }, [map, steps, notes]);
 
   if (!nb || !map) return <AppShell>{ready ? <NotebookMissing /> : null}</AppShell>;
 
@@ -124,13 +132,22 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
     <AppShell wide>
       <article className="mx-auto max-w-3xl px-5 pb-28 pt-4 sm:px-6 sm:pb-10 lg:max-w-[76rem] lg:px-12 lg:pt-8">
         <header className="mb-4 flex items-center gap-2 lg:mb-5">
-          <Link href={`/nb/${nb.id}`} aria-label="Back to notebook" className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text">
+          <Link
+            href={`/nb/${nb.id}`}
+            aria-label="Back to notebook"
+            className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text"
+          >
             <ChevronLeft className="size-5" strokeWidth={1.75} aria-hidden />
           </Link>
           <h1 className="min-w-0 flex-1 break-words text-[1.375rem] sm:text-[2.25rem]">{map.title}</h1>
           {canSpeak && steps.length > 0 && (
-            <button type="button" onClick={() => (at === null ? void read(last ? 0 : here) : stop())} aria-pressed={at !== null} className={cn(at === null ? soft : primary, "shrink-0 gap-2 px-4! text-[0.875rem]!")}>
-              {at === null ? <Volume2 className="size-6" aria-hidden /> : <Square className="size-3 fill-current" aria-hidden />}
+            <button
+              type="button"
+              onClick={() => (at === null ? void read(last ? 0 : here) : stop())}
+              aria-pressed={at !== null}
+              className={cn(at === null ? soft : primary, "shrink-0 gap-2 px-4! text-[0.875rem]!")}
+            >
+              {at === null ? <Volume2 className="size-5" aria-hidden /> : <Square className="size-3 fill-current" aria-hidden />}
               {at === null ? "Read aloud" : "Stop"}
             </button>
           )}
@@ -168,7 +185,7 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
 
                 <div aria-live="polite" className="min-h-32 flex-1 px-1 pt-3 lg:pt-5">
                   <h3 className="serif text-[1.5rem] leading-[1.12] lg:text-[1.875rem]">{now.title}</h3>
-                  <p className="mt-2.5 text-[1rem] leading-relaxed text-text lg:mt-4 lg:text-[1.0625rem]">{now.text}</p>
+                  <p className="mt-2.5 text-[1rem] leading-relaxed text-text lg:mt-4 lg:text-[1.0625rem]">{typeset(now.text)}</p>
                   {writing && (
                     <p className="mt-2 inline-flex items-center gap-1.5 text-[0.875rem] text-text-2" role="status">
                       <Spinner className="size-3" /> Writing more

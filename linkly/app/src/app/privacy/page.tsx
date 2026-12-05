@@ -21,8 +21,8 @@ export default function PrivacyPage() {
 
       <LegalSection title="Age requirement">
         <p>
-          You must be 18 or older to use Mindpost during the beta, because our AI provider&apos;s terms require adult users. Under-18s may not use it. We do not knowingly collect data from minors. If
-          we learn we have, we delete it.
+          You must be 18 or older to use Mindpost during the beta, because our AI provider’s terms require adult users. Under-18s may not use it. We do not knowingly collect data from minors. If we
+          learn we have, we delete it.
         </p>
       </LegalSection>
 
@@ -40,17 +40,17 @@ export default function PrivacyPage() {
 
       <LegalSection title="Scroll guard reminders">
         <p>
-          The apps you pick (like TikTok) are saved with your settings and only used to word the reminders. On the website, Mindpost can&apos;t see which apps you open: the &quot;catch me when I open
-          them&quot; option runs in your phone&apos;s own automation app. If you turn on reminders for a device, we store that device&apos;s push address (from your browser&apos;s push service), your
-          time zone, the reminder times, the app names, and (for guests) the dates your reviews are due, so the reminder can say how many are waiting. Turning reminders off deletes this. In the
-          Android app, if you allow usage access, the app checks which app is open on your phone so it can step in before the ones you picked. That check stays on your phone and is never sent to us.
+          The apps you pick (like TikTok) are saved with your settings and only used to word the reminders. On the website, Mindpost can’t see which apps you open: the “catch me when I open them”
+          option runs in your phone’s own automation app. If you turn on reminders for a device, we store that device’s push address (from your browser’s push service), your time zone, the reminder
+          times, the app names, and (for guests) the dates your reviews are due, so the reminder can say how many are waiting. Turning reminders off deletes this. In the Android app, if you allow
+          usage access, the app checks which app is open on your phone so it can step in before the ones you picked. That check stays on your phone and is never sent to us.
         </p>
       </LegalSection>
 
       <LegalSection title="AI processing (Google Gemini API)">
         <p>
           To extract concepts, ask and grade questions, chat, summarize, and read handwriting, Mindpost sends the relevant note text, your answers, and uploaded images (or, for a study set from a
-          topic, the topic you typed) to Google&apos;s Gemini API, which runs Google&apos;s Gemma or Gemini models. We send only what is needed for that request.
+          topic, the topic you typed) to Google’s Gemini API, which runs Google’s Gemma or Gemini models. We send only what is needed for that request.
         </p>
         <p className="mt-3 leading-relaxed text-text-2">
           So that questions and explanations fit you, a request about a notebook also carries a short note worked out from your progress in it: ideas you know or miss, mix-ups you have had, how you
@@ -60,11 +60,11 @@ export default function PrivacyPage() {
           If you run Mindpost yourself with a local model (Ollama or on-device WebGPU), that content stays on your own device and never reaches Google. Settings → About shows which AI is in use.
         </p>
         <p className="mt-3 leading-relaxed text-text-2">Uploaded files and images are processed to extract text and are not stored by Mindpost. Only the extracted text is kept in your notebook.</p>
-        <p className="mt-3 leading-relaxed text-text-2">If you add a YouTube link, the link is sent to Google&apos;s Gemini API, which reads the public video, and to YouTube to look up its title.</p>
+        <p className="mt-3 leading-relaxed text-text-2">If you add a YouTube link, the link is sent to Google’s Gemini API, which reads the public video, and to YouTube to look up its title.</p>
         <p className="mt-3 leading-relaxed text-text-2">
-          Google&apos;s handling of that content is governed by Google&apos;s Gemini API terms. <strong className="font-semibold text-text">Important:</strong> during the beta we use the free Gemini
-          tier, which may allow Google to use submitted content to improve its products. Please do not upload sensitive personal information. We plan to move to a paid Gemini tier before public launch
-          so your content is not used to train Google&apos;s models, but that has not happened yet.
+          Google’s handling of that content is governed by Google’s Gemini API terms. <strong className="font-semibold text-text">Important:</strong> during the beta we use the free Gemini tier, which
+          may allow Google to use submitted content to improve its products. Please do not upload sensitive personal information. We plan to move to a paid Gemini tier before public launch so your
+          content is not used to train Google’s models, but that has not happened yet.
         </p>
       </LegalSection>
 
@@ -79,8 +79,8 @@ export default function PrivacyPage() {
 
       <LegalSection title="Sharing">
         <p>
-          If you create a share link, anyone with the link can view that notebook&apos;s maps and notes text. They cannot see your progress, answers, or myth cards. You can remove shares by deleting
-          the notebook or your account.
+          If you create a share link, anyone with the link can view that notebook’s maps and notes text. They cannot see your progress, answers, or myth cards. You can remove shares by deleting the
+          notebook or your account.
         </p>
       </LegalSection>
 

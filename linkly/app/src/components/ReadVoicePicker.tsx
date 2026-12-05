@@ -49,7 +49,7 @@ export function ReadVoicePicker() {
         label="Reading voice"
         note={
           engine !== "natural" || !supported ? undefined : state.phase === "failed" ? (
-            "Couldn't be loaded here, so the device voice will read."
+            "Couldn’t be loaded here, so the device voice will read."
           ) : ready ? (
             "Runs on this device."
           ) : state.phase === "loading" ? (

@@ -10,6 +10,7 @@ import { cn, currentStreak } from "@/lib/util";
 import { Finish, pill, quietPill, Stage, Tally, textButton } from "../practice/Stage";
 import { MisconceptionCard, RecallCard, dueText, type TutorResult } from "./RecallCard";
 import { SessionBar } from "./SessionBar";
+import { SetReward } from "../EarnedTime";
 
 const keyOf = (i: QueueItem) => (i.kind === "link" ? i.linkId : i.mythId);
 
@@ -50,7 +51,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
                 ? `You've met today's limit for new material, which keeps tomorrow's reviews short. ${next ? `The next review comes due ${dueText(next.toISOString())}.` : ""}`
                 : next
                   ? `The next review comes due ${dueText(next.toISOString())}.`
-                  : "Add notes, or connect ideas in a notebook, and they'll show up here."
+                  : "Add notes, or connect ideas in a notebook, and they’ll show up here."
           }
           actions={
             scope.length === 0 ? (
@@ -89,7 +90,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
           icon={share >= 0.7 ? "trophy" : "medal"}
           hue={share >= 0.7 ? 2 : 3}
           celebrate={share >= 0.7}
-          title={left === 0 && !nbId ? "Today's goal is done" : stats.done && stats.correct === stats.done ? "A clean sheet" : share >= 0.7 ? "Strong work" : "Every miss is a lesson"}
+          title={left === 0 && !nbId ? "Today’s goal is done" : stats.done && stats.correct === stats.done ? "A clean sheet" : share >= 0.7 ? "Strong work" : "Every miss is a lesson"}
           line={`${stats.correct} of ${stats.done} right.${next && !left ? ` Next review ${dueText(next.toISOString())}.` : ""}`}
           actions={
             <>
@@ -104,6 +105,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
             </>
           }
         >
+          <SetReward result={stats.done ? { kind: "review", right: stats.correct, of: stats.done, cleared: left === 0 } : null} />
           {streak > 0 && (
             <p className="mt-4 flex justify-center">
               <Tally icon="flame">

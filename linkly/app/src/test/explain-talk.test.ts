@@ -10,10 +10,28 @@ const NOTES = `> **In short:** These notes cover evaporation, condensation, runo
 - **Runoff**: water that flows over the land surface into streams and rivers and returns to the ocean.`;
 
 type Msg = { role: "student" | "lin"; text: string };
-const talk = (messages: Msg[]) =>
-  runMock("chat", TASKS.chat.in.parse({ notes: NOTES, messages, mode: "explain", realAttempts: 0, allowReveal: false, goal: "" })) as Promise<TaskOut<"chat">>;
+const talk = (messages: Msg[]) => runMock("chat", TASKS.chat.in.parse({ notes: NOTES, messages, mode: "explain", realAttempts: 0, allowReveal: false, goal: "" })) as Promise<TaskOut<"chat">>;
 
 describe("Explain mode without AI", () => {
+  it("answers a two-idea question from both, without repeating a line", async () => {
+    const notes = `${NOTES}\n\nEvaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.`;
+    const r = (await runMock(
+      "chat",
+      TASKS.chat.in.parse({ notes, messages: [{ role: "student", text: "How does evaporation relate to condensation?" }], mode: "explain", realAttempts: 0, allowReveal: false, goal: "" }),
+    )) as TaskOut<"chat">;
+    expect(r.message).toMatch(/sun heats/i);
+    expect(r.message).toMatch(/tiny droplets/i);
+    expect(r.message.match(/sun heats/gi)?.length).toBe(1);
+  });
+  it("gives the two lines in the order the notes do", async () => {
+    const notes =
+      "Evaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.\nCondensation: As water vapor rises it cools and changes into tiny droplets that form clouds.";
+    const r = (await runMock(
+      "chat",
+      TASKS.chat.in.parse({ notes, messages: [{ role: "student", text: "How do evaporation and condensation connect?" }], mode: "explain", realAttempts: 0, allowReveal: false, goal: "" }),
+    )) as TaskOut<"chat">;
+    expect(r.message.indexOf("sun heats")).toBeLessThan(r.message.indexOf("tiny droplets"));
+  });
   it("answers from the line that defines the term, not the overview", async () => {
     const r = await talk([{ role: "student", text: "What is condensation?" }]);
     expect(r.message.startsWith("Condensation") || r.message.includes("tiny droplets")).toBe(true);
@@ -81,5 +99,30 @@ describe("Notes pasted as markdown, without AI", () => {
     const fronts = f.flashcards.map((c) => c.front);
     expect(fronts).toContain("What is evaporation?");
     expect(fronts.some((q) => /in short/i.test(q))).toBe(false);
+  });
+});
+
+describe("in short line", () => {
+  it("names the notes' own headings when there are more of them than defined terms", async () => {
+    const source = [
+      "Cell biology",
+      "",
+      "The nucleus",
+      "The nucleus stores DNA.",
+      "",
+      "Chloroplasts",
+      "Chloroplasts carry out photosynthesis.",
+      "",
+      "Lysosomes",
+      "Lysosomes break down waste.",
+      "",
+      "Osmosis",
+      "Osmosis is the diffusion of water across a membrane.",
+      "",
+      "Ribosomes",
+      "Ribosomes make proteins.",
+    ].join("\n");
+    const n = (await runMock("notes", TASKS.notes.in.parse({ source, kind: "notes", title: "Cell biology" }))) as TaskOut<"notes">;
+    expect(n.guide).toContain("These notes cover the nucleus, chloroplasts, lysosomes, osmosis and ribosomes.");
   });
 });

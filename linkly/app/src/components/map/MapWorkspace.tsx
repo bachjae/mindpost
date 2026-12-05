@@ -41,13 +41,7 @@ function LinkRow({ map, link, onOpen }: { map: ConceptMap; link: LinkRecord; onO
         onClick={onOpen}
         className="group flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3.5 text-left transition-all hover:border-border-strong hover:bg-surface-2/60"
       >
-        <span
-          aria-hidden
-          className={cn(
-            "self-stretch border-l-2",
-            ghost ? "border-dashed border-muted" : "border-[var(--accent,var(--ink))]",
-          )}
-        />
+        <span aria-hidden className={cn("self-stretch border-l-2", ghost ? "border-dashed border-muted" : "border-[var(--accent,var(--ink))]")} />
         <div className="min-w-0 flex-1">
           <div className="ui flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.9375rem] font-semibold leading-snug text-text">
             <span>{conceptById(map, link.source)?.label}</span>
@@ -95,9 +89,7 @@ function MapList({
       <section>
         <div className="flex items-center justify-between">
           <h3 className="text-[1rem] font-bold tracking-[-0.015em] text-text">{title}</h3>
-          <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.8125rem] text-muted">
-            {links.length}
-          </span>
+          <span className="mono rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[0.8125rem] text-muted">{links.length}</span>
         </div>
         <p className="ui mt-0.5 text-[0.8125rem] text-text-2">{hint}</p>
         <ul className="mt-2.5 space-y-2">
@@ -124,9 +116,7 @@ function MapList({
                 onClick={() => allowEditConcepts && onEditConcept(c.id)}
                 className={cn(
                   "ui flex h-9 items-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors",
-                  loose.includes(c)
-                    ? "border-dashed border-border-strong text-text-2 hover:text-text"
-                    : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
+                  loose.includes(c) ? "border-dashed border-border-strong text-text-2 hover:text-text" : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
                 )}
                 title={loose.includes(c) ? "Not connected yet" : LEVEL_LABELS[conceptLevel(map, c.id)]}
               >
@@ -135,7 +125,7 @@ function MapList({
             </li>
           ))}
         </ul>
-        {loose.length > 0 && <p className="ui mt-2 text-[0.8125rem] text-muted">A dashed idea isn&apos;t connected to anything yet.</p>}
+        {loose.length > 0 && <p className="ui mt-2 text-[0.8125rem] text-muted">A dashed idea isn’t connected to anything yet.</p>}
       </section>
       <Button variant="secondary" className="w-full" onClick={onAddLink}>
         <Plus className="size-4" aria-hidden /> Add a link
@@ -194,16 +184,12 @@ export function MapWorkspace({
     if (linkDraft?.editing) {
       setMap((m) => ({
         ...m,
-        links: m.links.map((l) =>
-          l.id === linkDraft.editing ? { ...l, source: v.source, target: v.target, type: v.type, explanation: v.explanation || undefined } : l,
-        ),
+        links: m.links.map((l) => (l.id === linkDraft.editing ? { ...l, source: v.source, target: v.target, type: v.type, explanation: v.explanation || undefined } : l)),
       }));
       setLinkDraft(null);
       return;
     }
-    const existing = map.links.find(
-      (l) => (l.source === v.source && l.target === v.target) || (l.source === v.target && l.target === v.source),
-    );
+    const existing = map.links.find((l) => (l.source === v.source && l.target === v.target) || (l.source === v.target && l.target === v.source));
     if (existing && !isGhost(existing)) {
       toast("These two are already connected. Tap the link to change it.", "info");
       setLinkDraft(null);
@@ -260,12 +246,10 @@ export function MapWorkspace({
     <>Tap one concept, then another, to connect them.</>
   ) : map.links.length === 0 ? (
     <>
-      Drag from one concept&apos;s edge to another to connect them (or tap <b>Connect</b>).
+      Drag from one concept’s edge to another to connect them (or tap <b>Connect</b>).
     </>
   ) : ghostCount > 0 && !panel ? (
-    <>
-      {ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} suggested from your notes. Select one to explain it.
-    </>
+    <>{ghostCount === 1 ? "1 dashed link is" : `${ghostCount} dashed links are`} suggested from your notes. Select one to explain it.</>
   ) : null;
 
   return (
@@ -284,13 +268,7 @@ export function MapWorkspace({
               </Link>
             )}
             {canvas && (
-              <Button
-                variant={linkMode ? "primary" : "secondary"}
-                size="sm"
-                aria-pressed={linkMode}
-                onClick={() => setLinkMode((v) => !v)}
-                title="Tap one concept, then another, to connect them"
-              >
+              <Button variant={linkMode ? "primary" : "secondary"} size="sm" aria-pressed={linkMode} onClick={() => setLinkMode((v) => !v)} title="Tap one concept, then another, to connect them">
                 <Spline className="size-3.5" aria-hidden /> {linkMode ? "Tap two concepts" : "Connect"}
               </Button>
             )}
@@ -386,9 +364,7 @@ export function MapWorkspace({
           >
             <div className="relative flex h-11 shrink-0 items-center justify-between border-b border-border/70 px-4">
               <span aria-hidden className="mx-auto h-1.5 w-10 rounded-pill bg-border-strong md:hidden" />
-              <span className="ui hidden text-[0.8125rem] font-medium text-muted md:inline">
-                {panel.kind === "tutor" ? "Quiz" : "Connection"}
-              </span>
+              <span className="ui hidden text-[0.8125rem] font-medium text-muted md:inline">{panel.kind === "tutor" ? "Quiz" : "Connection"}</span>
               <button
                 type="button"
                 onClick={() => setPanel(null)}
@@ -419,16 +395,10 @@ export function MapWorkspace({
                 <div className="space-y-4 p-5">
                   <div className="font-display text-lg font-bold leading-snug text-text">
                     {conceptById(map, panelLink.source)?.label}{" "}
-                    <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-0.5 align-middle text-[0.8125rem] font-medium text-text-2">
-                      {linkVerb(panelLink.type)}
-                    </span>{" "}
+                    <span className="ui rounded-md border border-border bg-surface-2 px-1.5 py-0.5 align-middle text-[0.8125rem] font-medium text-text-2">{linkVerb(panelLink.type)}</span>{" "}
                     {conceptById(map, panelLink.target)?.label}
                   </div>
-                  {panelLink.explanation && (
-                    <p className="read rounded-xl border border-border bg-surface-2/50 px-4 py-3 text-[0.9375rem] text-text-2">
-                      “{panelLink.explanation}”
-                    </p>
-                  )}
+                  {panelLink.explanation && <p className="read rounded-xl border border-border bg-surface-2/50 px-4 py-3 text-[0.9375rem] text-text-2">“{panelLink.explanation}”</p>}
                   {isGhost(panelLink) ? (
                     <p className="ui rounded-xl border border-border bg-surface-2/60 p-3 text-[0.8125rem] font-medium text-text-2">
                       <span className="hl rounded-[5px] px-1 py-px font-semibold text-text">New.</span> This connection was found in your notes. Explain it in your own words to lock it in.

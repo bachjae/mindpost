@@ -11,6 +11,7 @@ import { lessonLength, lessonPlan } from "@/lib/lessonPlan";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { Art3D, hueFor } from "../Art3D";
 import { artFor } from "../NotebookArt";
+import { SetReward } from "../EarnedTime";
 import { SessionBar } from "./SessionBar";
 
 export function LessonSession({ nbId }: { nbId: string }) {
@@ -61,7 +62,7 @@ export function LessonSession({ nbId }: { nbId: string }) {
                 Back to the notes
               </Link>
               <Link href={`/feed?nb=${nbId}`} className={pill}>
-                Practise
+                Practice
                 <ArrowRight className="size-4" weight="bold" aria-hidden />
               </Link>
             </>
@@ -72,6 +73,7 @@ export function LessonSession({ nbId }: { nbId: string }) {
               <Tally icon="bolt">+{score.xp} XP</Tally>
             </p>
           )}
+          <SetReward result={score.answered ? { kind: "lesson", right: score.right, of: score.answered, cleared: score.answered >= 3 } : null} />
         </Finish>
       </Stage>
     );
@@ -123,7 +125,11 @@ export function LessonSession({ nbId }: { nbId: string }) {
           </div>
           <div className="flex shrink-0 justify-end pt-2">
             <button type="button" onClick={next} className={`${pill} max-sm:w-full`}>
-              {step.questions.length ? `I've read it, ask me ${step.questions.length === 1 ? "one question" : `${step.questions.length} questions`}` : at + 1 < steps.length ? "Next section" : "Finish"}
+              {step.questions.length
+                ? `I've read it, ask me ${step.questions.length === 1 ? "one question" : `${step.questions.length} questions`}`
+                : at + 1 < steps.length
+                  ? "Next section"
+                  : "Finish"}
               <ArrowRight className="size-4" weight="bold" aria-hidden />
             </button>
           </div>

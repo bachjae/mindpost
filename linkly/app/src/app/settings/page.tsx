@@ -12,6 +12,7 @@ import { ReadVoicePicker } from "@/components/ReadVoicePicker";
 import { SpeechModelPicker } from "@/components/SpeechModelPicker";
 import { ThemePicker } from "@/components/ThemePicker";
 import { ScrollGuard } from "@/components/ScrollGuard";
+import { EarnSettingsCard } from "@/components/EarnSettings";
 import { LocalAiCard } from "@/components/LocalAiCard";
 import { GeminiKeyCard } from "@/components/GeminiKeyCard";
 import { popNow } from "@/components/PopQuiz";
@@ -98,7 +99,7 @@ export default function SettingsPage() {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full navigation prevents AppShell onboarding redirect race
       window.location.assign("/");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t delete your data. Try again.", "bad");
       setDeleting(false);
     }
   }
@@ -244,7 +245,7 @@ export default function SettingsPage() {
                     value={profile.dictation ?? "whisper"}
                     options={[
                       ["whisper", "On this device"],
-                      ["browser", "Browser's built-in"],
+                      ["browser", "Browser’s built-in"],
                     ]}
                     onChange={(v) => updateProfile((p) => ({ ...p, dictation: v }))}
                   />
@@ -260,7 +261,12 @@ export default function SettingsPage() {
             </>
           )}
 
-          {tab === "scroll-guard" && <ScrollGuard />}
+          {tab === "scroll-guard" && (
+            <>
+              <ScrollGuard />
+              <EarnSettingsCard />
+            </>
+          )}
 
           {tab === "data" && (
             <>
@@ -280,7 +286,8 @@ export default function SettingsPage() {
                     <div role="alertdialog" aria-labelledby="del-title" className="basis-full space-y-3 pt-1">
                       <h3 id="del-title">Delete everything?</h3>
                       <p className="text-[0.9375rem] text-text-2">
-                        This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can&apos;t be undone. Type <strong className="text-text">DELETE</strong> to confirm.
+                        This removes all notebooks, diagrams and progress{guest ? " from this device" : " and permanently deletes your account"}. It can’t be undone. Type{" "}
+                        <strong className="text-text">DELETE</strong> to confirm.
                       </p>
                       <input
                         aria-label="Type DELETE to confirm"

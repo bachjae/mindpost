@@ -1,7 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { schedule, retrievability, isDue, linkMastery, linkLevel, ratingFromAttempt, conceptMastery, LIT_THRESHOLD, studyPlan, questionDepth, newAllowance, examPace, fitToExam, practiceTest, daysUntilExam, litStars } from "@/lib/srs";
+import {
+  schedule,
+  retrievability,
+  isDue,
+  linkMastery,
+  linkLevel,
+  ratingFromAttempt,
+  conceptMastery,
+  LIT_THRESHOLD,
+  studyPlan,
+  questionDepth,
+  newAllowance,
+  examPace,
+  fitToExam,
+  practiceTest,
+  daysUntilExam,
+  litStars,
+} from "@/lib/srs";
 import { recordStudy, currentStreak, addDays, dayKey, isLowEffort, weekStats, asSentence, tidyQuestion } from "@/lib/util";
-import { applyLinkReview, applyMythReview, addMyth, newLink, notebookFromFlashcards, shareableCopy, copyAsNew, mapsFromExtract, normalizeNotebook, recordAsked, removeLink, setExamDate, withGhostLinks } from "@/lib/notebook";
+import {
+  applyLinkReview,
+  applyMythReview,
+  addMyth,
+  newLink,
+  notebookFromFlashcards,
+  shareableCopy,
+  copyAsNew,
+  garbledFront,
+  mapsFromExtract,
+  normalizeNotebook,
+  recordAsked,
+  removeLink,
+  setExamDate,
+  withGhostLinks,
+} from "@/lib/notebook";
 import { demoNotebook } from "@/lib/demo";
 import { runMock } from "@/lib/ai/mock";
 import { TASKS } from "@/lib/ai/schemas";
@@ -266,8 +298,16 @@ describe("notebooks", () => {
     expect(copy.id).not.toBe(nb.id);
   });
 
+  it("drops garbled cards from older generators", () => {
+    expect(garbledFront("What does mitochondrion is the organelle that produce?")).toBe(true);
+    expect(garbledFront("What does the mitochondrion produce?")).toBe(false);
+  });
+
   it("writes grammatical why-questions", () => {
-    expect(whyQuestion("Sunlight", "leads_to", "Glucose")).toBe("How does Sunlight lead to Glucose?");
+    expect(whyQuestion("Sunlight", "leads_to", "Glucose")).toBe("How does sunlight lead to glucose?");
+    expect(whyQuestion("Condensation", "produces", "Clouds", "Vapor cools into droplets that form clouds.")).toBe("How does condensation produce clouds?");
+    expect(whyQuestion("DNA", "produces", "The Krebs Cycle")).toBe("How does DNA produce the Krebs Cycle?");
+    expect(whyQuestion("Darwin", "causes", "evolution theory", "Ideas from Darwin shaped it.")).toBe("Why does Darwin cause evolution theory?");
     expect(whyQuestion("A", "is_part_of", "B")).toMatch(/^Why is A part of B\?/);
   });
 });
@@ -340,7 +380,11 @@ Transpiration: plants release water vapour from their leaves into the air.`;
   });
 
   it("grades with a hint ladder and reveals on the last rung", async () => {
-    const link = { source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" }, target: { label: "Condensation", description: "water vapor cools and forms clouds" }, type: "leads_to" as const };
+    const link = {
+      source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" },
+      target: { label: "Condensation", description: "water vapor cools and forms clouds" },
+      type: "leads_to" as const,
+    };
     const base = { mode: "link" as const, link, question: "How does evaporation lead to condensation?", notes, recentWrong: [] };
     const lazy = await runMock("grade", { ...base, answer: "idk", attempt: 1, mustReveal: false });
     expect(lazy.verdict).toBe("low_effort");
@@ -365,7 +409,11 @@ Transpiration: plants release water vapour from their leaves into the air.`;
   });
 
   it("doesn't mark bare keywords or nonsense as right", async () => {
-    const link = { source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" }, target: { label: "Condensation", description: "water vapor cools and forms clouds" }, type: "leads_to" as const };
+    const link = {
+      source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" },
+      target: { label: "Condensation", description: "water vapor cools and forms clouds" },
+      type: "leads_to" as const,
+    };
     const base = { mode: "link" as const, link, question: "How does evaporation lead to condensation?", notes, recentWrong: [], attempt: 1, mustReveal: false };
     const keywords = await runMock("grade", { ...base, answer: "condensation precipitation" });
     expect(keywords.verdict).toBe("incorrect");
@@ -392,7 +440,18 @@ Transpiration: plants release water vapour from their leaves into the air.`;
     const exam = await runMock("exam", {
       notes,
       title: "Water cycle",
-      topics: [{ title: "Water cycle", concepts: [{ label: "Evaporation", description: "Evaporation: the sun heats water and turns it into vapor" }, { label: "Condensation", description: "water vapor cools and forms clouds" }, { label: "Precipitation", description: "water falls from clouds as rain" }, { label: "Collection", description: "water gathers in rivers and lakes" }], links: ["Evaporation leads to Condensation"] }],
+      topics: [
+        {
+          title: "Water cycle",
+          concepts: [
+            { label: "Evaporation", description: "Evaporation: the sun heats water and turns it into vapor" },
+            { label: "Condensation", description: "water vapor cools and forms clouds" },
+            { label: "Precipitation", description: "water falls from clouds as rain" },
+            { label: "Collection", description: "water gathers in rivers and lakes" },
+          ],
+          links: ["Evaporation leads to Condensation"],
+        },
+      ],
       count: 5,
       weak: [],
       learner: "",
@@ -405,7 +464,11 @@ Transpiration: plants release water vapour from their leaves into the air.`;
       notes,
       items: [
         { prompt: "Why does evaporation lead to condensation?", model: "The sun heats water into vapor, which cools and forms clouds.", answer: "evaporation condensation" },
-        { prompt: "Why does evaporation lead to condensation?", model: "The sun heats water into vapor, which cools and forms clouds.", answer: "The sun heats the water so it becomes vapor that later cools into clouds" },
+        {
+          prompt: "Why does evaporation lead to condensation?",
+          model: "The sun heats water into vapor, which cools and forms clouds.",
+          answer: "The sun heats the water so it becomes vapor that later cools into clouds",
+        },
       ],
     });
     expect(marked.results[0].score).toBe(0);
@@ -416,7 +479,13 @@ Transpiration: plants release water vapour from their leaves into the air.`;
     const messages = [{ role: "student" as const, text: "What is condensation?" }];
     const first = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: false, mode: "guide" });
     expect(first.kind).not.toBe("reveal");
-    const nudge = await runMock("chat", { notes, messages: [...messages, { role: "lin", text: first.message }, { role: "student", text: "just tell me" }], realAttempts: 0, allowReveal: false, mode: "guide" });
+    const nudge = await runMock("chat", {
+      notes,
+      messages: [...messages, { role: "lin", text: first.message }, { role: "student", text: "just tell me" }],
+      realAttempts: 0,
+      allowReveal: false,
+      mode: "guide",
+    });
     expect(nudge.countsAsAttempt).toBe(false);
     const reveal = await runMock("chat", { notes, messages: [...messages, { role: "student", text: "it is when vapor gets hot" }], realAttempts: 3, allowReveal: true, mode: "guide" });
     expect(reveal.kind).toBe("reveal");
@@ -451,7 +520,12 @@ describe("visual lessons", () => {
     expect(focused.kind).toBe("cause_effect");
     expect(focused.title).toBe("Sunlight leads to Glucose");
     expect(focused.items.map((i) => i.label)).toEqual(expect.arrayContaining(["Sunlight", "Glucose"]));
-    const cycle = await runMock("diagram", { notes: "The water cycle repeats. Evaporation then condensation then rain.", title: "Water", concepts: [{ label: "Rain" }, { label: "Evaporation" }, { label: "Condensation" }], links: [] });
+    const cycle = await runMock("diagram", {
+      notes: "The water cycle repeats. Evaporation then condensation then rain.",
+      title: "Water",
+      concepts: [{ label: "Rain" }, { label: "Evaporation" }, { label: "Condensation" }],
+      links: [],
+    });
     expect(cycle.kind).toBe("cycle");
     expect(cycle.items.map((i) => i.label)).toEqual(["Evaporation", "Condensation", "Rain"]);
   });
@@ -475,10 +549,7 @@ describe("visual lessons", () => {
   });
 
   it("repairs a sloppy diagram from a small model", () => {
-    const fixed = parseTaskOutput(
-      "diagram",
-      JSON.stringify({ kind: "Cause_Effect", title: "t", items: [{ label: "A" }, { label: "B", detail: "b" }], edges: [{ from: "A", to: "B" }] }),
-    );
+    const fixed = parseTaskOutput("diagram", JSON.stringify({ kind: "Cause_Effect", title: "t", items: [{ label: "A" }, { label: "B", detail: "b" }], edges: [{ from: "A", to: "B" }] }));
     expect(fixed.kind).toBe("cause_effect");
     expect(fixed.items[0]).toEqual({ label: "A", detail: "", icon: "", parent: "", side: "left", when: "", value: "", row: 0, col: 0 });
     expect(fixed.sides).toEqual({ left: "", right: "" });
@@ -527,7 +598,7 @@ describe("baselines: chemistry trends and accounting", () => {
 
   it("trend links get prediction questions", async () => {
     const link = { source: { label: "Nuclear charge" }, target: { label: "Atomic radius" }, type: "decreases" as const };
-    expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does more Nuclear charge mean less Atomic radius?");
+    expect(whyQuestion("Nuclear charge", "decreases", "Atomic radius")).toBe("Why does more nuclear charge mean less atomic radius?");
     const q = await runMock("question", { link, notes: "", depth: "apply" });
     expect(q.question).toMatch(/^Predict/);
   });
@@ -569,16 +640,29 @@ describe("auto layout on a dense map", () => {
     const { autoLayout } = await import("@/lib/layout");
     // The shape Gemma drew for periodic trends: 7 concepts, 10 links.
     const ids = ["groups", "zeff", "shield", "radius", "ie", "en", "metal"];
-    const pairs = [["zeff", "radius"], ["zeff", "ie"], ["zeff", "en"], ["shield", "zeff"], ["shield", "radius"], ["radius", "ie"], ["ie", "en"], ["en", "metal"], ["groups", "radius"], ["groups", "zeff"]];
-    const pos = autoLayout(ids, pairs.map(([source, target]) => ({ source, target })));
+    const pairs = [
+      ["zeff", "radius"],
+      ["zeff", "ie"],
+      ["zeff", "en"],
+      ["shield", "zeff"],
+      ["shield", "radius"],
+      ["radius", "ie"],
+      ["ie", "en"],
+      ["en", "metal"],
+      ["groups", "radius"],
+      ["groups", "zeff"],
+    ];
+    const pos = autoLayout(
+      ids,
+      pairs.map(([source, target]) => ({ source, target })),
+    );
     const xs = ids.map((id) => pos.get(id)!.x);
     const ys = ids.map((id) => pos.get(id)!.y);
     const w = Math.max(...xs) - Math.min(...xs);
     const h = Math.max(...ys) - Math.min(...ys);
     expect(w).toBeGreaterThan(h);
     expect(w).toBeGreaterThan(600);
-    for (let i = 0; i < ids.length; i++)
-      for (let j = i + 1; j < ids.length; j++) expect(Math.abs(xs[i] - xs[j]) >= 189 || Math.abs(ys[i] - ys[j]) >= 89).toBe(true);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(Math.abs(xs[i] - xs[j]) >= 189 || Math.abs(ys[i] - ys[j]) >= 89).toBe(true);
   });
 });
 
@@ -680,17 +764,32 @@ describe("new pictures from the demo AI", () => {
   it("draws supply and demand as a graph, a formula as symbols, and can compose a picture", async () => {
     const { runMock } = await import("@/lib/ai/mock");
     const { TASKS } = await import("@/lib/ai/schemas");
-    const graph = await runMock("diagram", { notes: "Demand: at a lower price people buy more. Supply: at a higher price sellers offer more. Equilibrium: the price where supply equals demand.", title: "Markets", concepts: [{ label: "Demand" }, { label: "Supply" }, { label: "Equilibrium" }], links: [] });
+    const graph = await runMock("diagram", {
+      notes: "Demand: at a lower price people buy more. Supply: at a higher price sellers offer more. Equilibrium: the price where supply equals demand.",
+      title: "Markets",
+      concepts: [{ label: "Demand" }, { label: "Supply" }, { label: "Equilibrium" }],
+      links: [],
+    });
     expect(graph.kind).toBe("graph");
     expect(graph.curves.map((c) => c.shape)).toEqual(["falling", "rising"]);
     expect(TASKS.diagram.out.safeParse(graph).success).toBe(true);
 
-    const formula = await runMock("diagram", { notes: "Newton's second law: F = m × a. F is the force in newtons. m is the mass in kilograms. a is the acceleration.", title: "Second law", concepts: [{ label: "Force" }, { label: "Mass" }], links: [] });
+    const formula = await runMock("diagram", {
+      notes: "Newton's second law: F = m × a. F is the force in newtons. m is the mass in kilograms. a is the acceleration.",
+      title: "Second law",
+      concepts: [{ label: "Force" }, { label: "Mass" }],
+      links: [],
+    });
     expect(formula.kind).toBe("formula");
     expect(formula.relation).toBe("F = m × a");
     expect(formula.items.map((i) => i.value)).toEqual(["F", "m", "a"]);
 
-    const sketch = await runMock("sketch", { notes: "The sun heats the ocean. Water evaporates and forms clouds.", title: "Water", concepts: [{ label: "Sun" }, { label: "Ocean" }, { label: "Clouds" }], links: ["Sun causes Clouds"] });
+    const sketch = await runMock("sketch", {
+      notes: "The sun heats the ocean. Water evaporates and forms clouds.",
+      title: "Water",
+      concepts: [{ label: "Sun" }, { label: "Ocean" }, { label: "Clouds" }],
+      links: ["Sun causes Clouds"],
+    });
     expect(TASKS.sketch.out.safeParse(sketch).success).toBe(true);
     expect(sketch.shapes.filter((x) => x.kind === "picture")).toHaveLength(3);
     expect(sketch.shapes.some((x) => x.kind === "arrow")).toBe(true);
@@ -733,10 +832,24 @@ describe("tidyQuestion", () => {
 
 describe("demo flashcards", () => {
   it("asks 'what does X cause' only when X is a plain thing", async () => {
-    const notes = "The mitochondrion is the organelle that produces most of the cell's ATP.\nEvaporation leads to condensation, condensation leads to precipitation.\nHeat causes evaporation from lakes and oceans.";
+    const notes =
+      "The mitochondrion is the organelle that produces most of the cell's ATP.\nEvaporation leads to condensation, condensation leads to precipitation.\nHeat causes evaporation from lakes and oceans.";
     const out = await runMock("flashcards", { notes, title: "", count: 12, avoid: [], learner: "", level: "standard" } as never);
     const fronts = out.flashcards.map((c) => c.front);
     expect(fronts.join(" | ")).not.toMatch(/mitochondrion is the organelle|leads to condensation/i);
-    expect(fronts).toContain("What does Heat cause?");
+    expect(fronts).toContain("What does heat cause?");
+  });
+});
+
+import { wrongPickNote } from "@/lib/pop";
+describe("wrong pick on a which-term question", () => {
+  const notes = "- **Runoff**: water that flows over the land into rivers.\n- **The mitochondrion**: The organelle that makes most ATP";
+  it("says what the picked term means", () => {
+    expect(wrongPickNote("Which term means “As vapor rises it cools”?", "Runoff", notes)).toBe("Runoff is a different idea: water that flows over the land into rivers.");
+    expect(wrongPickNote("Which term means “x”?", "The mitochondrion", notes)).toBe("The mitochondrion is a different idea: the organelle that makes most ATP.");
+  });
+  it("stays quiet for other questions or undefined terms", () => {
+    expect(wrongPickNote("What does runoff mean?", "Runoff", notes)).toBeNull();
+    expect(wrongPickNote("Which term means “x”?", "Clouds", notes)).toBeNull();
   });
 });

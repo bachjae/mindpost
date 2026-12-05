@@ -4,11 +4,12 @@ import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
-import { recordTerm, sameAnswer, spelledRight, type PopQuestion } from "@/lib/pop";
+import { recordTerm, sameAnswer, spelledRight, wrongPickNote, type PopQuestion } from "@/lib/pop";
+import { studyText } from "@/lib/notebook";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { cn, recordStudy, tidyQuestion } from "@/lib/util";
+import { cn, recordStudy, tidyQuestion, typeset } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
-import { OptionBody, optionClass, pill, textButton, type OptionState } from "./Stage";
+import { OptionBody, optionClass, pill, ruledList, textButton, type OptionState } from "./Stage";
 
 /** Record an answer: the item is scheduled, the day counts it, and points are added. Returns the points earned. */
 export function useRecordAnswer() {
@@ -51,6 +52,7 @@ export function QuickQuestion({
   big?: boolean;
 }) {
   const record = useRecordAnswer();
+  const { getNotebook } = useLinkly();
   const [picked, setPicked] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<{ right: boolean; xp: number; gaveUp?: boolean } | null>(null);
@@ -91,17 +93,25 @@ export function QuickQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, result, autoFocus]);
 
+  const nb = getNotebook(q.nbId);
+  const pickedNote = result && !result.right && !result.gaveUp && q.kind === "choice" && picked !== null && nb ? wrongPickNote(q.question, q.options[picked], studyText(nb)) : null;
   const why =
     q.kind === "choice"
-      ? q.why
+      ? (pickedNote ?? q.why)
       : result && !result.right && typed.trim()
         ? `You wrote \u201c${typed.trim()}\u201d.`
         : result?.right && !spelledRight(typed, q.answer)
           ? `Spelled ${q.answer}.`
           : "";
-  // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
+  // The verdict and the way on share one line where they fit. Before an answer, the hint sits right under the rows.
   const after = (
-    <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>
+    <div className="flex flex-col">
+      {/* Until it's answered, the room kept for the verdict says how to answer. */}
+      {!result && big && q.kind === "choice" && (
+        <p className="ui text-center text-[0.8125rem] text-muted low:hidden">
+          Pick one<span className="hidden pointer-fine:inline"> or press 1 to {q.options.length}</span>
+        </p>
+      )}
       {result && (
         <div className="animate-pop-in flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
           <div className={cn("min-w-0 flex-1", why ? "basis-52" : "basis-36")}>
@@ -127,8 +137,11 @@ export function QuickQuestion({
     return (
       <div className="flex flex-col gap-4 low:gap-3" data-testid="quick-question" data-kind="choice">
         {/* Keep <p> first inside quick-question for E2E question lookup */}
-        <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>{tidyQuestion(q.question)}</p>
-        <ul className="flex flex-col gap-2">
+        <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>
+          {tidyQuestion(q.question)}
+        </p>
+        {/* On the large card the rows run edge to edge, numbered, like the review screen. */}
+        <ul className={big ? "-mx-5 divide-y divide-border border-y border-border sm:-mx-9" : ruledList}>
           {q.options.map((o, i) => {
             const isAnswer = i === q.answer;
             const state: OptionState = !result ? "idle" : isAnswer ? "right" : i === picked ? "wrong" : "dim";
@@ -144,9 +157,11 @@ export function QuickQuestion({
                     mark(isAnswer);
                   }}
                   data-state={state}
-                  className={optionClass(state, cn("min-h-12 px-4 py-2.5", !big && "text-[0.9375rem]"))}
+                  className={optionClass(state, big ? "px-5! sm:px-9! sm:text-[1rem]" : undefined)}
                 >
-                  <OptionBody state={state}>{o}</OptionBody>
+                  <OptionBody state={state} index={big ? i : undefined}>
+                    {typeset(o)}
+                  </OptionBody>
                 </button>
               </li>
             );
@@ -186,7 +201,7 @@ export function QuickQuestion({
           />
           <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={() => mark(false, true)} className={cn(textButton, "-ml-3.5 h-11")}>
-              Don&apos;t know
+              Don’t know
             </button>
             <button type="submit" disabled={!typed.trim()} title="Press Enter" className={cn(pill, "h-11 min-w-32")}>
               Check

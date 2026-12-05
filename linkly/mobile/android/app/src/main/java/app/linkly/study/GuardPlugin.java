@@ -64,6 +64,9 @@ public class GuardPlugin extends Plugin {
         o.put("notifications", NotificationManagerCompat.from(ctx).areNotificationsEnabled());
         o.put("enabled", prefs.enabled());
         o.put("watching", new JSArray(GuardPrefs.names(prefs.packages())));
+        prefs.rollDay();
+        o.put("earnDay", prefs.earnDay());
+        o.put("spentMs", prefs.spentMs());
         return o;
     }
 
@@ -115,7 +118,7 @@ public class GuardPlugin extends Plugin {
     }
 
     /**
-     * { enabled, apps: ["tiktok", "Duolingo"], due: [epoch ms], fresh: number }.
+     * { enabled, apps: ["tiktok", "Duolingo"], due: [epoch ms], fresh: number, earn?: {...} }.
      * Saves the settings and starts or stops the background watcher.
      */
     @PluginMethod
@@ -134,7 +137,19 @@ public class GuardPlugin extends Plugin {
             return;
         }
         Map<String, String> packages = GuardPrefs.resolve(ctx, apps);
-        new GuardPrefs(ctx).save(enabled, packages, due, call.getInt("fresh", 0));
+        GuardPrefs prefs = new GuardPrefs(ctx);
+        prefs.save(enabled, packages, due, call.getInt("fresh", 0));
+        // Earned scroll time: { on, day, gateMet, earnedMs, spentMs } (see lib/earn.ts nativeEarn).
+        JSObject earn = call.getObject("earn");
+        if (earn != null) {
+            prefs.saveEarn(
+                earn.optBoolean("on", false),
+                earn.optString("day", null),
+                earn.optBoolean("gateMet", false),
+                earn.optLong("earnedMs", 0),
+                earn.optLong("spentMs", 0)
+            );
+        }
         if (enabled && hasUsageAccess(ctx) && !packages.isEmpty()) {
             try {
                 ScrollGuardService.start(ctx);
