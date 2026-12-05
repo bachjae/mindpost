@@ -221,7 +221,14 @@ function Game() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col justify-center pt-2">
-          <ul className="grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:max-h-[40rem] lg:grid-cols-4" aria-label="Tiles">
+          <ul
+            className={cn(
+              "grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-3 lg:max-h-[40rem]",
+              // Rows always come out full: 12 tiles sit 3 or 4 across, 10 sit 5 across, 8 sit 4 across, 6 sit 3 across.
+              tiles.length % 4 === 0 ? (tiles.length % 3 === 0 ? "sm:grid-cols-3 lg:grid-cols-4" : "sm:grid-cols-4") : tiles.length % 5 === 0 ? "sm:grid-cols-5" : "sm:grid-cols-3",
+            )}
+            aria-label="Tiles"
+          >
             {tiles.map((t) => {
               const gone = matched.has(t.pair);
               const isPicked = picked === t.id;
