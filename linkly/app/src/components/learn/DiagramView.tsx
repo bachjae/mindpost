@@ -127,8 +127,10 @@ function labelSize(label: string, tw: number): number {
 }
 
 /** One idea as a picture with its name. In a quiz it stays blank until found. */
-function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; art: number }) {
+function Tile({ i, box, badge, art, row = false }: { i: number; box: Box; badge?: ReactNode; art: number; row?: boolean }) {
   const { entries, selected, select, quiz, lit } = useContext(DCtx);
+  // One type size for every tile in a figure; only a name that can't fit at it goes smaller.
+  const shared = useMemo(() => Math.max(11, Math.min(...entries.map((x) => labelSize(x.label, box.w)))), [entries, box.w]);
   const e = entries[i];
   if (!e) return null;
   const hidden = !!quiz && !quiz.found.has(i);
@@ -144,7 +146,8 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       onClick={() => select(i)}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
       className={cn(
-        "diagram-node node-card absolute flex flex-col items-center justify-center gap-1 rounded-[0.875rem] px-2 pb-1 text-center transition-[transform,box-shadow,background-color] duration-150",
+        "diagram-node node-card absolute flex items-center rounded-[0.875rem] transition-[transform,box-shadow,background-color] duration-150",
+        row ? "flex-row justify-start gap-2.5 pl-2.5 pr-3 text-left" : "flex-col justify-center gap-1 px-2 pb-1 text-center",
         hidden && "is-hidden text-muted",
         !quiz && "hover:-translate-y-px",
         selected === i && !quiz && "is-picked z-10",
@@ -169,10 +172,16 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
         </span>
       ) : (
         <>
-          <EntryArt entry={e} size={art} className="shrink-0" />
-          <span className="ui line-clamp-3 w-full font-medium leading-[1.15] tracking-[-0.01em] text-text [overflow-wrap:anywhere]" title={e.label} style={{ fontSize: labelSize(e.label, box.w) }}>
-            {e.label}
-          </span>
+          <EntryArt entry={e} size={row ? 32 : art} className="shrink-0" />
+          {row ? (
+            <span className="ui line-clamp-2 min-w-0 text-[0.84375rem] font-medium leading-[1.2] tracking-[-0.01em] text-text [overflow-wrap:break-word]" title={e.label}>
+              {e.label}
+            </span>
+          ) : (
+            <span className="ui line-clamp-3 w-full font-medium leading-[1.15] tracking-[-0.01em] text-text [overflow-wrap:break-word]" title={e.label} style={{ fontSize: Math.min(shared, labelSize(e.label, box.w)) }}>
+              {e.label}
+            </span>
+          )}
         </>
       )}
     </button>
@@ -352,7 +361,25 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
         const colH = row.length * th + (row.length - 1) * 18;
         row.forEach((i, k) => (boxes[i] = { x: c * (tw + hgap), y: (tallest - colH) / 2 + k * (th + 18), w: tw, h: th }));
       });
-      return { boxes, w: wideW, h: tallest, vertical: false };
+      return { boxes, w: wideW, h: tallest, vertical: false, row: false, bw: tw, bh: th };
+    }
+    // Top to bottom, an idea is a short card with its picture beside its name, as in a flowchart,
+    // so a long chain stays within one screen.
+    const widest = Math.max(...rows.map((r) => r.length));
+    const cw = narrow ? Math.min(156, Math.floor((width - (widest - 1) * gap) / Math.max(1, widest))) : 176;
+    if (cw >= 132 && widest * cw + (widest - 1) * gap <= width) {
+      const ch = 54;
+      let y = 0;
+      let w = 0;
+      rows.forEach((row, r) => {
+        const rowW = row.length * cw + (row.length - 1) * gap;
+        w = Math.max(w, rowW);
+        row.forEach((i, k) => (boxes[i] = { x: k * (cw + gap), y, w: cw, h: ch, ...{ rowW } } as Box));
+        y += ch;
+        if (r < rows.length - 1) y += 58;
+      });
+      for (const b of boxes) b.x += (w - (b as Box & { rowW: number }).rowW) / 2;
+      return { boxes, w, h: y, vertical: true, row: true, bw: cw, bh: ch };
     }
     const per = Math.max(1, Math.floor((width + gap) / (tw + gap)));
     let y = 0;
@@ -369,19 +396,19 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
     });
     // Centre every row.
     for (const b of boxes) b.x += (w - (b as Box & { rowW: number }).rowW) / 2;
-    return { boxes, w, h: y, vertical: true };
+    return { boxes, w, h: y, vertical: true, row: false, bw: tw, bh: th };
   }, [n, edges, narrow, width, tw, th, hgap]);
 
   const wires = useMemo<Wire[]>(() => {
-    const { boxes, vertical } = layout;
+    const { boxes, vertical, bw, bh } = layout;
     const outOf = (i: number) => edges.filter((e) => e.from === i);
     const into = (i: number) => edges.filter((e) => e.to === i);
     const spread = (list: Edge[], e: Edge, span: number) => (list.indexOf(e) - (list.length - 1) / 2) * Math.min(20, span / Math.max(1, list.length));
     return edges.map((e, k) => {
       const a = boxes[e.from];
       const b = boxes[e.to];
-      const oa = spread(outOf(e.from), e, vertical ? tw - 28 : th - 28);
-      const ob = spread(into(e.to), e, vertical ? tw - 28 : th - 28);
+      const oa = spread(outOf(e.from), e, vertical ? bw - 28 : bh - 28);
+      const ob = spread(into(e.to), e, vertical ? bw - 28 : bh - 28);
       let p: [P, P, P, P];
       if (vertical) {
         const ax = a.x + a.w / 2 + oa;
@@ -420,13 +447,13 @@ function Layered({ edges, width, pickedEdge, onEdge }: { edges: Edge[]; width: n
       }
       return { key: `${k}`, p, color: line(e.from), label: edges.length > n + 1 ? undefined : e.label, edge: k };
     });
-  }, [layout, edges, tw, th, n]);
+  }, [layout, edges, n]);
 
   return (
     <Stage w={layout.w} h={layout.h} className="my-3">
       <Wires wires={wires} boxes={layout.boxes} w={layout.w} h={layout.h} pickedEdge={pickedEdge} onEdge={onEdge} />
       {layout.boxes.map((b, i) => (
-        <Tile key={i} i={i} box={b} art={art} />
+        <Tile key={i} i={i} box={b} art={art} row={layout.row} />
       ))}
     </Stage>
   );
@@ -1008,7 +1035,7 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
   return (
     <section aria-label={title} className={flow ? "-mx-1" : undefined}>
       {!flow && <p className="px-2 text-[0.875rem] text-text-2">{title}</p>}
-      <ul className={flow ? "flex flex-wrap" : cn("mt-1 grid gap-y-0.5", two ? "grid-cols-2 gap-x-1" : "grid-cols-1")}>
+      <ul className={flow ? "flex flex-wrap" : cn("mt-1 grid gap-y-0.5", two ? "grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-1" : "grid-cols-1")}>
         {list.map((i) => {
           const e = entries[i];
           return (
@@ -1032,7 +1059,7 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                 ) : (
                   !two && <EntryArt entry={e} size={26} className="shrink-0" />
                 )}
-                <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="min-w-0 [overflow-wrap:break-word]">
                   {e.symbol && <span className="mr-1.5 font-display italic">{e.symbol}</span>}
                   {e.label}
                 </span>
@@ -1362,9 +1389,15 @@ export function DiagramView({
   }, [playing, playAt, order]);
 
   // A tree narrow enough goes beside its key; a wide one needs the whole width.
+  // A chain too long to run across is drawn top to bottom, which leaves room for its key beside it.
+  const chainRows = useMemo(() => (kind === "cause_effect" ? layers(items.length, edges) : []), [kind, items.length, edges]);
+  const chainBeside = chainRows.length > 1 && chainRows.length * 92 + (chainRows.length - 1) * 36 > figWidth - 40 && Math.max(...chainRows.map((r) => r.length)) * 188 <= figWidth - 316;
   const leaves = items.filter((it) => !edges.some((e) => items[e.from].label === it.label)).length;
   const beside =
-    !compact && !bare && figWidth >= ASIDE_FROM && (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : BESIDE.includes(kind));
+    !compact &&
+    !bare &&
+    figWidth >= ASIDE_FROM &&
+    (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : kind === "cause_effect" ? chainBeside : BESIDE.includes(kind));
   // What sits under a drawing that uses the whole width takes some of its height.
   const under = beside || bare ? 0 : 6;
   const room = compact || !windowHeight ? Infinity : Math.max(MIN_ART, windowHeight - (chrome + under) * 16);
