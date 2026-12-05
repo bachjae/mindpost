@@ -5,9 +5,9 @@ export type Idea = { label: string; detail: string };
 export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 export const NONE = /$^/;
 
-export function entry(id: string, label: string, detail: string, x: number, y: number, ideas: Idea[], bare = false, tone?: number): PlateEntry {
+export function entry(id: string, label: string, detail: string, x: number, y: number, ideas: Idea[], bare = false, tone?: number, inside?: boolean): PlateEntry {
   const item = ideas.findIndex((i) => norm(i.label) === norm(label));
-  return { part: { id, name: label, about: detail, match: NONE, x, y, bare, tone }, label, detail: detail || (item >= 0 ? ideas[item].detail : ""), item };
+  return { part: { id, name: label, about: detail, match: NONE, x, y, bare, tone, inside }, label, detail: detail || (item >= 0 ? ideas[item].detail : ""), item };
 }
 
 export function plateOf(id: string, title: string, box: Plate["box"], credit: string, art: Plate["art"]): Plate {

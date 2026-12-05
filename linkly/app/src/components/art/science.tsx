@@ -15,9 +15,9 @@ import type { ArtMap, PlateEntry, PlateFit } from "./plates";
 import { entry, fmt, norm, plateOf, ticks, type Idea } from "./vkit";
 
 type Mark = Visual["marks"][number];
-const FILL = ["visual-f0", "visual-f1", "visual-f2", "visual-f3"];
-const STROKE = ["visual-c1", "visual-c2", "visual-c3", "visual-c0"];
-const tone = (k: number) => [1, 2, 3, 0][k % 4] || undefined;
+const FILL = ["visual-f0", "visual-f1", "visual-f2", "visual-f3", "visual-f4", "visual-f5"];
+const STROKE = ["visual-c1", "visual-c2", "visual-c3", "visual-c4", "visual-c5", "visual-c6"];
+const tone = (k: number) => (k % 6) + 1;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 // ---------------------------------------------------------------- chart
@@ -91,7 +91,7 @@ export function chartFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nu
         for (let k = 0; k <= 8; k++) ink.push([x + bw / 2, y + (h * k) / 8]);
         draw.push((mm) => (
           <g key={`b${ci}-${si}`}>
-            <rect x={mm.x(x + (hist ? 0 : 1))} y={mm.y(y)} width={Math.max(1, (bw - (hist ? 0 : 2)) * mm.s)} height={Math.max(1, h * mm.s)} rx={hist ? 0 : 3 * mm.s} className={FILL[many ? si % 4 : 0]} strokeWidth={hist ? 1 : 0} />
+            <rect x={mm.x(x + (hist ? 0 : 1))} y={mm.y(y)} width={Math.max(1, (bw - (hist ? 0 : 2)) * mm.s)} height={Math.max(1, h * mm.s)} rx={hist ? 0 : 3 * mm.s} className={FILL[many ? si % 6 : 0]} strokeWidth={hist ? 1 : 0} />
             {showValues && (
               <text x={mm.x(x + bw / 2)} y={mm.y(m.y >= 0 ? top - 6 : top + 14)} textAnchor="middle" fontSize="11" className="visual-tick" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {fmt(m.y)}
@@ -106,7 +106,7 @@ export function chartFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nu
     // Lines and points.
     series.forEach((s, si) => {
       const pts = marks.filter((m) => m.series.trim() === s).sort((a, b) => (style === "line" ? a.x - b.x : 0));
-      const cls = STROKE[many ? si % 4 : 0];
+      const cls = STROKE[many ? si % 6 : 0];
       if (style === "line") {
         const d = pts.map((p, i) => `${i ? "L" : "M"}${px(p.x)} ${py(p.y)}`).join("");
         pts.forEach((p, i) => {
@@ -120,7 +120,7 @@ export function chartFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nu
       draw.push((mm) => (
         <g key={`p${si}`}>
           {pts.map((p, i) => (
-            <circle key={i} cx={mm.x(px(p.x))} cy={mm.y(py(p.y))} r={style === "line" ? 3.25 : 4.25} className={`${cls} ${style === "scatter" ? FILL[many ? si % 4 : 0] : "visual-dotfill"}`} strokeWidth="1.5" fillOpacity={style === "scatter" ? 0.8 : 1} />
+            <circle key={i} cx={mm.x(px(p.x))} cy={mm.y(py(p.y))} r={style === "line" ? 3.25 : 4.25} className={`${cls} ${style === "scatter" ? FILL[many ? si % 6 : 0] : "visual-dotfill"}`} strokeWidth="1.5" fillOpacity={style === "scatter" ? 0.8 : 1} />
           ))}
         </g>
       ));
@@ -157,7 +157,7 @@ export function chartFit(v: Visual, title: string, ideas: Idea[]): PlateFit | nu
     series.forEach((s, si) => {
       const lx = W - R + 22;
       const ly = T + 14 + si * 26;
-      draw.push((mm) => <rect key={`k${si}`} x={mm.x(lx) - 14} y={mm.y(ly) - 5} width="10" height="10" rx="2.5" className={FILL[si % 4]} />);
+      draw.push((mm) => <rect key={`k${si}`} x={mm.x(lx) - 14} y={mm.y(ly) - 5} width="10" height="10" rx="2.5" className={FILL[si % 6]} />);
       const first = marks.find((m) => m.series.trim() === s);
       entries.push(entry(`s${si}`, s || "Series", ideas.find((i) => norm(i.label) === norm(s))?.detail || first?.detail || "", lx, ly, ideas, true, tone(si)));
     });
@@ -245,7 +245,7 @@ function pieFit(v: Visual, marks: Mark[], title: string, ideas: Idea[]): PlateFi
         const pct = Math.round((s.m.y / total) * 100);
         return (
           <g key={s.i}>
-            <path d={`M${mm.x(cx)} ${mm.y(cy)}L${p(s.a0, r)}A${r * mm.s} ${r * mm.s} 0 ${big} 1 ${p(s.a1, r)}Z`} className={FILL[s.i % 4]} strokeWidth="2" style={{ stroke: "var(--surface)" }} />
+            <path d={`M${mm.x(cx)} ${mm.y(cy)}L${p(s.a0, r)}A${r * mm.s} ${r * mm.s} 0 ${big} 1 ${p(s.a1, r)}Z`} className={FILL[s.i % 6]} strokeWidth="2" style={{ stroke: "var(--surface)" }} />
             {pct >= 6 && (
               <text x={mm.x(cx + Math.cos(mid) * r * 0.62)} y={mm.y(cy + Math.sin(mid) * r * 0.62)} textAnchor="middle" dominantBaseline="central" fontSize="12.5" fontWeight="600" className="visual-onfill" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {pct}%
@@ -363,7 +363,24 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
     .map((l) => ({ a: idx.get(norm(l.through[0])) ?? -1, b: idx.get(norm(l.through[1])) ?? -1, dir: l.kind === "arrow" || l.kind === "vector", l }))
     .filter((l) => l.a >= 0 && l.b >= 0);
   const style = norm(v.style || "graph");
-  const raw = layoutNetwork(names, links, style, v.marks.map((m) => m.series.trim()));
+  let raw = layoutNetwork(names, links, style, v.marks.map((m) => m.series.trim()));
+  // A free layout lies along its longest direction, so it fills a wide frame instead of a diagonal.
+  if (!["cycle", "tree", "layers", "hierarchy"].includes(style) && raw.length > 2) {
+    const mx = raw.reduce((t, p) => t + p.x, 0) / raw.length;
+    const my = raw.reduce((t, p) => t + p.y, 0) / raw.length;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    raw.forEach((p) => {
+      sxx += (p.x - mx) ** 2;
+      syy += (p.y - my) ** 2;
+      sxy += (p.x - mx) * (p.y - my);
+    });
+    const th = -0.5 * Math.atan2(2 * sxy, sxx - syy);
+    const c = Math.cos(th);
+    const sn = Math.sin(th);
+    raw = raw.map((p) => ({ x: (p.x - mx) * c - (p.y - my) * sn, y: (p.x - mx) * sn + (p.y - my) * c }));
+  }
   const xs = raw.map((p) => p.x);
   const ys = raw.map((p) => p.y);
   const [a0, a1, b0, b1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -374,22 +391,36 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
   );
   let sc = gap / Math.max(near, 1e-3);
   sc = Math.min(sc, 560 / Math.max(a1 - a0, 1e-3), 380 / Math.max(b1 - b0, 1e-3));
-  const pad = 60;
+  const pad = links.some((l) => l.a === l.b) ? 92 : 60;
   const W = Math.max(240, (a1 - a0) * sc + pad * 2);
   const H = Math.max(160, (b1 - b0) * sc + pad * 2);
   const pos = raw.map((p) => ({ x: pad + (p.x - a0) * sc + (W - pad * 2 - (a1 - a0) * sc) / 2, y: pad + (p.y - b0) * sc + (H - pad * 2 - (b1 - b0) * sc) / 2 }));
-  const R = 9;
+  // Short names (A, s1, Sunny) sit inside larger nodes, as in a textbook graph; longer ones go beside small nodes.
+  const longest = Math.max(...names.map((n) => n.length));
+  const inside = longest <= 6;
+  const R = inside ? Math.min(27, Math.max(15, longest * 3.9 + 9)) : 9;
   const entries: PlateEntry[] = [];
   const ink: [number, number][] = [];
   const both = new Set(links.map((l) => `${l.a}>${l.b}`));
-  const edges = links.map((l, i) => {
+  const cx = pos.reduce((t, p) => t + p.x, 0) / pos.length;
+  const cy = pos.reduce((t, p) => t + p.y, 0) / pos.length;
+  // k turns screen pixels into plate units, so node edges stay R pixels from the centre at any size.
+  const geo = links.map((l, i) => {
     const p = pos[l.a];
     const q = pos[l.b];
     if (l.a === l.b) {
-      // A loop back to the same node, drawn above it.
-      const c = { x: p.x, y: p.y - 26 };
-      for (let k = 0; k < 24; k++) ink.push([c.x + Math.cos((k / 24) * 2 * Math.PI) * 15, c.y + Math.sin((k / 24) * 2 * Math.PI) * 15]);
-      return { i, l, loop: true, d: `M${p.x - 7} ${p.y - 7}C${p.x - 30} ${p.y - 52} ${p.x + 30} ${p.y - 52} ${p.x + 7} ${p.y - 7}`, mid: { x: p.x, y: p.y - 42 } };
+      // A loop on the outside of the node, away from the rest of the graph.
+      const ang = Math.hypot(p.x - cx, p.y - cy) > 1 ? Math.atan2(p.y - cy, p.x - cx) : -Math.PI / 2;
+      const path = (k: number) => {
+        const r = R * k;
+        const at = (t: number, d: number) => ({ x: p.x + Math.cos(ang + t) * d, y: p.y + Math.sin(ang + t) * d });
+        const s0 = at(-0.55, r + 1 * k);
+        const e0 = at(0.55, r + 5 * k);
+        const c0 = at(-0.75, r + 46 * k);
+        const c1 = at(0.75, r + 46 * k);
+        return { d: `M${s0.x} ${s0.y}C${c0.x} ${c0.y} ${c1.x} ${c1.y} ${e0.x} ${e0.y}`, mid: at(0, r + 36 * k), s: s0, c: c0, e: e0, c1 };
+      };
+      return { i, l, loop: true, path };
     }
     const dx = q.x - p.x;
     const dy = q.y - p.y;
@@ -397,20 +428,29 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
     const ux = dx / len;
     const uy = dy / len;
     // Two links in opposite directions bow apart so both show.
-    const bow = l.dir && both.has(`${l.b}>${l.a}`) ? 18 : 0;
-    const s = { x: p.x + ux * (R + 2), y: p.y + uy * (R + 2) };
-    const e = { x: q.x - ux * (R + (l.dir ? 5 : 2)), y: q.y - uy * (R + (l.dir ? 5 : 2)) };
-    const c = { x: (s.x + e.x) / 2 - uy * bow, y: (s.y + e.y) / 2 + ux * bow };
+    const bow = l.dir && both.has(`${l.b}>${l.a}`) ? 20 : 0;
+    const path = (k: number) => {
+      const s0 = { x: p.x + ux * (R + 2) * k, y: p.y + uy * (R + 2) * k };
+      const e0 = { x: q.x - ux * (R + (l.dir ? 4 : 2)) * k, y: q.y - uy * (R + (l.dir ? 4 : 2)) * k };
+      const c = { x: (s0.x + e0.x) / 2 - uy * bow, y: (s0.y + e0.y) / 2 + ux * bow };
+      return { d: `M${s0.x} ${s0.y}Q${c.x} ${c.y} ${e0.x} ${e0.y}`, mid: { x: 0.25 * s0.x + 0.5 * c.x + 0.25 * e0.x, y: 0.25 * s0.y + 0.5 * c.y + 0.25 * e0.y }, s: s0, c, e: e0, c1: null };
+    };
+    return { i, l, loop: false, path };
+  });
+  const edges = geo.map((g) => ({ ...g, mid: g.path(1).mid }));
+  geo.forEach((g) => {
+    const { s: s0, c, e: e0, c1 } = g.path(1);
     for (let k = 0; k <= 20; k++) {
       const t = k / 20;
-      ink.push([(1 - t) * (1 - t) * s.x + 2 * (1 - t) * t * c.x + t * t * e.x, (1 - t) * (1 - t) * s.y + 2 * (1 - t) * t * c.y + t * t * e.y]);
+      const u = 1 - t;
+      if (c1) ink.push([u * u * u * s0.x + 3 * u * u * t * c.x + 3 * u * t * t * c1.x + t * t * t * e0.x, u * u * u * s0.y + 3 * u * u * t * c.y + 3 * u * t * t * c1.y + t * t * t * e0.y]);
+      else ink.push([u * u * s0.x + 2 * u * t * c.x + t * t * e0.x, u * u * s0.y + 2 * u * t * c.y + t * t * e0.y]);
     }
-    return { i, l, loop: false, d: `M${s.x} ${s.y}Q${c.x} ${c.y} ${e.x} ${e.y}`, mid: { x: 0.25 * s.x + 0.5 * c.x + 0.25 * e.x, y: 0.25 * s.y + 0.5 * c.y + 0.25 * e.y } };
   });
   pos.forEach((p) => {
-    for (let k = 0; k < 12; k++) ink.push([p.x + Math.cos((k / 12) * 2 * Math.PI) * R, p.y + Math.sin((k / 12) * 2 * Math.PI) * R]);
+    for (let k = 0; k < 16; k++) ink.push([p.x + Math.cos((k / 16) * 2 * Math.PI) * R, p.y + Math.sin((k / 16) * 2 * Math.PI) * R]);
   });
-  v.marks.forEach((m, i) => entries.push(entry(`n${i}`, m.label, m.detail, pos[i].x, pos[i].y, ideas, true)));
+  v.marks.forEach((m, i) => entries.push(entry(`n${i}`, m.label, m.detail, pos[i].x, pos[i].y, ideas, true, undefined, inside)));
   // Links with their own meaning (a weight with a reason, a transition) can be tapped too.
   edges.forEach((e) => e.l.l.detail.trim() && e.l.l.label.trim() && entries.push(entry(`e${e.i}`, e.l.l.label.trim(), e.l.l.detail, e.mid.x, e.mid.y, ideas, true)));
   const id = `net-${names.length}-${links.length}-${title.length}`;
@@ -424,18 +464,18 @@ export function networkFit(v: Visual, title: string, ideas: Idea[]): PlateFit | 
       </defs>
       <g transform={`matrix(${mm.s} 0 0 ${mm.s} ${mm.x(0)} ${mm.y(0)})`}>
         {edges.map((e) => (
-          <path key={e.i} d={e.d} fill="none" className="visual-ink" strokeWidth={1.6 / mm.s} markerEnd={e.l.dir || e.loop ? `url(#${id}-a)` : undefined} opacity="0.8" />
+          <path key={e.i} d={e.path(1 / mm.s).d} fill="none" className="visual-ink" strokeWidth={1.6 / mm.s} markerEnd={e.l.dir || e.loop ? `url(#${id}-a)` : undefined} opacity="0.8" />
         ))}
       </g>
       {edges.map((e) =>
         e.l.l.label.trim() && !e.l.l.detail.trim() ? (
-          <text key={`w${e.i}`} x={mm.x(e.mid.x)} y={mm.y(e.mid.y)} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="600" className="visual-tick visual-weight" style={{ fontVariantNumeric: "tabular-nums" }}>
+          <text key={`w${e.i}`} x={mm.x(e.path(1 / mm.s).mid.x)} y={mm.y(e.path(1 / mm.s).mid.y)} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="600" className="visual-tick visual-weight" style={{ fontVariantNumeric: "tabular-nums" }}>
             {clip(e.l.l.label.trim(), 10)}
           </text>
         ) : null,
       )}
       {pos.map((p, i) => (
-        <circle key={i} cx={mm.x(p.x)} cy={mm.y(p.y)} r={R} className="visual-node" strokeWidth="2" />
+        <circle key={i} cx={mm.x(p.x)} cy={mm.y(p.y)} r={R} className={inside ? "visual-node visual-node-in" : "visual-node"} strokeWidth={inside ? 1.5 : 2} />
       ))}
       {layers.map((g, k) => {
         const col = pos.filter((_, i) => v.marks[i].series.trim() === g);

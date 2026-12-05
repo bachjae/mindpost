@@ -143,6 +143,11 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
       const boxes = entries.map((e, i) => {
         const a = at[i];
         const w = Math.min(220, textWidth(e.label) * 0.95) + 4;
+        if (e.part.inside) {
+          const b = { x: a.x - w / 2, y: a.y - H / 2, w, h: H, k: 0 };
+          placed.push(b);
+          return b;
+        }
         const cands = [
           { x: a.x + G, y: a.y - H / 2 },
           { x: a.x - G - w, y: a.y - H / 2 },
@@ -241,10 +246,14 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
                 className={`plate-label cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}
                 opacity={dim ? 0.42 : 1}
               >
-                {!e.part.bare && <circle cx={a.x} cy={a.y} r={on ? 5 : 3.75} className="plate-dot" strokeWidth="1.75" data-on={on || undefined} />}
+                {!e.part.bare && !e.part.inside && <circle cx={a.x} cy={a.y} r={on ? 5 : 3.75} className="plate-dot" strokeWidth="1.75" data-on={on || undefined} />}
                 <circle cx={a.x} cy={a.y} r="12" fill="transparent" />
                 <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" />
-                {hidden ? (
+                {e.part.inside ? (
+                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 0.5} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined}>
+                    {hidden ? "?" : found ? "✓" : e.label}
+                  </text>
+                ) : hidden ? (
                   <g className="plate-slot" data-wrong={wrong || undefined}>
                     <rect x={right ? b.x : b.x + b.w - 26} y={b.y - 2} width="26" height="22" rx="6" />
                     <text x={right ? b.x + 13 : b.x + b.w - 13} y={b.y + b.h / 2 + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="600">
@@ -320,6 +329,15 @@ export function PlateView({ fit, width, maxHeight, narrow, selected, onSelect, q
             const wrong = quiz?.wrong === i;
             const hidden = !!quiz && !found;
             const far = Math.hypot(t.x - a.x, t.y - a.y) > 6;
+            if (e.part.inside)
+              return (
+                <g key={i} {...press(() => onSelect(i))} data-node={hidden ? undefined : e.label} aria-label={hidden ? `Unnamed part ${i + 1}` : e.label} aria-pressed={selected === i} className={`plate-label cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
+                  <circle cx={a.x} cy={a.y} r="16" fill="transparent" />
+                  <text x={a.x} y={a.y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={FONT - 1} fontWeight={on || found ? 700 : 600} className="plate-name visual-name" data-found={found || undefined} data-tone={e.part.tone || undefined}>
+                    {hidden ? "?" : found ? "✓" : e.label}
+                  </text>
+                </g>
+              );
             return (
               <g
                 key={i}

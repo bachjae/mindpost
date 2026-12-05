@@ -1000,9 +1000,15 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-c1 { stroke: #2f6f9f; @variant dark { stroke: #7fb3dc; } }
 .visual-c2 { stroke: #c0582b; @variant dark { stroke: #ec9a6f; } }
 .visual-c3 { stroke: #3f8a5a; @variant dark { stroke: #82c59a; } }
+.visual-c4 { stroke: #8a6d3b; @variant dark { stroke: #d2b27a; } }
+.visual-c5 { stroke: #6e5a9a; @variant dark { stroke: #b3a2dc; } }
+.visual-c6 { stroke: #2f8584; @variant dark { stroke: #7cc4c2; } }
 .visual-name[data-tone="1"] { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
 .visual-name[data-tone="2"] { fill: #b04f25; @variant dark { fill: #ec9a6f; } }
 .visual-name[data-tone="3"] { fill: #367a4f; @variant dark { fill: #82c59a; } }
+.visual-name[data-tone="4"] { fill: #7a5f30; @variant dark { fill: #d2b27a; } }
+.visual-name[data-tone="5"] { fill: #6a5694; @variant dark { fill: #b3a2dc; } }
+.visual-name[data-tone="6"] { fill: #2c7a79; @variant dark { fill: #7cc4c2; } }
 .visual-area { fill: rgba(47, 111, 159, 0.16); @variant dark { fill: rgba(127, 179, 220, 0.2); } }
 .visual-dash { stroke: var(--text-2); }
 .visual-angle { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { stroke: #ec9a6f; fill: rgba(236, 154, 111, 0.18); } }
@@ -1013,6 +1019,8 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-f1 { fill: #c0582b; stroke: var(--surface); @variant dark { fill: #e08a5c; } }
 .visual-f2 { fill: #3f8a5a; stroke: var(--surface); @variant dark { fill: #74b88c; } }
 .visual-f3 { fill: #8a6d3b; stroke: var(--surface); @variant dark { fill: #c4a46c; } }
+.visual-f4 { fill: #6e5a9a; stroke: var(--surface); @variant dark { fill: #9d8cc9; } }
+.visual-f5 { fill: #2f8584; stroke: var(--surface); @variant dark { fill: #67b2b0; } }
 .visual-dotfill { fill: var(--surface); }
 .visual-head-0 { fill: var(--text); }
 .visual-head-1 { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
@@ -1021,6 +1029,7 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-onfill { fill: #fffdf9; font-weight: 600; @variant dark { fill: #14120f; } }
 .visual-bg { fill: var(--surface); }
 .visual-node { fill: var(--surface); stroke: var(--text); }
+.visual-node-in { fill: #eef3f8; stroke: #2f6f9f; @variant dark { fill: #1c2731; stroke: #7fb3dc; } }
 .visual-nucleus { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { fill: rgba(236, 154, 111, 0.18); stroke: #ec9a6f; } }
 .visual-electron { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
 .visual-cell { fill: var(--surface); stroke: var(--border); }

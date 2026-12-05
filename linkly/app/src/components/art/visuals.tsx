@@ -89,6 +89,8 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     for (let i = Math.floor(N * 0.35); i <= Math.floor(N * 0.94); i += 4) {
       const y = ys[i];
       if (!Number.isFinite(y) || !inY(y) || py(y) < T + 14 || py(y) > H - B - 10) continue;
+      // Not lying along the x axis, where it would sit on the numbers.
+      if (y0 <= 0 && y1 >= 0 && Math.abs(py(y) - py(0)) < 26) continue;
       const gap = Math.min(...samples.map((o, j) => (j === k || !Number.isFinite(o[i]) ? Infinity : Math.abs(py(o[i]) - py(y)))));
       const near = Math.min(Infinity, ...v.marks.map((m) => Math.hypot(px(m.x) - px(xs[i]), py(m.y) - py(y))));
       const s = Math.min(gap, 60) + i / N * 20 - Math.max(0, 40 - near) * 3;
@@ -163,7 +165,8 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       }
   }
   const ax = y0 <= 0 && y1 >= 0 ? py(0) : H - B;
-  const ay = x0 <= 0 && x1 >= 0 ? px(0) : L;
+  // A titled y axis (data, a distribution) stands at the left edge, as in a chart, not through x = 0.
+  const ay = !yTitle && x0 <= 0 && x1 >= 0 ? px(0) : L;
   const art = (mm: ArtMap) => {
     const X = mm.x;
     const Y = mm.y;

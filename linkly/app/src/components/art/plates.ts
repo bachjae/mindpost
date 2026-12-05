@@ -33,6 +33,8 @@ export interface PlatePart {
   bare?: boolean;
   /** Colour of its name, matching the line it names (1-3; none = ink). */
   tone?: number;
+  /** The name sits inside its node (a short graph-node name): centred on the point, no dot. */
+  inside?: boolean;
 }
 
 export interface Plate {
