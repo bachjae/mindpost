@@ -77,7 +77,7 @@ function lines(s: string, room: number): string[] {
   return [clip(s.slice(0, at), room), clip(s.slice(at + 1), room)];
 }
 const clip = (s: string, room: number) => {
-  const n = Math.max(6, Math.floor(room / (FONT * 0.6)));
+  const n = Math.max(6, Math.floor(room / (FONT * 0.6) + 0.01));
   return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
 };
 
