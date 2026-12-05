@@ -304,6 +304,21 @@ Evaporation leads to condensation, condensation leads to precipitation, and prec
     expect(links).not.toContain("runoff>infiltration");
   });
 
+  it("chains a cycle's steps in the order the text tells them, not the order of the definitions", async () => {
+    const cycle = `The water cycle moves water between the land, the oceans and the sky. The sun heats water in oceans and lakes, which causes evaporation. Evaporation leads to condensation, and condensation produces clouds. Clouds are carried by wind. Precipitation returns water to the ground, where runoff flows into rivers and infiltration soaks into the soil.
+
+Evaporation: water turns from liquid into vapour when the sun heats it.
+Condensation: water vapour cools and turns back into tiny liquid droplets.
+Precipitation: water falls from clouds as rain, snow, sleet or hail.
+Runoff: water that flows over the ground into rivers, lakes and the sea.
+Infiltration: water that soaks down into the soil and becomes groundwater.
+Transpiration: plants release water vapour from their leaves into the air.`;
+    const out = await runMock("extract", { notes: cycle });
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from.toLowerCase()}>${l.to.toLowerCase()}`));
+    expect(links).toEqual(expect.arrayContaining(["evaporation>condensation"]));
+    for (const wrong of ["runoff>infiltration", "infiltration>transpiration", "precipitation>evaporation", "condensation>precipitation"]) expect(links).not.toContain(wrong);
+  });
+
   it("asks deeper questions and never repeats one", async () => {
     const link = { source: { label: "Evaporation" }, target: { label: "Condensation" }, type: "leads_to" as const };
     const explain = await runMock("question", { link, notes });

@@ -255,8 +255,27 @@ function guessLinks(concepts: { label: string; description: string }[], sents: s
     else if (after) out.push({ from: a.label, to: after.c.label, type: guessType(low.slice(atA, after.at)) });
   }
   // Notes about a cycle or a process list its steps in order: each step leads to the next.
+  // The order is the one the running text tells them in, not the order of a list of definitions, and two
+  // steps one sentence only names together ("runoff flows into rivers and infiltration soaks in") are not chained.
   if (out.length < concepts.length / 2 && concepts.length >= 3 && /\b(cycle|process|steps?|stages?|phases?|sequence|pathway)\b/i.test(sents.join(" "))) {
-    for (let i = 0; i + 1 < concepts.length; i++) if (!has(concepts[i].label, concepts[i + 1].label)) out.push({ from: concepts[i].label, to: concepts[i + 1].label, type: "leads_to" });
+    const stem = (label: string) => label.toLowerCase().split(/\s+/)[0].slice(0, 6);
+    const prose = sents.filter((x) => !/^[^:]{1,60}:/.test(x.trim()));
+    // Only when the running text walks through most of the steps; otherwise the definitions are the order.
+    const inProse = concepts.filter((c) => prose.some((x) => mentions(x, c.label))).length;
+    const told = inProse >= Math.max(3, concepts.length / 2) ? prose : sents;
+    const firstAt = (c: { label: string }) => told.findIndex((x) => mentions(x, c.label));
+    const steps = told === sents ? concepts : concepts.filter((c) => firstAt(c) >= 0).sort((a, b) => firstAt(a) - firstAt(b) || told[firstAt(a)].toLowerCase().indexOf(stem(a.label)) - told[firstAt(b)].toLowerCase().indexOf(stem(b.label)));
+    const onlyListed = (a: { label: string }, b: { label: string }) =>
+      told.some((x) => {
+        const low = x.toLowerCase();
+        const i = low.indexOf(stem(a.label));
+        const j = low.indexOf(stem(b.label), i + 1);
+        return i >= 0 && j > i && !statesRelation(low.slice(i, j));
+      });
+    for (let i = 0; i + 1 < steps.length; i++) {
+      const [a, b] = [steps[i], steps[i + 1]];
+      if (!has(a.label, b.label) && !onlyListed(a, b)) out.push({ from: a.label, to: b.label, type: "leads_to" });
+    }
   }
   return out.slice(0, Math.min(24, Math.ceil(concepts.length * 1.5)));
 }
