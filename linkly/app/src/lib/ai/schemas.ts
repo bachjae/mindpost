@@ -91,6 +91,40 @@ export const ChallengeOut = z.object({
   outsideNotes: z.boolean(),
 });
 
+// ---- visual: a detailed picture drawn by one of the app's engines (maths plot, geometry, map, textbook plate) ----
+export const VISUAL_TYPES = ["none", "plate", "plot", "geometry", "map"] as const;
+export const VISUAL_LINES = ["segment", "line", "ray", "polygon", "circle", "angle", "right_angle", "area", "asymptote", "route", "territory"] as const;
+export const VisualZ = z.object({
+  type: z.enum(VISUAL_TYPES),
+  plate: z.string().default(""), // plate: which drawing (an id from the list in the prompt)
+  // plot: up to 4 functions of x, written as maths ("x^2 - 3x", "sin(x)", "e^(-x)")
+  fns: z.array(z.object({ expr: z.string(), label: z.string(), detail: z.string().default("") })).max(4).default([]),
+  x: z.array(z.number()).max(2).default([]), // plot: [min, max] of x; geometry: unused
+  y: z.array(z.number()).max(2).default([]), // plot: [min, max] of y
+  // Named points. plot: (x, y) on the axes. geometry: (x, y) on a 0-10 grid, y up. map: x = longitude, y = latitude.
+  marks: z
+    .array(z.object({ label: z.string(), detail: z.string().default(""), x: z.number(), y: z.number(), when: z.string().default("") }))
+    .max(16)
+    .default([]),
+  // Things drawn between marks. through = mark labels (or a function's label for area); range = numbers it needs;
+  // points = [lon, lat, lon, lat, ...] for a territory outline.
+  lines: z
+    .array(
+      z.object({
+        kind: z.enum(VISUAL_LINES),
+        through: z.array(z.string()).max(10).default([]),
+        range: z.array(z.number()).max(2).default([]),
+        points: z.array(z.number()).max(60).default([]),
+        label: z.string().default(""),
+        detail: z.string().default(""),
+      }),
+    )
+    .max(16)
+    .default([]),
+  region: z.string().default(""), // map: world, europe, mediterranean, middle east, asia, east asia, south asia, africa, americas, north america, south america, oceania
+  areas: z.array(z.object({ name: z.string(), detail: z.string().default("") })).max(16).default([]), // map: countries to shade, by modern name
+});
+
 // ---- diagram: a visual explanation drawn from a fixed set of templates ----
 export const DIAGRAM_KINDS = ["process", "cycle", "cause_effect", "hierarchy", "compare", "timeline", "trend", "balance", "graph", "formula"] as const;
 export const CURVE_SHAPES = ["rising", "falling", "peak", "valley", "flat", "s_curve", "exponential", "decay"] as const;
@@ -126,6 +160,8 @@ export const DiagramZ = z.object({
   curves: z.array(z.object({ name: z.string(), shape: z.enum(CURVE_SHAPES), why: z.string() })).max(4).default([]),
   // The model's call: a drawing of the real thing (its parts where they are) teaches this better than a template.
   draw: z.boolean().optional(),
+  // A detailed picture from one of the app's engines, shown first when it is there.
+  visual: VisualZ.optional(),
 });
 
 // ---- sketch: the AI composes a picture from simple shapes and the app's drawing library ----
@@ -426,6 +462,7 @@ export type Rephrase = (typeof REPHRASE)[number];
 export type ChatMode = NonNullable<z.input<typeof ChatIn>["mode"]>;
 export type Task = keyof typeof TASKS;
 export type Diagram = z.infer<typeof DiagramZ>;
+export type Visual = z.infer<typeof VisualZ>;
 export type Sketch = z.infer<typeof SketchOut>;
 export type Walkthrough = z.infer<typeof WalkthroughOut>;
 /** What callers send (fields with defaults are optional). */

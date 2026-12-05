@@ -986,3 +986,23 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .plain .venn-a { background: color-mix(in srgb, var(--tint-0) 42%, transparent); border-color: rgba(63, 127, 159, 0.32); @variant dark { background: rgba(111, 179, 214, 0.08); border-color: rgba(111, 179, 214, 0.3); } }
 .plain .venn-b { background: color-mix(in srgb, var(--tint-4) 42%, transparent); border-color: rgba(200, 110, 60, 0.3); border-style: solid; @variant dark { background: rgba(255, 122, 53, 0.07); border-color: rgba(255, 122, 53, 0.28); } }
 .plain .venn-both { background: var(--surface); border-color: var(--node-edge); }
+.visual-name { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.visual-grid { stroke: var(--border); }
+.visual-axis { stroke: var(--text-2); }
+.visual-tick { fill: var(--muted); }
+.visual-ink { stroke: var(--text); }
+.visual-ink-fill { fill: var(--text); }
+.visual-sea { fill: #e9eef1; @variant dark { fill: #1f2629; } }
+.visual-land { fill: #f3efe7; stroke: #d6cfc2; @variant dark { fill: #34312c; stroke: #4a463f; } }
+.visual-land[data-on] { fill: #e8c9b0; stroke: #c99b78; @variant dark { fill: #7a5640; stroke: #a87b5d; } }
+.visual-shape { fill: rgba(196, 120, 72, 0.12); stroke: var(--text); @variant dark { fill: rgba(232, 160, 112, 0.16); } }
+.visual-c0 { stroke: var(--text); }
+.visual-c1 { stroke: #2f6f9f; @variant dark { stroke: #7fb3dc; } }
+.visual-c2 { stroke: #c0582b; @variant dark { stroke: #ec9a6f; } }
+.visual-c3 { stroke: #3f8a5a; @variant dark { stroke: #82c59a; } }
+.visual-area { fill: rgba(47, 111, 159, 0.16); @variant dark { fill: rgba(127, 179, 220, 0.2); } }
+.visual-dash { stroke: var(--text-2); }
+.visual-angle { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { stroke: #ec9a6f; fill: rgba(236, 154, 111, 0.18); } }
+.visual-territory { fill: rgba(192, 88, 43, 0.2); stroke: #b0502a; @variant dark { fill: rgba(236, 154, 111, 0.22); stroke: #ec9a6f; } }
+.visual-route { stroke: #1d1a16; @variant dark { stroke: #f2ede4; } }
+.visual-route-head { fill: #1d1a16; @variant dark { fill: #f2ede4; } }

@@ -2,10 +2,12 @@
 // Sample topics drawn by the real DiagramView, inside the same card the Diagrams tab uses.
 import { useEffect } from "react";
 import { DiagramView } from "@/components/learn/DiagramView";
+import type { z } from "zod";
+import { VisualZ } from "@/lib/ai/schemas";
 import type { Diagram } from "@/lib/types";
 import { cn } from "@/lib/util";
 
-type Raw = Omit<Partial<Diagram>, "items"> & { kind: Diagram["kind"]; title: string; items: Partial<Diagram["items"][number]>[] };
+type Raw = Omit<Partial<Diagram>, "items" | "visual"> & { kind: Diagram["kind"]; title: string; items: Partial<Diagram["items"][number]>[]; visual?: z.input<typeof VisualZ> };
 
 const it = (label: string, detail: string, more: Partial<Diagram["items"][number]> = {}) => ({ label, detail, ...more });
 
@@ -142,6 +144,90 @@ const SAMPLES: Raw[] = [
       it("Nucleus", "Holds the DNA.", { parent: "Plant cell" }),
     ],
   },
+  {
+    kind: "graph",
+    title: "Derivatives and tangent lines",
+    caption: "The derivative is the slope of the curve: zero at the turning points, and the slope of the tangent everywhere else.",
+    items: [
+      it("f(x) = x³ − 3x", "The curve being studied."),
+      it("f′(x) = 3x² − 3", "Its derivative: the slope of f at each x."),
+      it("Tangent at x = 2", "Touches the curve at (2, 2) with slope f′(2) = 9."),
+      it("Local maximum", "At x = −1 the slope is zero and the curve turns down."),
+      it("Local minimum", "At x = 1 the slope is zero and the curve turns up."),
+    ],
+    axes: { x: "x", y: "y" },
+    curves: [{ name: "f(x)", shape: "peak", why: "" }],
+    visual: {
+      type: "plot",
+      x: [-3, 3.2],
+      y: [-6, 8],
+      fns: [
+        { expr: "x^3 - 3x", label: "f(x) = x³ − 3x", detail: "The curve being studied." },
+        { expr: "3x^2 - 3", label: "f′(x) = 3x² − 3", detail: "Its derivative: the slope of f at each x. It is zero where f turns." },
+        { expr: "9x - 16", label: "Tangent at x = 2", detail: "y = 9x − 16 touches f at (2, 2) with slope f′(2) = 9." },
+      ],
+      marks: [
+        { label: "Local maximum", detail: "(−1, 2): the slope is zero and the curve turns down.", x: -1, y: 2 },
+        { label: "Local minimum", detail: "(1, −2): the slope is zero and the curve turns up.", x: 1, y: -2 },
+        { label: "Point of tangency", detail: "(2, 2): where the tangent touches the curve.", x: 2, y: 2 },
+      ],
+    },
+  },
+  {
+    kind: "formula",
+    title: "Sine and cosine on the unit circle",
+    caption: "On a circle of radius 1, the point at angle θ is (cos θ, sin θ).",
+    relation: "sin²θ + cos²θ = 1",
+    items: [it("θ", "The angle from the positive x axis.", { value: "θ" }), it("sin θ", "The height of the point.", { value: "sin θ" }), it("cos θ", "How far across the point is.", { value: "cos θ" })],
+    visual: {
+      type: "geometry",
+      marks: [
+        { label: "O", detail: "The centre of the circle, at (0, 0).", x: 0, y: 0 },
+        { label: "P (cos θ, sin θ)", detail: "The point on the circle at angle θ.", x: 0.643, y: 0.766 },
+        { label: "Q", detail: "Straight below P on the x axis.", x: 0.643, y: 0 },
+        { label: "A (1, 0)", detail: "Where the angle is measured from.", x: 1, y: 0 },
+      ],
+      lines: [
+        { kind: "circle", through: ["O"], range: [1] },
+        { kind: "line", through: ["O", "A (1, 0)"] },
+        { kind: "polygon", through: ["O", "Q", "P (cos θ, sin θ)"] },
+        { kind: "segment", through: ["O", "P (cos θ, sin θ)"], label: "1" },
+        { kind: "segment", through: ["Q", "P (cos θ, sin θ)"], label: "sin θ", detail: "The height of P: the side opposite θ." },
+        { kind: "segment", through: ["O", "Q"], label: "cos θ", detail: "How far across P is: the side next to θ." },
+        { kind: "angle", through: ["A (1, 0)", "O", "P (cos θ, sin θ)"], label: "θ", detail: "The angle, measured anticlockwise from the x axis." },
+        { kind: "right_angle", through: ["O", "Q", "P (cos θ, sin θ)"] },
+      ],
+    },
+  },
+  {
+    kind: "timeline",
+    title: "The Silk Road",
+    caption: "For 1,500 years, trade routes linked China to the Mediterranean, carrying silk west and silver, glass and ideas east.",
+    items: [
+      it("Chang'an", "The Han capital, where the road began.", { when: "130 BC" }),
+      it("Dunhuang", "The gateway oasis into the desert.", { when: "111 BC" }),
+      it("Kashgar", "Where routes met before the Pamir mountains.", { when: "100 BC" }),
+      it("Samarkand", "A great Sogdian trading city.", { when: "AD 500" }),
+      it("Baghdad", "The Abbasid capital, centre of learning.", { when: "AD 762" }),
+      it("Constantinople", "Where silk reached Europe.", { when: "AD 552" }),
+    ],
+    visual: {
+      type: "map",
+      region: "",
+      marks: [
+        { label: "Chang'an", detail: "The Han capital, where the road began.", x: 108.9, y: 34.3, when: "130 BC" },
+        { label: "Dunhuang", detail: "The gateway oasis into the Taklamakan desert.", x: 94.7, y: 40.1 },
+        { label: "Kashgar", detail: "Where the northern and southern routes met before the Pamirs.", x: 75.99, y: 39.47 },
+        { label: "Samarkand", detail: "A great Sogdian trading city.", x: 66.97, y: 39.65 },
+        { label: "Merv", detail: "An oasis city of the Persian empires.", x: 62.19, y: 37.66 },
+        { label: "Baghdad", detail: "The Abbasid capital from AD 762, a centre of learning.", x: 44.36, y: 33.31 },
+        { label: "Antioch", detail: "A Roman city near the Mediterranean coast.", x: 36.16, y: 36.2 },
+        { label: "Constantinople", detail: "Where silk reached Europe; silkworms were smuggled here in AD 552.", x: 28.98, y: 41.01 },
+      ],
+      lines: [{ kind: "route", through: ["Chang'an", "Dunhuang", "Kashgar", "Samarkand", "Merv", "Baghdad", "Antioch", "Constantinople"], label: "Silk Road", detail: "A chain of routes, not one road: goods changed hands many times along it." }],
+      areas: [{ name: "China", detail: "Han China, where silk was made; its making was kept secret for centuries." }],
+    },
+  },
 ];
 
 function fill(r: Raw): Diagram {
@@ -154,6 +240,7 @@ function fill(r: Raw): Diagram {
     trends: [],
     curves: [],
     ...r,
+    visual: r.visual ? VisualZ.parse(r.visual) : undefined,
     items: r.items.map((i) => ({ label: "", detail: "", icon: "", parent: "", side: "both", when: "", value: "", row: 0, col: 0, ...i })),
   } as Diagram;
 }

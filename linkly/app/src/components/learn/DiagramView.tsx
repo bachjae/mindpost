@@ -10,6 +10,7 @@ import { Glyph } from "@/components/art/glyphs";
 import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
 import { PlateView } from "@/components/art/PlateView";
+import { fitVisual, useWorld } from "@/components/art/visuals";
 import { fitPlate } from "@/components/art/plates";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
@@ -1328,12 +1329,15 @@ export function DiagramView({
   const kind = (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim()) ? "process" : d.kind;
 
   // A detailed textbook plate (body, cell, heart…) wins over a hand-drawn scene of the same subject.
-  const plate = useMemo(() => fitPlate(d.title, items), [d.title, items]);
+  // A picture the AI asked an engine for (graph, geometry, map, a named plate) comes first.
+  const world = useWorld(diagram.visual?.type === "map");
+  const drawn = useMemo(() => fitVisual(diagram.visual, d.title, items, world), [diagram.visual, d.title, items, world]);
+  const plate = useMemo(() => drawn ?? fitPlate(d.title, items), [drawn, d.title, items]);
   const fit = useMemo(() => (plate ? null : fitScene(d.title, items)), [plate, d.title, items]);
   const hasPicture = !!plate || !!fit || !!sketch;
   const [view, setView] = useState<View | null>(null);
   // A plate the topic only names (none of the notes' ideas are on it) opens first only where it is the clearer view.
-  const plateNamed = !!plate && plate.entries.filter((e) => e.item >= 0).length < 2 && ["timeline", "compare", "graph", "trend", "formula", "balance"].includes(d.kind);
+  const plateNamed = !drawn && !!plate && plate.entries.filter((e) => e.item >= 0).length < 2 && ["timeline", "compare", "graph", "trend", "formula", "balance"].includes(d.kind);
   const shown: View = view ?? (hasPicture && !plateNamed ? "picture" : "diagram");
 
   const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
@@ -1618,7 +1622,7 @@ export function DiagramView({
               quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null}
               lit={quiz ? [] : lit}
             />
-            <p className="mt-1.5 px-1 text-right text-[0.6875rem] text-muted">Art: {plate.plate.credit}</p>
+            {plate.plate.credit && <p className="mt-1.5 px-1 text-right text-[0.6875rem] text-muted">{plate.plate.art ? plate.plate.credit : `Art: ${plate.plate.credit}`}</p>}
           </div>
         ) : pictureIs === "scene" && fit ? (
           // The names on the picture keep their size when it is drawn small.

@@ -2,6 +2,20 @@
 // Art: Servier Medical Art (smart.servier.com, CC BY 3.0) and SwissBioPics (swissbiopics.org, CC BY 4.0),
 // found through bioicons.com. Text and leader lines were removed and the files trimmed; colours are flat.
 // Each part's x, y is a point on the picture in the plate's own viewBox.
+import type { ReactNode } from "react";
+
+/** From a plate's box units to screen pixels. */
+export interface ArtMap {
+  x: (v: number) => number;
+  y: (v: number) => number;
+  /** Screen pixels per box unit. */
+  s: number;
+  /** The drawing's area on screen. */
+  x0: number;
+  y0: number;
+  w: number;
+  h: number;
+}
 
 export interface PlatePart {
   id: string;
@@ -15,6 +29,8 @@ export interface PlatePart {
   y: number;
   /** Only shown when the notes mention it. */
   optional?: boolean;
+  /** Drawn by the art itself (a curve, a country): no dot at its point. */
+  bare?: boolean;
 }
 
 export interface Plate {
@@ -30,6 +46,10 @@ export interface Plate {
   box: [number, number, number, number];
   credit: string;
   parts: PlatePart[];
+  /** Drawn by the app instead of an image file (maths, maps): gets a mapper from box units to the screen. */
+  art?: (m: ArtMap) => ReactNode;
+  /** Names sit next to their parts (maps, graphs, geometry) instead of in the margins. */
+  inline?: boolean;
 }
 
 const SERVIER = "Servier Medical Art, CC BY 3.0";
