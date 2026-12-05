@@ -345,7 +345,10 @@ export function AppShell({
               href="/talk"
               aria-label="Talk"
               aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
-              className="ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)]"
+              className={cn(
+                "ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)] transition-shadow",
+                (pathname.startsWith("/talk") || pathname.endsWith("/ask")) && "shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--deep)]",
+              )}
             >
               <Icon3D name="mic" className="size-8" />
             </Link>
