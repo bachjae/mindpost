@@ -98,6 +98,12 @@ export function QuickQuestion({
   // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
   const after = (
     <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>
+      {/* Until it's answered, the room kept for the verdict says how to answer. */}
+      {!result && big && q.kind === "choice" && (
+        <p className="ui text-center text-[0.8125rem] text-muted low:hidden">
+          Pick one<span className="hidden pointer-fine:inline"> or press 1 to {q.options.length}</span>
+        </p>
+      )}
       {result && (
         <div className="animate-pop-in flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
           <div className={cn("min-w-0 flex-1", why ? "basis-52" : "basis-36")}>
