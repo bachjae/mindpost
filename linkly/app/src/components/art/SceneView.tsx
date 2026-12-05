@@ -56,30 +56,32 @@ export function Spots({ spots, narrow, selected, onSelect, quiz }: { spots: Spot
         const wrong = quiz?.wrong === i;
         const showName = !narrow && (!quiz || found);
         const text = clip(s.label);
-        const w = Math.max(54, text.length * 8.7 + 26);
+        // A name is a small paper callout: hairline edge, soft shadow, ink text. Picked or found: solid ink.
+        const w = Math.max(52, text.length * 8.1 + 24);
         const far = Math.hypot(s.lx - s.x, s.ly - s.y) > 34;
         // Keep the name inside the picture.
-        const lx = Math.min(800 - w / 2 - 6, Math.max(w / 2 + 6, s.lx));
-        const ly = Math.min(500 - 22, Math.max(22, s.ly));
+        const lx = Math.min(800 - w / 2 - 8, Math.max(w / 2 + 8, s.lx));
+        const ly = Math.min(500 - 20, Math.max(20, s.ly));
+        const dark = found || on;
         if (showName) {
           return (
             <g key={i} {...press(() => onSelect(i))} data-node={s.label} aria-label={s.label} aria-pressed={on} className="art-spot cursor-pointer outline-none">
-              {far && <path d={`M${lx} ${ly}L${s.x} ${s.y}`} stroke="var(--art-ink)" strokeWidth="2.5" strokeLinecap="round" />}
-              {far && <circle cx={s.x} cy={s.y} r="4.5" fill="#fff" stroke="var(--art-ink)" strokeWidth="2.5" />}
-              <rect x={lx - w / 2} y={ly - 16} width={w} height="32" rx="16" fill={found || on ? "var(--art-ink)" : "#fff"} stroke="var(--art-ink)" strokeWidth="2.5" />
-              <text x={lx} y={ly + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="15" fontWeight="600" fill={found || on ? "#fff" : "var(--art-ink)"}>
+              {far && <path d={`M${lx} ${ly}L${s.x} ${s.y}`} stroke="var(--art-ink)" strokeOpacity="0.55" strokeWidth="1.25" strokeLinecap="round" />}
+              {far && <circle cx={s.x} cy={s.y} r="3.75" fill="var(--art-ink)" stroke="#fffdf9" strokeWidth="1.75" />}
+              <rect x={lx - w / 2} y={ly - 13} width={w} height="28" rx="9" fill="rgba(58,51,43,0.10)" />
+              <rect className="art-chip" x={lx - w / 2} y={ly - 14} width={w} height="28" rx="9" fill={dark ? "var(--art-ink)" : "#fffdf9"} stroke={dark ? "var(--art-ink)" : "rgba(58,51,43,0.22)"} strokeWidth="1" />
+              <text x={lx} y={ly + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="14" fontWeight="600" letterSpacing="-0.01em" fill={dark ? "#fffdf9" : "var(--art-ink)"}>
                 {text}
               </text>
             </g>
           );
         }
-        const fill = found || on ? "var(--art-ink)" : "#fff";
-        const dark = found || on;
         return (
           <g key={i} {...press(() => onSelect(i))} data-node={quiz && !found ? undefined : s.label} data-pin={i} aria-label={quiz && !found ? `Unnamed part ${i + 1}` : s.label} aria-pressed={on} className={`art-spot cursor-pointer outline-none ${wrong ? "art-shake" : ""}`}>
             <circle cx={s.x} cy={s.y} r={pinR + 10} fill="transparent" />
-            <circle cx={s.x} cy={s.y} r={pinR} fill={fill} stroke="var(--art-ink)" strokeWidth={narrow ? 3.5 : 2.5} strokeDasharray={wrong ? "5 5" : undefined} />
-            <text x={s.x} y={s.y + 1} textAnchor="middle" dominantBaseline="central" fontSize={narrow ? 25 : 17} fontWeight="600" fill={dark ? "#fff" : "var(--art-ink)"}>
+            <circle cx={s.x} cy={s.y + 1.5} r={pinR} fill="rgba(58,51,43,0.12)" />
+            <circle className="art-chip" cx={s.x} cy={s.y} r={pinR} fill={dark ? "var(--art-ink)" : "#fffdf9"} stroke={dark ? "var(--art-ink)" : "rgba(58,51,43,0.3)"} strokeWidth={narrow ? 2 : 1.25} strokeDasharray={wrong ? "4 4" : undefined} />
+            <text x={s.x} y={s.y + 1} textAnchor="middle" dominantBaseline="central" fontSize={narrow ? 22 : 15} fontWeight="600" fill={dark ? "#fffdf9" : "var(--art-ink)"} style={{ fontVariantNumeric: "tabular-nums" }}>
               {quiz ? (found ? "✓" : "?") : i + 1}
             </text>
           </g>

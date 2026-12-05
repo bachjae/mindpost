@@ -61,8 +61,8 @@ const DCtx = createContext<Ctx>({ entries: [], selected: null, select: () => {},
 
 const TONES = 6;
 const tone = (i: number) => `tone-${((i % TONES) + TONES) % TONES}`;
-const TONE_LINE = ["var(--t0-bd)", "var(--t1-bd)", "var(--t2-bd)", "var(--t3-bd)", "var(--t4-bd)", "var(--t5-bd)"];
-const line = (i: number) => TONE_LINE[((i % TONES) + TONES) % TONES];
+// Every arrow is the same quiet ink line (React Flow / tldraw style): the ideas carry the colour, not the wiring.
+const line = (i: number) => (Number.isFinite(i) ? "var(--wire)" : "var(--wire)");
 
 /** "Equity: the owner's claim" -> "The owner's claim" (the name is already shown in bold). */
 function stripLabel(label: string, detail: string): string {
@@ -144,33 +144,33 @@ function Tile({ i, box, badge, art }: { i: number; box: Box; badge?: ReactNode; 
       onClick={() => select(i)}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
       className={cn(
-        "diagram-node absolute flex flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center shadow-xs transition-[transform,box-shadow,background-color,border-color] duration-150",
-        hidden ? "border-dashed border-border-strong bg-surface-2 text-muted" : cn("border-border-strong/70", tone(i)),
-        !quiz && "hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
-        selected === i && !quiz && "is-picked z-10 ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
-        lit.includes(i) && !quiz && "z-10 border-[var(--ink)] ring-2 ring-[var(--ink)]",
-        found && "is-found !border-good/60 !bg-hl-green",
-        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
+        "diagram-node node-card absolute flex flex-col items-center justify-center gap-1 rounded-[0.875rem] px-2 pb-1 text-center transition-[transform,box-shadow,background-color] duration-150",
+        hidden && "is-hidden text-muted",
+        !quiz && "hover:-translate-y-px",
+        selected === i && !quiz && "is-picked z-10",
+        lit.includes(i) && !quiz && "is-lit z-10",
+        found && "is-found",
+        wrong && "art-shake is-wrong",
       )}
     >
       {badge !== undefined && (
-        <span className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-[0.8125rem] font-semibold tabular-nums text-on-ink">
+        <span className="node-badge absolute -left-2 -top-2 flex size-[1.375rem] items-center justify-center rounded-full text-[0.6875rem] font-semibold tabular-nums">
           {badge}
         </span>
       )}
       {found && (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-good text-white shadow-xs">
+        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[var(--duo-text)] text-white">
           <Check className="size-3" strokeWidth={3.5} aria-hidden />
         </span>
       )}
       {hidden ? (
-        <span className="ui text-2xl font-extrabold" aria-hidden>
+        <span className="serif text-[1.75rem] leading-none text-muted" aria-hidden>
           ?
         </span>
       ) : (
         <>
           <EntryArt entry={e} size={art} className="shrink-0" />
-          <span className="ui line-clamp-3 w-full font-semibold leading-[1.12] [overflow-wrap:anywhere]" title={e.label} style={{ fontSize: labelSize(e.label, box.w) }}>
+          <span className="ui line-clamp-3 w-full font-medium leading-[1.15] tracking-[-0.01em] text-text [overflow-wrap:anywhere]" title={e.label} style={{ fontSize: labelSize(e.label, box.w) }}>
             {e.label}
           </span>
         </>
@@ -193,12 +193,12 @@ function ChipNode({ i, className }: { i: number; className?: string }) {
       aria-pressed={selected === i}
       onClick={() => select(i)}
       className={cn(
-        "diagram-node ui flex min-h-11 w-full items-center gap-2 rounded-xl border bg-surface px-2.5 py-1.5 text-left text-[0.8125rem] font-semibold leading-tight shadow-2xs transition-all",
-        hidden ? "border-dashed border-border-strong text-muted" : "border-border hover:border-border-strong",
-        selected === i && !quiz && "is-picked ring-2 ring-[var(--accent,var(--ink))] border-[var(--accent,var(--ink))]",
-        lit.includes(i) && !quiz && "border-[var(--ink)] ring-2 ring-[var(--ink)]",
-        quiz?.found.has(i) && "is-found !border-good/60 !bg-hl-green",
-        wrong && "art-shake !border-dashed !border-bad !bg-hl-pink",
+        "diagram-node node-card ui flex min-h-11 w-full items-center gap-2 rounded-[0.75rem] px-2.5 py-1.5 text-left text-[0.8125rem] font-medium leading-tight transition-all",
+        hidden && "is-hidden text-muted",
+        selected === i && !quiz && "is-picked",
+        lit.includes(i) && !quiz && "is-lit",
+        quiz?.found.has(i) && "is-found",
+        wrong && "art-shake is-wrong",
         className,
       )}
     >
@@ -240,7 +240,7 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
     const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
     return wires.map((wire) => {
       if (!wire.label) return null;
-      const size = { w: wire.label.length * 6.4 + 18, h: 22 };
+      const size = { w: wire.label.length * 6.1 + 14, h: 20 };
       let best: P | null = null;
       for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
         const [x, y] = bez(wire.p, t);
@@ -265,8 +265,8 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
           const on = wire.edge !== undefined && pickedEdge === wire.edge;
           return (
             <g key={wire.key} fill="none" strokeLinecap="round">
-              <path d={`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`} stroke={wire.color} strokeWidth={on ? 4.5 : 3} />
-              <path d="M-9,-6.500 L3,0 L-9,6.500 z" transform={`translate(${b[0]} ${b[1]}) rotate(${ang})`} fill={wire.color} stroke={wire.color} strokeWidth="2" strokeLinejoin="round" />
+              <path d={`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`} stroke={on ? "var(--ink)" : wire.color} strokeWidth={on ? 2.25 : 1.5} />
+              <path d="M-6.5,-4.25 L2.5,0 L-6.5,4.25 z" transform={`translate(${b[0]} ${b[1]}) rotate(${ang})`} fill={on ? "var(--ink)" : "var(--wire-head)"} stroke={on ? "var(--ink)" : "var(--wire-head)"} strokeWidth="1" strokeLinejoin="round" />
             </g>
           );
         })}
@@ -275,9 +275,9 @@ function Wires({ wires, boxes, w, h, pickedEdge, onEdge }: { wires: Wire[]; boxe
         const at = labels[k];
         if (!at || !wire.label) return null;
         const on = wire.edge !== undefined && pickedEdge === wire.edge;
-        const cls = cn("ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border bg-surface px-2 py-0.5 text-[0.8125rem] font-semibold leading-tight", on ? "border-primary bg-primary text-on-primary" : "border-border text-text-2");
+        const cls = cn("wire-label ui absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-1.5 py-px text-[0.75rem] font-medium leading-tight", on ? "bg-primary text-on-primary" : "text-text-2");
         return wire.edge !== undefined && onEdge ? (
-          <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, "hover:border-primary")} style={{ left: at[0], top: at[1] }}>
+          <button key={`l${wire.key}`} type="button" onClick={() => onEdge(wire.edge!)} aria-pressed={on} className={cn(cls, !on && "hover:text-text")} style={{ left: at[0], top: at[1] }}>
             {wire.label}
           </button>
         ) : (
@@ -457,7 +457,7 @@ function Cycle({ width }: { width: number }) {
   return (
     <Stage w={S} h={S} className="my-2">
       <svg className="pointer-events-none absolute inset-0" width={S} height={S} aria-hidden>
-        <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--border)" strokeWidth="10" />
+        <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--wire)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="1 5" strokeLinecap="round" />
         {entries.map((_, i) => {
           const a1 = angle(i) + (gap > 0.12 ? half : step / 2 - 0.05);
           const a2 = angle(i) + (gap > 0.12 ? step - half : step / 2 + 0.05);
@@ -466,15 +466,15 @@ function Cycle({ width }: { width: number }) {
           const ang = ((a2 + Math.PI / 2) * 180) / Math.PI;
           return (
             <g key={i} fill="none" strokeLinecap="round">
-              {gap > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="4" />}
-              <path d="M-9,-7 L4,0 L-9,7 z" transform={`translate(${x2} ${y2}) rotate(${ang})`} fill={line(i)} stroke={line(i)} strokeWidth="2" strokeLinejoin="round" />
+              {gap > 0.12 && <path d={`M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`} stroke={line(i)} strokeWidth="1.5" />}
+              <path d="M-6.5,-4.25 L2.5,0 L-6.5,4.25 z" transform={`translate(${x2} ${y2}) rotate(${ang})`} fill="var(--wire-head)" stroke="var(--wire-head)" strokeWidth="1" strokeLinejoin="round" />
             </g>
           );
         })}
       </svg>
-      <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center opacity-80">
-        <Glyph name="cycle" size={small ? 40 : 56} />
-        <span className="mt-1 text-[0.8125rem] text-text-2">Repeats</span>
+      <span aria-hidden className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-text-2">
+        <RefreshCw className={small ? "size-4" : "size-5"} strokeWidth={1.5} />
+        <span className={cn("serif italic", small ? "text-[1rem]" : "text-[1.25rem]")}>Repeats</span>
       </span>
       {boxes.map((b, i) => (
         <Tile key={i} i={i} box={b} art={art} badge={i + 1} />
@@ -605,8 +605,8 @@ function Outline({ edges }: { edges: Edge[] }) {
     const cs = kids(i);
     return (
       <li key={i}>
-        <ChipNode i={i} className={cn(depth === 0 && tone(i))} />
-        {cs.length > 0 && <ul className="ml-5 mt-1.5 space-y-1.5 border-l-[3px] pl-3" style={{ borderColor: line(i) }}>{cs.map((c) => render(c, depth + 1))}</ul>}
+        <ChipNode i={i} />
+        {cs.length > 0 && <ul className="ml-5 mt-1.5 space-y-1.5 border-l pl-3" style={{ borderColor: "var(--wire)" }}>{cs.map((c) => render(c, depth + 1))}</ul>}
       </li>
     );
   };
@@ -620,7 +620,8 @@ function Venn({ d }: { d: Diagram }) {
   const col = (side: Item["side"]) => entries.map((_, i) => i).filter((i) => (d.items[i]?.side ?? "both") === side);
   const left = d.sides.left || "A";
   const right = d.sides.right || "B";
-  const head = (text: string, cls: string) => <div className={cn("ui mb-2 rounded-pill px-3 py-1 text-center text-[0.8125rem] font-extrabold", cls)}>{text}</div>;
+  const head = (text: string, cls: string) =>
+    cls ? <div className="serif mb-2.5 truncate text-center text-[1.1875rem] leading-tight text-text">{text}</div> : <div className="ui mb-2.5 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-text-2">{text}</div>;
   const list = (side: Item["side"]) =>
     col(side).length ? (
       <div className="space-y-1.5">
@@ -634,15 +635,15 @@ function Venn({ d }: { d: Diagram }) {
   if (narrow) {
     return (
       <div className="my-2 space-y-[-0.75rem]">
-        <div className="venn-a rounded-[2rem] border-2 p-3 pb-6">
+        <div className="venn-a rounded-[1.75rem] border p-3 pb-6">
           {head(left, "venn-a-head")}
           {list("left")}
         </div>
-        <div className="venn-both relative z-10 mx-4 rounded-2xl border-2 p-3">
-          {head("Both", "bg-ink text-on-ink")}
+        <div className="venn-both relative z-10 mx-4 rounded-2xl border p-3">
+          {head("Both", "")}
           {list("both")}
         </div>
-        <div className="venn-b rounded-[2rem] border-2 p-3 pt-6">
+        <div className="venn-b rounded-[1.75rem] border p-3 pt-6">
           {head(right, "venn-b-head")}
           {list("right")}
         </div>
@@ -651,14 +652,14 @@ function Venn({ d }: { d: Diagram }) {
   }
   return (
     <div className="relative my-3 grid grid-cols-3 gap-0">
-      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[62%] rounded-[45%] border-2" />
-      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[62%] rounded-[45%] border-2" />
+      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[62%] rounded-[45%] border" />
+      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[62%] rounded-[45%] border" />
       <div className="relative px-5 py-10 pl-8">
         {head(left, "venn-a-head")}
         {list("left")}
       </div>
       <div className="relative px-3 py-10">
-        {head("Both", "bg-ink text-on-ink")}
+        {head("Both", "")}
         {list("both")}
       </div>
       <div className="relative px-5 py-10 pr-8">
@@ -681,13 +682,14 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     const boxes = entries.map((_, i) => ({ x: i * (tw + gx), y: 54, w: tw, h: th }));
     return (
       <Stage w={W} h={54 + th} className="my-3">
-        <div aria-hidden className="absolute left-0 right-0 top-[1.0625rem] h-1.5 rounded-pill bg-border" />
+        <div aria-hidden className="absolute left-0 right-0 top-[0.8125rem] h-px" style={{ background: "var(--wire)" }} />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-pill border-2 bg-surface px-2.5 py-1 text-[0.8125rem] font-extrabold tabular-nums" style={{ borderColor: line(i) }}>
+            <span className="ui relative z-10 max-w-full truncate rounded-md bg-[var(--canvas)] px-1.5 text-[0.8125rem] font-semibold tabular-nums text-text">
               {d.items[i]?.when || i + 1}
             </span>
-            <span aria-hidden className="h-4 w-0.5" style={{ background: line(i) }} />
+            <span aria-hidden className="relative z-10 mt-1 size-2 rounded-full bg-ink ring-[3px] ring-[var(--canvas)]" />
+            <span aria-hidden className="h-[1.375rem] w-px" style={{ background: line(i) }} />
           </div>
         ))}
         {boxes.map((b, i) => (
@@ -697,11 +699,11 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     );
   }
   return (
-    <ol className="relative my-2 ml-3 space-y-2.5 border-l-[3px] border-border pl-5">
+    <ol className="relative my-2 ml-3 space-y-2.5 border-l pl-5" style={{ borderColor: "var(--wire)" }}>
       {entries.map((_, i) => (
         <li key={i} className="relative">
-          <span aria-hidden className="absolute -left-[1.8125rem] top-3.5 size-4 rounded-pill border-[3px] border-surface" style={{ background: line(i) }} />
-          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-extrabold tabular-nums text-text-2">{d.items[i].when}</div>}
+          <span aria-hidden className="absolute -left-[1.59rem] top-[0.3rem] size-2 rounded-full bg-ink ring-[3px] ring-[var(--canvas)]" />
+          {d.items[i]?.when && <div className="ui mb-1 text-[0.8125rem] font-semibold tabular-nums text-text">{d.items[i].when}</div>}
           <ChipNode i={i} />
         </li>
       ))}
@@ -1151,14 +1153,14 @@ function PictureLink({ from, to }: { from: { x: number; y: number }; to: { x: nu
   return (
     <g aria-hidden className="pointer-events-none" fill="none" strokeLinecap="round" strokeLinejoin="round">
       {[
-        { stroke: "#fff", w: 11 },
-        { stroke: "var(--art-ink)", w: 5 },
+        { stroke: "#fffdf9", w: 6.5 },
+        { stroke: "var(--art-ink)", w: 2.5 },
       ].map(({ stroke, w }) => (
         <g key={stroke} stroke={stroke} strokeWidth={w}>
           <circle cx={from.x} cy={from.y} r={R} />
           <circle cx={to.x} cy={to.y} r={R} />
           <path d={d} />
-          <path d="M-12 -9L2 0L-12 9z" fill={stroke} transform={`translate(${x2} ${y2}) rotate(${ang})`} />
+          <path d="M-10 -6.5L2 0L-10 6.5z" fill={stroke} transform={`translate(${x2} ${y2}) rotate(${ang})`} />
         </g>
       ))}
     </g>
@@ -1518,7 +1520,8 @@ export function DiagramView({
   );
 
   const drawing = (
-    <div ref={boxRef} className={cn("min-w-0 self-start", shown === "diagram" && !compact && !beside && !narrow && "pt-2")}>
+    <div className={cn("min-w-0 self-start", shown === "diagram" && "diagram-canvas")}>
+    <div ref={boxRef} className="min-w-0">
       {shown === "picture" ? (
         pictureIs === "scene" && fit ? (
           // The names on the picture keep their size when it is drawn small.
@@ -1564,6 +1567,7 @@ export function DiagramView({
           {kind === "formula" && <Formula d={d} />}
         </>
       )}
+    </div>
     </div>
   );
 

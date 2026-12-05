@@ -16,26 +16,28 @@ export function smooth(pts: Pt[]): string {
   return d;
 }
 
-/** A flowing arrow: coloured line, moving white dashes, drawn arrowhead. */
+/** A flowing arrow: a slim coloured line with a soft paper edge, slow moving dashes and a small drawn head. */
 export function Flow({ pts, color = C.deep, width = 6, still = false, head = true }: { pts: Pt[]; color?: string; width?: number; still?: boolean; head?: boolean }) {
   const d = smooth(pts);
   const a = pts[pts.length - 2];
   const b = pts[pts.length - 1];
   // Rounded so the server and the browser print the same number.
   const ang = Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) * 1800) / Math.PI) / 10;
-  const h = width * 2.4;
+  // Drawn at about half the old weight: an arrow points, it doesn't shout.
+  const w = Math.max(2.5, width * 0.55);
+  const h = w * 2.6;
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke={C.white} strokeWidth={width + 5} opacity="0.85" />
-      <path d={d} stroke={color} strokeWidth={width} />
-      {!still && <path d={d} stroke={C.white} strokeWidth={width * 0.4} strokeDasharray="5 15" opacity="0.9" className="art-flow" />}
+      <path d={d} stroke={C.white} strokeWidth={w + 3} opacity="0.7" />
+      <path d={d} stroke={color} strokeWidth={w} />
+      {!still && <path d={d} stroke={C.white} strokeWidth={w * 0.38} strokeDasharray="3 13" opacity="0.75" className="art-flow" />}
       {head && (
         <path
-          d={`M${-h * 0.2} ${-h * 0.75} L${h} 0 L${-h * 0.2} ${h * 0.75}z`}
+          d={`M${-h * 0.35} ${-h * 0.62} L${h * 0.75} 0 L${-h * 0.35} ${h * 0.62}z`}
           transform={`translate(${b[0]} ${b[1]}) rotate(${ang})`}
           fill={color}
-          stroke={C.white}
-          strokeWidth="2.5"
+          stroke={color}
+          strokeWidth="1.5"
         />
       )}
     </g>
@@ -49,7 +51,7 @@ export function Cloud({ x, y, s = 1, fill = C.white }: { x: number; y: number; s
       transform={`translate(${x} ${y}) scale(${s}) translate(-33 -33)`}
       d="M17 46h31a10 10 0 0 0 2-19.8A14 14 0 0 0 23 22a12 12 0 0 0-6 24z"
       fill={fill}
-      strokeWidth={2.5 / s + 1}
+      strokeWidth={1.75 / s + 0.6}
     />
   );
 }

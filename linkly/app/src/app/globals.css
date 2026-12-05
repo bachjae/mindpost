@@ -930,3 +930,39 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .plain :is(.lens, .card-hue, .sheet)::before, .plain :is(.lens, .card-hue, .sheet)::after { display: none; }
 .plain .card-hue { background: color-mix(in srgb, var(--c) 12%, var(--surface)); }
 .plain .tile-duo, .plain .field { backdrop-filter: none; }
+
+/* Diagrams, redrawn (Dec 2026). References: React Flow's node + dotted background, tldraw's solid/semi colour pairs,
+   Excalidraw's single-weight lines. One quiet ink line for every arrow, white paper nodes with a hairline edge,
+   a dotted canvas under them, and pictures in muted textbook colours with small paper callouts. */
+.plain {
+  --art-ink: #3a332b; --art-pick: var(--ink);
+  --canvas: #fbf8f2;
+  --canvas-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='%233a332b' fill-opacity='0.16'/%3E%3C/svg%3E");
+  --wire: rgba(58, 51, 43, 0.4); --wire-head: rgba(58, 51, 43, 0.58);
+  --node-edge: rgba(58, 51, 43, 0.13); --node-edge-hover: rgba(58, 51, 43, 0.3);
+  --node-cast: 0 1px 2px rgba(58, 51, 43, 0.05), 0 8px 18px -12px rgba(58, 51, 43, 0.22);
+  @variant dark {
+    --canvas: #111113;
+    --canvas-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='1' cy='1' r='0.9' fill='%23ffffff' fill-opacity='0.1'/%3E%3C/svg%3E");
+    --wire: rgba(245, 245, 246, 0.34); --wire-head: rgba(245, 245, 246, 0.55);
+    --node-edge: rgba(255, 255, 255, 0.1); --node-edge-hover: rgba(255, 255, 255, 0.24);
+    --node-cast: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
+  }
+}
+.plain .diagram-canvas { border-radius: 1.25rem; padding: 1rem; background: var(--canvas) var(--canvas-dots) 0.5rem 0.5rem / 20px 20px; box-shadow: inset 0 0 0 1px var(--border); }
+@media (max-width: 40rem) { .plain .diagram-canvas { padding: 0.625rem; border-radius: 1rem; } }
+.plain .diagram-canvas .wire-label { background: var(--canvas); }
+.plain .node-card { border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--node-edge), var(--node-cast); }
+@media (hover: hover) { .plain .node-card:hover:not(.is-picked):not(.is-lit) { box-shadow: 0 0 0 1px var(--node-edge-hover), var(--node-cast); } }
+.plain .node-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.plain .diagram-node.is-picked, .plain .diagram-node.is-lit { outline: none; background: var(--surface); box-shadow: 0 0 0 2px var(--ink), var(--node-cast); }
+.plain .node-card.is-hidden { background: color-mix(in srgb, var(--surface) 55%, transparent); box-shadow: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
+.plain .node-card.is-found { background: var(--duo-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--duo-text) 35%, transparent); }
+.plain .node-card.is-wrong { background: var(--miss-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--miss-text) 50%, transparent); outline: none; }
+.plain .node-badge { background: var(--surface); color: var(--text-2); box-shadow: 0 0 0 1px var(--node-edge-hover); }
+.plain .is-picked > .node-badge, .plain .is-lit > .node-badge { background: var(--ink); color: var(--surface); box-shadow: none; }
+.plain svg.art-svg[viewBox="0 0 800 500"] { box-shadow: 0 0 0 1px var(--border); }
+.art-spot:focus-visible .art-chip { stroke: var(--art-ink); stroke-width: 2.5; }
+.plain .venn-a { background: color-mix(in srgb, var(--tint-0) 42%, transparent); border-color: rgba(63, 127, 159, 0.32); @variant dark { background: rgba(111, 179, 214, 0.08); border-color: rgba(111, 179, 214, 0.3); } }
+.plain .venn-b { background: color-mix(in srgb, var(--tint-4) 42%, transparent); border-color: rgba(200, 110, 60, 0.3); border-style: solid; @variant dark { background: rgba(255, 122, 53, 0.07); border-color: rgba(255, 122, 53, 0.28); } }
+.plain .venn-both { background: var(--surface); border-color: var(--node-edge); }

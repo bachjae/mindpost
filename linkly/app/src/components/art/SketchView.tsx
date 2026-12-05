@@ -11,8 +11,8 @@ import { PictureFrame } from "./SceneView";
 type Shape = Sketch["shapes"][number];
 
 const FILL: Record<Shape["color"], string> = { blue: C.water, green: C.leaf, yellow: C.sun, red: C.red, purple: C.purple, orange: C.orange, brown: C.soil, grey: C.grey, white: C.white };
-const SOFT: Record<Shape["color"], string> = { blue: "#CFE9FF", green: "#CFF3DC", yellow: "#FFE9A8", red: "#FFD0CF", purple: "#E4D9FF", orange: "#FFDCC2", brown: "#EBD3BC", grey: "#E3E8EF", white: "#FFFFFF" };
-const BG: Record<Sketch["background"], string> = { sky: "#DDF1FF", paper: "#FFF8EA", night: "#DAD9F7", water: "#D6F0FA", lab: "#EAF7EF" };
+const SOFT: Record<Shape["color"], string> = { blue: "#D6E6EE", green: "#D7E8CF", yellow: "#F6E3B0", red: "#F2D1CC", purple: "#E2DAF0", orange: "#F5D9C2", brown: "#EBD3BC", grey: "#E6E2DA", white: "#FFFDF9" };
+const BG: Record<Sketch["background"], string> = { sky: "#E3EEF3", paper: "#FBF5EA", night: "#DCD9EC", water: "#DCEBEF", lab: "#E7EFE1" };
 
 const X = (v: number) => Math.min(96, Math.max(4, v)) * 8;
 const Y = (v: number) => Math.min(95, Math.max(5, v)) * 5;
@@ -66,7 +66,7 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
   return (
     <PictureFrame label={`Picture: ${sketch.title}`}>
       <rect width="800" height="500" fill={BG[sketch.background] ?? BG.paper} stroke="none" />
-      {sketch.background === "sky" && <path d="M0 400c160-30 320 10 480 0s220-20 320-6v106H0z" fill="#A9E4B7" stroke="none" />}
+      {sketch.background === "sky" && <path d="M0 400c160-30 320 10 480 0s220-20 320-6v106H0z" fill="#BFD9B4" stroke="none" />}
       {shapes.map(({ s, i }) => {
         const e = entryOf(i);
         const on = e >= 0 && selected === e;
@@ -104,12 +104,12 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
               {s.kind === "arrow" ? (
                 <Flow pts={[[x, y], [mx, my], [x2, y2]]} color={on ? "var(--art-pick)" : s.color === "white" ? C.dgrey : FILL[s.color]} width={on ? 7 : 5} />
               ) : (
-                <path d={`M${x} ${y}L${x2} ${y2}`} stroke={C.ink} strokeWidth="3" strokeDasharray="2 8" />
+                <path d={`M${x} ${y}L${x2} ${y2}`} stroke={C.ink} strokeWidth="2.25" strokeDasharray="2 8" />
               )}
               {text && s.kind === "arrow" && (
                 <g stroke="none">
-                  <rect x={(x + mx * 2 + x2) / 4 - w / 2} y={(y + my * 2 + y2) / 4 - 12} width={w} height="24" rx="12" fill="#fff" stroke={C.ink} strokeWidth="2" />
-                  <text x={(x + mx * 2 + x2) / 4} y={(y + my * 2 + y2) / 4 + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill={C.ink}>
+                  <rect x={(x + mx * 2 + x2) / 4 - w / 2} y={(y + my * 2 + y2) / 4 - 12} width={w} height="24" rx="8" fill="#fffdf9" stroke="rgba(58,51,43,0.22)" strokeWidth="1" />
+                  <text x={(x + mx * 2 + x2) / 4} y={(y + my * 2 + y2) / 4 + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="600" fill={C.ink}>
                     {text.slice(0, 24)}
                   </text>
                 </g>
@@ -130,11 +130,11 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
           return (
             <g key={i} {...tap}>
               {closed ? (
-                <path d={d} fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 5 : 2.5} strokeLinejoin="round" />
+                <path d={d} fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 3 : 1.75} strokeLinejoin="round" />
               ) : (
                 <>
                   <path d={d} fill="none" stroke="transparent" strokeWidth="22" />
-                  <path d={d} fill="none" stroke={on ? "var(--art-pick)" : s.color === "white" ? C.dgrey : FILL[s.color]} strokeWidth={on ? 7 : 5} strokeLinecap="round" strokeLinejoin="round" />
+                  <path d={d} fill="none" stroke={on ? "var(--art-pick)" : s.color === "white" ? C.dgrey : FILL[s.color]} strokeWidth={on ? 4.5 : 3} strokeLinecap="round" strokeLinejoin="round" />
                 </>
               )}
               {text && <Words x={closed ? cx : pts[pts.length - 1][0]} y={closed ? cy : pts[pts.length - 1][1] - 18} text={text} size={13} halo={!closed} />}
@@ -146,7 +146,7 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
           const name = glyphFor(s.text);
           return (
             <g key={i} {...tap}>
-              {on && <circle cx={x} cy={y} r={size / 2 + 8} fill="none" stroke="var(--art-pick)" strokeWidth="5" strokeDasharray="3 9" />}
+              {on && <circle cx={x} cy={y} r={size / 2 + 8} fill="none" stroke="var(--art-pick)" strokeWidth="2" strokeDasharray="3 7" />}
               <GlyphAt name={name || "?"} label={s.text} x={x} y={y} size={size} tint={tintFor(s.text)} />
             </g>
           );
@@ -155,7 +155,7 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
           const r = Math.min(120, Math.max(34, s.w * 4));
           return (
             <g key={i} {...tap}>
-              <circle cx={x} cy={y} r={r} fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 5 : 2.5} />
+              <circle cx={x} cy={y} r={r} fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 3 : 1.75} />
               <Words x={x} y={y} text={s.text} size={r < 46 ? 12 : 14} perLine={Math.max(6, Math.round(r / 4.4))} />
             </g>
           );
@@ -164,7 +164,7 @@ export function SketchView({ sketch, selected, onSelect }: { sketch: Sketch; sel
         const h = Math.min(260, Math.max(44, s.h * 5));
         return (
           <g key={i} {...tap}>
-            <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="16" fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 5 : 2.5} />
+            <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="16" fill={SOFT[s.color]} stroke={on ? "var(--art-pick)" : C.ink} strokeWidth={on ? 3 : 1.75} />
             <Words x={x} y={y} text={s.text} perLine={Math.max(6, Math.round(w / 9))} />
           </g>
         );

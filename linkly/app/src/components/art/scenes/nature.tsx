@@ -7,10 +7,10 @@ function Sun({ x, y, r = 36 }: { x: number; y: number; r?: number }) {
   return (
     <g>
       {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => (
-        <path key={a} d={`M${x} ${y - r - 8}v${-(a % 60 ? 12 : 20)}`} stroke={C.sunDeep} strokeWidth="5" transform={`rotate(${a} ${x} ${y})`} />
+        <path key={a} d={`M${x} ${y - r - 8}v${-(a % 60 ? 12 : 20)}`} stroke={C.sunDeep} strokeWidth="3.5" transform={`rotate(${a} ${x} ${y})`} />
       ))}
       <circle cx={x} cy={y} r={r} fill={C.sun} />
-      <path d={`M${x - r * 0.55} ${y - r * 0.2}a${r * 0.6} ${r * 0.6} 0 0 1 ${r * 0.4} ${-r * 0.4}`} stroke={C.white} strokeWidth="5" />
+      <path d={`M${x - r * 0.55} ${y - r * 0.2}a${r * 0.6} ${r * 0.6} 0 0 1 ${r * 0.4} ${-r * 0.4}`} stroke={C.white} strokeWidth="3.5" />
     </g>
   );
 }
@@ -33,13 +33,13 @@ export const waterCycle: Scene = {
   ],
   art: () => (
     <>
-      <rect width="800" height="500" fill="#DDF1FF" stroke="none" />
+      <rect width="800" height="500" fill="#E3EEF3" stroke="none" />
       <Sun x={95} y={88} />
       {/* mountains */}
-      <path d="M420 340L548 130l72 110 62-84 118 150v194H420z" fill="#B7C5D8" />
+      <path d="M420 340L548 130l72 110 62-84 118 150v194H420z" fill="#C3C6C4" />
       <path d="M548 130l-34 56 22-8 14 18 16-22 18 12zM682 156l-28 38 18-6 12 14 12-16 14 6z" fill={C.white} />
       {/* land */}
-      <path d="M250 420c70-52 160-88 260-104s210-30 290-34v218H250z" fill="#8FDBA3" />
+      <path d="M250 420c70-52 160-88 260-104s210-30 290-34v218H250z" fill="#A9CDA0" />
       {/* soil cut-away */}
       <path d="M300 438h500v62H300z" fill={C.soil} />
       <path d="M300 468c40-8 60 8 100 0s60 8 100 0 60 8 100 0 60 8 100 0 60 6 100 0v32H300z" fill={C.water} />
@@ -52,18 +52,18 @@ export const waterCycle: Scene = {
       <path d="M612 262c-30 30 10 44-40 62s-90 28-130 48-74 30-112 34" stroke={C.water} strokeWidth="15" />
       {/* ocean */}
       <path d="M0 372c30-12 50 10 80 0s50 10 80 0 50 10 80 0 60 6 96 24l-30 104H0z" fill={C.water} />
-      <path d="M20 420c20-8 34 8 54 0M150 470c20-8 34 8 54 0M190 410c18-8 30 8 50 0" stroke={C.deep} strokeWidth="3" />
+      <path d="M20 420c20-8 34 8 54 0M150 470c20-8 34 8 54 0M190 410c18-8 30 8 50 0" stroke={C.deep} strokeWidth="2.25" />
       <Tree x={400} y={345} s={0.9} />
       <Tree x={440} y={332} s={1.1} />
       <Tree x={372} y={362} s={0.7} />
       {/* clouds */}
       <Cloud x={320} y={96} s={3.2} />
-      <Cloud x={630} y={80} s={3.8} fill="#DCE3EC" />
+      <Cloud x={630} y={80} s={3.8} fill="#E1DDD5" />
       {[590, 615, 640, 665, 690].map((x, i) => (
-        <path key={x} d={`M${x} ${138 + (i % 2) * 8}l-8 22`} stroke={C.deep} strokeWidth="5" />
+        <path key={x} d={`M${x} ${138 + (i % 2) * 8}l-8 22`} stroke={C.deep} strokeWidth="3.5" />
       ))}
       {[600, 628, 656, 682].map((x, i) => (
-        <path key={x} d={`M${x} ${186 + (i % 2) * 8}l-8 22`} stroke={C.deep} strokeWidth="5" />
+        <path key={x} d={`M${x} ${186 + (i % 2) * 8}l-8 22`} stroke={C.deep} strokeWidth="3.5" />
       ))}
       {/* flows */}
       <Flow pts={[[150, 352], [130, 290], [185, 240], [240, 160]]} color={C.orange} />
@@ -93,10 +93,10 @@ export const photosynthesis: Scene = {
   ],
   art: () => (
     <>
-      <rect width="800" height="500" fill="#E3F5FF" stroke="none" />
+      <rect width="800" height="500" fill="#E6EFF2" stroke="none" />
       <path d="M0 380h800v120H0z" fill={C.soil} />
       <path d="M0 380c100-10 200 6 300 0s300-8 500 0" fill="none" stroke={C.ink} />
-      <path d="M0 366c120-14 240 8 400 0s260-8 400 0v16H0z" fill="#8FDBA3" />
+      <path d="M0 366c120-14 240 8 400 0s260-8 400 0v16H0z" fill="#A9CDA0" />
       <Sun x={95} y={88} />
       {/* light rays */}
       {[
@@ -112,9 +112,9 @@ export const photosynthesis: Scene = {
       <path d="M400 380V120" stroke={C.ink} strokeWidth="16" />
       <path d="M400 380V120" stroke={C.dleaf} strokeWidth="10" />
       <path d="M398 262C330 270 250 250 210 180c80-20 160 6 188 82z" fill={C.leaf} />
-      <path d="M398 262c-50-24-110-52-188-82" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M398 262c-50-24-110-52-188-82" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M402 250c70 0 140-30 170-96-76-12-146 22-170 96z" fill={C.leaf} />
-      <path d="M402 250c50-30 110-62 170-96" stroke={C.dleaf} strokeWidth="3" />
+      <path d="M402 250c50-30 110-62 170-96" stroke={C.dleaf} strokeWidth="2.25" />
       <path d="M400 130c-34-10-52-40-48-76 36 4 56 34 48 76zM400 130c34-10 52-40 48-76-36 4-56 34-48 76z" fill={C.leaf} />
       {/* glucose */}
       <g transform="translate(330 198)">
@@ -124,18 +124,18 @@ export const photosynthesis: Scene = {
         </Note>
       </g>
       {/* gases */}
-      <GlyphAt name="chem:CO₂" x={640} y={186} size={50} tint="#D9DEE6" />
-      <GlyphAt name="chem:CO₂" x={700} y={226} size={40} tint="#D9DEE6" />
+      <GlyphAt name="chem:CO₂" x={640} y={186} size={50} tint="#DEDAD2" />
+      <GlyphAt name="chem:CO₂" x={700} y={226} size={40} tint="#DEDAD2" />
       <Flow pts={[[612, 190], [560, 196], [500, 214]]} color={C.dgrey} width={5} />
-      <GlyphAt name="chem:O₂" x={560} y={72} size={46} tint="#BFE6FF" />
-      <GlyphAt name="chem:O₂" x={508} y={40} size={34} tint="#BFE6FF" />
+      <GlyphAt name="chem:O₂" x={560} y={72} size={46} tint="#D3E5EE" />
+      <GlyphAt name="chem:O₂" x={508} y={40} size={34} tint="#D3E5EE" />
       <Flow pts={[[470, 150], [500, 124], [528, 100]]} color={C.water} width={5} />
       {/* water up the stem */}
       <Flow pts={[[300, 452], [352, 440], [388, 400], [392, 330]]} width={5} />
       {/* zoom: chloroplast */}
       <path d="M470 232L590 300M470 232l110 148" stroke={C.ink} strokeWidth="2" strokeDasharray="5 6" />
       <circle cx="470" cy="232" r="9" fill={C.white} />
-      <circle cx="668" cy="352" r="92" fill="#F4FFF6" />
+      <circle cx="668" cy="352" r="92" fill="#F3F6EC" />
       <ellipse cx="668" cy="352" rx="68" ry="42" fill={C.leaf} />
       {[628, 668, 708].map((x) => (
         <g key={x}>
@@ -163,9 +163,9 @@ export const foodChain: Scene = {
   ],
   art: () => (
     <>
-      <rect width="800" height="500" fill="#E3F5FF" stroke="none" />
-      <path d="M0 300c120-40 260-10 400-30s280 10 400-20v250H0z" fill="#A9E4B7" />
-      <path d="M0 400c160-24 320 10 480 0s220-16 320-4v104H0z" fill="#8FDBA3" />
+      <rect width="800" height="500" fill="#E6EFF2" stroke="none" />
+      <path d="M0 300c120-40 260-10 400-30s280 10 400-20v250H0z" fill="#BFD9B4" />
+      <path d="M0 400c160-24 320 10 480 0s220-16 320-4v104H0z" fill="#A9CDA0" />
       <Sun x={90} y={86} />
       <Cloud x={420} y={90} s={2.6} />
       {/* producers */}
@@ -202,21 +202,21 @@ export const volcano: Scene = {
   ],
   art: () => (
     <>
-      <rect width="800" height="500" fill="#E3F5FF" stroke="none" />
+      <rect width="800" height="500" fill="#E6EFF2" stroke="none" />
       <path d="M0 390h800v110H0z" fill={C.dsoil} />
       <path d="M0 390h800" />
       {/* ash */}
-      <path d="M350 150c-40-10-60-50-30-70-10-40 40-60 70-40 30-30 90-10 80 30 40 10 40 60 0 70-20 20-100 30-120 10z" fill="#C9D1DB" />
+      <path d="M350 150c-40-10-60-50-30-70-10-40 40-60 70-40 30-30 90-10 80 30 40 10 40 60 0 70-20 20-100 30-120 10z" fill="#D3CEC5" />
       {/* cone */}
       <path d="M90 390L350 150h100l260 240z" fill={C.soil} />
-      <path d="M170 390L372 196M250 390L390 230M630 390L428 196M550 390L410 230" stroke={C.dsoil} strokeWidth="3" />
+      <path d="M170 390L372 196M250 390L390 230M630 390L428 196M550 390L410 230" stroke={C.dsoil} strokeWidth="2.25" />
       {/* lava */}
       <path d="M350 150h100l40 40c20 30 60 40 70 80-30-10-50-40-80-50s-40-30-60-40-50-10-70-30z" fill={C.red} />
       {/* conduit + chamber */}
       <path d="M385 160h30l10 250h-50z" fill={C.orange} />
       <ellipse cx="400" cy="440" rx="130" ry="42" fill={C.orange} />
       <ellipse cx="400" cy="440" rx="130" ry="42" fill="none" />
-      <path d="M320 440c20-12 40 12 60 0s40 12 60 0 30 6 40 0" stroke={C.sun} strokeWidth="4" />
+      <path d="M320 440c20-12 40 12 60 0s40 12 60 0 30 6 40 0" stroke={C.sun} strokeWidth="3" />
       <Flow pts={[[400, 400], [400, 250]]} color={C.sun} width={5} />
       {[
         [320, 100],

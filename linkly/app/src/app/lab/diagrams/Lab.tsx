@@ -1,6 +1,6 @@
 "use client";
 // Sample topics drawn by the real DiagramView, inside the same card the Diagrams tab uses.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { DiagramView } from "@/components/learn/DiagramView";
 import type { Diagram } from "@/lib/types";
 import { cn } from "@/lib/util";
@@ -117,15 +117,7 @@ function fill(r: Raw): Diagram {
   } as Diagram;
 }
 
-export function Lab() {
-  const [only, setOnly] = useState<number | null>(null);
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const k = q.get("k");
-    if (k !== null) setOnly(Number(k));
-    setDark(q.get("theme") === "dark");
-  }, []);
+export function Lab({ only, dark }: { only: number | null; dark: boolean }) {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
