@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { DotsThree } from "@phosphor-icons/react";
 import { cn } from "@/lib/util";
 
-export type MoreItem = { label: string; onSelect: () => void; danger?: boolean };
+export type MoreItem = { label: string; onSelect: () => void; danger?: boolean; icon?: React.ReactNode };
 
 /**
  * A quiet "more" button that opens a small menu (WAI-ARIA menu button pattern, as in Radix DropdownMenu):
@@ -99,10 +99,11 @@ export function MoreMenu({ label, items, className }: { label: string; items: Mo
                   it.onSelect();
                 }}
                 className={cn(
-                  "flex h-10 w-full items-center rounded-xl px-3 text-left text-[0.9375rem] outline-none transition-colors hover:bg-[var(--bg)] focus-visible:bg-[var(--bg)]",
+                  "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[0.9375rem] outline-none transition-colors hover:bg-[var(--bg)] focus-visible:bg-[var(--bg)]",
                   it.danger ? "text-bad" : "text-text",
                 )}
               >
+                {it.icon}
                 {it.label}
               </button>
             </li>

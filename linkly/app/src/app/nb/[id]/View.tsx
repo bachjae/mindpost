@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Square } from "lucide-react";
 import { MoreMenu } from "@/components/MoreMenu";
+import { Trash } from "@phosphor-icons/react";
 import { hueFor } from "@/components/Art3D";
 import { AppShell } from "@/components/AppShell";
 import { Icon3D } from "@/components/Icon3D";
@@ -155,7 +156,7 @@ export default function NotebookPage() {
           Share
         </button>
       )}
-      <MoreMenu label="More actions" items={[{ label: "Delete notebook", danger: true, onSelect: () => setConfirmDelete(true) }]} />
+      <MoreMenu label="More actions" items={[{ label: "Delete notebook", danger: true, icon: <Trash className="size-4.5" aria-hidden />, onSelect: () => setConfirmDelete(true) }]} />
     </>
   );
 

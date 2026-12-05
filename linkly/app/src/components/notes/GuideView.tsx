@@ -180,7 +180,7 @@ export const sectionId = (i: number) => `sec-${i + 1}`;
 /** Clear of the window's edge, or of the glass that floats over the top of a phone. */
 const JUMP = "scroll-mt-20 lg:scroll-mt-8";
 
-const SHOWN = 6;
+const SHOWN = 12;
 
 /** Where you are in the notes. A long guide shows the few sections around you, so the list always fits beside the page. */
 export function GuideOutline({ guide, className }: { guide: Guide; className?: string }) {

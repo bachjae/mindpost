@@ -115,7 +115,7 @@ export default function HomePage() {
           </Link>
         </header>
 
-        <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(26rem,46svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
+        <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(22rem,40svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
           <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
           {/* The other ways in, as one quiet list rather than four more pictures: a small object, a name and a line. */}
           <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 xl:flex xl:flex-col">

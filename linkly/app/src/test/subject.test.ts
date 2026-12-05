@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { subjectOf } from "@/lib/ai/mock";
+
+describe("subjectOf", () => {
+  it("names a block after the words before its verb", () => {
+    expect(subjectOf("The nucleus stores the cell's genetic material.")).toBe("The nucleus");
+    expect(subjectOf("Chloroplasts carry out photosynthesis in plant cells.")).toBe("Chloroplasts");
+    expect(subjectOf("Lysosomes contain digestive enzymes that break down waste.")).toBe("Lysosomes");
+    expect(subjectOf("Active transport moves molecules against their gradient.")).toBe("Active transport");
+    expect(subjectOf("The Golgi apparatus modifies, sorts and packages proteins.")).toBe("The Golgi apparatus");
+  });
+  it("falls back to the first words when no verb is near", () => {
+    expect(subjectOf("Photosynthesis in green plants under bright light overall")).toBe("Photosynthesis in green");
+  });
+});
