@@ -4,7 +4,8 @@ import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
-import { sameAnswer, type PopQuestion } from "@/lib/pop";
+import { sameAnswer, wrongPickNote, type PopQuestion } from "@/lib/pop";
+import { studyText } from "@/lib/notebook";
 import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy, tidyQuestion, typeset } from "@/lib/util";
@@ -54,6 +55,7 @@ export function QuickQuestion({
   big?: boolean;
 }) {
   const record = useRecordAnswer();
+  const { getNotebook } = useLinkly();
   const [picked, setPicked] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<{ right: boolean; xp: number; gaveUp?: boolean } | null>(null);
@@ -94,7 +96,9 @@ export function QuickQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, result, autoFocus]);
 
-  const why = q.kind === "choice" ? q.why : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
+  const nb = getNotebook(q.nbId);
+  const pickedNote = result && !result.right && !result.gaveUp && q.kind === "choice" && picked !== null && nb ? wrongPickNote(q.question, q.options[picked], studyText(nb)) : null;
+  const why = q.kind === "choice" ? (pickedNote ?? q.why) : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
   // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
   const after = (
     <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>

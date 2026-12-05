@@ -712,3 +712,16 @@ describe("tidyQuestion", () => {
     expect(tidyQuestion("Why does rain fall?")).toBe("Why does rain fall?");
   });
 });
+
+import { wrongPickNote } from "@/lib/pop";
+describe("wrong pick on a which-term question", () => {
+  const notes = "- **Runoff**: water that flows over the land into rivers.\n- **The mitochondrion**: The organelle that makes most ATP";
+  it("says what the picked term means", () => {
+    expect(wrongPickNote("Which term means “As vapor rises it cools”?", "Runoff", notes)).toBe("Runoff is a different idea: water that flows over the land into rivers.");
+    expect(wrongPickNote("Which term means “x”?", "The mitochondrion", notes)).toBe("The mitochondrion is a different idea: the organelle that makes most ATP.");
+  });
+  it("stays quiet for other questions or undefined terms", () => {
+    expect(wrongPickNote("What does runoff mean?", "Runoff", notes)).toBeNull();
+    expect(wrongPickNote("Which term means “x”?", "Clouds", notes)).toBeNull();
+  });
+});

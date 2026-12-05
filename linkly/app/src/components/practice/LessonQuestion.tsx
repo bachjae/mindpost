@@ -3,7 +3,9 @@
 // and a footer for the buttons, where the verdict appears too. The verdict never sits on an answer.
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
-import { sameAnswer, type PopQuestion } from "@/lib/pop";
+import { sameAnswer, wrongPickNote, type PopQuestion } from "@/lib/pop";
+import { studyText } from "@/lib/notebook";
+import { inSentence } from "@/lib/types";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { asSentence, cn, tidyQuestion, typeset } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";
@@ -77,6 +79,8 @@ export function LessonQuestion({
 
   const tag = q.key.endsWith("-again") ? "Second try" : q.fresh ? "New" : "Review";
   const answerText = q.kind === "choice" ? q.options[q.answer] : q.answer;
+  // A wrong pick on "Which term means …?" learns what the picked term is; the question already says what the answer is.
+  const pickedNote = result && !result.right && !result.gaveUp && q.kind === "choice" && picked !== null && nb ? wrongPickNote(q.question, q.options[picked], studyText(nb)) : null;
   const asked = q.kind === "choice" ? q.question : q.prompt;
   // With a lot to read, a phone drops the answers that no longer matter once it's marked.
   const full = q.kind === "choice" && asked.length + q.options.join("").length > 260;
@@ -180,10 +184,14 @@ export function LessonQuestion({
                     {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here’s the answer" : "Not quite"}
                     {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                   </p>
-                  {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && (
-                    <p className="mt-0.5 text-[0.9375rem] text-text">{typeset(asSentence(answerText))}</p>
+                  {!result.right && (pickedNote || !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase()))) && (
+                    <p className="mt-0.5 text-[0.9375rem] text-text">{pickedNote ? <>It’s {typeset(inSentence(answerText, nb ? studyText(nb) : undefined))}.</> : typeset(asSentence(answerText))}</p>
                   )}
-                  {q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{typeset(q.why)}</p>}
+                  {pickedNote ? (
+                    <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{typeset(pickedNote)}</p>
+                  ) : (
+                    q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{typeset(q.why)}</p>
+                  )}
                 </div>
               </div>
               <button ref={continueRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "h-12 max-sm:w-full sm:min-w-36")}>
