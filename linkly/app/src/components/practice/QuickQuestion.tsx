@@ -9,7 +9,7 @@ import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy, tidyQuestion, typeset } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
-import { OptionBody, optionClass, pill, textButton, type OptionState } from "./Stage";
+import { OptionBody, optionClass, pill, ruledList, textButton, type OptionState } from "./Stage";
 
 /** Record an answer: the item is scheduled, the day counts it, and points are added. Returns the points earned. */
 export function useRecordAnswer() {
@@ -126,7 +126,7 @@ export function QuickQuestion({
         <p className={cn("serif leading-[1.2] text-balance", big ? (long ? "text-[1.375rem] sm:text-[1.5rem]" : "text-[1.5rem] sm:text-[1.75rem] low:text-[1.375rem]") : "text-[1.25rem]")}>
           {tidyQuestion(q.question)}
         </p>
-        <ul className="flex flex-col gap-2">
+        <ul className={ruledList}>
           {q.options.map((o, i) => {
             const isAnswer = i === q.answer;
             const state: OptionState = !result ? "idle" : isAnswer ? "right" : i === picked ? "wrong" : "dim";
@@ -142,7 +142,7 @@ export function QuickQuestion({
                     mark(isAnswer);
                   }}
                   data-state={state}
-                  className={optionClass(state, cn("min-h-12 px-4 py-2.5", !big && "text-[0.9375rem]"))}
+                  className={optionClass(state, big ? "sm:text-[1rem]" : undefined)}
                 >
                   <OptionBody state={state}>{typeset(o)}</OptionBody>
                 </button>

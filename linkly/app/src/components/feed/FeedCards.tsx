@@ -9,7 +9,7 @@ import type { FeedCard } from "@/lib/feed";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { asSentence, cn, typeset } from "@/lib/util";
 import { QuickQuestion } from "../practice/QuickQuestion";
-import { Confetti, OptionBody, optionClass, pill, Tally, textButton, type OptionState } from "../practice/Stage";
+import { Confetti, OptionBody, optionClass, pill, ruledList, Tally, textButton, type OptionState } from "../practice/Stage";
 import { Swipeable, type SwipeDir } from "./Swipeable";
 
 export type Grade = "again" | "good" | "easy";
@@ -254,11 +254,11 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
     <Frame card={card} ask="Which idea is this?">
       <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={3}>
         <p className={said(card.description)}>{typeset(card.description)}</p>
-        <div className="mt-6 grid gap-2 sm:grid-cols-2 low:mt-4">
+        <div className={cn(ruledList, "mt-6 low:mt-4")}>
           {card.options.map((o) => {
             const state: OptionState = !picked ? "idle" : o === card.answer ? "right" : o === picked ? "wrong" : "dim";
             return (
-              <button key={o} type="button" onClick={() => pick(o)} data-state={state} className={optionClass(state, "min-h-12 px-4 py-2.5 text-[0.9375rem]")}>
+              <button key={o} type="button" onClick={() => pick(o)} data-state={state} className={optionClass(state)}>
                 <OptionBody state={state}>{typeset(o)}</OptionBody>
               </button>
             );

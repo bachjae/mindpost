@@ -66,12 +66,18 @@ export function OptionBody({ state, index, children }: { state: OptionState; ind
   );
 }
 
+/** A list of answers: one card, ruled between rows, like the question screen. */
+export const ruledList = "divide-y divide-border overflow-hidden rounded-[1.25rem] border border-border bg-surface";
+
+/** One answer row inside a `ruledList`. */
 export const optionClass = (state: OptionState, className?: string) =>
   cn(
-    "tile-duo ui flex min-h-13 w-full items-center gap-3 px-5 py-3 text-left text-[1rem] leading-snug",
-    state === "picked" && "font-medium",
-    state === "right" && "font-medium",
-    state === "wrong" && "animate-shake",
+    "ui flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left text-[0.9375rem] leading-snug transition-colors sm:px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text disabled:cursor-default",
+    state === "idle" && "hover:bg-[var(--bg)]",
+    state === "picked" && "bg-[var(--bg)] font-medium",
+    state === "right" && "bg-duo-soft font-medium text-duo-text",
+    state === "wrong" && "animate-shake bg-miss-soft text-miss-text",
+    state === "dim" && "text-muted",
     className,
   );
 
