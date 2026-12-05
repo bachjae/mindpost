@@ -101,13 +101,7 @@ export default function StudyPage() {
                 off && "quiet",
               )}
             >
-              <Art3D
-                name={art}
-                className={cn(
-                  "mb-auto size-14 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 sm:size-24 short:size-20 tiny:size-16",
-                  off && "opacity-35 grayscale",
-                )}
-              />
+              <Art3D name={art} className={cn("mb-auto mt-1.5 size-11 sm:mt-3 sm:size-14 short:size-12 tiny:size-11", off && "opacity-45")} />
               <span className={cn("mt-1 text-[0.875rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[0.9375rem]", off && "font-medium text-text-2")}>
                 {short ? (
                   <>

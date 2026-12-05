@@ -58,16 +58,30 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
     setError(null);
     try {
       const out = await callAi("explain", {
-        notes: notesContext(studyText(nb), map.concepts.map((c) => c.label)),
+        notes: notesContext(
+          studyText(nb),
+          map.concepts.map((c) => c.label),
+        ),
         topic: map.title,
         concepts: map.concepts.slice(0, 15).map((c) => ({ label: c.label, description: c.description })),
         links: map.links.slice(0, 24).map((l) => linkStatement(map, l)),
         explanation: text.trim(),
       });
       const r: ExplainResult = { ...out, score: Math.round(out.score), at: new Date().toISOString(), text: text.trim() };
-      updateNotebook(nbId, (cur) => addRecap(updateMap(cur, mapId, (m) => ({ ...m, explain: r })), explainRecap(r, map.title)));
+      updateNotebook(nbId, (cur) =>
+        addRecap(
+          updateMap(cur, mapId, (m) => ({ ...m, explain: r })),
+          explainRecap(r, map.title),
+        ),
+      );
       setKept(false);
-      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }), "explain", map.links.map((l) => ({ id: l.id }))));
+      updateProfile((p) =>
+        noteStudy(
+          recordStudy(p, { reviews: 1, correct: r.score >= 70 ? 1 : 0 }),
+          "explain",
+          map.links.map((l) => ({ id: l.id })),
+        ),
+      );
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -198,7 +212,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
       <SessionBar back={`/nb/${nbId}/study`} title={round > 1 ? `Explain it back, attempt ${round}` : "Explain it back"} />
       <div className="animate-rise my-auto py-4 low:py-1">
         <div className="flex items-center gap-4">
-          <Art3D name={artFor(nb)} eager className="size-16 shrink-0 sm:size-20 low:size-14" />
+          <Art3D name={artFor(nb)} eager className="size-12 shrink-0 sm:size-14 low:size-11" />
           <div className="min-w-0">
             <h1 className="text-[2rem] sm:text-[2.5rem] low:text-[1.75rem]">{map.title}</h1>
             <p className="mt-1.5 text-[0.9375rem] text-text-2">Say what each idea is and how they connect, without looking.</p>

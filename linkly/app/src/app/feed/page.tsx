@@ -184,7 +184,7 @@ function Feed() {
       {empty ? (
         making ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-            <Icon3D name="cards" className="size-28" />
+            <Icon3D name="cards" className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] size-18" />
             <h1 className="text-[2.25rem]">Writing your cards</h1>
             <p className="max-w-xs text-[1rem] text-text-2">Practice starts as soon as the first ones arrive.</p>
             <Spinner className="size-5 text-text-2" />
@@ -226,13 +226,7 @@ function Feed() {
             ) : null}
           </div>
 
-          <div
-            id="feed-scroller"
-            ref={scrollerRef}
-            className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]"
-            aria-label="Cards"
-            role="feed"
-          >
+          <div id="feed-scroller" ref={scrollerRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]" aria-label="Cards" role="feed">
             {items.map((it, i) => (
               <section
                 key={it.type === "card" ? it.card.key : it.key}

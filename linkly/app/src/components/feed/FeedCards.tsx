@@ -75,7 +75,8 @@ function Frame({ card, ask, children, rail = true }: { card: FeedCard; ask?: str
 
 const face = "lens flex h-[min(24rem,52dvh)] w-full flex-col rounded-[2rem] p-6 text-left sm:h-[min(26rem,58dvh)] sm:p-9";
 /** Serif, and smaller the more there is of it. */
-const said = (t: string, small = false) => cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
+const said = (t: string, small = false) =>
+  cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
 
 const grade = "ui tile-duo flex h-13 items-center justify-center gap-2 rounded-full! px-3 text-[0.9375rem] font-medium disabled:pointer-events-none";
 
@@ -169,14 +170,7 @@ function TwoSided({
   return (
     <Frame card={card}>
       <Swipeable enabled={flipped && !done} onSwipe={(d) => give(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="min-h-0">
-        <button
-          type="button"
-          onClick={() => setFlipped(true)}
-          aria-label={flipped ? shownLabel : "Show the answer"}
-          data-hue={nb ? hueFor(nb) : 0}
-          className={face}
-          data-testid={rest["data-testid"]}
-        >
+        <button type="button" onClick={() => setFlipped(true)} aria-label={flipped ? shownLabel : "Show the answer"} data-hue={nb ? hueFor(nb) : 0} className={face} data-testid={rest["data-testid"]}>
           {/* The glass itself can't scroll (its glow hangs over the edge), so a long answer scrolls inside it. */}
           <span className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
             <span className={cn(said(front, flipped), !flipped && "my-auto")}>{front}</span>
@@ -342,7 +336,7 @@ export function Checkpoint({ answered, right, streak, xp, active, onNext }: { an
   return (
     <div className="frost relative m-auto w-full rounded-[2rem] px-6 py-9 text-center sm:px-10 low:py-5">
       {active && good && <Confetti />}
-      <Icon3D name={good ? "trophy" : "medal"} className="mx-auto size-28 low:size-20" />
+      <Icon3D name={good ? "trophy" : "medal"} className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] mx-auto size-18 low:size-14" />
       <p className="serif mt-4 text-[2.25rem] leading-tight">{answered ? `${right} of ${answered} right` : "Ten cards seen"}</p>
       <p className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
         {xp > 0 && <Tally icon="bolt">+{xp} XP</Tally>}

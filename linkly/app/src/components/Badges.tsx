@@ -38,9 +38,16 @@ export function Badges() {
               key={b.id}
               data-earned={b.earned}
               data-hue={hue}
-              className={cn("lens flex flex-col items-center rounded-[1.25rem] px-1.5 pb-5 pt-3 text-center [--d:8rem]! [--x:50%]! [--y:28%]! sm:rounded-[1.5rem] sm:justify-center sm:px-3 sm:pb-6 sm:pt-4 sm:[--d:10rem]!", !b.earned && "quiet")}
+              className={cn(
+                "lens flex flex-col items-center rounded-[1.25rem] px-1.5 pb-5 pt-3 text-center [--d:8rem]! [--x:50%]! [--y:28%]! sm:rounded-[1.5rem] sm:justify-center sm:px-3 sm:pb-6 sm:pt-4 sm:[--d:10rem]!",
+                !b.earned && "quiet",
+              )}
             >
-              <Icon3D name={icon} className={cn("relative size-12 sm:size-16 xl:size-[clamp(4rem,11svh,7rem)]", !b.earned && "opacity-45 grayscale")} />
+              <Icon3D
+                name={icon}
+                weight={b.earned ? "fill" : "regular"}
+                className={cn("art-tile relative size-12 sm:size-14 [&>svg]:size-[46%]", b.earned ? "bg-[var(--badge)] text-[var(--badge-text)]" : "bg-[var(--track)] text-muted")}
+              />
               <p className="relative mt-1.5 text-[0.875rem] font-semibold leading-tight sm:mt-2.5 sm:text-[0.9375rem]">{b.name}</p>
               <p className="relative mt-1 text-balance text-[0.8125rem] leading-[1.25] text-text-2 sm:min-h-[3.75em]">{b.how}</p>
               {!b.earned && (

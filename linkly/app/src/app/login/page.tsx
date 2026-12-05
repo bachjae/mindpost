@@ -62,7 +62,7 @@ export default function LoginPage() {
   return (
     <main className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5">
       <div className="mx-auto grid w-full max-w-[26rem] items-center sm:max-w-[32rem] lg:max-w-[64rem] lg:grid-cols-[1fr_1fr] lg:gap-14 xl:gap-20">
-        <Art3D name="books" eager className="hidden w-full lg:block lg:max-h-[min(32rem,74dvh)]" />
+        <Art3D name="hero" eager className="hidden w-full lg:block lg:max-h-[min(32rem,74dvh)]" />
 
         <div className="min-w-0">
           <div className="flex items-center justify-between">
@@ -74,7 +74,7 @@ export default function LoginPage() {
               Back to Mindpost
             </Link>
           </div>
-          <Art3D name="books" eager className={cn("-ml-2 mt-2 h-32 w-auto sm:-mb-4 sm:h-72 lg:hidden", enabled && "max-sm:[@media(max-height:46rem)]:hidden")} />
+          <Art3D name="hero" eager className={cn("-ml-2 mt-2 h-32 w-auto sm:-mb-4 sm:h-72 lg:hidden", enabled && "max-sm:[@media(max-height:46rem)]:hidden")} />
 
           <div data-hue="0" className="lens page mt-3 rounded-[1.75rem] p-6 sm:p-8 lg:mt-5">
             <h1 className="text-[2.125rem] sm:text-[2.5rem]">Welcome to Mindpost</h1>

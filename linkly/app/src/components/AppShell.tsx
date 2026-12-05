@@ -334,7 +334,7 @@ export function AppShell({
                   )}
                 >
                   <span className="relative flex">
-                    <Icon3D name={icon} weight={active ? "fill" : "regular"} className="size-7" />
+                    <Icon3D name={icon} weight={active ? (icon === "plus" ? "bold" : "fill") : "regular"} className="size-7" />
                     {href === "/review" && due > 0 && !active && <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--orange)]" aria-hidden />}
                   </span>
                   {active && <span aria-hidden>{label}</span>}

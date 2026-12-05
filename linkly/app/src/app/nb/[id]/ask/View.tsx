@@ -135,10 +135,7 @@ function TalkInner() {
           setAttempts(done ? 0 : tries + (out.countsAsAttempt && !isLowEffort(q) ? 1 : 0));
           if (how === "guide") setGoal(done ? "" : working);
         }
-        const all: ChatMessage[] = [
-          ...next,
-          { role: "lin", text: out.message, kind: out.kind, sources: out.sources, outsideNotes: out.outsideNotes, saveable: out.saveable ?? undefined },
-        ];
+        const all: ChatMessage[] = [...next, { role: "lin", text: out.message, kind: out.kind, sources: out.sources, outsideNotes: out.outsideNotes, saveable: out.saveable ?? undefined }];
         setMessages(all);
         updateNotebook(id, (n) => ({ ...n, talk: all.slice(-40) }));
         setBusy(false);
@@ -206,9 +203,7 @@ function TalkInner() {
   const save = (mapId: string, s: { label: string; description: string }) => {
     const map = nb.maps.find((m) => m.id === mapId);
     if (!map) return;
-    const { x, y } = map.concepts.length
-      ? { x: Math.max(...map.concepts.map((c) => c.x)) + 220, y: 40 + ((map.concepts.length * 90) % 360) }
-      : layoutConcepts([{ label: s.label }])[0];
+    const { x, y } = map.concepts.length ? { x: Math.max(...map.concepts.map((c) => c.x)) + 220, y: 40 + ((map.concepts.length * 90) % 360) } : layoutConcepts([{ label: s.label }])[0];
     updateNotebook(nb.id, (n) => ({
       ...n,
       maps: n.maps.map((m) => (m.id === mapId ? { ...m, concepts: [...m.concepts, { id: uid(8), label: s.label, description: s.description, x, y }] } : m)),
@@ -224,7 +219,18 @@ function TalkInner() {
     setError(null);
     setWays(false);
     try {
-      const out = await callAi("recap", recapInput(nb, notesContext(studyText(nb), said.slice(-8).map((m) => m.text)), said, profile));
+      const out = await callAi(
+        "recap",
+        recapInput(
+          nb,
+          notesContext(
+            studyText(nb),
+            said.slice(-8).map((m) => m.text),
+          ),
+          said,
+          profile,
+        ),
+      );
       const r: Recap = { ...out, at: new Date().toISOString(), from: "talk" };
       const all: ChatMessage[] = [...messages, { role: "lin", text: "", recap: r }];
       setMessages(all);
@@ -260,23 +266,14 @@ function TalkInner() {
       : mode === "drill"
         ? ["Start anywhere", ...weak.map((w) => `Drill me on ${w}`), ...(weak.length < 2 && nb.maps[0] ? [`Drill me on ${nb.maps[0].title}`] : [])]
         : [
-    left ?? null,
-    labels.length >= 2 ? `How does ${labels[0]} relate to ${labels[1]}?` : "What are the main ideas in my notes?",
-    nb.maps[0] ? `Explain ${nb.maps[0].title} simply` : null,
-    labels.length >= 3 ? `What's the difference between ${labels[1]} and ${labels[2]}?` : null,
-    "Quiz me on the hardest part",
-  ].filter((x): x is string => !!x);
+            left ?? null,
+            labels.length >= 2 ? `How does ${labels[0]} relate to ${labels[1]}?` : "What are the main ideas in my notes?",
+            nb.maps[0] ? `Explain ${nb.maps[0].title} simply` : null,
+            labels.length >= 3 ? `What's the difference between ${labels[1]} and ${labels[2]}?` : null,
+            "Quiz me on the hardest part",
+          ].filter((x): x is string => !!x);
 
-  const state =
-    dictation.status === "listening"
-      ? "Listening"
-      : dictation.status === "transcribing"
-        ? "Writing it down"
-        : busy
-          ? "Thinking"
-          : speaking
-            ? "Speaking"
-            : null;
+  const state = dictation.status === "listening" ? "Listening" : dictation.status === "transcribing" ? "Writing it down" : busy ? "Thinking" : speaking ? "Speaking" : null;
   const downloading = dictation.loading !== null && dictation.loading < 1 && dictation.status !== "idle";
 
   const clear = () => {
@@ -297,13 +294,7 @@ function TalkInner() {
           practise={false}
           aside={
             messages.length > 0 ? (
-              <button
-                type="button"
-                onClick={clear}
-                aria-label="Clear conversation"
-                title="Clear conversation"
-                className={quietButton}
-              >
+              <button type="button" onClick={clear} aria-label="Clear conversation" title="Clear conversation" className={quietButton}>
                 <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : null
@@ -314,13 +305,17 @@ function TalkInner() {
           <div role="log" aria-live="polite" aria-label="Conversation" className="flex flex-1 flex-col gap-4 pb-4">
             {messages.length === 0 ? (
               <div className="my-auto flex flex-col items-center text-center">
-                <Art3D name="bubble" eager className="size-[clamp(3.5rem,100svh-40rem,8rem)] sm:size-[clamp(4rem,100svh-35rem,13rem)]" />
+                <Art3D name="bubble" eager className="size-14 sm:size-16" />
                 <h2 className="serif mt-1 text-[1.875rem] sm:text-[2.5rem]">{now.title}</h2>
                 <p className="mt-1 text-text-2">{now.sub}</p>
                 <ul className="mt-4 flex max-w-2xl flex-wrap justify-center gap-2 sm:mt-5">
                   {starters.slice(0, 3).map((s, i) => (
                     <li key={s} className={i > 1 ? "hidden sm:block" : undefined}>
-                      <button type="button" onClick={() => carryOn(s)} className="frost min-h-11 rounded-[1.375rem] px-4 py-2 text-[0.875rem] leading-snug transition-transform hover:scale-[1.02] sm:text-[0.9375rem]">
+                      <button
+                        type="button"
+                        onClick={() => carryOn(s)}
+                        className="frost min-h-11 rounded-[1.375rem] px-4 py-2 text-[0.875rem] leading-snug transition-transform hover:scale-[1.02] sm:text-[0.9375rem]"
+                      >
                         {s}
                       </button>
                     </li>
@@ -336,24 +331,16 @@ function TalkInner() {
                 <RecapCard key={i} last={i === messages.length - 1} recap={m.recap} onKeep={() => keep(m.recap!)} onNext={busy ? undefined : () => carryOn(m.recap!.next)} />
               ) : m.role === "student" ? (
                 <div key={i} data-role="student" className="flex justify-end">
-                  <p className="max-w-[85%] whitespace-pre-wrap rounded-[1.25rem] bg-primary px-5 py-3 text-[0.9375rem] leading-relaxed text-on-primary">
-                    {m.text}
-                  </p>
+                  <p className="max-w-[85%] whitespace-pre-wrap rounded-[1.25rem] bg-primary px-5 py-3 text-[0.9375rem] leading-relaxed text-on-primary">{m.text}</p>
                 </div>
               ) : (
                 <div key={i} data-role="lin" className="max-w-[94%] space-y-1">
                   <div className="px-1">
                     <p className="read whitespace-pre-wrap text-[0.96875rem] leading-relaxed text-text">{m.text}</p>
-                    {m.outsideNotes && (
-                      <p className="mt-2 text-[0.8125rem] text-warn">
-                        This goes beyond your notes, so double-check it.
-                      </p>
-                    )}
+                    {m.outsideNotes && <p className="mt-2 text-[0.8125rem] text-warn">This goes beyond your notes, so double-check it.</p>}
                     {!!m.sources?.length && (
                       <details className="mt-2 text-[0.8125rem] text-text-2">
-                        <summary className="cursor-pointer font-medium transition-colors hover:text-text">
-                          From your notes ({m.sources.length})
-                        </summary>
+                        <summary className="cursor-pointer font-medium transition-colors hover:text-text">From your notes ({m.sources.length})</summary>
                         <ul className="read mt-2 space-y-1.5 text-[0.8125rem] italic">
                           {m.sources.map((s, k) => (
                             <li key={k} className="border-l-2 border-border-strong pl-3 text-text-2">
@@ -400,7 +387,11 @@ function TalkInner() {
                     <ul aria-label="Ways to say it" className="flex flex-wrap gap-2">
                       {WAYS.map((w) => (
                         <li key={w.id}>
-                          <button type="button" onClick={() => void send(w.ask, { rephrase: w.id })} className="h-10 rounded-full bg-[var(--track)] px-4 text-[0.875rem] transition-colors hover:bg-surface-3">
+                          <button
+                            type="button"
+                            onClick={() => void send(w.ask, { rephrase: w.id })}
+                            className="h-10 rounded-full bg-[var(--track)] px-4 text-[0.875rem] transition-colors hover:bg-surface-3"
+                          >
                             {w.name}
                           </button>
                         </li>
@@ -428,7 +419,13 @@ function TalkInner() {
           </div>
 
           {/* Composer */}
-          <div className={cn("sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 sm:bottom-4 sm:mx-0", messages.length > 0 && "after:pointer-events-none after:absolute after:-inset-x-4.5 after:top-full after:h-[calc(5.25rem+env(safe-area-inset-bottom))] after:bg-bg after:content-[''] sm:after:inset-x-0 sm:after:h-4")}>
+          <div
+            className={cn(
+              "sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 sm:bottom-4 sm:mx-0",
+              messages.length > 0 &&
+                "after:pointer-events-none after:absolute after:-inset-x-4.5 after:top-full after:h-[calc(5.25rem+env(safe-area-inset-bottom))] after:bg-bg after:content-[''] sm:after:inset-x-0 sm:after:h-4",
+            )}
+          >
             <div className="frost dock rounded-[1.75rem] p-2.5 pb-1.5">
               {talking ? (
                 <div className="flex items-center gap-2.5">
@@ -436,9 +433,7 @@ function TalkInner() {
                     role="status"
                     className={cn(
                       "flex min-w-0 flex-1 items-center gap-3 rounded-full px-4 py-2.5 text-[0.9375rem]",
-                      dictation.status === "listening"
-                        ? "bg-good-soft text-good"
-                        : "bg-[var(--track)] text-text",
+                      dictation.status === "listening" ? "bg-good-soft text-good" : "bg-[var(--track)] text-text",
                     )}
                   >
                     {busy || dictation.status === "transcribing" ? (
@@ -454,17 +449,10 @@ function TalkInner() {
                         ))}
                       </span>
                     )}
-                    <span className="min-w-0 truncate">
-                      {downloading ? `Loading speech model ${Math.round((dictation.loading ?? 0) * 100)}%` : (state ?? "Tap mic to speak")}
-                    </span>
+                    <span className="min-w-0 truncate">{downloading ? `Loading speech model ${Math.round((dictation.loading ?? 0) * 100)}%` : (state ?? "Tap mic to speak")}</span>
                   </span>
                   {dictation.status === "idle" && !busy && !speaking && (
-                    <button
-                      type="button"
-                      onClick={listen}
-                      aria-label="Speak"
-                      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--track)]"
-                    >
+                    <button type="button" onClick={listen} aria-label="Speak" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--track)]">
                       <Mic className="size-5" strokeWidth={1.85} aria-hidden="true" />
                     </button>
                   )}
@@ -545,7 +533,10 @@ function TalkInner() {
                       title={m.label}
                       disabled={busy}
                       onClick={() => pick(m.id)}
-                      className={cn("h-10 rounded-full px-2.5 text-[0.875rem] transition-colors sm:px-3.5", mode === m.id ? "bg-[var(--track)] font-semibold text-text" : "text-text-2 hover:text-text")}
+                      className={cn(
+                        "h-10 rounded-full px-2.5 text-[0.875rem] transition-colors sm:px-3.5",
+                        mode === m.id ? "bg-[var(--track)] font-semibold text-text" : "text-text-2 hover:text-text",
+                      )}
                     >
                       {m.name}
                     </button>
