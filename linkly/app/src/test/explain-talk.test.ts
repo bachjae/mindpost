@@ -53,3 +53,26 @@ describe("Picture captions without AI", () => {
     }
   });
 });
+
+describe("Notes pasted as markdown, without AI", () => {
+  const SOURCE = [
+    "The water cycle is the continuous movement of water on, above and below the surface of the Earth.",
+    "",
+    "- Evaporation: the sun heats water in oceans and lakes, turning it into vapour that rises.",
+    "- Condensation: water vapour cools as it rises and forms tiny droplets in clouds.",
+    "- Precipitation: when droplets grow heavy they fall back to the ground as rain or snow.",
+    "",
+    "**In short:** the sun drives water from the surface to the sky and back again in a loop.",
+  ].join("\n");
+  it("keeps labels out of terms and names a list after all it defines", async () => {
+    const n = (await runMock("notes", TASKS.notes.in.parse({ source: SOURCE, kind: "notes", title: "Water cycle" }))) as TaskOut<"notes">;
+    expect(n.guide).not.toMatch(/:\*\* the sun|\*\*In short\*\*:/);
+    expect(n.guide).toContain("## Evaporation, condensation and more");
+    expect(n.guide).toContain("## In short\n- The sun drives water");
+    expect(n.guide).not.toMatch(/- \*\*In short\*\*:/);
+    const f = (await runMock("flashcards", TASKS.flashcards.in.parse({ notes: n.guide, title: "Water cycle" }))) as TaskOut<"flashcards">;
+    const fronts = f.flashcards.map((c) => c.front);
+    expect(fronts).toContain("What is evaporation?");
+    expect(fronts.some((q) => /in short/i.test(q))).toBe(false);
+  });
+});

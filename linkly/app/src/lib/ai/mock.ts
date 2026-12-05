@@ -10,6 +10,17 @@ const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
 );
 
+/** Lines that open with a label ("In short:", "Note:") are summaries or asides, not terms. */
+const LABEL = /^(in short|in summary|summary|overall|to sum up|key points?|note|notes|tip|remember|example|e\.g)$/i;
+
+/** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
+function askAbout(term: string, notes: string): string {
+  const t = term.trim();
+  const first = t.split(/\s+/)[0];
+  const proper = /^[A-Z0-9]{2,}/.test(first) || new RegExp(`[a-z,;]\\s+${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(notes);
+  return proper ? t : t.charAt(0).toLowerCase() + t.slice(1);
+}
+
 /** A first line for a picture: a real sentence from the notes, never the overview that only lists topics. */
 function captionFrom(notes: string, fallback: string): string {
   const line = sentences(notes)
@@ -1004,8 +1015,8 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     return { flashcards: cards };
   }
   for (const line of input.notes.split("\n")) {
-    const m = line.replace(/^\s*[-*•]\s*/, "").match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m) add(`What is ${m[1].trim().replace(/^the\s+/i, "")}?`, m[2].trim());
+    const m = line.replace(/^\s*[-*•>]\s*/, "").replace(/\*\*|__/g, "").match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
+    if (m && !LABEL.test(m[1].trim())) add(`What is ${askAbout(m[1], input.notes)}?`, m[2].trim());
   }
   for (const sn of sentences(input.notes)) {
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
@@ -1045,7 +1056,7 @@ function definitions(text: string): { term: string; def: string }[] {
   const seen = new Set<string>();
   const add = (term: string, def: string) => {
     const key = term.toLowerCase();
-    if (seen.has(key) || STOP.has(key)) return;
+    if (seen.has(key) || STOP.has(key) || LABEL.test(key)) return;
     seen.add(key);
     out.push({ term: term.charAt(0).toUpperCase() + term.slice(1), def: def.trim().replace(/^(an?|the)\s+/i, (a) => a.toLowerCase()) });
   };
@@ -1097,7 +1108,8 @@ function signpost(s: string): string | null {
  * its own headings kept, otherwise a heading every few sentences) and its definitions become terms and questions.
  */
 function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
-  const src = input.source.replace(/\r/g, "");
+  // Bold and italics marks from pasted markdown would split terms ("**In short:**"); the notes add their own.
+  const src = input.source.replace(/\r/g, "").replace(/\*\*|__/g, "");
   // Speech has no full stops: the places a speaker restarts ("okay so", "alright") stand in for them.
   const text =
     input.kind === "transcript"
@@ -1139,8 +1151,20 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
     const blocks = rest.split(/\n\s*\n/).map((b) => b.trim()).filter((b) => b.split(/\s+/).length >= 3);
     if (blocks.length >= 2 && blocks.length <= 10) {
       for (const b of blocks) {
-        const named = definitions(b)[0]?.term;
-        sections.push({ heading: named ?? b.split(/\s+/).slice(0, 3).join(" ").replace(/[:.,;]+$/, ""), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
+        // "In short: ..." names its own block.
+        const label = b.match(/^([A-Za-z][\w.]*(?:\s+\w+){0,2})\s*:\s+/);
+        if (label && LABEL.test(label[1])) {
+          sections.push({ heading: label[1].charAt(0).toUpperCase() + label[1].slice(1).toLowerCase(), lines: sentences(b.slice(label[0].length)).filter((x) => x.split(/\s+/).length >= 2) });
+          continue;
+        }
+        // A bulleted list of equal ideas ("- Evaporation: ...", "- Condensation: ...") is named after them all;
+        // otherwise the block is about its first term, and the rest are details of it.
+        const named = definitions(b).map((d) => d.term);
+        const rows = b.split("\n").filter((l) => l.trim());
+        const parallel = rows.length >= 2 && rows.every((l) => /^\s*[-*•]\s+/.test(l) && definitions(l).length > 0);
+        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+        const heading = !parallel || named.length < 2 ? named[0] : named.length >= 3 ? `${named[0]}, ${low(named[1])} and more` : `${named[0]} and ${low(named[1])}`;
+        sections.push({ heading: heading ?? b.split(/\s+/).slice(0, 3).join(" ").replace(/[:.,;]+$/, ""), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
       }
     } else {
       const sents = sentences(rest).filter((x) => x.split(/\s+/).length >= 3);
