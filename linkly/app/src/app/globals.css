@@ -1009,3 +1009,20 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-territory { fill: rgba(192, 88, 43, 0.2); stroke: #b0502a; @variant dark { fill: rgba(236, 154, 111, 0.22); stroke: #ec9a6f; } }
 .visual-route { stroke: #1d1a16; @variant dark { stroke: #f2ede4; } }
 .visual-route-head { fill: #1d1a16; @variant dark { fill: #f2ede4; } }
+.visual-f0 { fill: #2f6f9f; stroke: var(--surface); @variant dark { fill: #6fa6d1; } }
+.visual-f1 { fill: #c0582b; stroke: var(--surface); @variant dark { fill: #e08a5c; } }
+.visual-f2 { fill: #3f8a5a; stroke: var(--surface); @variant dark { fill: #74b88c; } }
+.visual-f3 { fill: #8a6d3b; stroke: var(--surface); @variant dark { fill: #c4a46c; } }
+.visual-dotfill { fill: var(--surface); }
+.visual-head-0 { fill: var(--text); }
+.visual-head-1 { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-head-2 { fill: #c0582b; @variant dark { fill: #ec9a6f; } }
+.visual-head-3 { fill: #3f8a5a; @variant dark { fill: #82c59a; } }
+.visual-onfill { fill: #fffdf9; font-weight: 600; @variant dark { fill: #14120f; } }
+.visual-bg { fill: var(--surface); }
+.visual-node { fill: var(--surface); stroke: var(--text); }
+.visual-nucleus { fill: rgba(192, 88, 43, 0.14); stroke: #c0582b; @variant dark { fill: rgba(236, 154, 111, 0.18); stroke: #ec9a6f; } }
+.visual-electron { fill: #2f6f9f; @variant dark { fill: #7fb3dc; } }
+.visual-cell { fill: var(--surface); stroke: var(--border); }
+.visual-cell-alt { fill: rgba(63, 138, 90, 0.12); stroke: var(--border); @variant dark { fill: rgba(130, 197, 154, 0.16); } }
+.visual-weight { fill: var(--text-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }

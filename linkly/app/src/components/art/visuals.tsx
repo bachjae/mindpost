@@ -8,50 +8,20 @@
 // References: function-plot (sampling and breaking at asymptotes), JSXGraph (construction by named points),
 // d3-geo's Natural Earth projection (projection formula below).
 import { useEffect, useState, type ReactNode } from "react";
-import { compile, pretty } from "@/lib/visual/expr";
+import { compile, compile2, pretty } from "@/lib/visual/expr";
 import type { Visual } from "@/lib/types";
 import { fitPlate, type ArtMap, type Plate, type PlateEntry, type PlateFit } from "./plates";
-
-type Idea = { label: string; detail: string };
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-const NONE = /$^/;
-
-function entry(id: string, label: string, detail: string, x: number, y: number, ideas: Idea[], bare = false, tone?: number): PlateEntry {
-  const item = ideas.findIndex((i) => norm(i.label) === norm(label));
-  return { part: { id, name: label, about: detail, match: NONE, x, y, bare, tone }, label, detail: detail || (item >= 0 ? ideas[item].detail : ""), item };
-}
-
-function plateOf(id: string, title: string, box: Plate["box"], credit: string, art: Plate["art"]): Plate {
-  return { id, title, topic: NONE, src: "", box, credit, parts: [], art, inline: true };
-}
-
-/** Round tick steps (1, 2, 5 × 10ⁿ) for an axis. */
-function ticks(lo: number, hi: number, want: number): number[] {
-  const span = hi - lo;
-  if (!(span > 0)) return [];
-  const raw = span / want;
-  const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? 10 * p;
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toFixed(10));
-  return out;
-}
-const fmt = (v: number) => {
-  const pi = v / Math.PI;
-  if (Math.abs(v) > 1e-9 && Math.abs(pi * 2 - Math.round(pi * 2)) < 1e-9 && Math.abs(pi) <= 8) {
-    const h = Math.round(pi * 2);
-    return h % 2 === 0 ? `${h / 2 === 1 ? "" : h / 2 === -1 ? "−" : (h / 2).toString().replace("-", "−")}π` : `${h < 0 ? "−" : ""}${Math.abs(h) === 1 ? "" : Math.abs(h)}π/2`;
-  }
-  return (Math.abs(v) >= 1000 || (Math.abs(v) < 0.01 && v !== 0) ? v.toPrecision(2) : (+v.toFixed(3)).toString()).replace("-", "−");
-};
-
-const INK = ["visual-c0", "visual-c1", "visual-c2", "visual-c3"];
+import { entry, fmt, INK, norm, plateOf, ticks, type Idea } from "./vkit";
+import { atomFit, chartFit, circuitFit, networkFit, punnettFit } from "./science";
+import { moleculeFit } from "./molecule";
 
 // ---------------------------------------------------------------- plot
 
 function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   const fns = v.fns.map((f) => ({ ...f, f: compile(f.expr) })).filter((f): f is typeof f & { f: (x: number) => number } => !!f.f);
-  if (!fns.length && v.marks.length < 2) return null;
+  // A slope field for dy/dx = f(x, y) (differential equations), drawn under any solution curves.
+  const slope = v.formula.trim() ? compile2(v.formula.replace(/^\s*(dy\/dx|y'|y′)\s*=\s*/i, "")) : null;
+  if (!fns.length && v.marks.length < 2 && !slope) return null;
   const mx = v.marks.map((m) => m.x);
   const my = v.marks.map((m) => m.y);
   let [x0, x1] = v.x.length === 2 && v.x[1] > v.x[0] ? v.x : mx.length >= 2 ? [Math.min(...mx), Math.max(...mx)] : [-5, 5];
@@ -68,6 +38,7 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   if (!(y1 > y0)) {
     // Robust range: ignore the spikes near an asymptote.
     const all = samples.flat().filter(Number.isFinite).concat(my).sort((a, b) => a - b);
+    if (!all.length && slope) all.push(x0 * 0.7, x1 * 0.7);
     if (!all.length) return null;
     const lo = all[Math.floor(all.length * 0.03)];
     const hi = all[Math.ceil(all.length * 0.97) - 1];
@@ -79,10 +50,12 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   }
   const W = 640;
   const H = 420;
-  const L = 44;
+  const xTitle = (v.axes[0] ?? "").trim();
+  const yTitle = (v.axes[1] ?? "").trim();
+  const L = yTitle ? 62 : 44;
   const R = 18;
   const T = 14;
-  const B = 30;
+  const B = xTitle ? 50 : 30;
   const px = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
   const py = (y: number) => T + ((y1 - y) / (y1 - y0)) * (H - T - B);
   const inY = (y: number) => y >= y0 && y <= y1;
@@ -175,6 +148,20 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
 
   const tx = ticks(x0, x1, 8);
   const ty = ticks(y0, y1, 6);
+  const field: [number, number, number, number][] = [];
+  if (slope) {
+    const kx = (W - L - R) / (x1 - x0), ky = (H - T - B) / (y1 - y0);
+    const nx = 22, ny = 15, half = 7;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const x = x0 + ((i + 0.5) / nx) * (x1 - x0), y = y0 + ((j + 0.5) / ny) * (y1 - y0);
+        const m = slope(x, y);
+        if (!Number.isFinite(m)) continue;
+        const dx = kx, dy = -m * ky;
+        const n = Math.hypot(dx, dy) || 1;
+        field.push([px(x) - (dx / n) * half, py(y) - (dy / n) * half, px(x) + (dx / n) * half, py(y) + (dy / n) * half]);
+      }
+  }
   const ax = y0 <= 0 && y1 >= 0 ? py(0) : H - B;
   const ay = x0 <= 0 && x1 >= 0 ? px(0) : L;
   const art = (mm: ArtMap) => {
@@ -210,13 +197,28 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
             </text>
           ),
         )}
-        <text x={X(W - R)} y={Y(ax) - 7} textAnchor="end" fontSize="12" fontStyle="italic" className="visual-tick">
-          x
-        </text>
-        <text x={X(ay) + 7} y={Y(T) + 10} fontSize="12" fontStyle="italic" className="visual-tick">
-          y
-        </text>
+        {xTitle ? (
+          <text x={(X(L) + X(W - R)) / 2} y={Y(H) - 8} textAnchor="middle" fontSize="12.5" fontWeight="600" className="visual-tick">
+            {xTitle}
+          </text>
+        ) : (
+          <text x={X(W - R)} y={Y(ax) - 7} textAnchor="end" fontSize="12" fontStyle="italic" className="visual-tick">
+            x
+          </text>
+        )}
+        {yTitle ? (
+          <text transform={`translate(${X(0) + 16} ${(Y(T) + Y(H - B)) / 2}) rotate(-90)`} textAnchor="middle" dominantBaseline="central" fontSize="12.5" fontWeight="600" className="visual-tick">
+            {yTitle}
+          </text>
+        ) : (
+          <text x={X(ay) + 7} y={Y(T) + 10} fontSize="12" fontStyle="italic" className="visual-tick">
+            y
+          </text>
+        )}
         <g clipPath={`url(#${clip})`}>
+          {field.map(([a, b, c, d], i) => (
+            <line key={`sf${i}`} x1={X(a)} y1={Y(b)} x2={X(c)} y2={Y(d)} className="visual-axis" strokeWidth="1.25" strokeLinecap="round" opacity="0.55" />
+          ))}
           <g transform={`matrix(${mm.s} 0 0 ${mm.s} ${X(0)} ${Y(0)})`}>
             {shapes}
             {paths.map((d, k) => (
@@ -298,13 +300,33 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
     const pts = l.through.map(get).filter((p) => !!p);
     const named = l.label.trim();
     // A side with its own meaning (sin θ, the hypotenuse) gets a colour, and so does its name.
-    const tone = named && l.detail.trim() && l.kind === "segment" ? [1, 3, 2][tones++ % 3] : 0;
+    const tone = l.kind === "vector" ? [2, 1, 3][tones++ % 3] : named && l.detail.trim() && l.kind === "segment" ? [1, 3, 2][tones++ % 3] : 0;
     const tell = (x: number, y: number) => {
       if (!named) return;
       if (l.detail.trim()) entries.push(entry(`l${i}`, named, l.detail, x, y, ideas, true, tone || undefined));
       else texts.push({ x, y, t: named });
     };
-    if ((l.kind === "segment" || l.kind === "line" || l.kind === "ray") && pts.length >= 2) {
+    if ((l.kind === "vector" || l.kind === "dashed") && pts.length >= 2) {
+      // A force, velocity or field arrow (free-body diagrams), or a dashed construction line.
+      const [p, q] = pts;
+      const ax = px(p.x), ay = py(p.y), bx = px(q.x), by = py(q.y);
+      trace(ax, ay, bx, by);
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const ux = (bx - ax) / len, uy = (by - ay) / len;
+      if (l.kind === "vector") {
+        const hl = 15, hw = 6.5;
+        shapes.push(<path key={i} d={`M${ax} ${ay}L${bx - ux * hl * 0.8} ${by - uy * hl * 0.8}`} className={INK[tone]} strokeWidth="3" strokeLinecap="round" fill="none" />);
+        shapes.push(
+          <path key={`${i}h`} d={`M${bx} ${by}L${bx - ux * hl - uy * hw} ${by - uy * hl + ux * hw}L${bx - ux * hl + uy * hw} ${by - uy * hl - ux * hw}Z`} className={`${INK[tone]} visual-head-${tone}`} strokeWidth="1" strokeLinejoin="round" />,
+        );
+      } else shapes.push(<path key={i} d={`M${ax} ${ay}L${bx} ${by}`} className="visual-dash" strokeWidth="1.5" strokeDasharray="6 5" fill="none" />);
+      const nx = -uy, ny = ux;
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const sgn = (mx - px(cx)) * nx + (my - py(cy)) * ny >= 0 ? 1 : -1;
+      // A vector's name goes by its head, where readers look for it.
+      if (l.kind === "vector") tell(bx + ux * 18, by + uy * 18);
+      else tell(mx + sgn * nx * 14, my + sgn * ny * 14);
+    } else if ((l.kind === "segment" || l.kind === "line" || l.kind === "ray") && pts.length >= 2) {
       const [p, q] = pts;
       if (l.kind === "segment") trace(px(p.x), py(p.y), px(q.x), py(q.y));
       const whole = l.kind !== "segment";
@@ -365,7 +387,13 @@ function geometryFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       tell(ox + Math.cos(mid) * 44, oy + Math.sin(mid) * 44);
     }
   });
-  v.marks.forEach((m, i) => entries.push(entry(`m${i}`, m.label, m.detail, px(m.x), py(m.y), ideas)));
+  // Points that only mark where an arrow or dashed line ends, with nothing to say, aren't shown as points.
+  const tips = new Set(v.lines.filter((l) => (l.kind === "vector" || l.kind === "dashed") && l.through.length >= 2).map((l) => norm(l.through[1])));
+  const used = new Set(v.lines.filter((l) => l.kind !== "vector" && l.kind !== "dashed").flatMap((l) => l.through.map(norm)));
+  v.marks.forEach((m, i) => {
+    if (tips.has(norm(m.label)) && !used.has(norm(m.label)) && !m.detail.trim()) return;
+    entries.push(entry(`m${i}`, m.label, m.detail, px(m.x), py(m.y), ideas));
+  });
   const art = (mm: ArtMap) => (
     <g>
       <g transform={`matrix(${mm.s} 0 0 ${mm.s} ${mm.x(0)} ${mm.y(0)})`} style={{ vectorEffect: "non-scaling-stroke" }}>
@@ -683,6 +711,12 @@ export function fitVisual(v: Visual | undefined, title: string, ideas: Idea[], w
     if (v.type === "plot") return plotFit(v, t, ideas);
     if (v.type === "geometry") return geometryFit(v, t, ideas);
     if (v.type === "map") return world ? mapFit(v, t, ideas, world) : null;
+    if (v.type === "chart") return chartFit(v, t, ideas);
+    if (v.type === "network") return networkFit(v, t, ideas);
+    if (v.type === "circuit") return circuitFit(v, t, ideas);
+    if (v.type === "atom") return atomFit(v, t, ideas);
+    if (v.type === "punnett") return punnettFit(v, t, ideas);
+    if (v.type === "molecule") return moleculeFit(v, t, ideas);
   } catch {
     return null;
   }

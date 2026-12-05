@@ -761,7 +761,7 @@ const PLACES: Record<string, [number, number]> = {
 
 /** A picture for the demo: a plot when the notes hold "y = ..." maths, a map when they name places. */
 function demoVisual(input: TaskIn<"diagram">): TaskOut<"diagram">["visual"] | undefined {
-  const empty = { plate: "", fns: [], x: [], y: [], marks: [], lines: [], region: "", areas: [] };
+  const empty = { plate: "", style: "", formula: "", axes: [], fns: [], x: [], y: [], marks: [], lines: [], region: "", areas: [] };
   const text = `${input.title}\n${input.notes}`;
   const eq = [...text.matchAll(/\b(?:y|f\(x\)|g\(x\))\s*=\s*([0-9x+\-*/^(). a-z√π]{2,40}?)(?=[,;.\n]|$|\s{2})/gi)]
     .map((m) => m[1].trim())
@@ -769,13 +769,13 @@ function demoVisual(input: TaskIn<"diagram">): TaskOut<"diagram">["visual"] | un
   if (eq.length) {
     const fns = [...new Set(eq)].slice(0, 3).map((e, i) => ({ expr: e, label: i ? `g(x) = ${e}` : `f(x) = ${e}`, detail: "" }));
     const f = compile(fns[0].expr)!;
-    const marks: { label: string; detail: string; x: number; y: number; when: string }[] = [];
+    const marks: { label: string; detail: string; x: number; y: number; when: string; series: string }[] = [];
     // Turning points of the first function, found numerically.
     for (let x = -4.95; x < 5 && marks.length < 3; x += 0.05) {
       const a = f(x - 0.05), b = f(x), c = f(x + 0.05);
       if ([a, b, c].every(Number.isFinite) && ((b > a && b > c) || (b < a && b < c))) {
         const r = Math.round(x * 10) / 10;
-        marks.push({ label: b > a ? "Local max" : "Local min", detail: `The slope is zero here, at x = ${r}.`, x: r, y: Math.round(f(r) * 100) / 100, when: "" });
+        marks.push({ label: b > a ? "Local max" : "Local min", detail: `The slope is zero here, at x = ${r}.`, x: r, y: Math.round(f(r) * 100) / 100, when: "", series: "" });
       }
     }
     return { ...empty, type: "plot", fns, x: [-5, 5], marks };
@@ -788,7 +788,7 @@ function demoVisual(input: TaskIn<"diagram">): TaskOut<"diagram">["visual"] | un
       .filter(([, c]) => !seen.has(c.join()) && !!seen.add(c.join()))
       .sort((a, b) => lower.indexOf(a[0]) - lower.indexOf(b[0]))
       .slice(0, 10)
-      .map(([n, [x, y]]) => ({ label: titleCase(n), detail: bestSentences(input.notes, n, 1)[0] ?? "", x, y, when: "" }));
+      .map(([n, [x, y]]) => ({ label: titleCase(n), detail: bestSentences(input.notes, n, 1)[0] ?? "", x, y, when: "", series: "" }));
     const route = /route|trade|journey|voyage|march|campaign|road|path/.test(lower);
     return { ...empty, type: "map", region: "", marks, lines: route ? [{ kind: "route" as const, through: marks.map((m) => m.label), range: [], points: [], label: "", detail: "" }] : [] };
   }

@@ -3,6 +3,7 @@
 // Same idea as function-plot / math.js parsers, kept tiny for the plot view.
 
 type Fn = (x: number) => number;
+export type F2 = (x: number, y: number) => number;
 
 const FUNCS: Record<string, (v: number) => number> = {
   sin: Math.sin,
@@ -36,7 +37,7 @@ const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E, tau: 2 * Math.P
 
 type Tok = { t: "num"; v: number } | { t: "id"; v: string } | { t: "op"; v: string };
 
-function tokens(src: string): Tok[] {
+function tokens(src: string, two = false): Tok[] {
   const s = src
     .replace(/π/g, "pi")
     .replace(/[×·∙]/g, "*")
@@ -66,7 +67,7 @@ function tokens(src: string): Tok[] {
       let w = m[0].toLowerCase();
       // "2xsin" or "xe": split a run of letters into known names (sin, x, pi...).
       while (w) {
-        const name = [...Object.keys(FUNCS), ...Object.keys(CONSTS), "x"].filter((n) => w.startsWith(n)).sort((a, b) => b.length - a.length)[0];
+        const name = [...Object.keys(FUNCS), ...Object.keys(CONSTS), "x", ...(two ? ["y"] : [])].filter((n) => w.startsWith(n)).sort((a, b) => b.length - a.length)[0];
         if (!name) throw new Error(`unknown name ${w}`);
         out.push({ t: "id", v: name });
         w = w.slice(name.length);
@@ -95,13 +96,13 @@ function tokens(src: string): Tok[] {
   return full;
 }
 
-/** Turns "y = x^2 - 2x" (or "f(x) = ...") into a function of x, or null when it can't be read. */
-export function compile(src: string): Fn | null {
+/** Reads an expression in x (and y when two is set). */
+function build(src: string, two: boolean): F2 | null {
   try {
     let s = src.trim();
     const eq = s.lastIndexOf("=");
     if (eq >= 0) s = s.slice(eq + 1);
-    const toks = tokens(s);
+    const toks = tokens(s, two);
     let p = 0;
     const peek = () => toks[p];
     const isOp = (v: string) => peek()?.t === "op" && peek()!.v === v;
@@ -110,31 +111,31 @@ export function compile(src: string): Fn | null {
       p++;
     };
     // expr := term (('+'|'-') term)*
-    const expr = (): Fn => {
+    const expr = (): F2 => {
       let a = term();
       while (isOp("+") || isOp("-")) {
         const op = toks[p++].v;
         const l = a;
         const r = term();
-        a = op === "+" ? (x) => l(x) + r(x) : (x) => l(x) - r(x);
+        a = op === "+" ? (x, y) => l(x, y) + r(x, y) : (x, y) => l(x, y) - r(x, y);
       }
       return a;
     };
-    const term = (): Fn => {
+    const term = (): F2 => {
       let a = unary();
       while (isOp("*") || isOp("/")) {
         const op = toks[p++].v;
         const l = a;
         const r = unary();
-        a = op === "*" ? (x) => l(x) * r(x) : (x) => l(x) / r(x);
+        a = op === "*" ? (x, y) => l(x, y) * r(x, y) : (x, y) => l(x, y) / r(x, y);
       }
       return a;
     };
-    const unary = (): Fn => {
+    const unary = (): F2 => {
       if (isOp("-")) {
         p++;
         const a = unary();
-        return (x) => -a(x);
+        return (x, y) => -a(x, y);
       }
       if (isOp("+")) {
         p++;
@@ -143,16 +144,16 @@ export function compile(src: string): Fn | null {
       return power();
     };
     // Right-associative, binds tighter than unary minus on its left: -x^2 = -(x^2).
-    const power = (): Fn => {
+    const power = (): F2 => {
       const base = atom();
       if (isOp("^")) {
         p++;
         const ex = unary();
-        return (x) => Math.pow(base(x), ex(x));
+        return (x, y) => Math.pow(base(x, y), ex(x, y));
       }
       return base;
     };
-    const atom = (): Fn => {
+    const atom = (): F2 => {
       const tok = toks[p++];
       if (!tok) throw new Error("end");
       if (tok.t === "num") return () => tok.v;
@@ -164,34 +165,46 @@ export function compile(src: string): Fn | null {
       if (tok.t === "op" && tok.v === "|") {
         const a = expr();
         expect("|");
-        return (x) => Math.abs(a(x));
+        return (x, y) => Math.abs(a(x, y));
       }
       if (tok.t === "id") {
         if (tok.v === "x") return (x) => x;
+        if (tok.v === "y") return (_x, y) => y;
         if (tok.v in CONSTS) {
           const v = CONSTS[tok.v];
           return () => v;
         }
         const f = FUNCS[tok.v];
         // sin x, sin^2 x and sin(x) all work.
-        let pow: Fn | null = null;
+        let pow: F2 | null = null;
         if (isOp("^")) {
           p++;
           pow = atom();
         }
         const arg = isOp("(") ? atom() : power();
-        return pow ? (x) => Math.pow(f(arg(x)), pow!(x)) : (x) => f(arg(x));
+        return pow ? (x, y) => Math.pow(f(arg(x, y)), pow!(x, y)) : (x, y) => f(arg(x, y));
       }
       throw new Error("unexpected");
     };
     const f = expr();
     if (p !== toks.length) return null;
     // A function that can't be evaluated anywhere sensible isn't one we can draw.
-    const ok = [-2, -1, -0.5, 0.5, 1, 2, 3].some((x) => Number.isFinite(f(x)));
+    const ok = [-2, -1, -0.5, 0.5, 1, 2, 3].some((x) => Number.isFinite(f(x, two ? 0.5 : 0)));
     return ok ? f : null;
   } catch {
     return null;
   }
+}
+
+/** Turns "y = x^2 - 2x" (or "f(x) = ...") into a function of x, or null when it can't be read. */
+export function compile(src: string): Fn | null {
+  const f = build(src, false);
+  return f ? (x) => f(x, 0) : null;
+}
+
+/** A function of x and y ("dy/dx = x - y" for a slope field), or null when it can't be read. */
+export function compile2(src: string): F2 | null {
+  return build(src, true);
 }
 
 /** Pretty form for a label: x^2 → x², * → ·, sqrt → √. */

@@ -92,19 +92,39 @@ export const ChallengeOut = z.object({
 });
 
 // ---- visual: a detailed picture drawn by one of the app's engines (maths plot, geometry, map, textbook plate) ----
-export const VISUAL_TYPES = ["none", "plate", "plot", "geometry", "map"] as const;
-export const VISUAL_LINES = ["segment", "line", "ray", "polygon", "circle", "angle", "right_angle", "area", "asymptote", "route", "territory"] as const;
+export const VISUAL_TYPES = ["none", "plate", "plot", "geometry", "map", "chart", "network", "circuit", "molecule", "atom", "punnett"] as const;
+export const VISUAL_LINES = [
+  "segment", "line", "ray", "polygon", "circle", "angle", "right_angle", "vector", "dashed",
+  "area", "asymptote", "route", "territory",
+  "edge", "arrow",
+  "wire", "resistor", "battery", "cell", "bulb", "switch", "capacitor", "inductor", "diode", "led", "ammeter", "voltmeter", "ac_source", "ground",
+] as const;
+export const CIRCUIT_PARTS = ["wire", "resistor", "battery", "cell", "bulb", "switch", "capacitor", "inductor", "diode", "led", "ammeter", "voltmeter", "ac_source", "ground"] as const;
 export const VisualZ = z.object({
   type: z.enum(VISUAL_TYPES),
   plate: z.string().default(""), // plate: which drawing (an id from the list in the prompt)
+  // chart: bar, line, scatter, pie or histogram. network: graph, tree, layers or cycle.
+  style: z.string().default(""),
+  // molecule: a SMILES string. atom: an element symbol. punnett: a cross ("Aa x Aa"). plot: dy/dx for a slope field.
+  formula: z.string().default(""),
+  axes: z.array(z.string()).max(2).default([]), // plot and chart: [x axis title, y axis title]
   // plot: up to 4 functions of x, written as maths ("x^2 - 3x", "sin(x)", "e^(-x)")
   fns: z.array(z.object({ expr: z.string(), label: z.string(), detail: z.string().default("") })).max(4).default([]),
   x: z.array(z.number()).max(2).default([]), // plot: [min, max] of x; geometry: unused
   y: z.array(z.number()).max(2).default([]), // plot: [min, max] of y
   // Named points. plot: (x, y) on the axes. geometry: (x, y) on a 0-10 grid, y up. map: x = longitude, y = latitude.
   marks: z
-    .array(z.object({ label: z.string(), detail: z.string().default(""), x: z.number(), y: z.number(), when: z.string().default("") }))
-    .max(16)
+    .array(
+      z.object({
+        label: z.string(),
+        detail: z.string().default(""),
+        x: z.number(),
+        y: z.number(),
+        when: z.string().default(""),
+        series: z.string().default(""), // chart: which series; network: which layer
+      }),
+    )
+    .max(24)
     .default([]),
   // Things drawn between marks. through = mark labels (or a function's label for area); range = numbers it needs;
   // points = [lon, lat, lon, lat, ...] for a territory outline.
@@ -119,7 +139,7 @@ export const VisualZ = z.object({
         detail: z.string().default(""),
       }),
     )
-    .max(16)
+    .max(24)
     .default([]),
   region: z.string().default(""), // map: world, europe, mediterranean, middle east, asia, east asia, south asia, africa, americas, north america, south america, oceania
   areas: z.array(z.object({ name: z.string(), detail: z.string().default("") })).max(16).default([]), // map: countries to shade, by modern name
