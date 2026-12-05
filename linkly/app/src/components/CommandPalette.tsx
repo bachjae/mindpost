@@ -294,7 +294,7 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const groups: ("Quick Actions" | "Notebooks" | "Appearance")[] = ["Quick Actions", "Notebooks", "Appearance"];
+  const groups: PaletteItem["group"][] = ["Go to", "Notebooks", "Appearance"];
   let runningIdx = 0;
 
   return (
