@@ -259,7 +259,8 @@ function guessLinks(concepts: { label: string; description: string }[], sents: s
   // steps one sentence only names together ("runoff flows into rivers and infiltration soaks in") are not chained.
   if (out.length < concepts.length / 2 && concepts.length >= 3 && /\b(cycle|process|steps?|stages?|phases?|sequence|pathway)\b/i.test(sents.join(" "))) {
     const stem = (label: string) => label.toLowerCase().split(/\s+/)[0].slice(0, 6);
-    const prose = sents.filter((x) => !/^[^:]{1,60}:/.test(x.trim()));
+    // Not definitions, and not a sentence that only lists the ideas ("these notes cover a, b, c and d").
+    const prose = sents.filter((x) => !/^[^:]{1,60}:/.test(x.trim()) && (statesRelation(x) || concepts.filter((c) => mentions(x, c.label)).length < 4));
     // Only when the running text walks through most of the steps; otherwise the definitions are the order.
     const inProse = concepts.filter((c) => prose.some((x) => mentions(x, c.label))).length;
     const told = inProse >= Math.max(3, concepts.length / 2) ? prose : sents;
