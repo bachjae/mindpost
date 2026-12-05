@@ -374,6 +374,22 @@ describe("cards, counts and points", () => {
     expect(practiceCounts([after as typeof nb]).waiting).toBe(0);
   });
 
+  it("a finished round lowers the count: new terms met today use up the day's allowance", () => {
+    const nb = emptyNotebook("Water");
+    nb.flashcards = studyCards([
+      ...Array.from({ length: 14 }, (_, i) => ({ front: `Term ${i}`, back: "meaning of it here" })),
+      { front: "Why does vapor rise?", back: "warm air is lighter" },
+    ], 80);
+    const now = new Date(2026, 11, 5, 12);
+    expect(practiceCounts([nb], undefined, now).waiting).toBe(10);
+    let after = nb;
+    for (const c of nb.flashcards!.slice(0, 6)) after = recordTerm(after, { kind: "type", id: c.id }, 4, now);
+    // 6 met today (rated Easy, so not due again yet): 4 new left today, not 10.
+    expect(practiceCounts([after], undefined, new Date(now.getTime() + 60_000))).toEqual({ due: 0, fresh: 4, waiting: 4 });
+    // Next day the allowance is back.
+    expect(practiceCounts([after], undefined, new Date(2026, 11, 6, 9)).fresh).toBe(8);
+  });
+
   it("every answer earns points, right ones more, and levels get further apart", () => {
     expect(xpFor(false)).toBe(2);
     expect(xpFor(true)).toBe(10);

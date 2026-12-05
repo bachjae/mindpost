@@ -701,10 +701,10 @@ describe("tidyQuestion", () => {
 
 describe("demo flashcards", () => {
   it("asks 'what does X cause' only when X is a plain thing", async () => {
-    const notes = "The mitochondrion is the organelle that produces most of the cell's ATP.\nHeat causes evaporation from lakes and oceans.";
+    const notes = "The mitochondrion is the organelle that produces most of the cell's ATP.\nEvaporation leads to condensation, condensation leads to precipitation.\nHeat causes evaporation from lakes and oceans.";
     const out = await runMock("flashcards", { notes, title: "", count: 12, avoid: [], learner: "", level: "standard" } as never);
     const fronts = out.flashcards.map((c) => c.front);
-    expect(fronts.join(" | ")).not.toMatch(/mitochondrion is the organelle/i);
+    expect(fronts.join(" | ")).not.toMatch(/mitochondrion is the organelle|leads to condensation/i);
     expect(fronts).toContain("What does Heat cause?");
   });
 });

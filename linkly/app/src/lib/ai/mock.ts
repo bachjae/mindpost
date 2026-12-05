@@ -1340,7 +1340,7 @@ function causeQuestion(sn: string, lower = false): string | null {
   const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
   if (!m) return null;
   const subject = m[1].replace(/^the\s+/i, "").trim();
-  if (/\b(is|are|was|were|be|been|that|which|who|when|where|because|if)\b/i.test(subject) || subject.split(/\s+/).length > 5) return null;
+  if (/[,;]|\b(is|are|was|were|be|been|that|which|who|when|where|because|if|causes|leads|produces|increases|decreases|requires)\b/i.test(subject) || subject.split(/\s+/).length > 5) return null;
   return `What does ${lower ? subject.toLowerCase() : subject} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`;
 }
 

@@ -3,6 +3,7 @@
 // Home widget, and Practice. No AI call: typed answers are checked here, forgiving small spelling slips.
 import { dueQuiz, isDue, newQuiz, retrievability, schedule } from "./srs";
 import type { Notebook, Rating, StoredCard, StudyCard } from "./types";
+import { dayKey } from "./util";
 
 export type PopQuestion =
   | { kind: "choice"; key: string; nbId: string; id: string; topic: string; question: string; options: string[]; answer: number; why: string; fresh: boolean }
@@ -199,7 +200,7 @@ function quizTerm(q: { id: string; question: string; options: string[]; answer: 
   return `q-${q.id}`;
 }
 
-export type TermWay = { kind: "card" | "quiz"; id: string; card: StoredCard | null };
+export type TermWay = { kind: "card" | "quiz"; id: string; card: StoredCard | null; askable: boolean };
 
 /**
  * A notebook's flashcards and quiz questions grouped by the term they ask about, so one term asked three
@@ -208,8 +209,8 @@ export type TermWay = { kind: "card" | "quiz"; id: string; card: StoredCard | nu
 export function termGroups(nb: Pick<Notebook, "flashcards" | "quiz">): TermWay[][] {
   const groups = new Map<string, TermWay[]>();
   const put = (k: string, w: TermWay) => groups.set(k, [...(groups.get(k) ?? []), w]);
-  for (const c of nb.flashcards ?? []) put(norm(c.front.replace(/[?:]+$/, "")) || `c-${c.id}`, { kind: "card", id: c.id, card: c.card });
-  for (const q of nb.quiz ?? []) if (q.options.length >= 2 && q.answer < q.options.length) put(quizTerm(q), { kind: "quiz", id: q.id, card: q.card });
+  for (const c of nb.flashcards ?? []) put(norm(c.front.replace(/[?:]+$/, "")) || `c-${c.id}`, { kind: "card", id: c.id, card: c.card, askable: typable(c) });
+  for (const q of nb.quiz ?? []) if (q.options.length >= 2 && q.answer < q.options.length) put(quizTerm(q), { kind: "quiz", id: q.id, card: q.card, askable: true });
   return [...groups.values()];
 }
 
@@ -223,13 +224,23 @@ export const NEW_TERMS_PER_DAY = 10;
 export function practiceCounts(notebooks: Notebook[], _profile?: unknown, now = new Date()): { due: number; fresh: number; waiting: number } {
   let due = 0;
   let fresh = 0;
+  const today = dayKey(now);
+  // First answered today: every way of it that has been answered was answered for the first time today.
+  const metToday = (c: StoredCard) => !!c.last_review && dayKey(new Date(c.last_review)) === today && !c.elapsed_days;
   for (const nb of notebooks) {
     let newHere = 0;
-    for (const ways of termGroups(nb)) {
-      if (ways.some((w) => w.card && isDue(w.card, now))) due++;
-      else if (ways.every((w) => !w.card)) newHere++;
+    let introduced = 0;
+    for (const all of termGroups(nb)) {
+      // Only what a round can ask (question-style flashcards are for flipping, not typing): otherwise the count never drops.
+      const ways = all.filter((w) => w.askable);
+      if (!ways.length) continue;
+      const cards = ways.map((w) => w.card).filter((c): c is StoredCard => !!c);
+      if (cards.some((c) => isDue(c, now))) due++;
+      else if (!cards.length) newHere++;
+      if (cards.length && cards.every(metToday)) introduced++;
     }
-    fresh += Math.min(NEW_TERMS_PER_DAY, newHere);
+    // New terms already met today use up today's allowance, so a finished round shows up in the count.
+    fresh += Math.min(Math.max(0, NEW_TERMS_PER_DAY - introduced), newHere);
   }
   return { due, fresh, waiting: due + fresh };
 }
@@ -240,7 +251,7 @@ export function practiceCounts(notebooks: Notebook[], _profile?: unknown, now = 
  */
 export function recordTerm<T extends Pick<Notebook, "flashcards" | "quiz">>(nb: T, q: { kind: "choice" | "type"; id: string }, rating: Rating, now = new Date()): T {
   const kind = q.kind === "choice" ? "quiz" : "card";
-  const group = termGroups(nb).find((ways) => ways.some((w) => w.kind === kind && w.id === q.id)) ?? [{ kind, id: q.id, card: null }];
+  const group = termGroups(nb).find((ways) => ways.some((w) => w.kind === kind && w.id === q.id)) ?? [{ kind, id: q.id, card: null, askable: true }];
   const touch = new Set(group.filter((w) => (w.kind === kind && w.id === q.id) || !w.card || isDue(w.card, now)).map((w) => `${w.kind}:${w.id}`));
   return {
     ...nb,
