@@ -246,6 +246,39 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
       if (card) out.push(card);
     }
   }
+  return spaceOut(out);
+}
+
+/** The idea a card asks about, so two cards on the same idea aren't shown back to back. */
+function conceptOf(c: FeedCard): string | null {
+  const k = (x: string | undefined) =>
+    x
+      ? x
+          .trim()
+          .toLowerCase()
+          .replace(/^(the|a|an)\s+/, "")
+      : null;
+  if (c.kind === "quick") {
+    if (c.q.kind === "type") return k(c.q.answer);
+    if (c.q.kind === "choice") return k(c.q.question.match(/^What does [“"](.+?)[”"] mean\?$/)?.[1] ?? c.q.options[c.q.answer]);
+    return null;
+  }
+  if (c.kind === "card") return k(c.front);
+  if (c.kind === "which") return k(c.answer);
+  if (c.kind === "flip") return k(c.a);
+  if (c.kind === "fact") return k(c.text.match(/^([^:]{1,40}):\s/)?.[1]);
+  return null;
+}
+
+/** Reorder so the same idea comes back no sooner than `gap` cards later, where another card can go between. */
+export function spaceOut(cards: FeedCard[], gap = 3): FeedCard[] {
+  const left = [...cards];
+  const out: FeedCard[] = [];
+  while (left.length) {
+    const recent = new Set(out.slice(-gap).map(conceptOf).filter(Boolean));
+    const i = left.findIndex((c) => !recent.has(conceptOf(c)));
+    out.push(...left.splice(i < 0 ? 0 : i, 1));
+  }
   return out;
 }
 

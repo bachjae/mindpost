@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFeed } from "@/lib/feed";
+import { buildFeed, spaceOut, type FeedCard } from "@/lib/feed";
 import { demoNotebook } from "@/lib/demo";
 
 describe("feed", () => {
@@ -18,7 +18,28 @@ describe("feed", () => {
   });
 
   it("mixes card kinds once material is known, and true/false cards are well formed", () => {
-    const studied = { ...nb, maps: nb.maps.map((m) => ({ ...m, links: m.links.map((l) => ({ ...l, status: "real" as const, card: { due: new Date(Date.now() + 864e5).toISOString(), stability: 3, difficulty: 5, elapsed_days: 1, scheduled_days: 3, learning_steps: 0, reps: 2, lapses: 0, state: 2, last_review: new Date().toISOString() } as never })) })) };
+    const studied = {
+      ...nb,
+      maps: nb.maps.map((m) => ({
+        ...m,
+        links: m.links.map((l) => ({
+          ...l,
+          status: "real" as const,
+          card: {
+            due: new Date(Date.now() + 864e5).toISOString(),
+            stability: 3,
+            difficulty: 5,
+            elapsed_days: 1,
+            scheduled_days: 3,
+            learning_steps: 0,
+            reps: 2,
+            lapses: 0,
+            state: 2,
+            last_review: new Date().toISOString(),
+          } as never,
+        })),
+      })),
+    };
     const cards = buildFeed([studied], profile, { seed: 7, count: 40, offset: 0, seen: new Set() });
     const kinds = new Set(cards.map((c) => c.kind));
     expect(kinds.has("flip")).toBe(true);
@@ -39,7 +60,13 @@ describe("feed", () => {
       ...nb,
       maps: [],
       flashcards: [
-        { id: "c-due", front: "Due?", back: "Yes", createdAt: past, card: { due: past, stability: 2, difficulty: 5, elapsed_days: 3, scheduled_days: 2, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: past } },
+        {
+          id: "c-due",
+          front: "Due?",
+          back: "Yes",
+          createdAt: past,
+          card: { due: past, stability: 2, difficulty: 5, elapsed_days: 3, scheduled_days: 2, learning_steps: 0, reps: 1, lapses: 0, state: 2, last_review: past },
+        },
         { id: "c-new", front: "New?", back: "Yes", createdAt: past, card: null },
       ],
     };
@@ -52,13 +79,29 @@ describe("feed", () => {
   });
 
   it("quotes note lines as plain sentences, without list marks or bold", () => {
-    const notes = "> **In short:** these notes cover the water cycle and why rain falls.\n- **Runoff:** water that flows over the ground into rivers and lakes.\n1. Condensation is water vapour cooling into tiny droplets that form clouds.";
+    const notes =
+      "> **In short:** these notes cover the water cycle and why rain falls.\n- **Runoff:** water that flows over the ground into rivers and lakes.\n1. Condensation is water vapour cooling into tiny droplets that form clouds.";
     const plain = { ...nb, notes, guide: undefined };
-    const facts = Array.from({ length: 30 }, (_, i) => buildFeed([plain], profile, { seed: i + 1, count: 12, offset: 0, seen: new Set() })).flat().filter((c) => c.kind === "fact");
+    const facts = Array.from({ length: 30 }, (_, i) => buildFeed([plain], profile, { seed: i + 1, count: 12, offset: 0, seen: new Set() }))
+      .flat()
+      .filter((c) => c.kind === "fact");
     expect(facts.length).toBeGreaterThan(0);
-    for (const f of facts) if (f.kind === "fact") {
-      expect(f.text).not.toMatch(/^[-*>\d]|\*\*/);
-      expect(f.text).not.toMatch(/these notes cover/i);
-    }
+    for (const f of facts)
+      if (f.kind === "fact") {
+        expect(f.text).not.toMatch(/^[-*>\d]|\*\*/);
+        expect(f.text).not.toMatch(/these notes cover/i);
+      }
+  });
+});
+
+describe("spaceOut", () => {
+  it("keeps cards on the same idea apart", () => {
+    const base = { nbId: "n", topic: "T" };
+    const card = (key: string, front: string): FeedCard => ({ ...base, kind: "card", key, cardId: key, front, back: "b", fresh: false });
+    const fact = (key: string, text: string): FeedCard => ({ ...base, kind: "fact", key, text });
+    const out = spaceOut([card("1", "Condensation"), fact("2", "Condensation: vapor cools."), card("3", "Runoff"), card("4", "Clouds"), card("5", "Evaporation")]);
+    const at = (k: string) => out.findIndex((c) => c.key === k);
+    expect(Math.abs(at("1") - at("2"))).toBeGreaterThan(2);
+    expect(out).toHaveLength(5);
   });
 });
