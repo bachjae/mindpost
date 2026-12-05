@@ -99,9 +99,9 @@ export function QuickQuestion({
   const nb = getNotebook(q.nbId);
   const pickedNote = result && !result.right && !result.gaveUp && q.kind === "choice" && picked !== null && nb ? wrongPickNote(q.question, q.options[picked], studyText(nb)) : null;
   const why = q.kind === "choice" ? (pickedNote ?? q.why) : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
-  // The verdict and the way on share one line where they fit. Room for them is kept on the large card, so it doesn't jump.
+  // The verdict and the way on share one line where they fit. Before an answer, the hint sits right under the rows.
   const after = (
-    <div className={cn("flex flex-col justify-end", big && "min-h-24 low:min-h-0")}>
+    <div className="flex flex-col">
       {/* Until it's answered, the room kept for the verdict says how to answer. */}
       {!result && big && q.kind === "choice" && (
         <p className="ui text-center text-[0.8125rem] text-muted low:hidden">

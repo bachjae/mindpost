@@ -86,7 +86,7 @@ function linkCard(nb: Notebook, map: ConceptMap, link: LinkRecord, rand: () => n
 }
 
 /** A line from the notes worth reading on its own: the "watch" item between questions. */
-function factCard(nb: Notebook, rand: () => number, n: number): FeedCard | null {
+function factCard(nb: Notebook, n: number): FeedCard | null {
   const lines = studyText(nb)
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) =>
@@ -98,7 +98,9 @@ function factCard(nb: Notebook, rand: () => number, n: number): FeedCard | null 
     )
     .filter((s) => s.length > 40 && s.length < 220 && !/^(in short:\s*)?these notes cover/i.test(s));
   if (!lines.length) return null;
-  return { kind: "fact", key: `fa-${nb.id}-${n}`, nbId: nb.id, topic: nb.title, text: lines[Math.floor(rand() * lines.length)] };
+  // Step through the lines in turn, so the same one doesn't come back a few cards later.
+  const start = [...nb.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  return { kind: "fact", key: `fa-${nb.id}-${n}`, nbId: nb.id, topic: nb.title, text: lines[(start + Math.floor(n / 9)) % lines.length] };
 }
 
 type Entry = { type: "link"; nbId: string; mapId: string; id: string; fresh: boolean } | { type: "card" | "quiz"; nbId: string; id: string; fresh: boolean };
@@ -199,7 +201,7 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
     }
     if (n > 0 && n % 9 === 8 && out[out.length - 1]?.kind !== "fact") {
       const nb = notebooks[Math.floor(rand() * notebooks.length)];
-      const f = nb && factCard(nb, rand, n);
+      const f = nb && factCard(nb, n);
       if (f) {
         out.push(f);
         continue;
