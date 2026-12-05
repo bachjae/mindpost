@@ -336,6 +336,7 @@ Mix: about two thirds type "choice" (multiple choice) and one third type "short"
 - topic: the title of the topic the question comes from, exactly as given.
 - Ask about the ideas in "weak" (and weak ideas in "learner") more than once if they fit.
 - About a third of the questions open with a short new situation the idea has to be used on.
+- "avoid" lists questions from the student's last paper: write different ones.
 Only use what the notes support.`,
 
   mark: `Mark the student's written exam answers. For each item compare "answer" with "model" and the notes.

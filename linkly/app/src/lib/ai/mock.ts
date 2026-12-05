@@ -984,7 +984,8 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
     const wrong = all.filter((o) => o.label !== c.label).sort((a, b) => ((a.label.length * 7 + i * 3) % 11) - ((b.label.length * 7 + i * 3) % 11)).slice(0, 3).map((o) => o.label);
     while (wrong.length < 3) wrong.push(["None of these", "It is not in the notes", "All ideas equally"][wrong.length]);
-    const at = i % 4;
+    // A second paper puts the right answers in other places.
+    const at = (i + (input.avoid?.length ? 2 : 0)) % 4;
     const options = [...wrong];
     options.splice(at, 0, c.label);
     return { type: "choice", topic: c.topic, prompt: `Which idea fits this description? "${mask(stripLabel(c.description!, c.label), c.label)}"`, options, answer: at, model: `${c.label}: ${stripLabel(c.description!, c.label)}` };
@@ -1002,9 +1003,16 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
       return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 2, true).join(" ") || `${st}.` };
     }),
   );
-  // Two choice questions for every written one, interleaved, weak ideas first.
+  // Two choice questions for every written one, interleaved, weak ideas first, and last paper's questions last.
   const weak = (q: { prompt: string; model: string }) => (input.weak ?? []).some((w) => overlap(`${q.prompt} ${q.model}`, w) > 0.5);
-  const byWeak = <T extends { prompt: string; model: string }>(xs: T[]) => [...xs.filter(weak), ...xs.filter((x) => !weak(x))];
+  const seen = new Set(input.avoid ?? []);
+  const asked = (q: { prompt: string }) => seen.has(q.prompt);
+  const byWeak = <T extends { prompt: string; model: string }>(xs: T[]) => {
+    const fresh = xs.filter((x) => !asked(x));
+    const again = xs.filter(asked);
+    // Asked before: start from the other end, so even a short list of ideas gives a different paper.
+    return [...fresh.filter(weak), ...fresh.filter((x) => !weak(x)), ...again.slice(Math.ceil(again.length / 2)), ...again.slice(0, Math.ceil(again.length / 2))];
+  };
   const c = byWeak(choice);
   const sh = byWeak(short);
   const questions: TaskOut<"exam">["questions"] = [];

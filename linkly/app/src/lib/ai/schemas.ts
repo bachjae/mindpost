@@ -289,6 +289,7 @@ export const ExamIn = z.object({
     .max(8),
   count: z.number().int().min(3).max(20),
   weak: z.array(short).max(10).default([]), // ideas the student keeps getting wrong: ask more about these
+  avoid: z.array(z.string().max(600)).max(20).default([]), // the last paper's questions, so a new paper is new
   learner,
   level,
 });
