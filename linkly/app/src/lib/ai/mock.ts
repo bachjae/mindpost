@@ -41,8 +41,60 @@ function words(text: string): string[] {
   return (text.toLowerCase().match(/[a-z][a-z0-9'-]+/g) ?? []).filter((w) => !STOP.has(w) && w.length > 2);
 }
 
+/**
+ * A light suffix stemmer after Porter's (tartarus.org/martin/PorterStemmer): enough that
+ * "evaporates", "evaporated" and "evaporation" meet, without a dictionary. Each rule keeps a
+ * minimum stem so short words ("speed", "water") stay whole.
+ */
+const SUFFIXES: [RegExp, string, number][] = [
+  [/ational$/, "ate", 3],
+  [/izations?$/, "ize", 3],
+  [/ations?$/, "", 3],
+  [/ating$/, "", 3],
+  [/ated$/, "", 3],
+  [/ates$/, "", 3],
+  [/ate$/, "", 3],
+  [/ions?$/, "", 4],
+  [/ies$/, "y", 2],
+  [/ings?$/, "", 3],
+  [/edly$/, "", 4],
+  [/ly$/, "", 4],
+  [/ed$/, "", 4],
+  [/es$/, "", 3],
+  [/(?<!s)s$/, "", 3],
+  [/e$/, "", 3],
+];
 function stem(w: string) {
-  return w.replace(/(ing|ed|es|s)$/, "");
+  for (const [re, to, min] of SUFFIXES) {
+    const m = w.match(re);
+    if (!m) continue;
+    const root = w.slice(0, w.length - m[0].length);
+    if (root.length >= min) return (root + to).replace(/e$/, "");
+  }
+  return w;
+}
+
+/**
+ * How well an answer matches a reference, ignoring words that only name the ideas being asked
+ * about (so "condensation precipitation" isn't a reason). `hits` is how many real content words
+ * the answer shares with the reference; `precision` is the share of the answer that is on point.
+ */
+function contentMatch(answer: string, reference: string, ignore = ""): { hits: number; precision: number; size: number } {
+  const skip = new Set(words(ignore).map(stem));
+  const A = new Set(words(answer).map(stem).filter((w) => !skip.has(w)));
+  const R = new Set(words(reference).map(stem).filter((w) => !skip.has(w)));
+  if (!A.size || !R.size) return { hits: 0, precision: 0, size: A.size };
+  let hits = 0;
+  for (const w of A) if (R.has(w)) hits++;
+  return { hits, precision: hits / A.size, size: A.size };
+}
+
+/** correct | partial | incorrect from a content match. */
+function judge(m: { hits: number; precision: number }): "correct" | "partial" | "incorrect" {
+  if (m.hits >= 3 && m.precision >= 0.4) return "correct";
+  if (m.hits >= 2 && m.precision >= 0.25) return "partial";
+  if (m.hits >= 1 && m.precision >= 0.5) return "partial";
+  return "incorrect";
 }
 
 function overlap(a: string, b: string): number {
@@ -68,6 +120,12 @@ function bestSentences(notes: string, query: string, k = 2, tight = false): stri
     .sort((a, b) => b.score - a.score || (tight ? b.density - a.density : 0))
     .slice(0, k)
     .map((x) => x.s);
+}
+
+/** A description that already opens with its own label ("Evaporation: the sun…") loses that label. */
+function stripLabel(desc: string, label: string) {
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return desc.replace(new RegExp(`^\\s*${esc}\\s*[:\\-–—]\\s*`, "i"), "");
 }
 
 function quote(s: string) {
@@ -274,22 +332,20 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
   const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : input.myth?.statement ?? "";
   const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 3);
   const refText = `${reference} ${evidence.join(" ")}`;
-  const score = overlap(ans, refText);
-  const mentionsBoth = input.link
-    ? overlap(ans, input.link.source.label) > 0 && overlap(ans, input.link.target.label) > 0
-    : true;
+  const match = contentMatch(ans, refText, ctx);
+  const judged = judge(match);
   const sources = evidence.map(quote);
-  if (score >= 0.34 || (score >= 0.2 && mentionsBoth && ans.length > 40)) {
+  if (judged === "correct") {
     return {
       ...base,
       verdict: "correct",
-      excellent: score >= 0.6 && ans.length > 60,
+      excellent: match.hits >= 5 && match.precision >= 0.6,
       feedback: "Yes, that is the key reason.",
       followUp: "",
       sources,
     };
   }
-  const verdict = score >= 0.15 ? "partial" : "incorrect";
+  const verdict = judged;
   const hintSentence = evidence[0] ?? reference;
   const keyWords = words(hintSentence).filter((w) => !words(ctx).includes(w)).slice(0, 3);
   const misconception =
@@ -925,7 +981,7 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
     const at = i % 4;
     const options = [...wrong];
     options.splice(at, 0, c.label);
-    return { type: "choice", topic: c.topic, prompt: `Which idea fits this description? "${mask(c.description!, c.label)}"`, options, answer: at, model: `${c.label}: ${c.description}` };
+    return { type: "choice", topic: c.topic, prompt: `Which idea fits this description? "${mask(stripLabel(c.description!, c.label), c.label)}"`, options, answer: at, model: `${c.label}: ${stripLabel(c.description!, c.label)}` };
   });
   const short: TaskOut<"exam">["questions"] = input.topics.flatMap((t) =>
     t.links.map((st) => {
@@ -937,7 +993,7 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
           break;
         }
       }
-      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 1)[0] ?? `${st}.` };
+      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 2, true).join(" ") || `${st}.` };
     }),
   );
   // Two choice questions for every written one, interleaved, weak ideas first.
@@ -960,8 +1016,9 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
     results: input.items.map((it) => {
       const a = it.answer.trim();
       if (a.split(/\s+/).length < 2) return { score: 0, feedback: "No real answer given." };
-      const s = overlap(a, `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`);
-      return s >= 0.34 ? { score: 1, feedback: "The key reasoning is there." } : s >= 0.15 ? { score: 0.5, feedback: "Partly right, but the key reason is missing." } : { score: 0, feedback: "This doesn't match what your notes say." };
+      const ref = `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`;
+      const v = judge(contentMatch(a, ref, it.prompt));
+      return v === "correct" ? { score: 1, feedback: "The key reasoning is there." } : v === "partial" ? { score: 0.5, feedback: "Partly right, but the key reason is missing." } : { score: 0, feedback: "This doesn't match what your notes say." };
     }),
   };
 }

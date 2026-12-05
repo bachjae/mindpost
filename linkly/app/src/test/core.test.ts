@@ -324,6 +324,54 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(TASKS.grade.out.safeParse(reveal).success).toBe(true);
   });
 
+  it("doesn't mark bare keywords or nonsense as right", async () => {
+    const link = { source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" }, target: { label: "Condensation", description: "water vapor cools and forms clouds" }, type: "leads_to" as const };
+    const base = { mode: "link" as const, link, question: "How does evaporation lead to condensation?", notes, recentWrong: [], attempt: 1, mustReveal: false };
+    const keywords = await runMock("grade", { ...base, answer: "condensation precipitation" });
+    expect(keywords.verdict).toBe("incorrect");
+    const labels = await runMock("grade", { ...base, answer: "evaporation leads to condensation" });
+    expect(labels.verdict).not.toBe("correct");
+    const nonsense = await runMock("grade", { ...base, answer: "my dog likes long walks in the park" });
+    expect(nonsense.verdict).toBe("incorrect");
+    const short = await runMock("grade", { ...base, answer: "the vapor cools into clouds" });
+    expect(short.verdict).toBe("correct");
+  });
+
+  it("explain it back counts other word forms as covered", async () => {
+    const out = await runMock("explain", {
+      notes,
+      topic: "Water cycle",
+      concepts: [{ label: "Evaporation" }, { label: "Condensation" }, { label: "Precipitation" }],
+      links: [],
+      explanation: "Water evaporates in the sun, then condenses into clouds and falls back down as precipitation.",
+    });
+    expect(out.covered).toEqual(["Evaporation", "Condensation", "Precipitation"]);
+  });
+
+  it("writes exam answers without doubled labels and marks keywords as wrong", async () => {
+    const exam = await runMock("exam", {
+      notes,
+      title: "Water cycle",
+      topics: [{ title: "Water cycle", concepts: [{ label: "Evaporation", description: "Evaporation: the sun heats water and turns it into vapor" }, { label: "Condensation", description: "water vapor cools and forms clouds" }, { label: "Precipitation", description: "water falls from clouds as rain" }, { label: "Collection", description: "water gathers in rivers and lakes" }], links: ["Evaporation leads to Condensation"] }],
+      count: 5,
+      weak: [],
+      learner: DEFAULT_PROFILE.learner,
+      level: DEFAULT_PROFILE.level,
+    });
+    const evap = exam.questions.find((q) => q.model.startsWith("Evaporation"))!;
+    expect(evap.model).toBe("Evaporation: the sun heats water and turns it into vapor");
+    expect(evap.prompt).not.toMatch(/_____:/);
+    const marked = await runMock("mark", {
+      notes,
+      items: [
+        { prompt: "Why does evaporation lead to condensation?", model: "The sun heats water into vapor, which cools and forms clouds.", answer: "evaporation condensation" },
+        { prompt: "Why does evaporation lead to condensation?", model: "The sun heats water into vapor, which cools and forms clouds.", answer: "The sun heats the water so it becomes vapor that later cools into clouds" },
+      ],
+    });
+    expect(marked.results[0].score).toBe(0);
+    expect(marked.results[1].score).toBe(1);
+  });
+
   it("guided talk never reveals before it is allowed; explain mode answers at once", async () => {
     const messages = [{ role: "student" as const, text: "What is condensation?" }];
     const first = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: false, mode: "guide" });
