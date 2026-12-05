@@ -9,7 +9,8 @@ import { MethodChart } from "@/components/MethodChart";
 import { artFor } from "@/components/NotebookArt";
 import { Ring } from "@/components/ui";
 import { standing } from "@/lib/learner";
-import { knownShare, practiceCounts } from "@/lib/srs";
+import { knownShare } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import type { Notebook, Profile } from "@/lib/types";
 import { addDays, cn, currentStreak, dayKey } from "@/lib/util";
@@ -162,7 +163,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} due today` : ""}`}
+                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} to practice` : ""}`}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
                 Practice

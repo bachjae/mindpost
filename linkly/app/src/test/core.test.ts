@@ -330,6 +330,37 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(out.maps.some((m) => m.links.length > 0)).toBe(true);
   });
 
+  it("links an idea to its neighbour in a chain sentence, in order, not to the chain's first idea", async () => {
+    const chain = `Evaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.
+Condensation: As water vapor rises it cools and changes into tiny droplets that form clouds.
+Precipitation: When cloud droplets grow heavy they fall as rain, snow, sleet or hail.
+Runoff: Water that flows over the land surface into streams and rivers and returns to the ocean.
+Infiltration: Water soaks into the soil and becomes groundwater stored in underground aquifers.
+Evaporation leads to condensation, condensation leads to precipitation, and precipitation leads to runoff and infiltration.`;
+    const out = await runMock("extract", { notes: chain });
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from.toLowerCase()}>${l.to.toLowerCase()}`));
+    expect(links).toEqual(expect.arrayContaining(["evaporation>condensation", "condensation>precipitation", "precipitation>runoff", "precipitation>infiltration"]));
+    expect(links).not.toContain("precipitation>evaporation");
+    expect(links).not.toContain("runoff>infiltration");
+  });
+
+  it("chains a cycle's steps in the order the text tells them, not the order of the definitions", async () => {
+    const cycle = `These notes cover evaporation, condensation, precipitation, runoff, infiltration and transpiration.
+
+The water cycle moves water between the land, the oceans and the sky. The sun heats water in oceans and lakes, which causes evaporation. Evaporation leads to condensation, and condensation produces clouds. Clouds are carried by wind. Precipitation returns water to the ground, where runoff flows into rivers and infiltration soaks into the soil.
+
+Evaporation: water turns from liquid into vapour when the sun heats it.
+Condensation: water vapour cools and turns back into tiny liquid droplets.
+Precipitation: water falls from clouds as rain, snow, sleet or hail.
+Runoff: water that flows over the ground into rivers, lakes and the sea.
+Infiltration: water that soaks down into the soil and becomes groundwater.
+Transpiration: plants release water vapour from their leaves into the air.`;
+    const out = await runMock("extract", { notes: cycle });
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from.toLowerCase()}>${l.to.toLowerCase()}`));
+    expect(links).toEqual(expect.arrayContaining(["evaporation>condensation", "condensation>clouds", "clouds>precipitation"]));
+    for (const wrong of ["runoff>infiltration", "infiltration>transpiration", "transpiration>clouds", "precipitation>evaporation", "condensation>precipitation"]) expect(links).not.toContain(wrong);
+  });
+
   it("asks deeper questions and never repeats one", async () => {
     const link = { source: { label: "Evaporation" }, target: { label: "Condensation" }, type: "leads_to" as const };
     const explain = await runMock("question", { link, notes });
@@ -368,6 +399,82 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(TASKS.grade.out.safeParse(reveal).success).toBe(true);
   });
 
+  it("doesn't make a key term from a plain statement", async () => {
+    const source = `Evaporation: the sun heats water and turns it into vapor.\nClouds are carried by wind across the sky.\nTranspiration is when plants release water vapor.\nPrecipitation is water falling as rain or snow.`;
+    const out = await runMock("notes", { source, kind: "notes", title: "" } as never);
+    const terms = out.guide.split("## Key terms")[1] ?? "";
+    expect(terms).toContain("**Transpiration**");
+    expect(terms).toContain("**Precipitation**");
+    expect(terms).not.toContain("**Clouds**");
+  });
+
+  it("doesn't mark bare keywords or nonsense as right", async () => {
+    const link = {
+      source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" },
+      target: { label: "Condensation", description: "water vapor cools and forms clouds" },
+      type: "leads_to" as const,
+    };
+    const base = { mode: "link" as const, link, question: "How does evaporation lead to condensation?", notes, recentWrong: [], attempt: 1, mustReveal: false };
+    const keywords = await runMock("grade", { ...base, answer: "condensation precipitation" });
+    expect(keywords.verdict).toBe("incorrect");
+    const labels = await runMock("grade", { ...base, answer: "evaporation leads to condensation" });
+    expect(labels.verdict).not.toBe("correct");
+    const nonsense = await runMock("grade", { ...base, answer: "my dog likes long walks in the park" });
+    expect(nonsense.verdict).toBe("incorrect");
+    const short = await runMock("grade", { ...base, answer: "the vapor cools into clouds" });
+    expect(short.verdict).toBe("correct");
+  });
+
+  it("explain it back counts other word forms as covered", async () => {
+    const out = await runMock("explain", {
+      notes,
+      topic: "Water cycle",
+      concepts: [{ label: "Evaporation" }, { label: "Condensation" }, { label: "Precipitation" }],
+      links: [],
+      explanation: "Water evaporates in the sun, then condenses into clouds and falls back down as precipitation.",
+    });
+    expect(out.covered).toEqual(["Evaporation", "Condensation", "Precipitation"]);
+  });
+
+  it("writes exam answers without doubled labels and marks keywords as wrong", async () => {
+    const exam = await runMock("exam", {
+      notes,
+      title: "Water cycle",
+      topics: [
+        {
+          title: "Water cycle",
+          concepts: [
+            { label: "Evaporation", description: "Evaporation: the sun heats water and turns it into vapor" },
+            { label: "Condensation", description: "water vapor cools and forms clouds" },
+            { label: "Precipitation", description: "water falls from clouds as rain" },
+            { label: "Collection", description: "water gathers in rivers and lakes" },
+          ],
+          links: ["Evaporation leads to Condensation"],
+        },
+      ],
+      count: 5,
+      weak: [],
+      learner: "",
+      level: "standard",
+    });
+    const evap = exam.questions.find((q) => q.model.startsWith("Evaporation"))!;
+    expect(evap.model).toBe("Evaporation: the sun heats water and turns it into vapor");
+    expect(evap.prompt).not.toMatch(/_____:/);
+    const marked = await runMock("mark", {
+      notes,
+      items: [
+        { prompt: "Why does evaporation lead to condensation?", model: "The sun heats water into vapor, which cools and forms clouds.", answer: "evaporation condensation" },
+        {
+          prompt: "Why does evaporation lead to condensation?",
+          model: "The sun heats water into vapor, which cools and forms clouds.",
+          answer: "The sun heats the water so it becomes vapor that later cools into clouds",
+        },
+      ],
+    });
+    expect(marked.results[0].score).toBe(0);
+    expect(marked.results[1].score).toBe(1);
+  });
+
   it("guided talk never reveals before it is allowed; explain mode answers at once", async () => {
     const messages = [{ role: "student" as const, text: "What is condensation?" }];
     const first = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: false, mode: "guide" });
@@ -385,6 +492,15 @@ Transpiration is when plants release water vapor from their leaves.`;
     const direct = await runMock("chat", { notes, messages, realAttempts: 0, allowReveal: true, mode: "explain" });
     expect(direct.kind).toBe("reveal");
     expect(TASKS.chat.out.safeParse(reveal).success).toBe(true);
+  });
+
+  it("explain-mode talk answers about every idea asked, once", async () => {
+    const out = await runMock("chat", { notes, messages: [{ role: "student", text: "How does Evaporation relate to Condensation?" }], realAttempts: 0, allowReveal: true, mode: "explain" });
+    expect(out.message.toLowerCase()).toContain("evaporation");
+    expect(out.message.toLowerCase()).toContain("condensation");
+    const parts = out.message.split(/(?<=\.)\s+/);
+    expect(new Set(parts).size).toBe(parts.length);
+    expect(out.message).not.toMatch(/in your own words\?$/);
   });
 
   it("refuses handwriting without a real model", async () => {
@@ -428,7 +544,8 @@ describe("visual lessons", () => {
     });
     expect(steps.map((s) => s.linkId)).toEqual(["l_co2_glu", "l_sun_glu", "l_h2o_o2", "l_chl_sun"]);
     expect(steps[0].say).toBe("CO2 becomes sugar.");
-    expect(steps[1].say).toMatch(/^Sunlight leads to Glucose\./);
+    expect(steps[1].say).not.toMatch(/^Sunlight leads to Glucose/);
+    expect(steps[1].say.length).toBeGreaterThan(0);
   });
 
   it("repairs a sloppy diagram from a small model", () => {
@@ -710,6 +827,17 @@ describe("tidyQuestion", () => {
     expect(tidyQuestion('Which term means: "the sun heats water and turns it into vapor"?')).toBe("Which term means “The sun heats water and turns it into vapor”?");
     expect(tidyQuestion('What does "osmosis" mean?')).toBe("What does “osmosis” mean?");
     expect(tidyQuestion("Why does rain fall?")).toBe("Why does rain fall?");
+  });
+});
+
+describe("demo flashcards", () => {
+  it("asks 'what does X cause' only when X is a plain thing", async () => {
+    const notes =
+      "The mitochondrion is the organelle that produces most of the cell's ATP.\nEvaporation leads to condensation, condensation leads to precipitation.\nHeat causes evaporation from lakes and oceans.";
+    const out = await runMock("flashcards", { notes, title: "", count: 12, avoid: [], learner: "", level: "standard" } as never);
+    const fronts = out.flashcards.map((c) => c.front);
+    expect(fronts.join(" | ")).not.toMatch(/mitochondrion is the organelle|leads to condensation/i);
+    expect(fronts).toContain("What does heat cause?");
   });
 });
 

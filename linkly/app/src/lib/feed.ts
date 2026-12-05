@@ -1,7 +1,7 @@
 // Practice: an endless-feeling stream of bite-size cards built from the student's own notebooks, no AI call needed.
 // What comes first is decided by spaced repetition (due, then new, then the weakest), so scrolling is studying.
 import { conceptById, studyText } from "./notebook";
-import { maskTerm, typable, type PopQuestion } from "./pop";
+import { aboutKey, maskTerm, termKey, typable, type PopQuestion } from "./pop";
 import { dueCards, dueLinks, dueMyths, dueQuiz, newCards, NEW_CARDS_PER_SESSION, newLinks, newQuiz, retrievability } from "./srs";
 import { inSentence, isGhost, linkVerb, whyQuestion, type ConceptMap, type LinkRecord, type Notebook, type Profile, type StoredCard } from "./types";
 
@@ -131,13 +131,22 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
 
   // Due: most forgotten first within each kind.
   const dueL = dueLinks(notebooks, now).flatMap((d) => (d.kind === "link" ? [link(d, false)] : []));
-  const dueC = byMemory(
-    "card",
-    notebooks.flatMap((nb) => dueCards(nb, now).map((x) => ({ nb, x }))),
+  // Notebooks take turns, so one big subject doesn't fill the first stretch (mixing subjects helps them stick).
+  const dueC = interleave(
+    ...notebooks.map((nb) =>
+      byMemory(
+        "card",
+        dueCards(nb, now).map((x) => ({ nb, x })),
+      ),
+    ),
   );
-  const dueQ = byMemory(
-    "quiz",
-    notebooks.flatMap((nb) => dueQuiz(nb, now).map((x) => ({ nb, x }))),
+  const dueQ = interleave(
+    ...notebooks.map((nb) =>
+      byMemory(
+        "quiz",
+        dueQuiz(nb, now).map((x) => ({ nb, x })),
+      ),
+    ),
   );
   // New: a few of each per notebook per sitting, the notebooks taking turns.
   const freshL = newLinks(notebooks, now)
@@ -187,6 +196,7 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
 
   const out: FeedCard[] = [];
   const used = new Set<string>();
+  const recent: string[] = [];
   let mythAt = 0;
   for (let i = 0; out.length < opts.count && order.length; ) {
     const n = opts.offset + out.length;
@@ -210,6 +220,12 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
     if (i > opts.count * 4) break; // nothing usable left
     const q = order[i++ % order.length];
     const nb = byId.get(q.nbId);
+    // Not the same term as one of the last few cards: the earlier card would give this one away.
+    const term = nb && termOfEntry(nb, q);
+    if (term && recent.includes(term) && i < order.length) {
+      order.push(q);
+      continue;
+    }
     // Something met before (this batch or earlier) is no longer new.
     const fresh = q.fresh && !opts.seen.has(q.id) && !used.has(q.id);
     used.add(q.id);
@@ -245,6 +261,7 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
       const card = map && l ? linkCard(nb, map, l, rand, n, fresh) : null;
       if (card) out.push(card);
     }
+    if (term) recent.splice(0, recent.length, ...[...recent, term].slice(-3));
   }
   return spaceOut(out);
 }
@@ -280,6 +297,19 @@ export function spaceOut(cards: FeedCard[], gap = 3): FeedCard[] {
     out.push(...left.splice(i < 0 ? 0 : i, 1));
   }
   return out;
+}
+
+/** The term a feed entry asks about (null for links). */
+function termOfEntry(nb: Notebook, e: Entry): string | null {
+  if (e.type === "card") {
+    const c = nb.flashcards?.find((y) => y.id === e.id);
+    return c ? termKey(nb.id, c.front.replace(/[?:]+$/, "")) : null;
+  }
+  if (e.type === "quiz") {
+    const x = nb.quiz?.find((y) => y.id === e.id);
+    return x ? aboutKey({ kind: "choice", key: `q-${x.id}`, nbId: nb.id, id: x.id, topic: "", question: x.question, options: x.options, answer: x.answer, why: x.why, fresh: false }) : null;
+  }
+  return null;
 }
 
 /** What a feed card is about, for remembering it was shown. */

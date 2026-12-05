@@ -17,6 +17,7 @@ import { cn, recordStudy } from "@/lib/util";
 import { pill, textButton } from "../practice/Stage";
 import { Spinner } from "../ui";
 import { AnswerField } from "./AnswerField";
+import { hintFor } from "@/lib/hint";
 
 export interface TutorResult {
   rating: Rating;
@@ -206,6 +207,7 @@ export function RecallCard({
   mapId,
   linkId,
   onFinished,
+  onMarked,
   onSkip,
   exam = false,
 }: {
@@ -213,6 +215,8 @@ export function RecallCard({
   mapId: string;
   linkId: string;
   onFinished?: (r: TutorResult) => void;
+  /** Called as soon as the answer is marked, before Continue, so a session can count it. */
+  onMarked?: (r: TutorResult) => void;
   onSkip?: () => void;
   /** Ask at "apply" depth even for well-known links. */
   exam?: boolean;
@@ -234,6 +238,10 @@ export function RecallCard({
   const [marked, setMarked] = useState<Marked | null>(null);
   const [mine, setMine] = useState("");
   const started = useRef(false);
+  useEffect(() => {
+    if (marked) onMarked?.(marked.result);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marked]);
 
   const notes = nb && src && tgt ? notesContext(studyText(nb), [src.label, tgt.label]) : "";
   const linkCtx = (): TaskIn<"grade">["link"] =>
@@ -286,6 +294,7 @@ export function RecallCard({
         depth,
         notes,
         recentWrong: nb.wrongAnswers.slice(-6).map((w) => ({ question: w.question, answer: w.answer })),
+        ...learnerFor(nb, profile),
       });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       if (verdict !== "correct" && !gaveUp) {
@@ -293,14 +302,12 @@ export function RecallCard({
         if (out.misconception && src && tgt) updateNotebook(nbId, (cur) => addMyth(cur, out.misconception!, [src.id, tgt.id], mapId)?.nb ?? cur);
       }
       const answerText = out.reveal ? `${out.reveal.answer} ${out.reveal.explanation}`.trim() : verdict === "correct" ? (out.sources[0] ? `“${out.sources[0]}”` : "") : fallbackAnswer();
-      setMarked({
-        verdict,
-        feedback: gaveUp ? "No problem. Read the answer, then you’ll see this one again soon." : out.feedback,
-        answer: answerText,
-        sources: out.sources,
-        outsideNotes: out.outsideNotes,
-        result: finish(verdict, out.excellent),
-      });
+      const feedback = gaveUp
+        ? "No problem. Read the answer, then you’ll see this one again soon."
+        : verdict === "correct" && hint
+          ? "Right, with a hint. You’ll see this one again sooner."
+          : out.feedback;
+      setMarked({ verdict, feedback, answer: answerText, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict, out.excellent) });
     } catch {
       setMarked({
         verdict: "incorrect",
@@ -341,7 +348,7 @@ export function RecallCard({
       busy={busy}
       marked={marked}
       hint={hint}
-      onHint={() => setHint([src?.description, tgt?.description].filter(Boolean).join(" ") || `Think about what your notes say about ${frozen.a} and ${frozen.b}.`)}
+      onHint={() => setHint(hintFor(frozen.a, frozen.b, [src?.description, tgt?.description, link?.explanation].filter(Boolean).join(" ")))}
       onCheck={(a) => void check(a)}
       onDontKnow={() => void check("(I don't know)", true)}
       onRemove={fresh ? remove : undefined}
@@ -354,8 +361,20 @@ export function RecallCard({
 }
 
 /** Recall why a recorded misconception is wrong. Two correct answers on different days retire it. */
-export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: string; mythId: string; onFinished?: (r: TutorResult) => void; onSkip?: () => void }) {
-  const { getNotebook, updateNotebook, updateProfile } = useLinkly();
+export function MisconceptionCard({
+  nbId,
+  mythId,
+  onFinished,
+  onMarked,
+  onSkip,
+}: {
+  nbId: string;
+  mythId: string;
+  onFinished?: (r: TutorResult) => void;
+  onMarked?: (r: TutorResult) => void;
+  onSkip?: () => void;
+}) {
+  const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const myth = nb?.myths.find((m) => m.id === mythId);
   const [frozen] = useState(() => ({ title: myth?.title ?? "", statement: myth?.statement ?? "", correction: myth?.correction ?? "" }));
@@ -363,6 +382,10 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
   const [busy, setBusy] = useState(false);
   const [marked, setMarked] = useState<Marked | null>(null);
   const [mine, setMine] = useState("");
+  useEffect(() => {
+    if (marked) onMarked?.(marked.result);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marked]);
 
   if (!marked && (!nb || !myth)) return <p className="text-text-2">This card no longer exists.</p>;
 
@@ -391,6 +414,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
         mustReveal: true,
         notes: notesContext(studyText(nb), [frozen.title]),
         recentWrong: [],
+        ...learnerFor(nb, profile),
       });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       setMarked({

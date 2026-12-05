@@ -1,7 +1,7 @@
 // A guided lesson through a notebook's notes: read one section, then answer the questions that are about
 // that section, before moving to the next. Reading and recalling in small steps is what makes notes stick;
 // this turns the study guide into that, with no AI call (the questions are the notebook's own quiz and term cards).
-import { maskTerm, typable, type PopQuestion } from "./pop";
+import { aboutKey, maskTerm, typable, type PopQuestion } from "./pop";
 import { parseGuide, topicWords } from "./studyGuide";
 import type { Notebook } from "./types";
 
@@ -41,7 +41,11 @@ export function lessonPlan(nb: Pick<Notebook, "id" | "title" | "guide" | "quiz" 
     const card = q.kind === "choice" ? nb.quiz?.find((x) => x.id === q.id)?.card : nb.flashcards?.find((x) => x.id === q.id)?.card;
     return !card || new Date(card.due).getTime() <= now.getTime() ? 0 : 1;
   };
+  // One question per term: asked twice, the first answer (and its feedback) gives the second away.
+  const asked = new Set<string>();
   for (const it of [...items].sort((a, b) => due(a.q) - due(b.q))) {
+    const term = aboutKey(it.q);
+    if (asked.has(term)) continue;
     const mine = topicWords(it.about);
     let best = -1;
     let bestScore = 0;
@@ -53,11 +57,21 @@ export function lessonPlan(nb: Pick<Notebook, "id" | "title" | "guide" | "quiz" 
       }
     });
     // At least half of what the question is about should be in the section, or reading it wouldn't answer it.
-    if (best >= 0 && bestScore >= 0.5 && steps[best].questions.length < perSection) steps[best].questions.push(it.q);
-    else if (best < 0 || bestScore < 0.5) loose.push(it.q);
+    if (best >= 0 && bestScore >= 0.5 && steps[best].questions.length < perSection) {
+      steps[best].questions.push(it.q);
+      asked.add(term);
+    } else if (best < 0 || bestScore < 0.5) {
+      loose.push(it.q);
+      asked.add(term);
+    }
   }
   // A section's choose-questions and type-questions take turns.
-  for (const s of steps) s.questions = [...s.questions.filter((q) => q.kind === "choice"), ...s.questions.filter((q) => q.kind === "type")].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "choice" ? -1 : 1));
+  for (const s of steps) {
+    const choice = s.questions.filter((q) => q.kind === "choice");
+    const typed = s.questions.filter((q) => q.kind === "type");
+    s.questions = [];
+    for (let i = 0; i < Math.max(choice.length, typed.length); i++) s.questions.push(...[choice[i], typed[i]].filter((q): q is PopQuestion => !!q));
+  }
   if (loose.length) steps.push({ heading: "Putting it together", body: "", questions: loose.slice(0, perSection + 2) });
   return steps;
 }

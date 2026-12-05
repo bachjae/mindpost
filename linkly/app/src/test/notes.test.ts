@@ -9,8 +9,8 @@ import { TASKS } from "@/lib/ai/schemas";
 import { buildFeed } from "@/lib/feed";
 import { detectSource } from "@/lib/import/detect";
 import { addStudyCards, cardKey, emptyNotebook, quizCards, studyCards, studyText } from "@/lib/notebook";
-import { maskTerm, pickPop, popQuestions, sameAnswer, typable } from "@/lib/pop";
-import { knownShare, practiceCounts, schedule } from "@/lib/srs";
+import { maskTerm, pickPop, popQuestions, practiceCounts, recordTerm, sameAnswer, spelledRight, typable } from "@/lib/pop";
+import { knownShare, schedule } from "@/lib/srs";
 import { cardsFromGuide, guideProblems, guideSource, mergeGuides, missedParts, parseGuide, readGuideText } from "@/lib/studyGuide";
 import { recordStudy } from "@/lib/util";
 import { cutAtPauses } from "@/lib/voice/file";
@@ -275,6 +275,11 @@ describe("quick questions", () => {
     expect(sameAnswer("meiosis", "mitosis")).toBe(false);
     expect(sameAnswer("ADP", "ATP")).toBe(false);
     expect(sameAnswer("", "ATP")).toBe(false);
+    expect(sameAnswer("transportation", "Transpiration")).toBe(false);
+    expect(sameAnswer("transpiraton", "Transpiration")).toBe(true);
+    expect(sameAnswer("photosyntehsis", "Photosynthesis")).toBe(true);
+    expect(spelledRight("transpiraton", "Transpiration")).toBe(false);
+    expect(spelledRight("the ribosome", "Ribosomes")).toBe(true);
   });
 
   it("only short terms can be typed, and the term is blanked out of its own meaning", () => {
@@ -352,10 +357,37 @@ describe("cards, counts and points", () => {
     nb.flashcards = studyCards(Array.from({ length: 30 }, (_, i) => ({ front: `Term ${i}`, back: "meaning of it" })), 80);
     nb.quiz = quizCards([{ question: "Q?", options: ["a", "b", "c", "d"], answer: 0, why: "" }]);
     const c = practiceCounts([nb], { dailyNew: 10 });
-    expect(c).toEqual({ due: 0, fresh: 11, waiting: 11 });
+    expect(c).toEqual({ due: 0, fresh: 10, waiting: 10 });
     expect(knownShare(nb)).toBe(0);
     nb.quiz[0].card = schedule(null, 4);
     expect(knownShare(nb)).toBeGreaterThan(0);
+  });
+
+  it("counts a term asked two ways once, and answering it clears both", () => {
+    const nb = emptyNotebook("Water");
+    nb.flashcards = studyCards([{ front: "Evaporation", back: "water turns into vapor in the sun" }], 80);
+    nb.quiz = quizCards([{ question: "What does “Evaporation” mean?", options: ["water turns into vapor", "b", "c", "d"], answer: 0, why: "" }]);
+    expect(practiceCounts([nb])).toEqual({ due: 0, fresh: 1, waiting: 1 });
+    const after = recordTerm(nb, { kind: "choice", id: nb.quiz[0].id }, 3);
+    expect(after.quiz![0].card).not.toBeNull();
+    expect(after.flashcards![0].card).not.toBeNull();
+    expect(practiceCounts([after as typeof nb]).waiting).toBe(0);
+  });
+
+  it("a finished round lowers the count: new terms met today use up the day's allowance", () => {
+    const nb = emptyNotebook("Water");
+    nb.flashcards = studyCards([
+      ...Array.from({ length: 14 }, (_, i) => ({ front: `Term ${i}`, back: "meaning of it here" })),
+      { front: "Why does vapor rise?", back: "warm air is lighter" },
+    ], 80);
+    const now = new Date(2026, 11, 5, 12);
+    expect(practiceCounts([nb], undefined, now).waiting).toBe(10);
+    let after = nb;
+    for (const c of nb.flashcards!.slice(0, 6)) after = recordTerm(after, { kind: "type", id: c.id }, 4, now);
+    // 6 met today (rated Easy, so not due again yet): 4 new left today, not 10.
+    expect(practiceCounts([after], undefined, new Date(now.getTime() + 60_000))).toEqual({ due: 0, fresh: 4, waiting: 4 });
+    // Next day the allowance is back.
+    expect(practiceCounts([after], undefined, new Date(2026, 11, 6, 9)).fresh).toBe(8);
   });
 
   it("every answer earns points, right ones more, and levels get further apart", () => {

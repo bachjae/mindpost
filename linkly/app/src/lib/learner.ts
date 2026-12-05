@@ -2,7 +2,7 @@
 // tutor. Everything here is worked out from the notebook itself: nothing is stored apart from it.
 import { conceptMastery, daysUntilExam, isDue, linkMastery } from "./srs";
 import { parseGuide } from "./studyGuide";
-import { maskTerm } from "./pop";
+import { maskTerm, termGroups } from "./pop";
 import type { ExplainResult, Level, Notebook, Profile, Recap, Rephrase, StoredCard, Style } from "./types";
 import type { TaskIn } from "./ai/schemas";
 
@@ -234,8 +234,11 @@ export function dueByDay(nb: Notebook, days: number, now = new Date()): number[]
     const at = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86_400_000);
     if (at >= 0 && at < days) out[at]++;
   };
-  for (const c of nb.flashcards ?? []) put(c.card);
-  for (const q of nb.quiz ?? []) put(q.card);
+  // One term asked several ways counts once, on the day its first way comes due (as Practise counts it).
+  for (const ways of termGroups(nb)) {
+    const cards = ways.map((w) => w.card).filter((c): c is StoredCard => !!c);
+    if (cards.length) put(cards.reduce((a, b) => (new Date(a.due) <= new Date(b.due) ? a : b)));
+  }
   for (const m of nb.maps) for (const l of m.links) if (l.status !== "ghost") put(l.card);
   for (const m of nb.myths) if (m.status === "active") put(m.card);
   return out;

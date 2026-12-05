@@ -17,7 +17,8 @@ import { examPlan } from "@/lib/plan";
 import { addStudyCards, quizCards, setExamDate, studyText } from "@/lib/notebook";
 import { typable } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { daysUntilExam, dueCards, dueQuiz, examPace, newCards, newQuiz, practiceCounts, unseenLinks } from "@/lib/srs";
+import { daysUntilExam, dueCards, dueQuiz, examPace, newCards, newQuiz, unseenLinks } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import type { Notebook, Recap } from "@/lib/types";
 import { addDays, cn, dayKey } from "@/lib/util";
 import { dueText } from "@/components/study/RecallCard";
@@ -80,7 +81,7 @@ export default function StudyPage() {
             {counts.waiting ? `${counts.waiting} to practice` : anything ? "Nothing is due" : "Getting your practice ready"}
           </h2>
           <p className="text-[0.875rem] text-text-2 sm:text-[0.9375rem]">
-            {counts.waiting ? `Due today, about ${Math.max(1, Math.round(counts.waiting * 0.4))} min` : anything ? "An extra round still counts" : "Cards and questions are on their way"}
+            {counts.waiting ? `About ${Math.max(1, Math.round(counts.waiting * 0.4))} min` : anything ? "An extra round still counts" : "Cards and questions are on their way"}
           </p>
         </div>
         <Link
@@ -189,7 +190,11 @@ export default function StudyPage() {
                     </button>
                   ))}
                 </span>
-                <Link href={`/session?mode=exam&nb=${nb.id}&n=${n}`} className="inline-flex h-10 items-center font-medium underline decoration-border-strong underline-offset-4 hover:decoration-text">
+                <Link
+                  href={`/session?mode=exam&nb=${nb.id}&n=${n}`}
+                  aria-label={`Start a ${n} question practice exam, about ${Math.round((n * 75) / 60)} minutes`}
+                  className="inline-flex h-10 items-center font-medium underline decoration-border-strong underline-offset-4 hover:decoration-text"
+                >
                   Start<span className="sm:hidden">&nbsp;exam</span>, {Math.round((n * 75) / 60)} min
                 </Link>
               </div>

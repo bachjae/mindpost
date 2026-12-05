@@ -78,7 +78,7 @@ function Nudge() {
         )}
         {!review && !cards && (
           <Link href="/home" className={pill}>
-            Pick something to practise
+            Pick something to practice
           </Link>
         )}
       </>

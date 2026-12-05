@@ -4,9 +4,8 @@ import { noteStudy } from "@/lib/methods";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { fx } from "@/lib/fx";
-import { sameAnswer, wrongPickNote, type PopQuestion } from "@/lib/pop";
+import { recordTerm, sameAnswer, spelledRight, wrongPickNote, type PopQuestion } from "@/lib/pop";
 import { studyText } from "@/lib/notebook";
-import { schedule } from "@/lib/srs";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { cn, recordStudy, tidyQuestion, typeset } from "@/lib/util";
 import { xpFor } from "@/lib/xp";
@@ -16,18 +15,16 @@ import { OptionBody, optionClass, pill, ruledList, textButton, type OptionState 
 export function useRecordAnswer() {
   const { updateNotebook, updateProfile } = useLinkly();
   return useCallback(
-    (q: PopQuestion, right: boolean, run = 0): number => {
+    (q: PopQuestion, right: boolean, run = 0, gaveUp = false): number => {
       const now = new Date();
       const rating = right ? 3 : 1;
-      updateNotebook(q.nbId, (cur) =>
-        q.kind === "choice"
-          ? { ...cur, updatedAt: now.toISOString(), quiz: (cur.quiz ?? []).map((x) => (x.id === q.id ? { ...x, card: schedule(x.card, rating, now) } : x)) }
-          : { ...cur, updatedAt: now.toISOString(), flashcards: (cur.flashcards ?? []).map((x) => (x.id === q.id ? { ...x, card: schedule(x.card, rating, now) } : x)) },
-      );
+      updateNotebook(q.nbId, (cur) => ({ ...recordTerm(cur, q, rating, now), updatedAt: now.toISOString() }));
       const bonus = right ? Math.min(5, Math.max(0, run - 1)) : 0;
-      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp: bonus }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
+      // "Don't know" still counts as a review, but earns nothing.
+      const xp = gaveUp ? -xpFor(false) : bonus;
+      updateProfile((p) => noteStudy(recordStudy(p, { reviews: 1, correct: right ? 1 : 0, xp }), q.kind === "choice" ? "questions" : "typing", [{ id: q.id, right }]));
       fx(right ? "right" : "wrong");
-      return xpFor(right, run);
+      return gaveUp ? 0 : xpFor(right, run);
     },
     [updateNotebook, updateProfile],
   );
@@ -74,7 +71,7 @@ export function QuickQuestion({
 
   const mark = (right: boolean, gaveUp = false) => {
     if (result) return;
-    const xp = record(q, right, run);
+    const xp = record(q, right, run, gaveUp);
     setResult({ right, xp, gaveUp });
     onAnswered?.(right, xp);
   };
@@ -98,7 +95,14 @@ export function QuickQuestion({
 
   const nb = getNotebook(q.nbId);
   const pickedNote = result && !result.right && !result.gaveUp && q.kind === "choice" && picked !== null && nb ? wrongPickNote(q.question, q.options[picked], studyText(nb)) : null;
-  const why = q.kind === "choice" ? (pickedNote ?? q.why) : result && !result.right && typed.trim() ? `You wrote \u201c${typed.trim()}\u201d.` : "";
+  const why =
+    q.kind === "choice"
+      ? (pickedNote ?? q.why)
+      : result && !result.right && typed.trim()
+        ? `You wrote \u201c${typed.trim()}\u201d.`
+        : result?.right && !spelledRight(typed, q.answer)
+          ? `Spelled ${q.answer}.`
+          : "";
   // The verdict and the way on share one line where they fit. Before an answer, the hint sits right under the rows.
   const after = (
     <div className="flex flex-col">
@@ -114,7 +118,7 @@ export function QuickQuestion({
             <p role="status" className={cn("flex items-center gap-2 text-[1rem] font-medium", result.right ? "text-duo-text" : "text-miss-text")}>
               {result.right ? <CheckCircle weight="fill" aria-hidden className="size-5 shrink-0" /> : <XCircle weight="fill" aria-hidden className="size-5 shrink-0" />}
               {result.right ? "Right" : result.gaveUp ? "Here it is" : "Not quite"}
-              <span className="text-[0.8125rem] font-normal text-text-2">+{result.xp} XP</span>
+              {result.xp > 0 && <span className="text-[0.8125rem] font-normal text-text-2">+{result.xp} XP</span>}
             </p>
             {why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{why}</p>}
           </div>
@@ -147,7 +151,7 @@ export function QuickQuestion({
                   type="button"
                   disabled={!!result}
                   aria-pressed={picked === i}
-                  title={autoFocus ? `Press ${i + 1}` : undefined}
+                  title={autoFocus && !result ? `Press ${i + 1}` : undefined}
                   onClick={() => {
                     setPicked(i);
                     mark(isAnswer);

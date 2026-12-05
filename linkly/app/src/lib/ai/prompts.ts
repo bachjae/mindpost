@@ -266,7 +266,8 @@ Use 6-20 shapes. Put causes on the left or top and effects on the right or botto
 
   walkthrough: `Narrate the topic like a tutor drawing it on a whiteboard, one link at a time. The narration may be read aloud: plain sentences, no symbols.
 Order the steps so the story makes sense (causes before effects, whole before parts). Use every link id exactly once.
-intro: 1 sentence on what this map is about. Each step "say": 1-2 short sentences explaining HOW or WHY that link holds, in plain words, using the notes. outro: 1 sentence tying it together.`,
+intro: 1 sentence on what this map is about. Each step "say": 1-2 short sentences explaining HOW or WHY that link holds, in plain words, using the notes. The screen shows the link above each step, so don't restate it, and don't open with "your notes say" or similar: say it once in the intro if at all. outro: 1 sentence tying it together.
+If "learner" lists weak ideas or mix-ups that touch a link, give that step the extra sentence. Word everything for "level".`,
 
   challenge: `The app proposed the link "<source> <type> <target>" from the student's notes. The student argues it is wrong or not related.
 Judge the argument against the notes.
@@ -293,7 +294,8 @@ followUp (when not correct and mustReveal is false): the next rung of the hint l
   NEVER state the full answer in followUp.
 When correct: followUp = "".
 reveal: only when mustReveal is true and the answer is not correct: give {answer (1-2 sentences), explanation (1-2 sentences), checkQuestion (ask the student to restate it in their own words)}. Otherwise null.
-misconception: look at the current answer together with recentWrong answers. If you see a consistent WRONG belief (e.g. treating two different things as the same, reversing cause and effect), name it: title (max 6 words), statement (the wrong belief, first person, e.g. "Heat and temperature are the same thing"), correction (1 sentence). Otherwise null. Only flag real patterns, not one-off slips.`,
+misconception: look at the current answer together with recentWrong answers. If you see a consistent WRONG belief (e.g. treating two different things as the same, reversing cause and effect), name it: title (max 6 words), statement (the wrong belief, first person, e.g. "Heat and temperature are the same thing"), correction (1 sentence). Otherwise null. Only flag real patterns, not one-off slips.
+"learner" and "level" only shape how the feedback is worded and which mix-up to name. They never change the verdict.`,
 
   // Talk is put together for the mode in use: see chatPrompt.
   chat: chatPrompt({ mode: "explain" }),
@@ -325,7 +327,8 @@ Compare the explanation with the notes, the concept list and the link statements
 - missing: important ideas or connections they left out, most important first. For each: idea (short phrase) and fix (the idea explained in ONE plain sentence, from the notes).
 - incorrect: things they said that contradict the notes. For each: said (what they claimed, short) and fix (the correct version, one sentence).
 - feedback: 1-2 direct sentences: the single most useful thing to work on next.
-- followUp: ONE question aimed at the biggest gap, answerable in a sentence or two. "" if nothing important is missing.`,
+- followUp: ONE question aimed at the biggest gap, answerable in a sentence or two. "" if nothing important is missing.
+If "learner" names a mix-up this explanation repeats, list it under incorrect. "learner" and "level" never change the score, only the wording of feedback and followUp.`,
 
   exam: `Write a practice exam paper from the student's notes. Exactly "count" questions, spread across the topics, hardest ideas included.
 Mix: about two thirds type "choice" (multiple choice) and one third type "short" (written answer of 1-3 sentences).
@@ -336,11 +339,13 @@ Mix: about two thirds type "choice" (multiple choice) and one third type "short"
 - topic: the title of the topic the question comes from, exactly as given.
 - Ask about the ideas in "weak" (and weak ideas in "learner") more than once if they fit.
 - About a third of the questions open with a short new situation the idea has to be used on.
+- "avoid" lists questions from the student's last paper: write different ones.
 Only use what the notes support.`,
 
   mark: `Mark the student's written exam answers. For each item compare "answer" with "model" and the notes.
 score: 1 = the key reasoning is right (loose wording is fine); 0.5 = partly right or missing the key reason; 0 = wrong, blank or off-topic.
-feedback: one sentence saying what was right or what was missing. Return results in the same order, one per item.`,
+feedback: one sentence saying what was right or what was missing. Return results in the same order, one per item.
+"learner" and "level" only shape how the feedback is worded. They never change a score.`,
   generate: `The student has NO notes. They typed a topic or a question they want to learn ("topic"). Write study notes for it.
 level: "intro" = first exposure, simple words; "course" = a typical college course; "deep" = advanced detail and edge cases.
 - If "topic" is a question, the set should teach what is needed to answer it (and include the answer).

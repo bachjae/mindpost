@@ -54,8 +54,68 @@ function words(text: string): string[] {
   return (text.toLowerCase().match(/[a-z][a-z0-9'-]+/g) ?? []).filter((w) => !STOP.has(w) && w.length > 2);
 }
 
+/**
+ * A light suffix stemmer after Porter's (tartarus.org/martin/PorterStemmer): enough that
+ * "evaporates", "evaporated" and "evaporation" meet, without a dictionary. Each rule keeps a
+ * minimum stem so short words ("speed", "water") stay whole.
+ */
+const SUFFIXES: [RegExp, string, number][] = [
+  [/ational$/, "ate", 3],
+  [/izations?$/, "ize", 3],
+  [/ations?$/, "", 3],
+  [/ating$/, "", 3],
+  [/ated$/, "", 3],
+  [/ates$/, "", 3],
+  [/ate$/, "", 3],
+  [/ions?$/, "", 4],
+  [/ies$/, "y", 2],
+  [/ings?$/, "", 3],
+  [/edly$/, "", 4],
+  [/ly$/, "", 4],
+  [/ed$/, "", 4],
+  [/es$/, "", 3],
+  [/(?<!s)s$/, "", 3],
+  [/e$/, "", 3],
+];
 function stem(w: string) {
-  return w.replace(/(ing|ed|es|s)$/, "");
+  for (const [re, to, min] of SUFFIXES) {
+    const m = w.match(re);
+    if (!m) continue;
+    const root = w.slice(0, w.length - m[0].length);
+    if (root.length >= min) return (root + to).replace(/e$/, "");
+  }
+  return w;
+}
+
+/**
+ * How well an answer matches a reference, ignoring words that only name the ideas being asked
+ * about (so "condensation precipitation" isn't a reason). `hits` is how many real content words
+ * the answer shares with the reference; `precision` is the share of the answer that is on point.
+ */
+function contentMatch(answer: string, reference: string, ignore = ""): { hits: number; precision: number; size: number } {
+  const skip = new Set(words(ignore).map(stem));
+  const A = new Set(
+    words(answer)
+      .map(stem)
+      .filter((w) => !skip.has(w)),
+  );
+  const R = new Set(
+    words(reference)
+      .map(stem)
+      .filter((w) => !skip.has(w)),
+  );
+  if (!A.size || !R.size) return { hits: 0, precision: 0, size: A.size };
+  let hits = 0;
+  for (const w of A) if (R.has(w)) hits++;
+  return { hits, precision: hits / A.size, size: A.size };
+}
+
+/** correct | partial | incorrect from a content match. */
+function judge(m: { hits: number; precision: number }): "correct" | "partial" | "incorrect" {
+  if (m.hits >= 3 && m.precision >= 0.4) return "correct";
+  if (m.hits >= 2 && m.precision >= 0.25) return "partial";
+  if (m.hits >= 1 && m.precision >= 0.5) return "partial";
+  return "incorrect";
 }
 
 function overlap(a: string, b: string): number {
@@ -89,6 +149,12 @@ function bestSentences(notes: string, query: string, k = 2, tight = false): stri
       return [...picked, next];
     }, [])
     .map((x) => x.s);
+}
+
+/** A description that already opens with its own label ("Evaporation: the sun…") loses that label. */
+function stripLabel(desc: string, label: string) {
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return desc.replace(new RegExp(`^\\s*${esc}\\s*[:\\-–—]\\s*`, "i"), "");
 }
 
 const same = (t: string) =>
@@ -202,12 +268,58 @@ function guessLinks(concepts: { label: string; description: string }[], sents: s
   for (const a of concepts) {
     if (out.some((l) => l.from === a.label || l.to === a.label)) continue;
     const s = sents.find((x) => statesRelation(x) && mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
-    const b = s ? concepts.find((c) => c !== a && mentions(s, c.label)) : undefined;
-    if (s && b && !has(a.label, b.label)) out.push({ from: a.label, to: b.label, type: guessType(s) });
+    if (!s) continue;
+    // What comes just before it in the sentence and is joined to it by a relation ("condensation leads to
+    // precipitation" joins precipitation to condensation, not to the chain's first idea; "runoff and
+    // infiltration" joins nothing, since "and" says no more than that both happen).
+    const low = s.toLowerCase();
+    const stem = (label: string) => label.toLowerCase().split(/\s+/)[0].slice(0, 6);
+    const atA = low.indexOf(stem(a.label));
+    if (atA < 0) continue;
+    const before = concepts
+      .filter((c) => c !== a && !has(a.label, c.label) && mentions(s, c.label))
+      .map((c) => ({ c, at: low.lastIndexOf(stem(c.label), atA - 1) }))
+      .filter((x) => x.at >= 0 && x.at < atA && statesRelation(low.slice(x.at, atA)))
+      .sort((x, y) => y.at - x.at)[0];
+    // First in the chain: what comes just after it, joined the same way.
+    const after = before
+      ? undefined
+      : concepts
+          .filter((c) => c !== a && !has(a.label, c.label) && mentions(s, c.label))
+          .map((c) => ({ c, at: low.indexOf(stem(c.label), atA + 1) }))
+          .filter((x) => x.at > atA && statesRelation(low.slice(atA, x.at)))
+          .sort((x, y) => x.at - y.at)[0];
+    if (before) out.push({ from: before.c.label, to: a.label, type: guessType(low.slice(before.at, atA)) });
+    else if (after) out.push({ from: a.label, to: after.c.label, type: guessType(low.slice(atA, after.at)) });
   }
   // Notes about a cycle or a process list its steps in order: each step leads to the next.
+  // The order is the one the running text tells them in, not the order of a list of definitions, and two
+  // steps one sentence only names together ("runoff flows into rivers and infiltration soaks in") are not chained.
   if (out.length < concepts.length / 2 && concepts.length >= 3 && /\b(cycle|process|steps?|stages?|phases?|sequence|pathway)\b/i.test(sents.join(" "))) {
-    for (let i = 0; i + 1 < concepts.length; i++) if (!has(concepts[i].label, concepts[i + 1].label)) out.push({ from: concepts[i].label, to: concepts[i + 1].label, type: "leads_to" });
+    const stem = (label: string) => label.toLowerCase().split(/\s+/)[0].slice(0, 6);
+    // Not definitions, and not a sentence that only lists the ideas ("these notes cover a, b, c and d").
+    const prose = sents.filter((x) => !/^[^:]{1,60}:/.test(x.trim()) && (statesRelation(x) || concepts.filter((c) => mentions(x, c.label)).length < 4));
+    // Only when the running text walks through most of the steps; otherwise the definitions are the order.
+    const inProse = concepts.filter((c) => prose.some((x) => mentions(x, c.label))).length;
+    const told = inProse >= Math.max(3, concepts.length / 2) ? prose : sents;
+    const firstAt = (c: { label: string }) => told.findIndex((x) => mentions(x, c.label));
+    const steps =
+      told === sents
+        ? concepts
+        : concepts
+            .filter((c) => firstAt(c) >= 0)
+            .sort((a, b) => firstAt(a) - firstAt(b) || told[firstAt(a)].toLowerCase().indexOf(stem(a.label)) - told[firstAt(b)].toLowerCase().indexOf(stem(b.label)));
+    const onlyListed = (a: { label: string }, b: { label: string }) =>
+      told.some((x) => {
+        const low = x.toLowerCase();
+        const i = low.indexOf(stem(a.label));
+        const j = low.indexOf(stem(b.label), i + 1);
+        return i >= 0 && j > i && !statesRelation(low.slice(i, j));
+      });
+    for (let i = 0; i + 1 < steps.length; i++) {
+      const [a, b] = [steps[i], steps[i + 1]];
+      if (!has(a.label, b.label) && !onlyListed(a, b)) out.push({ from: a.label, to: b.label, type: "leads_to" });
+    }
   }
   return out.slice(0, Math.min(24, Math.ceil(concepts.length * 1.5)));
 }
@@ -302,20 +414,20 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
   const ctx = input.link ? `${input.link.source.label} ${input.link.target.label}` : (input.myth?.statement ?? "");
   const evidence = bestSentences(input.notes, `${ctx} ${reference}`, 3);
   const refText = `${reference} ${evidence.join(" ")}`;
-  const score = overlap(ans, refText);
-  const mentionsBoth = input.link ? overlap(ans, input.link.source.label) > 0 && overlap(ans, input.link.target.label) > 0 : true;
+  const match = contentMatch(ans, refText, ctx);
+  const judged = judge(match);
   const sources = evidence.map(quote);
-  if (score >= 0.34 || (score >= 0.2 && mentionsBoth && ans.length > 40)) {
+  if (judged === "correct") {
     return {
       ...base,
       verdict: "correct",
-      excellent: score >= 0.6 && ans.length > 60,
+      excellent: match.hits >= 5 && match.precision >= 0.6,
       feedback: "Yes, that is the key reason.",
       followUp: "",
       sources,
     };
   }
-  const verdict = score >= 0.15 ? "partial" : "incorrect";
+  const verdict = judged;
   const hintSentence = evidence[0] ?? reference;
   const keyWords = words(hintSentence)
     .filter((w) => !words(ctx).includes(w))
@@ -547,7 +659,15 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   const lastAsk = [...students].reverse().find((m) => asks(m.text))?.text;
   const goal = guide ? input.goal || (students.length > 1 ? (students[0]?.text ?? last) : last) : (lastAsk ?? students[0]?.text ?? "");
   const isNewQuestion = guide ? norm(goal) === norm(last) : students.length === 1 || asks(last);
-  const evidence = bestSentences(input.notes, goal, 3, !guide);
+  // The same line can sit in the notes twice (in a section and under Key terms): say it once.
+  const plain = (t: string) =>
+    t
+      .replace(/\*\*/g, "")
+      .replace(/^[>\s-]+/, "")
+      .trim()
+      .toLowerCase();
+  const once = (xs: string[]) => xs.filter((x, i) => xs.findIndex((y) => plain(y) === plain(x)) === i);
+  const evidence = once(bestSentences(input.notes, goal, 4, !guide)).slice(0, 3);
   const sources = evidence.map(quote);
   const lowEffort = /^(i\s*don'?t\s*know|idk|dunno|no idea|not sure|just tell me|tell me|\?+)/i.test(last.trim()) || last.trim().length < 3;
   if (!evidence.length) {
@@ -568,21 +688,23 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
   // Explain mode: answer, or say what landed in an explanation and what to add.
   if (!guide) {
     if (isNewQuestion || lowEffort) {
-      return {
-        assessment: NO_ASSESSMENT,
-        // Two lines read in the order the notes give them, so the first step comes first.
-        message: `${evidence
-          .slice(0, 2)
-          .map((e, i) => ({ e, at: input.notes.indexOf(e) < 0 ? Infinity : input.notes.indexOf(e), i }))
-          .sort((a, b) => a.at - b.at || a.i - b.i)
-          .map((x) => x.e)
-          .join(" ")} Can you say why that is, in your own words?`,
-        kind: "reveal",
-        countsAsAttempt: false,
-        sources,
-        outsideNotes: false,
-        saveable: null,
-      };
+      // Every idea the question names gets its own line from the notes, so "How does A relate to B?" covers both.
+      const defs = definitions(input.notes);
+      const named = defs.filter((d) =>
+        words(goal)
+          .map(stem)
+          .some((w) => words(d.term).map(stem).includes(w)),
+      );
+      // "Explain the water cycle simply": the big picture is the lines that say how the ideas connect, not
+      // whichever definitions happen to share a word with the topic's name.
+      const overview = !named.length && /\b(simply|simple|overview|summar\w*|big picture|basics|in short)\b/i.test(goal);
+      const joins = overview
+        ? sentences(input.notes)
+            .map((sn) => sn.replace(/\*\*/g, ""))
+            .filter((sn) => !/^[^:]{1,40}:/.test(sn) && statesRelation(sn) && defs.filter((d) => overlap(sn, d.term) > 0).length >= 2)
+        : [];
+      const lines = once([...joins, ...named.map((d) => bestSentences(input.notes, d.term, 1, true)[0]).filter(Boolean), ...evidence]).slice(0, Math.max(2, Math.min(3, named.length + 1)));
+      return { assessment: NO_ASSESSMENT, message: lines.join(" "), kind: "reveal", countsAsAttempt: false, sources: lines.map(quote), outsideNotes: false, saveable: null };
     }
     const hit = overlap(last, evidence.join(" "));
     const gap = evidence.find((e) => overlap(last, e) < 0.34) ?? evidence[0];
@@ -986,14 +1108,22 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
   return { title: input.title, caption: captionFrom(input.notes, "How the ideas in your notes fit together."), background: outdoors ? "sky" : "paper", shapes };
 }
 
-/** Demo walkthrough: one sentence from the notes (or the concept descriptions) per link. */
+/** Demo walkthrough: one sentence from the notes per link. The screen already shows the link as the step's
+ * title, so a step neither repeats it nor says where the sentence came from (the intro says that once),
+ * and no sentence is used for two steps. */
 function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
+  const used = new Set<string>();
   const steps = input.links.map((l) => {
-    const evidence = bestSentences(input.notes, l.statement, 1)[0];
-    return { id: l.id, say: evidence ? `${l.statement}. Your notes put it this way: "${quote(evidence)}"` : `${l.statement}.` };
+    const ends = (input.concepts ?? []).filter((c) => mentions(l.statement, c.label));
+    const fresh = bestSentences(input.notes, l.statement, 6).filter((x) => !used.has(x.trim().toLowerCase()));
+    const touches = (x: string) => ends.filter((c) => mentions(x, c.label)).length;
+    const evidence = fresh.find((x) => touches(x) >= 2) ?? fresh.find((x) => ends[0] && mentions(x, ends[0].label)) ?? fresh.find((x) => touches(x) >= 1) ?? fresh[0];
+    if (evidence) used.add(evidence.trim().toLowerCase());
+    const line = evidence?.trim().replace(/^[-*•]\s*/, "");
+    return { id: l.id, say: line ? (/[.!?]$/.test(line) ? line : `${line}.`) : `${l.statement}.` };
   });
   return {
-    intro: `Let's walk through ${input.title} one connection at a time.`,
+    intro: `Let's walk through ${input.title} one connection at a time, using your notes.`,
     steps,
     outro: "That is the whole picture. Next, try explaining it back without looking.",
   };
@@ -1003,12 +1133,35 @@ function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
 function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
   const covered: string[] = [];
   const missing: TaskOut<"explain">["missing"] = [];
+  const stemsOf = (text: string) => new Set(words(text).map(stem));
+  const said = stemsOf(input.explanation);
+  // Described without its name ("the droplets get heavy and fall as rain or snow" is precipitation): most of
+  // what the notes say about it, in at least three words.
+  const described = (desc: string, heard = said) => {
+    const d = [...new Set(words(desc).map(stem))];
+    const hit = d.filter((w) => heard.has(w)).length;
+    return hit >= 3 && hit / d.length >= 0.4;
+  };
+  const touches = (text: string, c: { label: string; description?: string }) => overlap(text, c.label) > 0 || (!!c.description && described(c.description, stemsOf(text)));
   for (const c of input.concepts) {
-    if (overlap(input.explanation, c.label) > 0) covered.push(c.label);
+    if (touches(input.explanation, c)) covered.push(c.label);
     else missing.push({ idea: c.label, fix: c.description || bestSentences(input.notes, c.label, 1)[0] || c.label });
   }
+  // A link is explained when one sentence, or two in a row, says how its two ideas connect, by name or by
+  // what they are ("the vapour cools into droplets, which make clouds" is condensation producing clouds).
+  const told = sentences(input.explanation);
+  const cause = /\b(which|so|then|because|therefore|leads? to|causes?|makes?|produces?|forms?|results? in|turns? into)\b/i;
+  const linkSaid = (st: string) => {
+    const ends = input.concepts.filter((c) => st.toLowerCase().includes(c.label.toLowerCase()));
+    if (ends.length < 2) return false;
+    const [a, b] = ends;
+    // One sentence with both, or one idea closing a sentence and the other in the next one that follows on.
+    return told.some(
+      (x, i) => (touches(x, a) && touches(x, b) && cause.test(x)) || (i > 0 && cause.test(x) && ((touches(told[i - 1], a) && touches(x, b)) || (touches(told[i - 1], b) && touches(x, a)))),
+    );
+  };
   for (const st of input.links) {
-    if (overlap(input.explanation, st) >= 0.6) continue;
+    if (overlap(input.explanation, st) >= 0.6 || linkSaid(st)) continue;
     if (missing.length >= 6) break;
     if (!missing.some((m) => st.includes(m.idea))) missing.push({ idea: st, fix: bestSentences(input.notes, st, 1)[0] ?? `${st}.` });
   }
@@ -1031,7 +1184,12 @@ function explain(input: TaskIn<"explain">): TaskOut<"explain"> {
 /** Demo exam: multiple choice from concept definitions, written questions from the links. */
 function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
   const all = input.topics.flatMap((t) => t.concepts.map((c) => ({ ...c, topic: t.title })));
-  const described = all.filter((c) => (c.description ?? "").length > 12);
+  // A description has to say something beyond the name: "Clouds are carried" would ask "_____ are carried".
+  const described = all.filter((c) => {
+    const d = stripLabel(c.description ?? "", c.label);
+    const name = new Set(words(c.label).map(stem));
+    return d.length > 12 && words(d).filter((w) => !name.has(stem(w))).length >= 3;
+  });
   const mask = (text: string, label: string) => text.replace(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "_____");
   const choice: TaskOut<"exam">["questions"] = described.map((c, i) => {
     const wrong = all
@@ -1040,27 +1198,50 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
       .slice(0, 3)
       .map((o) => o.label);
     while (wrong.length < 3) wrong.push(["None of these", "It is not in the notes", "All ideas equally"][wrong.length]);
-    const at = i % 4;
+    // A second paper puts the right answers in other places.
+    const at = (i + (input.avoid?.length ? 2 : 0)) % 4;
     const options = [...wrong];
     options.splice(at, 0, c.label);
-    return { type: "choice", topic: c.topic, prompt: `Which idea fits this description? "${mask(c.description!, c.label)}"`, options, answer: at, model: `${c.label}: ${c.description}` };
+    return {
+      type: "choice",
+      topic: c.topic,
+      prompt: `Which idea fits this description? "${mask(stripLabel(c.description!, c.label), c.label)}"`,
+      options,
+      answer: at,
+      model: `${c.label}: ${stripLabel(c.description!, c.label)}`,
+    };
   });
   const short: TaskOut<"exam">["questions"] = input.topics.flatMap((t) =>
     t.links.map((st) => {
       let q = `Explain in your own words: ${st}.`;
+      let ends: string[] = [];
       for (const lt of LINK_TYPES) {
         const at = st.indexOf(` ${lt.verb} `);
         if (at > 0) {
-          q = whyQuestion(st.slice(0, at).trim(), lt.id, st.slice(at + lt.verb.length + 2).trim(), input.notes);
+          ends = [st.slice(0, at).trim(), st.slice(at + lt.verb.length + 2).trim()];
+          q = whyQuestion(ends[0], lt.id, ends[1], input.notes);
           break;
         }
       }
-      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model: bestSentences(input.notes, st, 1)[0] ?? `${st}.` };
+      // The model answer says what happens at each end (that is the reason), not only the line naming the link.
+      const defs = ends
+        .map((e) => t.concepts.find((c) => c.label.toLowerCase() === e.toLowerCase()))
+        .filter((c): c is (typeof t.concepts)[number] => !!c && words(stripLabel(c.description ?? "", c.label)).length >= 3)
+        .map((c) => `${c.label}: ${stripLabel(c.description!, c.label)}`.replace(/([^.!?])$/, "$1."));
+      const model = defs.length === 2 ? defs.join(" ") : bestSentences(input.notes, st, 2, true).join(" ") || `${st}.`;
+      return { type: "short" as const, topic: t.title, prompt: q, options: [], answer: 0, model };
     }),
   );
-  // Two choice questions for every written one, interleaved, weak ideas first.
+  // Two choice questions for every written one, interleaved, weak ideas first, and last paper's questions last.
   const weak = (q: { prompt: string; model: string }) => (input.weak ?? []).some((w) => overlap(`${q.prompt} ${q.model}`, w) > 0.5);
-  const byWeak = <T extends { prompt: string; model: string }>(xs: T[]) => [...xs.filter(weak), ...xs.filter((x) => !weak(x))];
+  const seen = new Set(input.avoid ?? []);
+  const asked = (q: { prompt: string }) => seen.has(q.prompt);
+  const byWeak = <T extends { prompt: string; model: string }>(xs: T[]) => {
+    const fresh = xs.filter((x) => !asked(x));
+    const again = xs.filter(asked);
+    // Asked before: start from the other end, so even a short list of ideas gives a different paper.
+    return [...fresh.filter(weak), ...fresh.filter((x) => !weak(x)), ...again.slice(Math.ceil(again.length / 2)), ...again.slice(0, Math.ceil(again.length / 2))];
+  };
   const c = byWeak(choice);
   const sh = byWeak(short);
   const questions: TaskOut<"exam">["questions"] = [];
@@ -1079,10 +1260,11 @@ function mark(input: TaskIn<"mark">): TaskOut<"mark"> {
     results: input.items.map((it) => {
       const a = it.answer.trim();
       if (a.split(/\s+/).length < 2) return { score: 0, feedback: "No real answer given." };
-      const s = overlap(a, `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`);
-      return s >= 0.34
+      const ref = `${it.model} ${bestSentences(input.notes, `${it.prompt} ${it.model}`, 3).join(" ")}`;
+      const v = judge(contentMatch(a, ref, it.prompt));
+      return v === "correct"
         ? { score: 1, feedback: "The key reasoning is there." }
-        : s >= 0.15
+        : v === "partial"
           ? { score: 0.5, feedback: "Partly right, but the key reason is missing." }
           : { score: 0, feedback: "This doesn't match what your notes say." };
     }),
@@ -1148,8 +1330,8 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     if (m && !LABEL.test(m[1].trim())) add(`${whatIs(m[1])} ${askAbout(m[1], input.notes)}?`, m[2].trim());
   }
   for (const sn of sentences(input.notes)) {
-    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) add(`What does ${inSentence(m[1], input.notes)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+    const q = causeQuestion(sn, input.notes);
+    if (q) add(q, sn);
   }
   if (!cards.length) {
     for (const sn of sentences(input.notes)
@@ -1201,7 +1383,14 @@ function definitions(text: string): { term: string; def: string }[] {
       /^(it|this|that|they|there|here|these|those|example|note|question|so|and|but|today|now|what|which|one|you|we)\b|\b(first|second|third|fourth|last|next|other|main|whole|same) (one|thing|stage|step|part|point|reason|type|kind)\b|\b(number|answer|thing|way|reason|idea|point|problem)$/i.test(
         m[1].trim(),
       );
-    if (m && !pointer) add(m[1].trim(), m[2]);
+    // "Clouds are carried by wind": after "is/are", a verb or a description is a statement about the thing, not what it is.
+    const said =
+      m &&
+      / (is|are) /i.test(s.slice(m[1].length, s.length - m[2].length + 1)) &&
+      /^((?!(?:speed|breed|seed|feed|need|creed|bleed)\b)\w{2,}ed|taken|given|seen|driven|blown|shown|known|drawn|grown|frozen|broken|chosen|written|eaten|hidden|fallen|risen|spoken|stolen|woken|proven|also|often|usually|very|not|always|never|still|then|just|really|so|too|more|less|most|able|important|found|made|held|kept|built|being|getting|moving|carried|in|on|at|by|from|with|over|under|up|down|out|like|about|around|part|one of)\b/i.test(
+        m[2].trim(),
+      );
+    if (m && !pointer && !said) add(m[1].trim(), m[2]);
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
@@ -1356,8 +1545,8 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   const checks: string[] = [];
   for (const sn of sentences(text)) {
     if (checks.length >= 6) break;
-    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) checks.push(`Q: What does ${inSentence(m[1], text)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
+    const q = causeQuestion(sn, text);
+    if (q) checks.push(`Q: ${q}\nA: ${end(sn)}`);
   }
   // Notes with their own headings are summed up by those headings, so the line names every part, not just the defined terms.
   const named = structured
@@ -1428,12 +1617,28 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
     const w = (sn.match(/[A-Za-z]{6,}/g) ?? []).find((x) => subject.includes(x.toLowerCase()));
     // Not a heading, not the overview line that only lists what the notes cover, and not a word said twice in it.
     if (w && sn.toLowerCase().split(w.toLowerCase()).length > 2) continue;
-    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover\b/i.test(sn) || /^[^:]{1,40}:\s/.test(sn)) continue;
+    // Nor a summary line, which names every term and so gives the gap away.
+    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^(>\s*)?(\*\*)?(these notes cover|in short|in summary|summary|overall)\b/i.test(sn) || /^[^:]{1,40}:\s/.test(sn)) continue;
     const at = subject.indexOf(w.toLowerCase());
-    add(`Fill the gap: "${sn.replace(w, "____")}"`, w.toLowerCase(), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))], sn);
+    // Options read alike: each starts with a capital, so the right one doesn't stand out by its case.
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
+    add(`Fill the gap: "${sn.replace(w, "____")}"`, cap(w), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))].map(cap), sn);
   }
   if (!out.length) out.push({ question: `What are these notes about?`, options: [input.title || "This topic", "Something else"], answer: 0, why: sentences(input.notes)[0] ?? "" });
   return { questions: out };
+}
+
+/**
+ * "X causes Y." as "What does X cause?". Only when X is a plain thing: "The mitochondrion is the organelle
+ * that produces ATP" has a clause for a subject and would come out as nonsense.
+ */
+/** "What does heat cause?", in sentence case (proper names keep their capital), or null when the subject isn't a plain thing. */
+function causeQuestion(sn: string, notes?: string): string | null {
+  const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
+  if (!m) return null;
+  const subject = m[1].replace(/^the\s+/i, "").trim();
+  if (/[,;]|\b(is|are|was|were|be|been|that|which|who|when|where|because|if|causes|leads|produces|increases|decreases|requires)\b/i.test(subject) || subject.split(/\s+/).length > 5) return null;
+  return `What does ${inSentence(subject, notes)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`;
 }
 
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {

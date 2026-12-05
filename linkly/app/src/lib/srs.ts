@@ -382,20 +382,6 @@ export function newQuiz(nb: Pick<Notebook, "quiz">): QuizCard[] {
   return (nb.quiz ?? []).filter((q) => !q.card);
 }
 
-/**
- * Everything waiting to be practised: connections, misconceptions, flashcards and quiz questions together.
- * `fresh` counts new items within today's allowance (so a big import doesn't read as 500 things to do today).
- */
-export function practiceCounts(notebooks: Notebook[], profile: Pick<Profile, "dailyNew">, now = new Date()): { due: number; fresh: number; waiting: number } {
-  const links = reviewCounts(notebooks, profile, now);
-  let due = links.due;
-  let fresh = links.freshToday;
-  for (const nb of notebooks) {
-    due += dueCards(nb, now).length + dueQuiz(nb, now).length;
-    fresh += Math.min(NEW_CARDS_PER_SESSION, newCards(nb).length) + Math.min(NEW_CARDS_PER_SESSION, newQuiz(nb).length);
-  }
-  return { due, fresh, waiting: due + fresh };
-}
 
 /** How well a notebook is known, over everything in it that can be practised (0..1). */
 export function knownShare(nb: Notebook, now = new Date()): number {

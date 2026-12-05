@@ -1,8 +1,9 @@
 // Quick questions: one question at a time that the student answers by choosing (a quiz question) or by
 // typing (the term a definition describes). Used by the pop quiz that appears while using the app, the
 // Home widget, and Practice. No AI call: typed answers are checked here, forgiving small spelling slips.
-import { dueQuiz, isDue, newQuiz, retrievability } from "./srs";
-import type { Notebook, StudyCard } from "./types";
+import { dueQuiz, isDue, newQuiz, retrievability, schedule } from "./srs";
+import type { Notebook, Rating, StoredCard, StudyCard } from "./types";
+import { dayKey } from "./util";
 
 export type PopQuestion =
   | { kind: "choice"; key: string; nbId: string; id: string; topic: string; question: string; options: string[]; answer: number; why: string; fresh: boolean }
@@ -34,18 +35,26 @@ function norm(s: string): string {
     .trim();
 }
 
+/** Edit distance where swapping two neighbouring letters ("teh") is one slip (Damerau, optimal string alignment). */
 function editDistance(a: string, b: string): number {
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let diag = prev[0];
-    prev[0] = i;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const cur = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diag = prev[j];
-      prev[j] = cur;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
-  }
-  return prev[b.length];
+  return d[a.length][b.length];
+}
+
+/** Typed exactly (case, articles and plurals aside), so there's no spelling to point out. */
+export function spelledRight(typed: string, answer: string): boolean {
+  const a = norm(typed);
+  const singular = (s: string) => s.replace(/(?<=\w{3})(es|s)\b/g, "");
+  return [answer, answer.replace(/\([^)]*\)/g, " ")].some((x) => {
+    const b = norm(x);
+    return !!b && (a === b || singular(a) === singular(b) || a.replace(/s\b/g, "") === b.replace(/s\b/g, ""));
+  });
 }
 
 /** Is the typed answer the same as the right one? Case, articles, plurals and a small typo don't matter. */
@@ -59,7 +68,8 @@ export function sameAnswer(typed: string, answer: string): boolean {
   // "Calvin cycle (light-independent reactions)": the part outside the brackets is enough.
   const plain = norm(answer.replace(/\([^)]*\)/g, " "));
   if (plain && plain !== b && sameAnswer(typed, plain)) return true;
-  const slack = b.length >= 9 ? 2 : b.length >= 5 ? 1 : 0;
+  // About one slip per eight letters: "photosinthesis" passes, "transportation" for "transpiration" doesn't.
+  const slack = b.length >= 16 ? 2 : b.length >= 5 ? 1 : 0;
   return slack > 0 && Math.abs(a.length - b.length) <= slack && editDistance(a, b) <= slack;
 }
 
@@ -100,13 +110,14 @@ export function pickPop(notebooks: Notebook[], rand: () => number = Math.random,
 }
 
 /** What a question asks about, so one round doesn't ask the same term twice in two ways. */
-function aboutKey(q: PopQuestion): string {
+/** The key for a term in a notebook, matching aboutKey. */
+export function termKey(nbId: string, term: string): string {
+  return `${nbId}:${norm(term)}`;
+}
+
+export function aboutKey(q: PopQuestion): string {
   if (q.kind === "type") return `${q.nbId}:${norm(q.answer)}`;
-  const m = q.question.match(/^What does “(.+)” mean\?$/);
-  if (m) return `${q.nbId}:${norm(m[1])}`;
-  // "Which term means …?": the answer is the term.
-  if (/^Which term means\b/.test(q.question) && q.options[q.answer]) return `${q.nbId}:${norm(q.options[q.answer])}`;
-  return q.key;
+  return `${q.nbId}:${quizTerm(q)}`;
 }
 
 /**
@@ -178,6 +189,75 @@ export function termQuestions(terms: { term: string; def: string }[], max = 6): 
     }
     return { question: `What does “${t.term.trim().replace(/^(the|an?) (?=[a-z])/i, "")}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
   });
+}
+
+/** What a quiz question asks about: the term for "What does X mean?" and "Which term means …?", else itself. */
+function quizTerm(q: { id: string; question: string; options: string[]; answer: number }): string {
+  const m = q.question.match(/^What does “(.+)” mean\?$/);
+  if (m) return norm(m[1]);
+  // "Which term means …?" and "Fill the gap: …": the right option is the term.
+  if (/^(Which term means|Fill the gap)\b/i.test(q.question) && q.options[q.answer]) return norm(q.options[q.answer]);
+  return `q-${q.id}`;
+}
+
+export type TermWay = { kind: "card" | "quiz"; id: string; card: StoredCard | null; askable: boolean };
+
+/**
+ * A notebook's flashcards and quiz questions grouped by the term they ask about, so one term asked three
+ * ways is one thing to practise, not three.
+ */
+export function termGroups(nb: Pick<Notebook, "flashcards" | "quiz">): TermWay[][] {
+  const groups = new Map<string, TermWay[]>();
+  const put = (k: string, w: TermWay) => groups.set(k, [...(groups.get(k) ?? []), w]);
+  for (const c of nb.flashcards ?? []) put(norm(c.front.replace(/[?:]+$/, "")) || `c-${c.id}`, { kind: "card", id: c.id, card: c.card, askable: typable(c) });
+  for (const q of nb.quiz ?? []) if (q.options.length >= 2 && q.answer < q.options.length) put(quizTerm(q), { kind: "quiz", id: q.id, card: q.card, askable: true });
+  return [...groups.values()];
+}
+
+/** New terms a notebook introduces per day. */
+export const NEW_TERMS_PER_DAY = 10;
+
+/**
+ * What Practise has waiting, counted by term: `due` terms have a way that is due, `fresh` terms haven't been
+ * met yet (capped per notebook). Every "to practise" number in the app comes from here, so they agree.
+ */
+export function practiceCounts(notebooks: Notebook[], _profile?: unknown, now = new Date()): { due: number; fresh: number; waiting: number } {
+  let due = 0;
+  let fresh = 0;
+  const today = dayKey(now);
+  // First answered today: every way of it that has been answered was answered for the first time today.
+  const metToday = (c: StoredCard) => !!c.last_review && dayKey(new Date(c.last_review)) === today && !c.elapsed_days;
+  for (const nb of notebooks) {
+    let newHere = 0;
+    let introduced = 0;
+    for (const all of termGroups(nb)) {
+      // Only what a round can ask (question-style flashcards are for flipping, not typing): otherwise the count never drops.
+      const ways = all.filter((w) => w.askable);
+      if (!ways.length) continue;
+      const cards = ways.map((w) => w.card).filter((c): c is StoredCard => !!c);
+      if (cards.some((c) => isDue(c, now))) due++;
+      else if (!cards.length) newHere++;
+      if (cards.length && cards.every(metToday)) introduced++;
+    }
+    // New terms already met today use up today's allowance, so a finished round shows up in the count.
+    fresh += Math.min(Math.max(0, NEW_TERMS_PER_DAY - introduced), newHere);
+  }
+  return { due, fresh, waiting: due + fresh };
+}
+
+/**
+ * Answering a term one way counts for its other ways that are due or new too, so a round clears what it
+ * covered. Returns the notebook with those ways rescheduled.
+ */
+export function recordTerm<T extends Pick<Notebook, "flashcards" | "quiz">>(nb: T, q: { kind: "choice" | "type"; id: string }, rating: Rating, now = new Date()): T {
+  const kind = q.kind === "choice" ? "quiz" : "card";
+  const group = termGroups(nb).find((ways) => ways.some((w) => w.kind === kind && w.id === q.id)) ?? [{ kind, id: q.id, card: null, askable: true }];
+  const touch = new Set(group.filter((w) => (w.kind === kind && w.id === q.id) || !w.card || isDue(w.card, now)).map((w) => `${w.kind}:${w.id}`));
+  return {
+    ...nb,
+    flashcards: (nb.flashcards ?? []).map((x) => (touch.has(`card:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
+    quiz: (nb.quiz ?? []).map((x) => (touch.has(`quiz:${x.id}`) ? { ...x, card: schedule(x.card, rating, now) } : x)),
+  };
 }
 
 /**

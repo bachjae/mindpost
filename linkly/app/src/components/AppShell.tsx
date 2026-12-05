@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { setEffects } from "@/lib/fx";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { practiceCounts } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { cn, currentStreak, dayKey } from "@/lib/util";
 import { prepareNaturalVoice, setReadVoice } from "@/lib/voice/speak";
 import { levelInfo } from "@/lib/xp";

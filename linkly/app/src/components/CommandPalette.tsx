@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { BarChart3, FilePlus2, Home, Mic, Palette, Settings, Zap } from "@/components/Icon3D";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { practiceCounts } from "@/lib/srs";
+import { practiceCounts } from "@/lib/pop";
 import { cn, hueOf } from "@/lib/util";
 import { ArtImage, artFor } from "./NotebookArt";
 
@@ -121,7 +121,7 @@ export function CommandPalette({ open, onOpenChange, isFocusMode = false }: { op
         title: "Review",
         subtitle: "Practice what is due today",
         keywords: "review practice quiz flashcards due study today srs",
-        badge: due > 0 ? `${due} due` : "All done",
+        badge: due > 0 ? `${due} to practice` : "All done",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--accent)_32%,var(--border))] bg-accent-soft text-accent">
             <Zap className="size-3.5" strokeWidth={2} aria-hidden />

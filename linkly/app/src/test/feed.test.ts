@@ -74,6 +74,22 @@ describe("feed", () => {
     expect(cards.map((c) => (c.kind === "card" ? `${c.cardId}:${c.fresh}` : c.kind))).toEqual(["c-due:false", "c-new:true"]);
   });
 
+  it("takes turns between notebooks for due cards", () => {
+    const now = new Date();
+    const past = new Date(now.getTime() - 30 * 864e5).toISOString();
+    const deck = (id: string, n: number, lapses: number) => ({
+      ...nb,
+      id,
+      maps: [],
+      flashcards: Array.from({ length: n }, (_, i) => ({ id: `${id}-${i}`, front: `${id} term ${i}?`, back: `Answer ${i}`, createdAt: past, card: { due: past, stability: 1 + lapses, difficulty: 5, elapsed_days: 30, scheduled_days: 1, learning_steps: 0, reps: 2, lapses, state: 2, last_review: past } })),
+    });
+    // "big" is much more forgotten, so sorting by memory alone would put all of it first.
+    const cards = buildFeed([deck("big", 8, 0), deck("small", 4, 40)], profile, { seed: 5, count: 6, offset: 0, seen: new Set() });
+    const books = cards.filter((c) => c.kind === "card").map((c) => c.nbId);
+    expect(books.slice(0, 4)).toContain("small");
+    expect(books.slice(0, 4)).toContain("big");
+  });
+
   it("is empty without notebooks", () => {
     expect(buildFeed([], profile, { seed: 1, count: 5, offset: 0, seen: new Set() })).toEqual([]);
   });

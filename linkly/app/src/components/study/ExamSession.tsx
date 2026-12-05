@@ -25,11 +25,12 @@ const SECONDS_PER_QUESTION = 75;
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
 export function ExamSession({ nbId, count }: { nbId: string; count: number }) {
-  const [round, setRound] = useState(0);
-  return <Paper key={round} nbId={nbId} count={count} onAgain={() => setRound((r) => r + 1)} />;
+  // A new paper steers away from the questions just asked.
+  const [round, setRound] = useState({ n: 0, avoid: [] as string[] });
+  return <Paper key={round.n} nbId={nbId} count={count} avoid={round.avoid} onAgain={(avoid) => setRound((r) => ({ n: r.n + 1, avoid }))} />;
 }
 
-function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain: () => void }) {
+function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; avoid: string[]; onAgain: (asked: string[]) => void }) {
   const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const [phase, setPhase] = useState<"loading" | "taking" | "marking" | "done" | "error">("loading");
@@ -39,6 +40,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
   const [marks, setMarks] = useState<Mark[]>([]);
   const [left, setLeft] = useState(0);
   const [spent, setSpent] = useState(0);
+  const [sure, setSure] = useState(false);
   const started = useRef(false);
   const startedAt = useRef(0);
 
@@ -57,7 +59,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     }
     // What lost marks last time, open mix-ups, then the ideas that aren't holding.
     const weak = [...new Set([...(nb.exams?.at(-1)?.weak ?? []), ...nb.myths.filter((m) => m.status === "active").map((m) => m.title), ...weakIdeas(nb, 8)])].slice(0, 10);
-    callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak, ...learnerFor(nb, profile) })
+    callAi("exam", { notes: notesContext(studyText(nb)), title: nb.title, topics, count, weak, avoid: avoid.map((a) => a.slice(0, 600)).slice(0, 20), ...learnerFor(nb, profile) })
       .then((out) => {
         const qs = out.questions.slice(0, count).map((q) => (q.type === "choice" && q.options.filter((o) => o.trim()).length < 4 ? { ...q, type: "short" as const, options: [] } : q));
         setQuestions(qs);
@@ -70,6 +72,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         setError(e instanceof Error ? e.message : "Couldn’t write the paper. Try again.");
         setPhase("error");
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nb, count, profile]);
 
   const submit = useCallback(async () => {
@@ -78,7 +81,9 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     const seconds = Math.round((Date.now() - startedAt.current) / 1000);
     setSpent(seconds);
     const out: Mark[] = questions.map((q, i) =>
-      q.type === "choice" ? { score: answers[i].choice === q.answer ? 1 : 0, feedback: "" } : { score: 0, feedback: answers[i].text.trim() ? "" : "Left blank." },
+      q.type === "choice"
+        ? { score: answers[i].choice === q.answer ? 1 : 0, feedback: answers[i].choice === null ? "Left blank." : "" }
+        : { score: 0, feedback: answers[i].text.trim() ? "" : "Left blank." },
     );
     const written = questions.map((q, i) => ({ q, i })).filter(({ q, i }) => q.type === "short" && answers[i].text.trim());
     if (written.length) {
@@ -89,6 +94,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
             written.map(({ q }) => q.topic),
           ),
           items: written.map(({ q, i }) => ({ prompt: q.prompt.slice(0, 2000), model: q.model.slice(0, 2000), answer: answers[i].text.trim().slice(0, 2000) })),
+          ...learnerFor(nb, profile),
         });
         written.forEach(({ i }, k) => {
           const r = res.results[k];
@@ -113,7 +119,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     setMarks(out);
     setPhase("done");
     window.scrollTo({ top: 0 });
-  }, [answers, nb, nbId, questions, updateNotebook, updateProfile]);
+  }, [answers, nb, nbId, questions, updateNotebook, updateProfile, profile]);
 
   useEffect(() => {
     if (phase !== "taking") return;
@@ -170,7 +176,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
               <Link href={back} className={quietPill}>
                 Back
               </Link>
-              <button type="button" onClick={onAgain} className={pill}>
+              <button type="button" onClick={() => onAgain(questions.map((q) => q.prompt))} className={pill}>
                 Try again
               </button>
             </>
@@ -246,7 +252,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                 <Link href={back} className={quietPill}>
                   Done
                 </Link>
-                <button type="button" onClick={onAgain} className={pill}>
+                <button type="button" onClick={() => onAgain(questions.map((q) => q.prompt))} className={pill}>
                   New paper
                 </button>
                 <a href="#answers" className="ui self-center px-3 py-2 text-[0.875rem] text-text-2 underline-offset-4 hover:underline sm:ml-auto">
@@ -328,11 +334,11 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
 
       {!done && (
         <div className="mt-6 flex flex-row-reverse flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => void submit()} className={cn(pill, "max-sm:w-full")}>
-            Hand in
+          <button type="button" onClick={() => (answered < questions.length && !sure ? setSure(true) : void submit())} className={cn(pill, "max-sm:w-full")}>
+            {sure && answered < questions.length ? "Hand in anyway" : "Hand in"}
           </button>
-          <span className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">
-            {answered < questions.length ? `${questions.length - answered} left to answer` : "All answered"}
+          <span role={sure ? "alert" : undefined} className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">
+            {answered < questions.length ? (sure ? `${questions.length - answered} still blank. They score no marks.` : `${questions.length - answered} left to answer`) : "All answered"}
           </span>
         </div>
       )}

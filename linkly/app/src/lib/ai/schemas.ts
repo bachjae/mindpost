@@ -68,6 +68,8 @@ export const GradeIn = z.object({
   depth: Depth.default("explain"),
   notes,
   recentWrong: z.array(z.object({ question: short, answer: short })).max(10),
+  learner,
+  level,
 });
 export const GradeOut = z.object({
   verdict: z.enum(["correct", "partial", "incorrect", "low_effort"]),
@@ -174,6 +176,8 @@ export const WalkthroughIn = z.object({
   title: z.string().max(200),
   concepts: z.array(z.object({ label: short, description: short.optional() })).max(15),
   links: z.array(z.object({ id: z.string().max(40), statement: short })).min(1).max(24),
+  learner,
+  level,
 });
 export const WalkthroughOut = z.object({
   intro: z.string(),
@@ -269,6 +273,8 @@ export const ExplainIn = z.object({
   concepts: z.array(z.object({ label: short, description: short.optional() })).max(15),
   links: z.array(short).max(24), // "A causes B" statements the explanation should cover
   explanation: z.string().min(1).max(8_000),
+  learner,
+  level,
 });
 export const ExplainOut = z.object({
   score: z.number().min(0).max(100),
@@ -289,6 +295,7 @@ export const ExamIn = z.object({
     .max(8),
   count: z.number().int().min(3).max(20),
   weak: z.array(short).max(10).default([]), // ideas the student keeps getting wrong: ask more about these
+  avoid: z.array(z.string().max(600)).max(20).default([]), // the last paper's questions, so a new paper is new
   learner,
   level,
 });
@@ -312,6 +319,8 @@ export const ExamOut = z.object({
 export const MarkIn = z.object({
   notes,
   items: z.array(z.object({ prompt: short, model: short, answer: short })).min(1).max(20),
+  learner,
+  level,
 });
 export const MarkOut = z.object({
   results: z.array(z.object({ score: z.number().min(0).max(1), feedback: z.string() })).max(20),
