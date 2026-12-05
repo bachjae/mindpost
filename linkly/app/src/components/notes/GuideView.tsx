@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { linkTerms, parseGuide, type Guide } from "@/lib/studyGuide";
-import { cn } from "@/lib/util";
+import { cn, typeset } from "@/lib/util";
 
 /** **bold** is a key term (highlighted), *italic* and `code` as usual. */
 export function Inline({ text }: { text: string }) {
@@ -14,7 +14,7 @@ export function Inline({ text }: { text: string }) {
       {parts.map((p, i) =>
         p.startsWith("**") && p.endsWith("**") && p.length > 4 ? (
           <strong key={i} className="font-semibold text-text">
-            {p.slice(2, -2)}
+            {typeset(p.slice(2, -2))}
           </strong>
         ) : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? (
           <code key={i} className="mono rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[0.875em] text-text">
@@ -22,10 +22,10 @@ export function Inline({ text }: { text: string }) {
           </code>
         ) : p.startsWith("*") && p.endsWith("*") && p.length > 2 ? (
           <em key={i} className="text-text/90 italic">
-            {p.slice(1, -1)}
+            {typeset(p.slice(1, -1))}
           </em>
         ) : (
-          <Fragment key={i}>{p}</Fragment>
+          <Fragment key={i}>{typeset(p)}</Fragment>
         ),
       )}
     </>
@@ -109,10 +109,7 @@ function Body({ body }: { body: string }) {
                         {n}.
                       </span>
                     ) : (
-                      <span
-                        aria-hidden
-                        className="mt-[0.62em] size-1.5 shrink-0 rounded-full bg-border-strong"
-                      />
+                      <span aria-hidden className="mt-[0.62em] size-1.5 shrink-0 rounded-full bg-border-strong" />
                     )}
                     <span className="min-w-0 flex-1">
                       <Inline text={it.text} />
@@ -185,10 +182,7 @@ const SHOWN = 12;
 /** Where you are in the notes. A long guide shows the few sections around you, so the list always fits beside the page. */
 export function GuideOutline({ guide, className }: { guide: Guide; className?: string }) {
   const sections = useMemo(() => guide.sections.map((s, i) => ({ id: sectionId(i), label: s.heading })).filter((s) => s.label), [guide]);
-  const ends = useMemo(
-    () => [...(guide.terms.length ? [{ id: "key-terms", label: "Key terms" }] : []), ...(guide.checks.length ? [{ id: "check-yourself", label: "Check yourself" }] : [])],
-    [guide],
-  );
+  const ends = useMemo(() => [...(guide.terms.length ? [{ id: "key-terms", label: "Key terms" }] : []), ...(guide.checks.length ? [{ id: "check-yourself", label: "Check yourself" }] : [])], [guide]);
   const [here, setHere] = useState("");
   const jumped = useRef(0);
 
@@ -241,7 +235,9 @@ export function GuideOutline({ guide, className }: { guide: Guide; className?: s
               }}
               className={cn(
                 "relative flex h-9 items-center rounded-xl px-3 text-[0.875rem] transition-colors",
-                here === id ? "font-semibold text-text before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-full before:bg-[var(--orange)]" : "text-text-2 hover:bg-[var(--track)] hover:text-text",
+                here === id
+                  ? "font-semibold text-text before:absolute before:left-0 before:h-4 before:w-[3px] before:rounded-full before:bg-[var(--orange)]"
+                  : "text-text-2 hover:bg-[var(--track)] hover:text-text",
               )}
             >
               <span className="truncate">{label}</span>
@@ -259,10 +255,10 @@ function Check({ q, a }: { q: string; a: string }) {
   return (
     <li>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center gap-4 py-2.5 text-left">
-        <span className="min-w-0 flex-1 font-medium leading-snug">{q}</span>
+        <span className="min-w-0 flex-1 font-medium leading-snug">{typeset(q)}</span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
       </button>
-      {open && <p className="animate-pop pb-4 pr-8 leading-relaxed text-text-2">{a}</p>}
+      {open && <p className="animate-pop pb-4 pr-8 leading-relaxed text-text-2">{typeset(a)}</p>}
     </li>
   );
 }
@@ -274,7 +270,7 @@ function Linked({ text, self, terms }: { text: string; self: number; terms: Guid
     <>
       {parts.map((p, i) =>
         p.to === undefined ? (
-          <Fragment key={i}>{p.text}</Fragment>
+          <Fragment key={i}>{typeset(p.text)}</Fragment>
         ) : (
           <a key={i} href={`#term-${p.to}`} className="text-text underline decoration-border-strong decoration-1 underline-offset-4 hover:decoration-text">
             {p.text}

@@ -16,7 +16,7 @@ import { Icon3D, type Icon3DName } from "./Icon3D";
 import { artFor } from "./NotebookArt";
 import { PopQuiz } from "./PopQuiz";
 import { PushSync } from "./PushSync";
-import { Spinner } from "./ui";
+import { Skeleton } from "./ui";
 
 /** The Mindpost mark and wordmark: a note that stays put. */
 export function Logo({ className, mark = false }: { className?: string; mark?: boolean }) {
@@ -311,13 +311,7 @@ export function AppShell({
           !wide && !immersive && (focus ? "pb-8" : "pb-28 sm:pb-10"),
         )}
       >
-        {shown ? (
-          children
-        ) : (
-          <div className="flex h-64 items-center justify-center text-text-2">
-            <Spinner />
-          </div>
-        )}
+        {shown ? children : <Skeleton kind={immersive || focus ? "session" : "page"} />}
       </main>
 
       {!focus && shown && <PopQuiz />}
@@ -332,7 +326,7 @@ export function AppShell({
                 <Link
                   key={href}
                   href={href}
-                  aria-label={href === "/new" ? "Add notes" : label}
+                  aria-label={href === "/new" ? "Add notes" : href === "/review" && due > 0 ? `Review, ${due} to practice` : label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors",

@@ -76,8 +76,13 @@ export function asSentence(s: string): string {
 }
 
 /** A question as shown: curly quotes and apostrophes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
+/** Typeset plain text for reading: curly apostrophes and curly double quotes. */
+export function typeset(s: string): string {
+  return s.replace(/(\w)'(\w)/g, "$1’$2").replace(/"([^"\n]+)"/g, "“$1”");
+}
+
 export function tidyQuestion(q: string): string {
-  const curly = (s: string) => s.replace(/(\w)'(\w)/g, "$1’$2");
+  const curly = typeset;
   const m = q.match(/^Which term means:?\s*["“](.+)["”]\?$/);
   if (m) return curly(`Which term means “${asSentence(m[1])}”?`);
   return curly(q.replace(/"([^"]+)"/g, "“$1”"));

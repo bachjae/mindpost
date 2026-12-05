@@ -31,13 +31,7 @@ const sizes: Record<Size, string> = {
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   const hasRadius = /\brounded-/.test(className ?? "") || variant === "duo";
   const hasSizeOverride = size === "icon" && /\b(size-|w-|h-)/.test(className ?? "");
-  return cn(
-    base,
-    !hasRadius && "rounded-lg",
-    variants[variant],
-    hasSizeOverride ? "shrink-0 p-0" : sizes[size],
-    className,
-  );
+  return cn(base, !hasRadius && "rounded-lg", variants[variant], hasSizeOverride ? "shrink-0 p-0" : sizes[size], className);
 }
 
 export function Button({ variant = "primary", size = "md", className, ...props }: ComponentProps<"button"> & { variant?: Variant; size?: Size }) {
@@ -75,15 +69,7 @@ export function Chip({ active, className, ...props }: ComponentProps<"button"> &
 }
 
 /** Crisp status badge with translucent tinted fill and 1px hairline border for both dark and light polarity. */
-export function Badge({
-  tone = "neutral",
-  children,
-  className,
-}: {
-  tone?: "neutral" | "good" | "warn" | "bad" | "info" | "accent";
-  children: ReactNode;
-  className?: string;
-}) {
+export function Badge({ tone = "neutral", children, className }: { tone?: "neutral" | "good" | "warn" | "bad" | "info" | "accent"; children: ReactNode; className?: string }) {
   const toneClass =
     tone === "good"
       ? "border-good/25 bg-good-soft text-good"
@@ -94,32 +80,10 @@ export function Badge({
           : tone === "info" || tone === "accent"
             ? "border-accent/30 bg-accent-soft text-accent"
             : "border-border bg-surface-2 text-text-2";
-  return (
-    <span
-      className={cn(
-        "ui inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium leading-5",
-        toneClass,
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
+  return <span className={cn("ui inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.8125rem] font-medium leading-5", toneClass, className)}>{children}</span>;
 }
 
-export function ProgressBar({
-  value,
-  className,
-  label,
-  color,
-  onInk,
-}: {
-  value: number;
-  className?: string;
-  label?: string;
-  color?: string;
-  onInk?: boolean;
-}) {
+export function ProgressBar({ value, className, label, color, onInk }: { value: number; className?: string; label?: string; color?: string; onInk?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div
@@ -195,6 +159,48 @@ export function Ring({
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A placeholder in the shape of the page that is loading, so nothing jumps when it arrives.
+ * "page": a heading, a large card and a list. "session": a progress bar, a question and its answers.
+ */
+export function Skeleton({ kind = "page", label = "Loading" }: { kind?: "page" | "session"; label?: string }) {
+  const b = "skel-block";
+  return (
+    <div role="status" aria-label={label} className="skel w-full">
+      {kind === "session" ? (
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col pt-2">
+          <div className="flex items-center gap-4">
+            <div className={cn(b, "size-10 rounded-full")} />
+            <div className={cn(b, "h-1.5 flex-1 rounded-full")} />
+          </div>
+          <div className={cn(b, "mt-[18vh] h-3 w-28")} />
+          <div className={cn(b, "mt-4 h-8 w-11/12")} />
+          <div className={cn(b, "mt-2.5 h-8 w-3/5")} />
+          <div className="mt-7 space-y-2.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={cn(b, "h-12 rounded-xl")} style={{ animationDelay: `${i * 90}ms` }} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          <div className={cn(b, "h-9 w-56 sm:h-11")} />
+          <div className="mt-5 grid gap-3 xl:grid-cols-[1fr_18rem]">
+            <div className={cn(b, "h-56 rounded-[1.5rem] sm:h-72")} />
+            <div className={cn(b, "hidden h-72 rounded-[1.5rem] xl:block")} style={{ animationDelay: "90ms" }} />
+          </div>
+          <div className={cn(b, "mt-8 h-7 w-44")} />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className={cn(b, "h-28 rounded-[1.5rem]")} style={{ animationDelay: `${180 + i * 90}ms` }} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -281,9 +287,7 @@ export function RoundLink({ href, label, children, className, active }: { href: 
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors [&>svg]:size-[1.0625rem] [&>img]:size-[1.0625rem]",
-        active
-          ? "border-accent/40 bg-accent-soft text-accent"
-          : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
+        active ? "border-accent/40 bg-accent-soft text-accent" : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text",
         className,
       )}
     >
@@ -295,7 +299,13 @@ export function RoundLink({ href, label, children, className, active }: { href: 
 /** Subtle directional cue arrow at the corner of interactive cards. */
 export function GoArrow({ className }: { className?: string }) {
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-2 transition-colors group-hover:border-accent/35 group-hover:bg-accent-soft group-hover:text-accent", className)} aria-hidden="true">
+    <span
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-2 transition-colors group-hover:border-accent/35 group-hover:bg-accent-soft group-hover:text-accent",
+        className,
+      )}
+      aria-hidden="true"
+    >
       <ArrowUpRight className="size-4" strokeWidth={2} />
     </span>
   );
