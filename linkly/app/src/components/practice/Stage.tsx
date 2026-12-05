@@ -126,7 +126,7 @@ export function Finish({
       <span aria-hidden className="disc -right-10 -top-6 -z-10 size-44 sm:-right-20 sm:-top-16 sm:size-72" style={{ background: `var(--pop-${hue})` }} />
       <div className="frost animate-pop-in relative rounded-[2rem] px-6 pb-7 pt-8 text-center sm:px-12 sm:pb-10 sm:pt-10 low:pb-6 low:pt-6">
         {celebrate && <Confetti />}
-        <Icon3D name={icon} className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] mx-auto size-18 sm:size-20 low:size-14" />
+        <Icon3D name={icon} className="mx-auto size-28 sm:size-36 low:size-24" />
         <h1 className="mt-4 text-[2.25rem] sm:text-[3rem] low:text-[2rem]">{title}</h1>
         {line && <p className="mx-auto mt-3 max-w-md text-[1rem] text-text-2">{line}</p>}
         {children}

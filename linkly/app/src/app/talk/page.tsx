@@ -24,7 +24,7 @@ export default function TalkHub() {
     <AppShell>
       {notebooks.length === 1 ? null : (
         <div className="flex min-h-[calc(100svh-11.75rem)] flex-col items-center justify-center text-center sm:min-h-[calc(100svh-7.25rem)] lg:min-h-[calc(100svh-4.5rem)]">
-          <Art3D name="bubble" eager className={few ? "size-16 sm:size-20" : "size-14 sm:size-16"} />
+          <Art3D name="bubble" eager className={few ? "size-[clamp(6rem,26svh,14rem)]" : "size-[clamp(4.5rem,15svh,9rem)]"} />
           {notebooks.length === 0 ? (
             <>
               <h1 className="mt-2 text-[2.25rem] sm:text-[3rem]">Talk to Memo</h1>
@@ -49,7 +49,7 @@ export default function TalkHub() {
                           data-hue={hueFor(nb)}
                           className="lens flex h-full min-h-17 items-center gap-2 rounded-[1.25rem] py-2 pl-1.5 pr-2 sm:pl-2 sm:pr-3 [--d:6rem]! [--x:0%]! [--y:50%]! sm:gap-3"
                         >
-                          <Art3D name={artFor(nb)} className="size-9 shrink-0 sm:size-11" />
+                          <Art3D name={artFor(nb)} className="size-9 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-13" />
                           <span className="min-w-0">
                             <span className="line-clamp-2 text-[0.875rem] font-semibold leading-tight [overflow-wrap:anywhere] sm:text-[0.9375rem]">{nb.title}</span>
                             {!!nb.talk?.length && <span className="block text-[0.8125rem] text-text-2">Continue</span>}

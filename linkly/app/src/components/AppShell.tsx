@@ -63,7 +63,7 @@ export function StreakChip({ className }: { className?: string }) {
       aria-label={`${streak} day streak${today ? "" : ", not yet studied today"}`}
       className={cn("inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] tabular-nums text-text-2 transition-colors hover:bg-surface-3 hover:text-text", className)}
     >
-      <Icon3D name="flame" weight={today ? "fill" : "regular"} className={cn("size-5", today ? "text-[var(--orange)]" : "text-muted")} />
+      <Icon3D name="flame" className={cn("size-5", !today && "opacity-55 grayscale")} />
       {streak}
     </Link>
   );
@@ -334,7 +334,7 @@ export function AppShell({
                   )}
                 >
                   <span className="relative flex">
-                    <Icon3D name={icon} weight={active ? (icon === "plus" ? "bold" : "fill") : "regular"} className="size-7" />
+                    <Icon3D name={icon} className="size-8" />
                     {href === "/review" && due > 0 && !active && <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--orange)]" aria-hidden />}
                   </span>
                   {active && <span aria-hidden>{label}</span>}
@@ -346,11 +346,11 @@ export function AppShell({
               aria-label="Talk"
               aria-current={pathname.startsWith("/talk") || pathname.endsWith("/ask") ? "page" : undefined}
               className={cn(
-                "ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)] text-[var(--cream)] transition-shadow",
+                "ml-1 flex size-12 items-center justify-center rounded-full bg-[var(--deep)] transition-shadow",
                 (pathname.startsWith("/talk") || pathname.endsWith("/ask")) && "shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--deep)]",
               )}
             >
-              <Icon3D name="mic" weight="bold" className="size-7" />
+              <Icon3D name="mic" className="size-8" />
             </Link>
           </div>
         </nav>

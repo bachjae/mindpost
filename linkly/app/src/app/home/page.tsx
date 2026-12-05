@@ -68,7 +68,7 @@ export default function HomePage() {
                   data-hue={hue}
                   className="lens group flex h-full items-center gap-4 rounded-[1.5rem] px-4 py-1.5 [--d:10rem]! [--x:3.5rem]! [--y:50%]! sm:min-h-48 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:[--d:15rem]! sm:[--x:50%]! sm:[--y:30%]!"
                 >
-                  <Art3D name={art} eager className="relative size-14 shrink-0 sm:size-16" />
+                  <Art3D name={art} eager className="relative size-18 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:mx-auto sm:size-44" />
                   <span className="relative sm:min-h-[3.75rem]">
                     <span className="block font-medium">{title}</span>
                     <span className="mt-0.5 block text-balance text-[0.875rem] text-text-2">{body}</span>
@@ -110,19 +110,19 @@ export default function HomePage() {
             title="Ask about your notes"
             className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex"
           >
-            <Icon3D name="spark" className="size-5 [&>svg]:size-full" />
+            <Icon3D name="spark" className="size-7" />
             Ask Memo
           </Link>
         </header>
 
         <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(22rem,40svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
           <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
-          {/* The other ways in, as one quiet list rather than four more pictures: a small object, a name and a line. */}
-          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 xl:flex xl:flex-col">
+          {/* The other ways in, as one quiet list: a small object, a name and a line. On a phone, a 2 by 2 grid ruled like the list. */}
+          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 max-sm:[&>li]:border-border max-sm:[&>li:nth-child(-n+2)]:border-b max-sm:[&>li:nth-child(odd)]:border-r xl:flex xl:flex-col">
             {QUICK.map(({ href, art, title, sub }) => (
               <li key={href} className="xl:flex-1">
                 <Link href={href} className="group flex h-full items-center gap-3.5 px-4 py-3 transition-colors hover:bg-[var(--bg)] sm:px-5 sm:py-3.5">
-                  <Art3D name={art} eager className="size-9 shrink-0 sm:size-10" />
+                  <Art3D name={art} eager className="size-9 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.9375rem] font-medium">{title}</span>
                     <span className="block truncate text-[0.8125rem] text-text-2 max-sm:hidden">{sub}</span>

@@ -31,7 +31,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
   if (blocked) {
     return (
       <div data-hue="1" className="lens page mx-auto flex w-full max-w-md flex-col items-center rounded-[1.75rem] px-6 pb-8 pt-7 text-center sm:px-10">
-        <Icon3D name="shield" className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] size-18" />
+        <Icon3D name="shield" className="size-24" />
         <h1 className="mt-3 text-balance text-[2rem]">Mindpost is for adults during the beta</h1>
         <p className="mt-2 text-text-2">You need to be 18 or older to use it right now.</p>
         <Link href="/" className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
@@ -77,14 +77,24 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         <h1 className="mt-3 text-balance text-[2.25rem] sm:text-[3rem] lg:mt-5 xl:text-[3.25rem] tiny:mt-2 tiny:text-[2.5rem]">Study from your own notes.</h1>
         <p className="mt-2 text-balance text-text-2 lg:text-[1.0625rem] tiny:text-[1rem]">Mindpost turns notes, files and lectures into study notes and quizzes.</p>
 
-        <div data-hue={3} className="lens page mt-5 rounded-[1.75rem] p-5 sm:p-7 lg:mt-7 tiny:mt-5 tiny:p-6">
+        <div
+          data-hue={3}
+          className="lens page mt-5 rounded-[1.75rem] p-5 sm:p-7 lg:mt-7 tiny:mt-5 tiny:p-6"
+        >
           <label htmlFor="birth-year" className="serif text-[1.375rem]">
             When were you born?
           </label>
-          <p className="mt-0.5 text-[0.875rem] text-text-2">The beta is for 18 and over. Your birth date is never saved.</p>
+          <p className="mt-0.5 text-[0.875rem] text-text-2">
+            The beta is for 18 and over. Your birth date is never saved.
+          </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <select aria-label="Birth month" value={month} onChange={(e) => setMonth(e.target.value)} className="pick h-12! w-full min-w-0 text-[0.9375rem]!">
+            <select
+              aria-label="Birth month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
               <option value="">Month</option>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i} value={i + 1}>
@@ -93,7 +103,13 @@ function AgeGate({ onPass }: { onPass: () => void }) {
               ))}
             </select>
 
-            <select id="birth-year" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Birth year" className="pick h-12! w-full min-w-0 text-[0.9375rem]!">
+            <select
+              id="birth-year"
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              aria-label="Birth year"
+              className="pick h-12! w-full min-w-0 text-[0.9375rem]!"
+            >
               <option value="">Year</option>
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -103,7 +119,12 @@ function AgeGate({ onPass }: { onPass: () => void }) {
             </select>
           </div>
 
-          <Button type="submit" size="lg" className="mt-3 h-12! w-full rounded-full" disabled={!year || !month}>
+          <Button
+            type="submit"
+            size="lg"
+            className="mt-3 h-12! w-full rounded-full"
+            disabled={!year || !month}
+          >
             Continue
           </Button>
         </div>
@@ -150,7 +171,9 @@ function Onboarding() {
   }
 
   return (
-    <main className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5">
+    <main
+      className="plain bg-bg relative flex min-h-dvh items-center justify-center overflow-x-clip px-5 py-5 lg:px-12 lg:py-8 tiny:py-5"
+    >
       <AgeGate onPass={() => updateProfile((p) => ({ ...p, ageConfirmed: true }))} />
     </main>
   );

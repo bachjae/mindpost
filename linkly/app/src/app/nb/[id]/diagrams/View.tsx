@@ -150,7 +150,7 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
         </>
       ) : (
         <>
-          <Art3D name="diagram" className="size-18" />
+          <Art3D name="diagram" className="size-40" />
           <h2 className="serif text-[1.75rem]">No diagrams yet</h2>
           <p className="max-w-sm text-[0.9375rem] text-text-2">Diagrams map how the ideas in your notes connect: processes, cycles, hierarchies, and cause-and-effect chains.</p>
           <Button

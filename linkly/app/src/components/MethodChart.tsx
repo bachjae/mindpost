@@ -25,13 +25,9 @@ export function MethodChart({ profile }: { profile: Profile }) {
           : "Study a few different ways. When items come back on a later day, you’ll see which way made them stick.";
 
   return (
-    <section
-      aria-labelledby="methods-h"
-      data-hue={5}
-      className={cn("lens grid items-center gap-x-8 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:px-6", rows.length > 0 && "lg:grid-cols-[1fr_1.35fr]")}
-    >
+    <section aria-labelledby="methods-h" data-hue={5} className={cn("lens grid items-center gap-x-8 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:px-6", rows.length > 0 && "lg:grid-cols-[1fr_1.35fr]")}>
       <div className="relative flex items-center gap-4 sm:gap-5">
-        <Art3D name="brain" className="size-12 shrink-0 sm:size-14" />
+        <Art3D name="brain" className="-my-1 -ml-1.5 size-18 shrink-0 sm:size-22" />
         <div className="min-w-0">
           <h2 id="methods-h" className="serif text-[1.375rem] sm:text-[1.5rem]">
             {title}
@@ -51,22 +47,14 @@ export function MethodChart({ profile }: { profile: Profile }) {
                     <span className="text-[0.8125rem] tabular-nums text-text-2">{r.ranked ? `${pct}% of ${r.n}` : `${r.n} of ${MIN_LATER} answers`}</span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--track)]" aria-hidden>
-                    <div
-                      className={cn("h-full rounded-full", !r.ranked && "opacity-40")}
-                      style={{ width: `${r.ranked ? Math.max(2, pct) : (r.n / MIN_LATER) * 100}%`, background: r.method === best ? "var(--orange)" : "var(--bar)" }}
-                    />
+                    <div className={cn("h-full rounded-full", !r.ranked && "opacity-40")} style={{ width: `${r.ranked ? Math.max(2, pct) : (r.n / MIN_LATER) * 100}%`, background: r.method === best ? "var(--orange)" : "var(--bar)" }} />
                   </div>
                 </li>
               );
             })}
           </ul>
           {rows.length > FIRST && (
-            <button
-              type="button"
-              aria-expanded={all}
-              onClick={() => setAll((v) => !v)}
-              className="-mb-2.5 -ml-3 mt-1 inline-flex h-10 items-center rounded-full px-3 text-[0.8125rem] font-medium text-text-2 transition-colors hover:text-text"
-            >
+            <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="-mb-2.5 -ml-3 mt-1 inline-flex h-10 items-center rounded-full px-3 text-[0.8125rem] font-medium text-text-2 transition-colors hover:text-text">
               {all ? "Show fewer" : `Show all ${rows.length}`}
             </button>
           )}

@@ -89,7 +89,7 @@ function Building({ steps, at, detail }: { steps: string[]; at: number; detail?:
   return (
     <div className="flex min-h-[calc(100dvh-11.75rem)] items-center justify-center sm:min-h-[calc(100dvh-7.25rem)] lg:min-h-[calc(100dvh-4.5rem)]">
       <div data-hue="2" className="lens page flex w-full max-w-lg flex-col items-center rounded-[1.75rem] px-6 pb-7 pt-4 text-center sm:px-10 sm:pb-9" role="status" aria-live="polite">
-        <Art3D name="notes" eager className="mt-4 size-16 sm:size-18" />
+        <Art3D name="notes" eager className="size-36 sm:size-44" />
         <h2 className="serif mt-2 text-[1.75rem] sm:text-[2rem]">{steps[step]}…</h2>
         <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]" aria-hidden>
           <div className="h-full rounded-full bg-[var(--orange)] transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
@@ -377,6 +377,7 @@ function Composer() {
           <h1 className="whitespace-nowrap text-[min(2.125rem,9vw)] sm:text-[3rem] lg:text-[3.25rem] tiny:text-[2.5rem]">What are you studying?</h1>
           <p className="mt-1 text-[0.9375rem] text-text-2 sm:mt-1.5 sm:text-[1.0625rem]">Get notes, flashcards, quizzes and diagrams.</p>
         </div>
+        <Art3D name="notes" eager className="relative z-10 -mb-4 -mt-6 hidden size-40 shrink-0 sm:block tiny:size-28" />
       </header>
 
       <div
@@ -388,7 +389,7 @@ function Composer() {
       >
         {dragging && (
           <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface/85 backdrop-blur-sm">
-            <Icon3D name="folder" className="size-14 text-text-2" />
+            <Icon3D name="folder" className="size-16" />
             <span className="font-semibold">Drop files, recordings or photos</span>
           </div>
         )}

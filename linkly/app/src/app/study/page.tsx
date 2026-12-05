@@ -140,7 +140,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
           const pct = Math.round(knownShare(nb) * 100);
           return (
             <li key={nb.id} className="flex items-center gap-3">
-              <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-11 sm:size-12 lg:size-14" : "size-11")} />
+              <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
               <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
                 <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>
                 <span
@@ -237,7 +237,7 @@ export default function StudyHub() {
               <ByNotebook notebooks={notebooks} profile={profile} />
             ) : (
               <div data-hue={1} className="lens flex flex-col items-center justify-center gap-4 rounded-[1.5rem] px-5 py-5 [--x:50%]! [--y:30%]!">
-                <Art3D name="notes" className="relative size-14 lg:size-16" />
+                <Art3D name="notes" className="relative size-24 lg:size-40" />
                 <Link
                   href="/new"
                   className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"

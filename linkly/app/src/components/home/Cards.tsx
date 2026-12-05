@@ -138,12 +138,12 @@ export function NotebookCard({
       <div
         data-hue={hue}
         className={cn(
-          "lens quiet flex h-full items-center gap-3.5 rounded-[1.5rem] py-3.5 pl-3.5 pr-4 text-left transition-colors hover:border-border-strong sm:gap-4",
+          "lens quiet flex h-full items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-4 text-left transition-colors hover:border-border-strong sm:gap-3.5",
           roomy && "sm:min-h-32 sm:gap-5 sm:pl-6",
           className,
         )}
       >
-        <Art3D name={art} eager className={cn("relative size-12 shrink-0", roomy && "sm:size-16")} />
+        <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-22")} />
         <span className="relative min-w-0 flex-1">
           <span className={cn("serif line-clamp-2 [overflow-wrap:anywhere] text-[1.1875rem] leading-[1.15] tracking-[-0.02em]", roomy && "sm:text-[1.5rem]")}>{title}</span>
           <span className={cn("mt-0.5 line-clamp-1 text-[0.8125rem] text-text-2", roomy && "sm:text-[0.875rem]")}>{sub}</span>
@@ -189,7 +189,11 @@ export function ArtTile({ art, hue, title, sub, compact = false }: { art: Art3DN
         data-hue={hue}
         className="lens flex h-full flex-col items-center justify-center gap-1 rounded-[1.25rem] px-1 py-2.5 [--d:7rem]! [--x:50%]! [--y:30%]! sm:items-stretch sm:justify-between sm:rounded-[1.5rem] sm:p-4 sm:[--d:12rem]! sm:[--x:100%]! sm:[--y:100%]!"
       >
-        <Art3D name={art} eager className="relative size-11 sm:size-12" />
+        <Art3D
+          name={art}
+          eager
+          className="relative size-11 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:absolute sm:-bottom-1.5 sm:-right-1.5 sm:size-auto sm:h-[68%]"
+        />
         <span className="relative line-clamp-2 [overflow-wrap:anywhere] text-[0.8125rem] font-medium tracking-[-0.01em] sm:text-[0.9375rem] sm:font-semibold">{title}</span>
       </span>
     );
@@ -198,7 +202,7 @@ export function ArtTile({ art, hue, title, sub, compact = false }: { art: Art3DN
     <span data-hue={hue} className="lens flex h-44 flex-col rounded-[1.5rem] p-4 sm:p-5">
       <span className="relative line-clamp-3 [overflow-wrap:anywhere] text-[1rem] font-semibold tracking-[-0.01em]">{title}</span>
       {sub && <span className="relative mt-0.5 text-[0.8125rem] leading-snug text-text-2">{sub}</span>}
-      <Art3D name={art} className="relative mt-auto size-12" />
+      <Art3D name={art} className="absolute -bottom-2 -right-2 size-28 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-110 sm:size-30" />
     </span>
   );
 }

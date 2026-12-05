@@ -40,7 +40,7 @@ function Nudge() {
     <div className="relative isolate mx-auto w-full max-w-xl">
       <span aria-hidden className="disc -right-8 -top-8 -z-10 size-44 sm:-right-16 sm:-top-14 sm:size-64" style={{ background: `var(--pop-${hue})` }} />
       <div className="frost animate-pop-in rounded-[2rem] px-6 py-8 text-center sm:px-12 sm:py-10 low:py-6">
-        <Icon3D name={icon} className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] mx-auto size-18 sm:size-20 low:size-14" />
+        <Icon3D name={icon} className="mx-auto size-24 sm:size-32 low:size-20" />
         {kicker && <p className="ui mt-4 text-[0.9375rem] text-text-2">{kicker}</p>}
         <h1 className="mt-1.5 text-[2.25rem] text-balance sm:text-[2.75rem] low:text-[2rem]">{title}</h1>
         <p className="mx-auto mt-3 max-w-sm text-[1rem] text-text-2">{line}</p>

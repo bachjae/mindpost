@@ -91,7 +91,7 @@ export const quietButton = "flex size-10 items-center justify-center rounded-ful
 export function NotebookMissing() {
   return (
     <div className="lens mx-auto mt-[12vh] flex max-w-md flex-col items-center rounded-[1.75rem] px-6 py-12 text-center">
-      <Art3D name="books" eager className="size-16" />
+      <Art3D name="books" eager className="size-24" />
       <h1 className="mt-4 text-[1.75rem]">Notebook not found</h1>
       <p className="mt-2 text-[0.9375rem] text-text-2">It may have been deleted or moved.</p>
       <Link href="/home" className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">

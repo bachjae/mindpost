@@ -83,10 +83,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
     if (written.length) {
       try {
         const res = await callAi("mark", {
-          notes: notesContext(
-            studyText(nb),
-            written.map(({ q }) => q.topic),
-          ),
+          notes: notesContext(studyText(nb), written.map(({ q }) => q.topic)),
           items: written.map(({ q, i }) => ({ prompt: q.prompt.slice(0, 2000), model: q.model.slice(0, 2000), answer: answers[i].text.trim().slice(0, 2000) })),
         });
         written.forEach(({ i }, k) => {
@@ -98,14 +95,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       }
     }
     const score = out.reduce((n, m) => n + m.score, 0);
-    const weak = [
-      ...new Set(
-        questions
-          .filter((_, i) => out[i].score < 1)
-          .map((q) => q.topic)
-          .filter(Boolean),
-      ),
-    ];
+    const weak = [...new Set(questions.filter((_, i) => out[i].score < 1).map((q) => q.topic).filter(Boolean))];
     const result: ExamResult = { at: new Date().toISOString(), score, total: questions.length, seconds, weak };
     updateNotebook(nbId, (cur) => ({ ...cur, exams: [...(cur.exams ?? []), result].slice(-8) }));
     updateProfile((p) => recordStudy(p, { reviews: questions.length, correct: Math.round(score) }));
@@ -148,7 +138,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
       <Stage disc={false}>
         <SessionBar back={back} title="" />
         <div className="my-auto flex flex-col items-center gap-4 pb-12 text-center" role="status">
-          <Icon3D name="notes" className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] size-18" />
+          <Icon3D name="notes" className="size-28" />
           <p className="serif text-[1.75rem]">{phase === "loading" ? `Writing your ${count} questions` : "Marking your paper"}</p>
           <Spinner className="size-5 text-text-2" />
         </div>
@@ -214,7 +204,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
                     <span className="whitespace-nowrap">Finished in {fmt(spent)}.</span>
                   </p>
                 </div>
-                <Icon3D name={pct >= 70 ? "trophy" : "medal"} className="art-tile bg-[var(--track)] text-text [&>svg]:size-[44%] hidden size-18 sm:inline-flex" />
+                <Icon3D name={pct >= 70 ? "trophy" : "medal"} className="hidden size-28 sm:block" />
               </div>
               {byTopic.length > 1 && (
                 <table className="ui mt-5 w-full border-t border-border text-left text-[0.9375rem] low:mt-3">
@@ -256,11 +246,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         </>
       ) : (
         <SessionBar back={back} title="Practice exam" value={answered / questions.length} count={`${answered} of ${questions.length}`}>
-          <span
-            role="timer"
-            aria-label="Time left"
-            className={cn("ui inline-flex shrink-0 items-center gap-1.5 text-[0.9375rem] font-medium tabular-nums", left <= 30 ? "text-miss-text" : "text-text")}
-          >
+          <span role="timer" aria-label="Time left" className={cn("ui inline-flex shrink-0 items-center gap-1.5 text-[0.9375rem] font-medium tabular-nums", left <= 30 ? "text-miss-text" : "text-text")}>
             <Icon3D name="clock" className="size-6" />
             {fmt(left)}
           </span>
@@ -308,9 +294,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
               {done && m && (
                 <div className="mt-4 border-t border-border pt-4 text-[0.9375rem]">
                   <p>
-                    <span className={cn("font-medium", m.score === 1 ? "text-duo-text" : m.score === 0.5 ? "text-text" : "text-miss-text")}>
-                      {m.score === 1 ? "1 mark" : m.score === 0.5 ? "Half a mark" : "No marks"}
-                    </span>
+                    <span className={cn("font-medium", m.score === 1 ? "text-duo-text" : m.score === 0.5 ? "text-text" : "text-miss-text")}>{m.score === 1 ? "1 mark" : m.score === 0.5 ? "Half a mark" : "No marks"}</span>
                     {m.feedback && <span className="ml-2 text-text-2">{m.feedback}</span>}
                   </p>
                   <p className="mt-1.5 leading-relaxed">
@@ -329,9 +313,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           <button type="button" onClick={() => void submit()} className={cn(pill, "max-sm:w-full")}>
             Hand in
           </button>
-          <span className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">
-            {answered < questions.length ? `${questions.length - answered} left to answer` : "All answered"}
-          </span>
+          <span className="ui text-[0.875rem] tabular-nums text-text-2 max-sm:w-full max-sm:text-center">{answered < questions.length ? `${questions.length - answered} left to answer` : "All answered"}</span>
         </div>
       )}
     </Stage>
