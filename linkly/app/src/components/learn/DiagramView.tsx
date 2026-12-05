@@ -587,9 +587,11 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     };
     return 1 + Math.max(0, ...entries.map((_, i) => up(i)));
   }, [entries, edges]);
-  // A deep tree on a short window is drawn smaller.
-  const small = narrow || deep * 122 + (deep - 1) * 44 > room;
-  const { tw, th, art } = sizes(small, narrow);
+  // The biggest tiles whose bottom row fits across; a deep tree on a short window is drawn smaller.
+  const leaves = entries.filter((_, i) => !edges.some((e) => e.from === i)).length;
+  const fits = (tw: number, gap: number) => leaves * (tw + gap) - gap <= width;
+  const small = (narrow && !fits(118, 14)) || deep * 122 + (deep - 1) * 44 > room;
+  const { tw, th, art } = sizes(small, small && !fits(92, 8));
   const vgap = small && !narrow ? 32 : 44;
   const layout = useMemo(() => {
     const kids = (i: number) => edges.filter((e) => e.from === i).map((e) => e.to);
