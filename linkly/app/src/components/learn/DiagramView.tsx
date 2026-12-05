@@ -699,18 +699,19 @@ function Venn({ d }: { d: Diagram }) {
     );
   }
   return (
-    <div className="relative my-3 grid grid-cols-3 gap-0">
-      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[62%] rounded-[45%] border" />
-      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[62%] rounded-[45%] border" />
-      <div className="relative px-5 py-10 pl-8">
+    // The shared column is narrower than the two sides, so what both have sits inside the overlap.
+    <div className="relative my-3 grid grid-cols-[1fr_0.72fr_1fr] gap-0">
+      <div aria-hidden className="venn-a absolute inset-y-0 left-0 w-[64%] rounded-[45%] border" />
+      <div aria-hidden className="venn-b absolute inset-y-0 right-0 w-[64%] rounded-[45%] border" />
+      <div className="relative px-5 py-10 pl-9">
         {head(left, "venn-a-head")}
         {list("left")}
       </div>
-      <div className="relative px-3 py-10">
+      <div className="relative px-2.5 py-10">
         {head("Both", "")}
         {list("both")}
       </div>
-      <div className="relative px-5 py-10 pr-8">
+      <div className="relative px-5 py-10 pr-9">
         {head(right, "venn-b-head")}
         {list("right")}
       </div>
@@ -730,10 +731,11 @@ function Timeline({ d, width }: { d: Diagram; width: number }) {
     const boxes = entries.map((_, i) => ({ x: i * (tw + gx), y: 54, w: tw, h: th }));
     return (
       <Stage w={W} h={54 + th} className="my-3">
-        <div aria-hidden className="absolute left-0 right-0 top-[0.8125rem] h-px" style={{ background: "var(--wire)" }} />
+        {/* The line runs through the dots, from the first date to the last. */}
+        <div aria-hidden className="absolute top-[1.75rem] h-px" style={{ left: tw / 2, right: tw / 2, background: "var(--wire)" }} />
         {boxes.map((b, i) => (
           <div key={i} className="absolute flex flex-col items-center" style={{ left: b.x, top: 0, width: tw }}>
-            <span className="ui relative z-10 max-w-full truncate rounded-md bg-[var(--canvas)] px-1.5 text-[0.8125rem] font-semibold tabular-nums text-text">
+            <span className="ui relative z-10 h-5 max-w-full truncate px-1.5 text-[0.8125rem] font-semibold leading-5 tabular-nums text-text">
               {d.items[i]?.when || i + 1}
             </span>
             <span aria-hidden className="relative z-10 mt-1 size-2 rounded-full bg-ink ring-[3px] ring-[var(--canvas)]" />
