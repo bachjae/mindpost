@@ -589,7 +589,7 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
   }, [entries, edges]);
   // The biggest tiles whose bottom row fits across; a deep tree on a short window is drawn smaller.
   const leaves = entries.filter((_, i) => !edges.some((e) => e.from === i)).length;
-  const fits = (tw: number, gap: number) => leaves * (tw + gap) - gap <= width;
+  const fits = (tw: number, gap: number) => leaves * (tw + gap) - gap + 22 * Math.max(0, deep - 2) * 2 <= width;
   const small = (narrow && !fits(118, 14)) || deep * 122 + (deep - 1) * 44 > room;
   const { tw, th, art } = sizes(small, small && !fits(92, 8));
   const vgap = small && !narrow ? 32 : 44;
@@ -603,14 +603,21 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     const seen = new Set<number>();
     let leaf = 0;
     let depthMax = 0;
-    const place = (i: number, depth: number): number => {
+    // Families stand a little apart, so it's clear which parent each child belongs to.
+    const apart = narrow ? 10 : 22;
+    let shift = 0;
+    let lastParent = -1;
+    const place = (i: number, depth: number, parent = -1): number => {
       seen.add(i);
       depthMax = Math.max(depthMax, depth);
       const cs = kids(i).filter((c) => !seen.has(c));
       let x: number;
-      if (!cs.length) x = leaf++ * slot;
-      else {
-        const xs = cs.map((c) => place(c, depth + 1));
+      if (!cs.length) {
+        if (leaf > 0 && parent !== lastParent) shift += apart;
+        lastParent = parent;
+        x = leaf++ * slot + shift;
+      } else {
+        const xs = cs.map((c) => place(c, depth + 1, i));
         x = (xs[0] + xs[xs.length - 1]) / 2;
       }
       boxes[i] = { x, y: depth * (th + vgap), w: tw, h: th };
@@ -618,7 +625,7 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     };
     for (const r of order) if (!seen.has(r)) place(r, 0);
     for (let i = 0; i < n; i++) if (!seen.has(i)) place(i, 0);
-    return { boxes: boxes as Box[], w: leaf * slot - gap, h: (depthMax + 1) * th + depthMax * vgap };
+    return { boxes: boxes as Box[], w: leaf * slot - gap + shift, h: (depthMax + 1) * th + depthMax * vgap };
   }, [entries, edges, n, narrow, tw, th, vgap]);
 
   if (layout.w > width) return <Outline edges={edges} />;
