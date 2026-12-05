@@ -1,4 +1,4 @@
-// The study guide: the notes Stickwell writes from whatever the student brought in (a lecture recording,
+// The study guide: the notes Mindpost writes from whatever the student brought in (a lecture recording,
 // rough notes, slides). It is plain Markdown with a fixed shape, so the app can read it back:
 //
 //   > **In short:** the main point in 2-3 sentences

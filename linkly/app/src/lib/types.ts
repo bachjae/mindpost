@@ -243,7 +243,7 @@ export interface Notebook {
   /** Flashcards that sit beside the maps (AI study sets). */
   flashcards?: StudyCard[];
   /**
-   * The study guide Stickwell wrote from the source (Markdown, see lib/studyGuide.ts): what the student reads and
+   * The study guide Mindpost wrote from the source (Markdown, see lib/studyGuide.ts): what the student reads and
    * studies from. "notes" keeps the source as it came in (the transcript, the pasted text).
    */
   guide?: string;

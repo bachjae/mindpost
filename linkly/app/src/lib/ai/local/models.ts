@@ -1,4 +1,4 @@
-// The free, open AI models Stickwell can run inside the browser (or the Android app). No account, no key,
+// The free, open AI models Mindpost can run inside the browser (or the Android app). No account, no key,
 // no server: the files come straight from Hugging Face once and stay in the browser's own storage.
 
 export interface LocalModel {

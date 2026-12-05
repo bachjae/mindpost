@@ -11,7 +11,7 @@ const BOOKS: { art: Art3DName; hue: number; title: string; sub: string; ready: s
 export function HeroStage() {
   return (
     <div className="hero-stage">
-      <p className="sr-only">A preview of Stickwell: today&rsquo;s progress at 72%, and notebooks for photosynthesis and economics.</p>
+      <p className="sr-only">A preview of Mindpost: today&rsquo;s progress at 72%, and notebooks for photosynthesis and economics.</p>
       <div aria-hidden className="hero-scene">
         <div className="hero-box">
           <div className="hero-main">

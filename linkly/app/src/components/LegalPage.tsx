@@ -30,7 +30,7 @@ export function LegalPage({ title, updated, intro, current, children }: { title:
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:px-8">
           <Link href="/" className="inline-flex items-center gap-1.5 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
             <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
-            Stickwell
+            Mindpost
           </Link>
           <nav aria-label="Legal" className="flex items-center gap-1 text-[0.875rem]">
             {(["privacy", "terms"] as const).map((p) => (

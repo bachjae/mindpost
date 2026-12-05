@@ -1,9 +1,9 @@
-// Stickwell service worker: shows Lin's scroll-time reminders. No offline caching.
+// Mindpost service worker: shows Lin's scroll-time reminders. No offline caching.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let msg = { title: "Stickwell", body: "A quick review is waiting.", url: "/nudge" };
+  let msg = { title: "Mindpost", body: "A quick review is waiting.", url: "/nudge" };
   try {
     if (event.data) msg = { ...msg, ...event.data.json() };
   } catch {

@@ -147,7 +147,7 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
           <Spinner className="size-6 text-[var(--accent-text,currentColor)]" />
           <h2 className="serif text-[1.75rem]">Drawing your diagrams…</h2>
           <p className="max-w-sm text-[0.9375rem] text-text-2">
-            Stickwell is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.
+            Mindpost is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.
           </p>
         </>
       ) : (

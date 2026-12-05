@@ -66,18 +66,18 @@ export default function LoginPage() {
 
         <div className="min-w-0">
           <div className="flex items-center justify-between">
-            <Link href="/" aria-label="Stickwell home" className="inline-flex h-10 items-center">
+            <Link href="/" aria-label="Mindpost home" className="inline-flex h-10 items-center">
               <Logo />
             </Link>
             <Link href="/" className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
               <ArrowLeft className="size-4" strokeWidth={2} aria-hidden />
-              Back to Stickwell
+              Back to Mindpost
             </Link>
           </div>
           <Art3D name="books" eager className={cn("-ml-2 mt-2 h-32 w-auto sm:-mb-4 sm:h-72 lg:hidden", enabled && "max-sm:[@media(max-height:46rem)]:hidden")} />
 
           <div data-hue="0" className="lens page mt-3 rounded-[1.75rem] p-6 sm:p-8 lg:mt-5">
-            <h1 className="text-[2.125rem] sm:text-[2.5rem]">Welcome to Stickwell</h1>
+            <h1 className="text-[2.125rem] sm:text-[2.5rem]">Welcome to Mindpost</h1>
 
             {!enabled ? (
               <>

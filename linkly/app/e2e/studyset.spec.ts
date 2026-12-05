@@ -45,7 +45,7 @@ test("scroll guard: pick apps, see setup steps and the nudge page", async ({ pag
   await expect(guard.getByRole("button", { name: "TikTok" })).toHaveAttribute("aria-pressed", "true");
   await expect(guard.getByRole("button", { name: "Remove Duolingo" })).toBeVisible();
   // No VAPID keys in tests: the server says reminders aren't switched on.
-  await expect(guard.getByText("Reminders aren't switched on for this Stickwell server yet.")).toBeVisible();
+  await expect(guard.getByText("Reminders aren't switched on for this Mindpost server yet.")).toBeVisible();
   await guard.getByRole("button", { name: "Add time" }).click();
   await expect(guard.getByLabel("Reminder time 3")).toBeVisible();
 

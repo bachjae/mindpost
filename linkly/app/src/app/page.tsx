@@ -58,7 +58,7 @@ export default function Landing() {
     <div className="plain min-h-dvh overflow-x-clip bg-bg">
       <header className="fixed inset-x-0 top-3 z-40 px-3 sm:top-5 [@media(max-height:32rem)]:top-2">
         <div className="frost dock mx-auto flex h-15 w-full max-w-2xl items-center gap-1 whitespace-nowrap rounded-full pl-4 pr-2 [@media(max-height:32rem)]:h-12 [@media(max-height:32rem)]:pr-1">
-          <Link href="/" aria-label="Stickwell" className="inline-flex max-[21.5rem]:[&_span_span]:hidden">
+          <Link href="/" aria-label="Mindpost" className="inline-flex max-[21.5rem]:[&_span_span]:hidden">
             <Logo />
           </Link>
           <span className="flex-1" />
@@ -77,7 +77,7 @@ export default function Landing() {
       <main>
         <Hero next="guide" />
 
-        <Feature id="guide" title="Messy notes become a study guide" body="Bring notes in any shape. Stickwell sorts them into clear points and marks the key terms.">
+        <Feature id="guide" title="Messy notes become a study guide" body="Bring notes in any shape. Mindpost sorts them into clear points and marks the key terms.">
           <div className="relative grid items-start sm:grid-cols-12">
             <span aria-hidden className="disc -right-8 -top-10 hidden size-56 bg-[var(--pop-1)] sm:block" />
             <div data-hue={2} className="lens rounded-[1.75rem] p-5 pb-11 [@media(max-width:40rem)_and_(max-height:44rem)]:pt-4 [@media(max-width:40rem)_and_(max-height:44rem)]:pb-9 [--d:26rem]! [--x:30%]! [--y:60%]! sm:[grid-column:1/7] sm:row-start-1 sm:mt-10 sm:p-9 sm:pb-20 sm:pr-44 tiny:mt-6 tiny:pb-12">
@@ -192,7 +192,7 @@ export default function Landing() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
-          <span className="mr-auto">Stickwell · 18+ during the beta</span>
+          <span className="mr-auto">Mindpost · 18+ during the beta</span>
           <Link href="/privacy" className="hover:text-text">
             Privacy
           </Link>

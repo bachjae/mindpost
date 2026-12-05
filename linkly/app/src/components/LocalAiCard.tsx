@@ -109,7 +109,7 @@ export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () =>
               <ProgressBar value={s.progress} label={s.status === "downloading" ? "Downloading" : "Loading"} color="var(--orange)" />
               <p className="text-[0.8125rem] text-text-2">
                 {s.status === "downloading"
-                  ? `Downloading once: ${gb(s.loadedBytes / 1e9)} of ${gb(s.totalBytes / 1e9)}. Keep using Stickwell; it picks up where it stopped if interrupted.`
+                  ? `Downloading once: ${gb(s.loadedBytes / 1e9)} of ${gb(s.totalBytes / 1e9)}. Keep using Mindpost; it picks up where it stopped if interrupted.`
                   : "Loading the model into memory…"}
               </p>
             </div>

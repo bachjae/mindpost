@@ -12,7 +12,7 @@ export const hueFor = (nb: Pick<Notebook, "title" | "subject" | "maps">) => HUE[
 const FADE: Partial<Record<Art3DName, number>> = { diagram: 4.5, books: 8, notes: 8, chart: 9 };
 const fade = (name: Art3DName) => `linear-gradient(to left, transparent, #000 ${FADE[name] ?? 12}%)`;
 
-/** One of Stickwell's rendered objects (made by HANDOFF/art/render.cjs). Decorative: the words beside it say the same. */
+/** One of Mindpost's rendered objects (made by HANDOFF/art/render.cjs). Decorative: the words beside it say the same. */
 export function Art3D({ name, className, eager = false }: { name: Art3DName; className?: string; eager?: boolean }) {
   const w = name === "hero" ? 700 : 560;
   // eslint-disable-next-line @next/next/no-img-element -- small static webp, also served by the offline app build

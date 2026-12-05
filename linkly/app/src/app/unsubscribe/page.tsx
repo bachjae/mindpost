@@ -26,7 +26,7 @@ function Inner() {
   return (
     <div className="w-full max-w-md space-y-5">
       <div className="flex justify-center">
-        <Link href="/" aria-label="Stickwell home">
+        <Link href="/" aria-label="Mindpost home">
           <Logo />
         </Link>
       </div>
@@ -64,7 +64,7 @@ function Inner() {
             className="ui inline-flex h-9.5 items-center gap-1.5 rounded-xl border border-border bg-surface-2 px-4 text-[0.8125rem] font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-3"
           >
             <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden />
-            Back to Stickwell
+            Back to Mindpost
           </Link>
         </div>
       </Card>

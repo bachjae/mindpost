@@ -32,7 +32,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
     return (
       <div data-hue="1" className="lens page mx-auto flex w-full max-w-md flex-col items-center rounded-[1.75rem] px-6 pb-8 pt-7 text-center sm:px-10">
         <Icon3D name="shield" className="size-24" />
-        <h1 className="mt-3 text-balance text-[2rem]">Stickwell is for adults during the beta</h1>
+        <h1 className="mt-3 text-balance text-[2rem]">Mindpost is for adults during the beta</h1>
         <p className="mt-2 text-text-2">You need to be 18 or older to use it right now.</p>
         <Link href="/" className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
           Back to the home page
@@ -67,7 +67,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
 
       <div className="min-w-0">
         <div className="flex items-center justify-between">
-          <Link href="/" aria-label="Stickwell home" className="inline-flex h-10 items-center">
+          <Link href="/" aria-label="Mindpost home" className="inline-flex h-10 items-center">
             <Logo />
           </Link>
           <Art3D name="hero" eager className="-my-5 h-24 w-auto min-[24rem]:hidden" />
@@ -75,7 +75,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
         <Art3D name="hero" eager className="-ml-2 mt-3 hidden h-36 w-auto min-[24rem]:block sm:mt-4 sm:h-72 lg:hidden!" />
 
         <h1 className="mt-3 text-balance text-[2.25rem] sm:text-[3rem] lg:mt-5 xl:text-[3.25rem] tiny:mt-2 tiny:text-[2.5rem]">Study from your own notes.</h1>
-        <p className="mt-2 text-balance text-text-2 lg:text-[1.0625rem] tiny:text-[1rem]">Stickwell turns notes, files and lectures into study notes and quizzes.</p>
+        <p className="mt-2 text-balance text-text-2 lg:text-[1.0625rem] tiny:text-[1rem]">Mindpost turns notes, files and lectures into study notes and quizzes.</p>
 
         <div
           data-hue={3}

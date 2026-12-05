@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-/** The Android app opens straight into Stickwell (Home, or the age check the first time), not the website's landing page. */
+/** The Android app opens straight into Mindpost (Home, or the age check the first time), not the website's landing page. */
 export function AppStart() {
   const router = useRouter();
   useEffect(() => {

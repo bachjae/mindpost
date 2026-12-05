@@ -1,4 +1,4 @@
-// One way to run a Stickwell AI task on any model (Gemini on the server or with the student's own key,
+// One way to run a Mindpost AI task on any model (Gemini on the server or with the student's own key,
 // Ollama, the on-device model): the same instructions, JSON repair, checks and second tries everywhere.
 // A provider only has to answer one request: see Complete.
 import { z } from "zod";

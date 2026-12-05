@@ -11,13 +11,13 @@ export default function TermsPage() {
       updated="December 5, 2026"
       intro={
         <p>
-          <strong className="font-medium text-text">This is a beta draft.</strong> It will be reviewed by a lawyer before Stickwell charges money or shows ads. Until then, these are our plain-language
+          <strong className="font-medium text-text">This is a beta draft.</strong> It will be reviewed by a lawyer before Mindpost charges money or shows ads. Until then, these are our plain-language
           ground rules.
         </p>
       }
     >
       <LegalSection title="The beta">
-        <p>Stickwell is a free, independent beta project. It is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;, with no warranty of any kind. Things may break, change, or disappear.</p>
+        <p>Mindpost is a free, independent beta project. It is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;, with no warranty of any kind. Things may break, change, or disappear.</p>
       </LegalSection>
 
       <LegalSection title="Who can use it">
@@ -41,7 +41,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Your content">
-        <p>You own your notes. You give Stickwell only the permission needed to store and process them to run the service for you.</p>
+        <p>You own your notes. You give Mindpost only the permission needed to store and process them to run the service for you.</p>
       </LegalSection>
 
       <LegalSection title="AI can be wrong">
@@ -53,11 +53,11 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Limitation of liability">
-        <p>To the extent permitted by law, Stickwell and its maker are not liable for any losses or damages arising from your use of the beta, including lost data or incorrect AI output.</p>
+        <p>To the extent permitted by law, Mindpost and its maker are not liable for any losses or damages arising from your use of the beta, including lost data or incorrect AI output.</p>
       </LegalSection>
 
       <LegalSection title="Stopping">
-        <p>You can stop using Stickwell at any time and delete your data, including your whole account, from Settings.</p>
+        <p>You can stop using Mindpost at any time and delete your data, including your whole account, from Settings.</p>
       </LegalSection>
 
       <LegalSection title="Governing law">

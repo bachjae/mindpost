@@ -24,7 +24,7 @@ function Step({ n, done, title, body, action }: { n: number; done: boolean; titl
   );
 }
 
-/** In the Android app: the phone itself notices the distracting apps opening. No setup outside Stickwell. */
+/** In the Android app: the phone itself notices the distracting apps opening. No setup outside Mindpost. */
 export function AndroidGuard() {
   const toast = useToast();
   const { notebooks, profile } = useLinkly();
@@ -68,7 +68,7 @@ export function AndroidGuard() {
           Catch me when I open them
         </h3>
         <p className="ui text-[0.8125rem] text-text-2">
-          When you open {apps.length ? appList(apps) : "one of your apps"} and reviews are waiting, Stickwell comes up first. After that it leaves the app alone for 20 minutes.
+          When you open {apps.length ? appList(apps) : "one of your apps"} and reviews are waiting, Mindpost comes up first. After that it leaves the app alone for 20 minutes.
         </p>
       </div>
       <ol className="space-y-4">
@@ -76,7 +76,7 @@ export function AndroidGuard() {
           n={1}
           done={s.usageAccess}
           title="Allow usage access"
-          body="Lets Stickwell see which app is open. It never sees what you do inside it."
+          body="Lets Mindpost see which app is open. It never sees what you do inside it."
           action={
             <Button size="sm" variant="ink" onClick={() => nativeGuard.openUsageAccess()}>
               Open settings
@@ -97,7 +97,7 @@ export function AndroidGuard() {
         <Step
           n={3}
           done={s.overlay}
-          title="Let Stickwell come to the front (optional)"
+          title="Let Mindpost come to the front (optional)"
           body="With “Display over other apps”, your reviews open by themselves. Without it you get a notification to tap."
           action={
             <Button size="sm" variant="secondary" className="border border-ink bg-transparent" onClick={() => nativeGuard.openOverlay()}>

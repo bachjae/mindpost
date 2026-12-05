@@ -195,7 +195,7 @@ function Feed() {
               icon="cards"
               hue={4}
               title="Practice starts with your notes"
-              line="Add some and Stickwell turns them into cards and questions."
+              line="Add some and Mindpost turns them into cards and questions."
               actions={
                 <Link href="/new" className={pill}>
                   Add notes

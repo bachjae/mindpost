@@ -14,11 +14,11 @@ import { disablePush, enablePush, pushSupport, pushToken, testPush, type PushSup
 const MAX_APPS = 12;
 
 const SUPPORT_TEXT: Record<Exclude<PushSupport, "ok">, string> = {
-  "no-server": "Reminders aren't switched on for this Stickwell server yet.",
+  "no-server": "Reminders aren't switched on for this Mindpost server yet.",
   unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
-  "ios-install": "On iPhone, reminders only work from the Home Screen app: tap Share, then Add to Home Screen, then open Stickwell from there.",
-  denied: "Notifications are blocked for Stickwell. Allow them in your browser or phone settings, then try again.",
-  "android-app": "Timed reminders don't work inside the Android app yet. Open Stickwell in Chrome on this phone to turn them on there.",
+  "ios-install": "On iPhone, reminders only work from the Home Screen app: tap Share, then Add to Home Screen, then open Mindpost from there.",
+  denied: "Notifications are blocked for Mindpost. Allow them in your browser or phone settings, then try again.",
+  "android-app": "Timed reminders don't work inside the Android app yet. Open Mindpost in Chrome on this phone to turn them on there.",
 };
 
 const chip = "h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--track)] px-3.5 text-[0.875rem] transition-colors hover:bg-surface-3 aria-pressed:bg-primary aria-pressed:text-on-primary sm:px-4";
@@ -270,7 +270,7 @@ export function ScrollGuard() {
               {phone === "samsung" && (
                 <ol className="list-decimal space-y-1.5 pl-5 text-[0.9375rem]">
                   <li>
-                    Have the Stickwell app, or add Stickwell to your Home screen from the menu in Chrome or Samsung Internet (<strong>Add to Home screen</strong> or <strong>Install app</strong>).
+                    Have the Mindpost app, or add Mindpost to your Home screen from the menu in Chrome or Samsung Internet (<strong>Add to Home screen</strong> or <strong>Install app</strong>).
                   </li>
                   <li>
                     In <strong>Settings</strong>, open <strong>Modes and Routines</strong>, then <strong>Routines</strong>, and tap <strong>+</strong>.
@@ -279,7 +279,7 @@ export function ScrollGuard() {
                     Under <strong>If</strong>, choose <strong>App opened</strong> and pick {apps.length ? <strong>{appList(apps, 12)}</strong> : "your distracting apps"}.
                   </li>
                   <li>
-                    Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Stickwell</strong>. Save the routine.
+                    Under <strong>Then</strong>, choose <strong>Apps</strong>, then <strong>Open an app</strong>, and pick <strong>Mindpost</strong>. Save the routine.
                   </li>
                   <li>Opening one of those apps now brings up your reviews. Menu names differ a little between phones.</li>
                 </ol>

@@ -17,7 +17,7 @@ import { PopQuiz } from "./PopQuiz";
 import { PushSync } from "./PushSync";
 import { Spinner } from "./ui";
 
-/** The Stickwell mark and wordmark: a note that stays put. */
+/** The Mindpost mark and wordmark: a note that stays put. */
 export function Logo({ className, mark = false }: { className?: string; mark?: boolean }) {
   return (
     <span className={cn("ui inline-flex items-center gap-2 text-[1rem] font-semibold tracking-[-0.02em] text-text", className)}>
@@ -27,7 +27,7 @@ export function Logo({ className, mark = false }: { className?: string; mark?: b
         <path d="M24 18.2 18.2 24v-3.3a2.5 2.5 0 0 1 2.5-2.5Z" fill="#f58b4c" />
         <path d="M12 12.8h8M12 16.6h4.6" stroke="#1f3a2e" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      {!mark && <span>Stickwell</span>}
+      {!mark && <span>Mindpost</span>}
     </span>
   );
 }
@@ -185,7 +185,7 @@ export function AppShell({
       {!focus && (
         <aside className="plain ui fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-[1.5rem] frost p-3 lg:flex">
           <div className="flex h-11 shrink-0 items-center px-2">
-            <Link href="/home" aria-label="Stickwell home" className="inline-flex items-center">
+            <Link href="/home" aria-label="Mindpost home" className="inline-flex items-center">
               <Logo className="text-[1.125rem]" />
             </Link>
             <span className="ml-auto text-[0.8125rem] text-muted">Beta</span>
@@ -270,7 +270,7 @@ export function AppShell({
       {!focus && (
         <header className={cn("plain pointer-events-none sticky top-0 z-30 bg-transparent! lg:hidden", immersive && "hidden sm:block")}>
           <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pt-3 sm:px-6">
-            <Link href="/home" aria-label="Stickwell home" className="frost dock pointer-events-auto inline-flex size-12 shrink-0 items-center justify-center rounded-full">
+            <Link href="/home" aria-label="Mindpost home" className="frost dock pointer-events-auto inline-flex size-12 shrink-0 items-center justify-center rounded-full">
               <Logo mark />
             </Link>
             <nav aria-label="Main" className="ui frost dock pointer-events-auto hidden h-12 items-center gap-0.5 rounded-full px-1.5 sm:flex">

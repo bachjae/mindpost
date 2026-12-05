@@ -58,7 +58,7 @@ export default function HomePage() {
       <AppShell>
         <div className="sm:py-8">
           <h1 className="text-[clamp(1.875rem,8.3vw,2.5rem)] sm:text-[3.75rem]">What are you studying?</h1>
-          <p className="mt-2.5 max-w-lg text-[0.9375rem] leading-relaxed text-text-2 sm:mt-4 sm:text-[1.0625rem]">Stickwell writes the study notes, then quizzes you on them until they stick.</p>
+          <p className="mt-2.5 max-w-lg text-[0.9375rem] leading-relaxed text-text-2 sm:mt-4 sm:text-[1.0625rem]">Mindpost writes the study notes, then quizzes you on them until they stick.</p>
           <ul className="mt-5 grid gap-2.5 sm:mt-9 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {WAYS.map(({ art, title, body, href, hue }) => (
               <li key={title}>
@@ -96,9 +96,9 @@ export default function HomePage() {
             </span>{" "}
             <span className="hidden sm:inline-block">Ready to study?</span>
           </h1>
-          <Link href="/talk" aria-label="Ask Stickwell about your notes" title="Ask about your notes" className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
+          <Link href="/talk" aria-label="Ask Mindpost about your notes" title="Ask about your notes" className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
             <Icon3D name="spark" className="size-7" />
-            Ask Stickwell
+            Ask Mindpost
           </Link>
         </header>
 

@@ -24,9 +24,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Stickwell: study from your own notes", template: "%s · Stickwell" },
-  description: "Stickwell turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
-  applicationName: "Stickwell",
+  title: { default: "Mindpost: study from your own notes", template: "%s · Mindpost" },
+  description: "Mindpost turns your notes into clear study notes, then quizzes you a few minutes a day until they stick.",
+  applicationName: "Mindpost",
 };
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("linkly-theme");document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:"light"}catch(e){}`;

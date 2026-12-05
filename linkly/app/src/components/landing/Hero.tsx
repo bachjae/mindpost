@@ -17,7 +17,7 @@ export function Hero({ next }: { next: string }) {
           </h1>
         </div>
         <p className="text-text-2 hero-lead">
-          Stickwell turns notes, slides, recordings and YouTube videos into study guides and quick questions, then brings them back until they stick.
+          Mindpost turns notes, slides, recordings and YouTube videos into study guides and quick questions, then brings them back until they stick.
         </p>
         <Link href="/home" className="inline-flex items-center justify-center rounded-full bg-primary font-medium text-on-primary transition-colors hover:bg-primary-hover hero-start">
           Start with your notes
