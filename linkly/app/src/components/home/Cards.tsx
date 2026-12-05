@@ -123,11 +123,11 @@ export function NotebookCard({
         data-hue={hue}
         className={cn(
           "lens flex h-full items-center gap-3 rounded-[1.5rem] py-2.5 pl-3 pr-4 text-left [--d:10rem]! [--x:3rem]! [--y:50%]! sm:gap-3.5",
-          roomy && "sm:min-h-38 xl:min-h-[max(9.5rem,17svh)] sm:gap-5 sm:pl-5 sm:[--d:14rem]! sm:[--x:5.5rem]!",
+          roomy && "sm:min-h-32 sm:gap-5 sm:pl-6 sm:[--d:14rem]! sm:[--x:5.5rem]!",
           className,
         )}
       >
-        <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-30")} />
+        <Art3D name={art} eager className={cn("relative size-18 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105", roomy && "sm:size-22")} />
         <span className="relative min-w-0 flex-1">
           <span className={cn("serif line-clamp-2 [overflow-wrap:anywhere] text-[1.1875rem] leading-[1.15] tracking-[-0.02em]", roomy && "sm:text-[1.5rem]")}>{title}</span>
           <span className={cn("mt-0.5 line-clamp-1 text-[0.8125rem] text-text-2", roomy && "sm:text-[0.875rem]")}>{sub}</span>
