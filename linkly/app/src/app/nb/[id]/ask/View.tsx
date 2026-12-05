@@ -25,7 +25,7 @@ import { cn, isLowEffort, uid } from "@/lib/util";
 
 const MODES: { id: ChatMode; name: string; label: string; title: string; sub: string; placeholder: string }[] = [
   { id: "explain", name: "Explain", label: "Explain it to me", title: "Ask anything", sub: "Answers come from your own notes.", placeholder: "Ask Memo about your notes" },
-  { id: "guide", name: "Guide", label: "Guide me, don't tell me", title: "Work it out", sub: "Hints and questions. The answer comes only when you need it.", placeholder: "Ask Memo about your notes" },
+  { id: "guide", name: "Guide", label: "Guide me, don’t tell me", title: "Work it out", sub: "Hints and questions. The answer comes only when you need it.", placeholder: "Ask Memo about your notes" },
   { id: "drill", name: "Drill", label: "Drill me", title: "Test what you know", sub: "Questions that push back until you can say why.", placeholder: "Answer, or name a topic" },
   { id: "challenge", name: "Challenge", label: "Challenge me", title: "Defend it", sub: "Bring a claim or a plan. Every weak point gets a question.", placeholder: "State your claim or plan" },
 ];
@@ -240,7 +240,7 @@ function TalkInner() {
       setAttempts(0);
       updateNotebook(nb.id, (n) => ({ ...addRecap(n, r), talk: all.slice(-40) }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't wrap that up. Please try again.");
+      setError(e instanceof Error ? e.message : "Couldn’t wrap that up. Please try again.");
     } finally {
       setWrapping(false);
     }

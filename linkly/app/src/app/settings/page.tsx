@@ -98,7 +98,7 @@ export default function SettingsPage() {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full navigation prevents AppShell onboarding redirect race
       window.location.assign("/");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't delete your data. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t delete your data. Try again.", "bad");
       setDeleting(false);
     }
   }
@@ -244,7 +244,7 @@ export default function SettingsPage() {
                     value={profile.dictation ?? "whisper"}
                     options={[
                       ["whisper", "On this device"],
-                      ["browser", "Browser's built-in"],
+                      ["browser", "Browser’s built-in"],
                     ]}
                     onChange={(v) => updateProfile((p) => ({ ...p, dictation: v }))}
                   />

@@ -34,7 +34,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
   async function create() {
     const sb = getSupabase();
     if (!sb || !nb) {
-      setError("Sharing isn't available right now.");
+      setError("Sharing isn’t available right now.");
       return;
     }
     setBusy(true);
@@ -53,7 +53,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Couldn't copy. Select the link and copy it manually.");
+      setError("Couldn’t copy. Select the link and copy it manually.");
     }
   }
 

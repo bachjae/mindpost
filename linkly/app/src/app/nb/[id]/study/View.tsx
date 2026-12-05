@@ -491,7 +491,7 @@ function Flashcards({ nb }: { nb: Notebook }) {
       });
       toast(added > 0 ? `${added} new ${added === 1 ? "card" : "cards"} from your notes.` : "No new cards: these notes are already covered.");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't make cards. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t make cards. Try again.", "bad");
     } finally {
       setMaking(false);
     }
@@ -536,7 +536,7 @@ function Quiz({ nb }: { nb: Notebook }) {
       });
       toast(added > 0 ? `${added} new ${added === 1 ? "question" : "questions"} from your notes.` : "No new questions: these notes are already covered.");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't write questions. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t write questions. Try again.", "bad");
     } finally {
       setMaking(false);
     }

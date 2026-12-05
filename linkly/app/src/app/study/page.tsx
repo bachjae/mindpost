@@ -98,8 +98,12 @@ function WeekChart({ profile, className }: { profile: Profile; className?: strin
             <span aria-hidden className={cn("h-4 leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}>
               {n > 0 && n}
             </span>
-            <span aria-hidden className="relative w-full max-w-7 flex-1 overflow-hidden rounded-full bg-[var(--track)]">
-              {n > 0 && <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />}
+            <span aria-hidden className="relative w-full max-w-7 flex-1">
+              {n > 0 ? (
+                <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />
+              ) : (
+                <span className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-[var(--track)]" />
+              )}
             </span>
             <span aria-hidden className={cn(k === today ? "font-semibold text-text" : "text-text-2")}>
               {date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
@@ -135,7 +139,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
           </button>
         )}
       </div>
-      <ul className={cn("relative mt-2 flex flex-1 flex-col justify-center divide-y divide-border", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
+      <ul className={cn("relative mt-2 flex flex-col divide-y divide-border", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
         {(all ? rows : rows.slice(0, FIRST)).map(({ nb, waiting }) => {
           const pct = Math.round(knownShare(nb) * 100);
           return (
@@ -154,6 +158,7 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
                 >
                   <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
                 </span>
+                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct ? `${pct}% known` : "Just started", /shaky/.test(standing(nb)) && standing(nb)].filter(Boolean).join(" · ")}</span>
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}

@@ -295,7 +295,7 @@ export function RecallCard({
       const answerText = out.reveal ? `${out.reveal.answer} ${out.reveal.explanation}`.trim() : verdict === "correct" ? (out.sources[0] ? `“${out.sources[0]}”` : "") : fallbackAnswer();
       setMarked({
         verdict,
-        feedback: gaveUp ? "No problem. Read the answer, then you'll see this one again soon." : out.feedback,
+        feedback: gaveUp ? "No problem. Read the answer, then you’ll see this one again soon." : out.feedback,
         answer: answerText,
         sources: out.sources,
         outsideNotes: out.outsideNotes,
@@ -304,7 +304,7 @@ export function RecallCard({
     } catch {
       setMarked({
         verdict: "incorrect",
-        feedback: "Couldn't mark this one. Compare your answer with the notes.",
+        feedback: "Couldn’t mark this one. Compare your answer with the notes.",
         answer: fallbackAnswer(),
         sources: [],
         outsideNotes: false,
@@ -319,7 +319,7 @@ export function RecallCard({
     updateNotebook(nbId, (cur) => removeLink(cur, mapId, linkId));
     setMarked({
       verdict: "correct",
-      feedback: "Taken out of this notebook. It won't be asked again.",
+      feedback: "Taken out of this notebook. It won’t be asked again.",
       answer: "",
       sources: [],
       outsideNotes: false,
@@ -404,7 +404,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onSkip }: { nbId: 
     } catch {
       setMarked({
         verdict: "incorrect",
-        feedback: "Couldn't mark this one. Compare your answer with the correction.",
+        feedback: "Couldn’t mark this one. Compare your answer with the correction.",
         answer: frozen.correction,
         sources: [],
         outsideNotes: false,

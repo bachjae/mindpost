@@ -191,7 +191,7 @@ function Composer() {
         } else if (file.type.startsWith("image/")) {
           start("image", "Reading the photo");
           const b64 = await downscaleToJpeg(file).catch(() => {
-            throw new Error("That image couldn't be opened. Try a JPG or PNG.");
+            throw new Error("That image couldn’t be opened. Try a JPG or PNG.");
           });
           // The AI reads handwriting best; without it (no key, offline), the device reads the print itself.
           let t = "";
@@ -215,10 +215,10 @@ function Composer() {
           patch(id, { kind: data.kind, status: "done", note: `${data.text.split(/\s+/).length.toLocaleString()} words` });
         } else {
           start("text", "");
-          throw new Error("That kind of file isn't supported. Try a PDF, PowerPoint, Word file, a recording or a photo.");
+          throw new Error("That kind of file isn’t supported. Try a PDF, PowerPoint, Word file, a recording or a photo.");
         }
       } catch (e) {
-        fail(e, "That file couldn't be read.");
+        fail(e, "That file couldn’t be read.");
       }
     },
     [append, patch, profile.speechModel],
@@ -319,7 +319,7 @@ function Composer() {
             profile.level,
           );
         }
-        if (out.guide.trim().length < MIN_CHARS) throw new Error("Couldn't write notes from that. Try adding a bit more detail.");
+        if (out.guide.trim().length < MIN_CHARS) throw new Error("Couldn’t write notes from that. Try adding a bit more detail.");
         setBuild({ steps, at: 2 });
         const videos = files.filter((f) => f.kind === "youtube" && f.status === "done");
         const videoName = videos.length === 1 && videos[0].name !== "YouTube video" ? videos[0].name : "";

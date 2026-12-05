@@ -14,11 +14,11 @@ import { disablePush, enablePush, pushSupport, pushToken, testPush, type PushSup
 const MAX_APPS = 12;
 
 const SUPPORT_TEXT: Record<Exclude<PushSupport, "ok">, string> = {
-  "no-server": "Reminders aren't switched on for this Mindpost server yet.",
-  unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
+  "no-server": "Reminders aren’t switched on for this Mindpost server yet.",
+  unsupported: "This browser can’t show reminders. Try Chrome, Edge, Firefox or Safari.",
   "ios-install": "On iPhone, reminders only work from the Home Screen app: tap Share, then Add to Home Screen, then open Mindpost from there.",
   denied: "Notifications are blocked for Mindpost. Allow them in your browser or phone settings, then try again.",
-  "android-app": "Timed reminders don't work inside the Android app yet. Open Mindpost in Chrome on this phone to turn them on there.",
+  "android-app": "Timed reminders don’t work inside the Android app yet. Open Mindpost in Chrome on this phone to turn them on there.",
 };
 
 const chip =
@@ -87,7 +87,7 @@ export function ScrollGuard() {
       const code = e instanceof Error ? e.message : "";
       const s = pushSupport();
       setSupport(s);
-      toast(code === "denied" ? SUPPORT_TEXT.denied : s !== "ok" ? SUPPORT_TEXT[s] : code || "Couldn't turn on reminders.", "bad");
+      toast(code === "denied" ? SUPPORT_TEXT.denied : s !== "ok" ? SUPPORT_TEXT[s] : code || "Couldn’t turn on reminders.", "bad");
     } finally {
       setBusy(false);
     }
@@ -100,7 +100,7 @@ export function ScrollGuard() {
       setOn(false);
       toast("Reminders are off for this device.");
     } catch {
-      toast("Couldn't turn reminders off. Try again.", "bad");
+      toast("Couldn’t turn reminders off. Try again.", "bad");
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,7 @@ export function ScrollGuard() {
       await testPush();
       toast("Sent! It should pop up in a few seconds.", "good");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't send a test.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t send a test.", "bad");
     } finally {
       setBusy(false);
     }
@@ -125,7 +125,7 @@ export function ScrollGuard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast("Couldn't copy. Press and hold the link to copy it.", "bad");
+      toast("Couldn’t copy. Press and hold the link to copy it.", "bad");
     }
   };
 

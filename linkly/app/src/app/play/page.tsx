@@ -13,7 +13,7 @@ import { fx } from "@/lib/fx";
 import { maskTerm, typable } from "@/lib/pop";
 import { SessionBar } from "@/components/study/SessionBar";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { asSentence, cn, recordStudy } from "@/lib/util";
+import { asSentence, cn, recordStudy, typeset } from "@/lib/util";
 
 /** The clock, read in handlers and timers only (never while rendering). */
 const nowMs = () => Date.now();
@@ -39,7 +39,15 @@ const shuffled = <T,>(xs: T[], rand: () => number) => {
   return a;
 };
 
-const short = (t: string, n = 110) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t);
+/** A long meaning is cut where a clause ends, so the tile still reads as a whole sentence; failing that, at a word. */
+const short = (t: string, n = 110) => {
+  if (t.length <= n) return t;
+  const cut = [...t.slice(0, n).matchAll(/,\s|\s(?:from|which|that|through|so|because|when|while)\s/g)]
+    .map((m) => m.index)
+    .filter((i) => i >= 40)
+    .pop();
+  return cut ? `${t.slice(0, cut).replace(/[\s,;:]+$/, "")}.` : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`;
+};
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 function Game() {
@@ -58,8 +66,8 @@ function Game() {
     const picked = shuffled(pool, rand).slice(0, PAIRS);
     return shuffled(
       picked.flatMap((p) => [
-        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: p.term, full: p.term },
-        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: asSentence(short(p.meaning)), full: asSentence(p.meaning) },
+        { id: `${p.id}-t`, pair: p.id, side: "term" as const, text: typeset(p.term), full: typeset(p.term) },
+        { id: `${p.id}-m`, pair: p.id, side: "meaning" as const, text: typeset(asSentence(short(p.meaning))), full: typeset(asSentence(p.meaning)) },
       ]),
       rand,
     );

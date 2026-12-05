@@ -1359,12 +1359,22 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
     const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
     if (m && !/\b(is|are|was|were|that|which|who|has|have)\b/i.test(m[1])) checks.push(`Q: What does ${inSentence(m[1], text)} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
   }
+  // Notes with their own headings are summed up by those headings, so the line names every part, not just the defined terms.
+  const named = structured
+    ? sections
+        .filter((s) => s.lines.length)
+        .map((s) => s.heading)
+        .filter((h): h is string => !!h && !/^Part \d+$/.test(h) && h !== input.title)
+    : [];
+  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : t.replace(/^\w/, (c) => c.toLowerCase()));
   const guide = [
-    terms.length >= 3
-      ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.replace(/^\w/, (c) => c.toLowerCase()))), ...(terms.length > 6 ? ["more"] : [])])}.`
-      : firstSentence
-        ? `> **In short:** ${end(firstSentence)}`
-        : "",
+    named.length > terms.length && named.length >= 3
+      ? `> **In short:** These notes cover ${listOf(named.length <= 5 ? named.map(lower) : [...named.slice(0, 4).map(lower), `${named.length - 4} more topics`])}.`
+      : terms.length >= 3
+        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.replace(/^\w/, (c) => c.toLowerCase()))), ...(terms.length > 6 ? ["more"] : [])])}.`
+        : firstSentence
+          ? `> **In short:** ${end(firstSentence)}`
+          : "",
     body,
     terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "",
     checks.length ? `## Check yourself\n${checks.join("\n\n")}` : "",

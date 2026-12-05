@@ -49,7 +49,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
                 ? `You've met today's limit for new material, which keeps tomorrow's reviews short. ${next ? `The next review comes due ${dueText(next.toISOString())}.` : ""}`
                 : next
                   ? `The next review comes due ${dueText(next.toISOString())}.`
-                  : "Add notes, or connect ideas in a notebook, and they'll show up here."
+                  : "Add notes, or connect ideas in a notebook, and they’ll show up here."
           }
           actions={
             scope.length === 0 ? (
@@ -88,7 +88,7 @@ function Run({ nbId, mapId, more, onAgain }: { nbId?: string; mapId?: string; mo
           icon={share >= 0.7 ? "trophy" : "medal"}
           hue={share >= 0.7 ? 2 : 3}
           celebrate={share >= 0.7}
-          title={left === 0 && !nbId ? "Today's goal is done" : stats.done && stats.correct === stats.done ? "A clean sheet" : share >= 0.7 ? "Strong work" : "Every miss is a lesson"}
+          title={left === 0 && !nbId ? "Today’s goal is done" : stats.done && stats.correct === stats.done ? "A clean sheet" : share >= 0.7 ? "Strong work" : "Every miss is a lesson"}
           line={`${stats.correct} of ${stats.done} right.${next && !left ? ` Next review ${dueText(next.toISOString())}.` : ""}`}
           actions={
             <>

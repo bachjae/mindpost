@@ -95,3 +95,28 @@ describe("Notes pasted as markdown, without AI", () => {
     expect(fronts.some((q) => /in short/i.test(q))).toBe(false);
   });
 });
+
+describe("in short line", () => {
+  it("names the notes' own headings when there are more of them than defined terms", async () => {
+    const source = [
+      "Cell biology",
+      "",
+      "The nucleus",
+      "The nucleus stores DNA.",
+      "",
+      "Chloroplasts",
+      "Chloroplasts carry out photosynthesis.",
+      "",
+      "Lysosomes",
+      "Lysosomes break down waste.",
+      "",
+      "Osmosis",
+      "Osmosis is the diffusion of water across a membrane.",
+      "",
+      "Ribosomes",
+      "Ribosomes make proteins.",
+    ].join("\n");
+    const n = (await runMock("notes", TASKS.notes.in.parse({ source, kind: "notes", title: "Cell biology" }))) as TaskOut<"notes">;
+    expect(n.guide).toContain("These notes cover the nucleus, chloroplasts, lysosomes, osmosis and ribosomes.");
+  });
+});

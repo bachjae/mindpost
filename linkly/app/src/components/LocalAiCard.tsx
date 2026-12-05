@@ -37,7 +37,7 @@ export function LocalAiCard({ open, onToggle }: { open: boolean; onToggle: () =>
       setOn(true);
       toast("The on-device AI is ready. Your AI features now run on this device.", "good");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't start the AI.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t start the AI.", "bad");
     }
   };
 

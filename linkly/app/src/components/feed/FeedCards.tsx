@@ -87,7 +87,7 @@ function GradeDock({ flipped, done, onAgain, onEasy, onGood }: { flipped: boolea
   const disabled = !flipped || done;
   return (
     <div className={cn("mt-4 grid shrink-0 grid-cols-3 gap-2.5 transition-opacity low:mt-3", !flipped && "invisible opacity-0")}>
-      <button type="button" aria-label="Didn't know it" title="Left arrow" disabled={disabled} onClick={onAgain} className={cn(grade, "text-miss-text!")}>
+      <button type="button" aria-label="Didn’t know it" title="Left arrow" disabled={disabled} onClick={onAgain} className={cn(grade, "text-miss-text!")}>
         <X aria-hidden className="size-4" weight="bold" />
         <span aria-hidden>Again</span>
       </button>

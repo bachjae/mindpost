@@ -75,12 +75,12 @@ export function asSentence(s: string): string {
   return /^[a-z]+(\s+\S+){2,}/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-/** A question as shown: curly quotes and apostrophes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
 /** Typeset plain text for reading: curly apostrophes and curly double quotes. */
 export function typeset(s: string): string {
   return s.replace(/(\w)'(\w)/g, "$1’$2").replace(/"([^"\n]+)"/g, "“$1”");
 }
 
+/** A question as shown: curly quotes and apostrophes, and a quoted meaning that starts with a capital. Saved questions keep their old wording. */
 export function tidyQuestion(q: string): string {
   const curly = typeset;
   const m = q.match(/^Which term means:?\s*["“](.+)["”]\?$/);

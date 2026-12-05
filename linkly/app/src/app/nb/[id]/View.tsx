@@ -83,7 +83,7 @@ export default function NotebookPage() {
         pending: queue(cur, cur.quiz?.length ? [] : ["quiz"]),
       }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't write the notes. Try again.", "bad");
+      toast(e instanceof Error ? e.message : "Couldn’t write the notes. Try again.", "bad");
     } finally {
       setBusy(null);
       setPart("");

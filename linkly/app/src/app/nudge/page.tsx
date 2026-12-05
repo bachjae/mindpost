@@ -56,7 +56,7 @@ function Nudge() {
     something ? 4 : 1,
     something ? "clock" : "cap",
     app ? `Before ${app}…` : "Before you scroll",
-    something ? `${n} ${total ? (n === 1 ? "review is" : "reviews are") : n === 1 ? "connection is" : "connections are"} waiting` : "You're all caught up",
+    something ? `${n} ${total ? (n === 1 ? "review is" : "reviews are") : n === 1 ? "connection is" : "connections are"} waiting` : "You’re all caught up",
     something
       ? `Five minutes now${streak > 0 ? ` keeps your ${streak}-day streak going` : ""}, then ${app ? `${app} is all yours` : "you\u2019re free"}.`
       : `Nothing is due. ${app ? `Go and enjoy ${app}.` : "Enjoy the break."}`,

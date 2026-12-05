@@ -66,7 +66,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
         setPhase("taking");
       })
       .catch((e) => {
-        setError(e instanceof Error ? e.message : "Couldn't write the paper. Try again.");
+        setError(e instanceof Error ? e.message : "Couldn’t write the paper. Try again.");
         setPhase("error");
       });
   }, [nb, count, profile]);
@@ -94,7 +94,7 @@ function Paper({ nbId, count, onAgain }: { nbId: string; count: number; onAgain:
           if (r) out[i] = { score: r.score >= 0.75 ? 1 : r.score >= 0.25 ? 0.5 : 0, feedback: r.feedback };
         });
       } catch {
-        written.forEach(({ i }) => (out[i] = { score: 0, feedback: "Couldn't be marked automatically. Compare it with the answer below." }));
+        written.forEach(({ i }) => (out[i] = { score: 0, feedback: "Couldn’t be marked automatically. Compare it with the answer below." }));
       }
     }
     const score = out.reduce((n, m) => n + m.score, 0);
