@@ -107,8 +107,9 @@ export function buildFeed(notebooks: Notebook[], profile: Pick<Profile, "dailyNe
 
   // Due: most forgotten first within each kind.
   const dueL = dueLinks(notebooks, now).flatMap((d) => (d.kind === "link" ? [link(d, false)] : []));
-  const dueC = byMemory("card", notebooks.flatMap((nb) => dueCards(nb, now).map((x) => ({ nb, x }))));
-  const dueQ = byMemory("quiz", notebooks.flatMap((nb) => dueQuiz(nb, now).map((x) => ({ nb, x }))));
+  // Notebooks take turns, so one big subject doesn't fill the first stretch (mixing subjects helps them stick).
+  const dueC = interleave(...notebooks.map((nb) => byMemory("card", dueCards(nb, now).map((x) => ({ nb, x })))));
+  const dueQ = interleave(...notebooks.map((nb) => byMemory("quiz", dueQuiz(nb, now).map((x) => ({ nb, x })))));
   // New: a few of each per notebook per sitting, the notebooks taking turns.
   const freshL = newLinks(notebooks, now).slice(0, Math.max(5, profile.dailyNew ?? 10)).flatMap((d) => (d.kind === "link" ? [link(d, true)] : []));
   const freshC = interleave(...notebooks.map((nb) => newCards(nb).slice(0, NEW_CARDS_PER_SESSION).map((x): Entry => ({ type: "card", nbId: nb.id, id: x.id, fresh: true }))));

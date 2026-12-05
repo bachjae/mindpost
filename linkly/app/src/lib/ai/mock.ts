@@ -1090,8 +1090,8 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     if (m && !LABEL.test(m[1].trim())) add(`What is ${askAbout(m[1], input.notes)}?`, m[2].trim());
   }
   for (const sn of sentences(input.notes)) {
-    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m) add(`What does ${m[1].replace(/^the\s+/i, "").trim()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`, sn);
+    const q = causeQuestion(sn);
+    if (q) add(q, sn);
   }
   if (!cards.length) {
     for (const sn of sentences(input.notes).filter((x) => x.split(/\s+/).length >= 6).slice(0, count)) add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
@@ -1272,8 +1272,8 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   const checks: string[] = [];
   for (const sn of sentences(text)) {
     if (checks.length >= 6) break;
-    const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
-    if (m) checks.push(`Q: What does ${m[1].replace(/^the\s+/i, "").trim().toLowerCase()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
+    const q = causeQuestion(sn, true);
+    if (q) checks.push(`Q: ${q}\nA: ${end(sn)}`);
   }
   const guide = [
     terms.length >= 3 ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())), ...(terms.length > 6 ? ["more"] : [])])}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
@@ -1330,6 +1330,18 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
   }
   if (!out.length) out.push({ question: `What are these notes about?`, options: [input.title || "This topic", "Something else"], answer: 0, why: sentences(input.notes)[0] ?? "" });
   return { questions: out };
+}
+
+/**
+ * "X causes Y." as "What does X cause?". Only when X is a plain thing: "The mitochondrion is the organelle
+ * that produces ATP" has a clause for a subject and would come out as nonsense.
+ */
+function causeQuestion(sn: string, lower = false): string | null {
+  const m = sn.match(/^(.{3,60}?)\s+(causes|leads to|produces|increases|decreases|requires)\s+(.{3,80})$/i);
+  if (!m) return null;
+  const subject = m[1].replace(/^the\s+/i, "").trim();
+  if (/\b(is|are|was|were|be|been|that|which|who|when|where|because|if)\b/i.test(subject) || subject.split(/\s+/).length > 5) return null;
+  return `What does ${lower ? subject.toLowerCase() : subject} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?`;
 }
 
 export async function runMock<T extends Task>(task: T, input: TaskIn<T>): Promise<TaskOut<T>> {
