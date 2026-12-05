@@ -322,7 +322,9 @@ function grade(input: TaskIn<"grade">): TaskOut<"grade"> {
       followUp: "",
       reveal: {
         answer: hintSentence || reference.trim() || "Check your notes for this link.",
-        explanation: input.link ? `So ${inSentence(input.link.source.label, input.notes)} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)} because of this.` : (input.myth?.correction ?? ""),
+        explanation: input.link
+          ? `So ${inSentence(input.link.source.label, input.notes)} ${verb(input.link.type)} ${inSentence(input.link.target.label, input.notes)} because of this.`
+          : (input.myth?.correction ?? ""),
         checkQuestion: "Now say it back in your own words: why does this link hold?",
       },
       misconception,
@@ -1389,7 +1391,7 @@ function quiz(input: TaskIn<"quiz">): TaskOut<"quiz"> {
     const w = (sn.match(/[A-Za-z]{6,}/g) ?? []).find((x) => subject.includes(x.toLowerCase()));
     // Not a heading, not the overview line that only lists what the notes cover, and not a word said twice in it.
     if (w && sn.toLowerCase().split(w.toLowerCase()).length > 2) continue;
-    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover/i.test(sn)) continue;
+    if (!w || len < 6 || len > 28 || !/[.!?]$/.test(sn) || /^these notes cover\b/i.test(sn) || /^[^:]{1,40}:\s/.test(sn)) continue;
     const at = subject.indexOf(w.toLowerCase());
     add(`Fill the gap: "${sn.replace(w, "____")}"`, w.toLowerCase(), [...subject.slice(at + 1), ...subject.slice(0, Math.max(0, at))], sn);
   }

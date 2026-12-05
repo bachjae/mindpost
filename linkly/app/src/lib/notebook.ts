@@ -89,6 +89,9 @@ export const garbledFront = (front: string) => /^What does (?:\S+\s){1,3}(?:is|a
 export function normalizeNotebook(nb: Notebook): Notebook {
   let out = nb;
   if (out.flashcards?.some((c) => garbledFront(c.front))) out = { ...out, flashcards: out.flashcards.filter((c) => !garbledFront(c.front)) };
+  // Gap-fills cut from the overview line ("These notes cover ____, …") or a "Term: meaning" line ask nothing new.
+  const weakGap = (q: string) => /^Fill the gap: ["“](these notes cover|____:)/i.test(q);
+  if (out.quiz?.some((q) => weakGap(q.question))) out = { ...out, quiz: out.quiz.filter((q) => !weakGap(q.question)) };
   if (!out.maps.some((m) => m.suggestions?.length)) return out;
   return { ...out, maps: out.maps.map((m) => (m.suggestions?.length ? withGhostLinks(m, m.suggestions) : m)) };
 }

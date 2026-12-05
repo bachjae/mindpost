@@ -7,7 +7,7 @@ import { Icon3D } from "@/components/Icon3D";
 import { artFor } from "@/components/NotebookArt";
 import type { FeedCard } from "@/lib/feed";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { asSentence, cn } from "@/lib/util";
+import { asSentence, cn, typeset } from "@/lib/util";
 import { QuickQuestion } from "../practice/QuickQuestion";
 import { Confetti, OptionBody, optionClass, pill, Tally, textButton, type OptionState } from "../practice/Stage";
 import { Swipeable, type SwipeDir } from "./Swipeable";
@@ -75,7 +75,8 @@ function Frame({ card, ask, children, rail = true }: { card: FeedCard; ask?: str
 
 const face = "lens flex h-[min(24rem,52dvh)] w-full flex-col rounded-[2rem] p-6 text-left sm:h-[min(26rem,58dvh)] sm:p-9";
 /** Serif, and smaller the more there is of it. */
-const said = (t: string, small = false) => cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
+const said = (t: string, small = false) =>
+  cn("serif block leading-[1.2]", small || t.length > 160 ? "text-[1.375rem]" : t.length > 90 ? "text-[1.5rem] sm:text-[1.75rem]" : "text-[1.75rem] sm:text-[2.125rem]");
 
 const grade = "ui tile-duo flex h-13 items-center justify-center gap-2 rounded-full! px-3 text-[0.9375rem] font-medium disabled:pointer-events-none";
 
@@ -169,21 +170,14 @@ function TwoSided({
   return (
     <Frame card={card}>
       <Swipeable enabled={flipped && !done} onSwipe={(d) => give(d === "right" ? "good" : "again")} left="Again" right="Knew it" controlRef={fling} className="min-h-0">
-        <button
-          type="button"
-          onClick={() => setFlipped(true)}
-          aria-label={flipped ? shownLabel : "Show the answer"}
-          data-hue={nb ? hueFor(nb) : 0}
-          className={face}
-          data-testid={rest["data-testid"]}
-        >
+        <button type="button" onClick={() => setFlipped(true)} aria-label={flipped ? shownLabel : "Show the answer"} data-hue={nb ? hueFor(nb) : 0} className={face} data-testid={rest["data-testid"]}>
           {/* The glass itself can't scroll (its glow hangs over the edge), so a long answer scrolls inside it. */}
           <span className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
-            <span className={cn(said(front, flipped), !flipped && "my-auto")}>{front}</span>
+            <span className={cn(said(front, flipped), !flipped && "my-auto")}>{typeset(front)}</span>
             {flipped && (
               <span className="animate-rise mt-5 block border-t border-border pt-5">
                 <span className="ui block text-[0.875rem] text-text-2">{backLabel}</span>
-                <span className="mt-1.5 block text-[1.0625rem] leading-relaxed">{asSentence(back)}</span>
+                <span className="mt-1.5 block text-[1.0625rem] leading-relaxed">{typeset(asSentence(back))}</span>
               </span>
             )}
           </span>
@@ -227,14 +221,14 @@ export function TrueFalseCard({ card, active, onGrade, onNext }: CardProps & { c
         <>
           <Swipeable enabled onSwipe={(d) => choose(d === "right")} left="False" right="True" controlRef={fling} className="min-h-0">
             <div data-hue={2} className={face}>
-              <p className={cn(said(card.statement), "my-auto")}>{card.statement}</p>
+              <p className={cn(said(card.statement), "my-auto")}>{typeset(card.statement)}</p>
             </div>
           </Swipeable>
           <TwoWays left="False" right="True" onLeft={() => fling.current?.("left")} onRight={() => fling.current?.("right")} />
         </>
       ) : (
         <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={2}>
-          <p className={said(card.statement, true)}>{card.statement}</p>
+          <p className={said(card.statement, true)}>{typeset(card.statement)}</p>
           <p className="ui mt-2 text-[0.9375rem] text-text-2">
             You said {answer ? "true" : "false"}. It is {card.truth ? "true" : "false"}.
           </p>
@@ -259,13 +253,13 @@ export function WhichCard({ card, onAnswer, onNext }: CardProps & { card: Extrac
   return (
     <Frame card={card} ask="Which idea is this?">
       <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={3}>
-        <p className={said(card.description)}>{card.description}</p>
+        <p className={said(card.description)}>{typeset(card.description)}</p>
         <div className="mt-6 grid gap-2 sm:grid-cols-2 low:mt-4">
           {card.options.map((o) => {
             const state: OptionState = !picked ? "idle" : o === card.answer ? "right" : o === picked ? "wrong" : "dim";
             return (
               <button key={o} type="button" onClick={() => pick(o)} data-state={state} className={optionClass(state, "min-h-12 px-4 py-2.5 text-[0.9375rem]")}>
-                <OptionBody state={state}>{o}</OptionBody>
+                <OptionBody state={state}>{typeset(o)}</OptionBody>
               </button>
             );
           })}
@@ -292,14 +286,14 @@ export function MythCard({ card, active, onAnswer, onNext }: CardProps & { card:
         <>
           <Swipeable enabled onSwipe={choose} left="Myth" right="Fact" controlRef={fling} className="min-h-0">
             <div data-hue={5} className={face}>
-              <p className={cn(said(card.statement), "my-auto")}>&ldquo;{card.statement}&rdquo;</p>
+              <p className={cn(said(card.statement), "my-auto")}>&ldquo;{typeset(card.statement)}&rdquo;</p>
             </div>
           </Swipeable>
           <TwoWays left="Myth" right="Fact" onLeft={() => fling.current?.("left")} onRight={() => fling.current?.("right")} />
         </>
       ) : (
         <div className="lens rounded-[2rem] p-6 sm:p-9" data-hue={5}>
-          <p className={cn(said(card.statement, true), "text-muted line-through decoration-1")}>&ldquo;{card.statement}&rdquo;</p>
+          <p className={cn(said(card.statement, true), "text-muted line-through decoration-1")}>&ldquo;{typeset(card.statement)}&rdquo;</p>
           <Verdict right={answer === "myth"} onNext={onNext}>
             {card.correction}
           </Verdict>
@@ -314,7 +308,7 @@ export function FactCard({ card, onNext }: CardProps & { card: Extract<FeedCard,
   return (
     <Frame card={card}>
       <div className={face} data-hue={1}>
-        <p className={cn(said(card.text), "my-auto")}>&ldquo;{card.text}&rdquo;</p>
+        <p className={cn(said(card.text), "my-auto")}>&ldquo;{typeset(card.text)}&rdquo;</p>
         <NextButton onNext={onNext} />
       </div>
     </Frame>

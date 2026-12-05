@@ -176,6 +176,6 @@ export function termQuestions(terms: { term: string; def: string }[], max = 6): 
       const o = distinct[(i + k) % distinct.length];
       if (o !== t && !wrong.includes(o)) wrong.push(o);
     }
-    return { question: `What does “${t.term.trim()}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
+    return { question: `What does “${t.term.trim().replace(/^(the|an?) (?=[a-z])/i, "")}” mean?`, options: [short(t), ...wrong.map(short)], answer: 0, why: `${t.term.trim()}: ${t.def.trim()}` };
   });
 }
