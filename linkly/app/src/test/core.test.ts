@@ -324,6 +324,15 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(TASKS.grade.out.safeParse(reveal).success).toBe(true);
   });
 
+  it("doesn't make a key term from a plain statement", async () => {
+    const source = `Evaporation: the sun heats water and turns it into vapor.\nClouds are carried by wind across the sky.\nTranspiration is when plants release water vapor.\nPrecipitation is water falling as rain or snow.`;
+    const out = await runMock("notes", { source, kind: "notes", title: "" } as never);
+    const terms = out.guide.split("## Key terms")[1] ?? "";
+    expect(terms).toContain("**Transpiration**");
+    expect(terms).toContain("**Precipitation**");
+    expect(terms).not.toContain("**Clouds**");
+  });
+
   it("doesn't mark bare keywords or nonsense as right", async () => {
     const link = { source: { label: "Evaporation", description: "the sun heats water, turning it into water vapor" }, target: { label: "Condensation", description: "water vapor cools and forms clouds" }, type: "leads_to" as const };
     const base = { mode: "link" as const, link, question: "How does evaporation lead to condensation?", notes, recentWrong: [], attempt: 1, mustReveal: false };

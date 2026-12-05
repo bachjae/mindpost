@@ -1122,7 +1122,9 @@ function definitions(text: string): { term: string; def: string }[] {
     const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,3}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
     // "The second stage is ...", "So this is ...", "The modern number is ...": words that point at something, not the name of an idea.
     const pointer = m && /^(it|this|that|they|there|here|these|those|example|note|question|so|and|but|today|now|what|which|one|you|we)\b|\b(first|second|third|fourth|last|next|other|main|whole|same) (one|thing|stage|step|part|point|reason|type|kind)\b|\b(number|answer|thing|way|reason|idea|point|problem)$/i.test(m[1].trim());
-    if (m && !pointer) add(m[1].trim(), m[2]);
+    // "Clouds are carried by wind": after "is/are", a verb or a description is a statement about the thing, not what it is.
+    const said = m && / (is|are) /i.test(s.slice(m[1].length, s.length - m[2].length + 1)) && /^((?!(?:speed|breed|seed|feed|need|creed|bleed)\b)\w{2,}ed|taken|given|seen|driven|blown|shown|known|drawn|grown|frozen|broken|chosen|written|eaten|hidden|fallen|risen|spoken|stolen|woken|proven|also|often|usually|very|not|always|never|still|then|just|really|so|too|more|less|most|able|important|found|made|held|kept|built|being|getting|moving|carried|in|on|at|by|from|with|over|under|up|down|out|like|about|around|part|one of)\b/i.test(m[2].trim());
+    if (m && !pointer && !said) add(m[1].trim(), m[2]);
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
