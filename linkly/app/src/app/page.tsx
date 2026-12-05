@@ -38,9 +38,8 @@ const PRIVACY: [Art3DName, number, string][] = [
 ];
 
 const WRAP = "mx-auto w-full max-w-5xl px-5 sm:px-8";
-/** Every section fits one screen: on a laptop it fills it, with room left for the bar at the top. */
-const SCREEN =
-  "pt-20 sm:pt-28 lg:flex lg:min-h-[min(100svh,72rem)] lg:flex-col lg:justify-center lg:pb-8 lg:pt-28 tiny:pb-6 tiny:pt-24 [@media(min-width:64rem)_and_(max-height:40rem)]:pb-5 [@media(min-width:64rem)_and_(max-height:40rem)]:pt-22";
+/** Sections sit at an even rhythm, so a short one doesn't leave a screen of empty page around it. */
+const SCREEN = "pt-20 sm:pt-28 lg:pt-36 tiny:pt-28";
 const H2 = "serif text-[2.125rem] sm:text-[3.25rem] tiny:text-[2.625rem] [@media(max-width:40rem)_and_(max-height:44rem)]:text-[1.875rem]";
 
 function Feature({ id, title, body, children }: { id?: string; title: string; body: string; children: React.ReactNode }) {
@@ -145,7 +144,7 @@ export default function Landing() {
               <li
                 key={title}
                 data-hue={hue}
-                className="lens grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[1.5rem] py-3 pl-5 pr-2 [@media(max-width:40rem)_and_(max-height:36rem)]:pl-4 [@media(max-width:40rem)_and_(max-height:36rem)]:py-2 [--d:12rem]! sm:flex sm:flex-col sm:items-start sm:rounded-[1.75rem] sm:p-7 sm:[--d:16rem]! lg:min-h-96 tiny:min-h-80"
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[1.5rem] py-3 pl-5 pr-2 [@media(max-width:40rem)_and_(max-height:36rem)]:pl-4 [@media(max-width:40rem)_and_(max-height:36rem)]:py-2 [--d:12rem]! sm:flex sm:flex-col sm:items-start sm:rounded-[1.75rem] sm:p-7 sm:[--d:16rem]! lg:min-h-80 tiny:min-h-72"
               >
                 <div>
                   <h3 className="serif relative text-[1.25rem] sm:text-[1.5rem]">{title}</h3>
@@ -187,7 +186,7 @@ export default function Landing() {
               <li
                 key={art}
                 data-hue={hue}
-                className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-96 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72"
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-80 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72"
               >
                 <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-newsreader)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">
                   {line}
@@ -202,14 +201,14 @@ export default function Landing() {
         </section>
 
         <section className={cn(WRAP, SCREEN, "pb-12 sm:pb-16")}>
-          <div data-hue={4} className="lens flex flex-col items-center rounded-[2rem] px-6 pt-10 text-center [--d:34rem]! [--x:50%]! [--y:78%]! sm:pt-16 lg:flex-1 short:pt-12 tiny:pt-10">
+          <div data-hue={4} className="lens flex flex-col items-center rounded-[2rem] px-6 pt-10 text-center [--d:34rem]! [--x:50%]! [--y:78%]! sm:pt-16 short:pt-12 tiny:pt-10">
             <h2 className="serif text-[2.5rem] sm:text-[4rem] tiny:text-[3.25rem]">
               <span className="block text-muted">Five minutes a day</span> is enough.
             </h2>
             <Link href="/home" className={cn(onGlass, "justify-center sm:mt-8 tiny:mt-5")}>
               Start with your notes
             </Link>
-            <Art3D name="hero" className="mt-4 h-56 w-auto sm:h-96 lg:h-auto lg:min-h-48 lg:max-h-[36rem] lg:w-full lg:flex-[1_1_0] lg:object-bottom" />
+            <Art3D name="hero" className="mt-4 h-56 w-auto sm:h-96 lg:h-[26rem]" />
           </div>
         </section>
       </main>
