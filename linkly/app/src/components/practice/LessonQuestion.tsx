@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, XCircle } from "@phosphor-icons/react";
 import { sameAnswer, type PopQuestion } from "@/lib/pop";
 import { useLinkly } from "@/lib/store/StoreProvider";
-import { asSentence, cn, tidyQuestion } from "@/lib/util";
+import { asSentence, cn, tidyQuestion, typeset } from "@/lib/util";
 import { useRecordAnswer } from "./QuickQuestion";
 import { pill, textButton, type OptionState } from "./Stage";
 
@@ -123,7 +123,7 @@ export function LessonQuestion({
                       className={choiceClass(state)}
                     >
                       <Key state={state} n={i + 1} />
-                      <span className="min-w-0 flex-1">{asSentence(o)}</span>
+                      <span className="min-w-0 flex-1">{typeset(asSentence(o))}</span>
                     </button>
                   </li>
                 );
@@ -195,8 +195,10 @@ export function LessonQuestion({
                     {result.right ? (run >= 2 ? `Correct, ${run + 1} in a row` : "Correct") : result.gaveUp ? "Here’s the answer" : "Not quite"}
                     {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                   </p>
-                  {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && <p className="mt-0.5 text-[0.9375rem] text-text">{asSentence(answerText)}</p>}
-                  {q.kind === "choice" && q.why && <p className="mt-1 line-clamp-3 text-[0.875rem] leading-snug text-text-2">{q.why}</p>}
+                  {!result.right && !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase())) && (
+                    <p className="mt-0.5 text-[0.9375rem] text-text">{typeset(asSentence(answerText))}</p>
+                  )}
+                  {q.kind === "choice" && q.why && <p className="mt-1 line-clamp-3 text-[0.875rem] leading-snug text-text-2">{typeset(q.why)}</p>}
                 </div>
               </div>
               <button ref={continueRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "h-12 max-sm:w-full sm:min-w-36")}>
