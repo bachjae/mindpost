@@ -1323,7 +1323,7 @@ export function DiagramView({
       } else {
         setQuiz({ ...quiz, wrong: i, misses: quiz.wrong === null || quiz.wrong !== i ? quiz.misses + 1 : quiz.misses });
         if (wrongTimer.current) clearTimeout(wrongTimer.current);
-        wrongTimer.current = setTimeout(() => setQuiz((q) => (q ? { ...q, wrong: null } : q)), 700);
+        wrongTimer.current = setTimeout(() => setQuiz((q) => (q ? { ...q, wrong: null } : q)), 1600);
       }
       return;
     }
@@ -1422,7 +1422,9 @@ export function DiagramView({
       ) : (
         <>
           <div className="min-w-0 flex-1">
-            <div className="text-[0.875rem] text-text-2">{shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}</div>
+            <div className={cn("text-[0.875rem]", quiz.wrong !== null ? "font-medium text-bad" : "text-text-2")}>
+              {quiz.wrong !== null ? `Not that one${entries[quiz.wrong]?.label ? `, that's ${entries[quiz.wrong].label}` : ""}. Try again.` : shown === "picture" ? "Tap it in the picture" : "Tap where it goes"}
+            </div>
             <div className="serif text-[1.375rem] leading-tight text-text" data-quiz-target={quizTarget?.label}>
               {quizTarget?.label}
             </div>

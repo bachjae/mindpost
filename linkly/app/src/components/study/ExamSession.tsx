@@ -24,21 +24,9 @@ const SECONDS_PER_QUESTION = 75;
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
 export function ExamSession({ nbId, count }: { nbId: string; count: number }) {
-  const [round, setRound] = useState(0);
   // A new paper steers away from the questions just asked.
-  const last = useRef<string[]>([]);
-  return (
-    <Paper
-      key={round}
-      nbId={nbId}
-      count={count}
-      avoid={last.current}
-      onAgain={(prompts) => {
-        last.current = prompts;
-        setRound((r) => r + 1);
-      }}
-    />
-  );
+  const [round, setRound] = useState({ n: 0, avoid: [] as string[] });
+  return <Paper key={round.n} nbId={nbId} count={count} avoid={round.avoid} onAgain={(avoid) => setRound((r) => ({ n: r.n + 1, avoid }))} />;
 }
 
 function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; avoid: string[]; onAgain: (asked: string[]) => void }) {
