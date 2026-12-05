@@ -1041,7 +1041,7 @@ function exam(input: TaskIn<"exam">): TaskOut<"exam"> {
     if (next) questions.push(next);
   }
   if (!questions.length)
-    questions.push({ type: "short", topic: input.topics[0].title, prompt: `Summarise ${input.title} in two sentences.`, options: [], answer: 0, model: sentences(input.notes)[0] ?? input.title });
+    questions.push({ type: "short", topic: input.topics[0].title, prompt: `Summarize ${input.title} in two sentences.`, options: [], answer: 0, model: sentences(input.notes)[0] ?? input.title });
   return { questions };
 }
 

@@ -16,7 +16,11 @@ export function contents(nb: Notebook): string {
   const cards = nb.flashcards?.length ?? 0;
   const quiz = nb.quiz?.length ?? 0;
   const maps = nb.maps.length;
-  const parts = [cards ? `${cards} ${cards === 1 ? "card" : "cards"}` : "", quiz ? `${quiz} ${quiz === 1 ? "question" : "questions"}` : "", maps ? `${maps} ${maps === 1 ? "diagram" : "diagrams"}` : ""].filter(Boolean);
+  const parts = [
+    cards ? `${cards} ${cards === 1 ? "card" : "cards"}` : "",
+    quiz ? `${quiz} ${quiz === 1 ? "question" : "questions"}` : "",
+    maps ? `${maps} ${maps === 1 ? "diagram" : "diagrams"}` : "",
+  ].filter(Boolean);
   return parts.join(", ");
 }
 
@@ -72,10 +76,10 @@ function Practise({ id, n }: { id: string; n: number }) {
   return (
     <Link
       href={`/review?nb=${id}`}
-      aria-label={`Practise, ${n} due today`}
+      aria-label={`Practice, ${n} due today`}
       className="ml-2 hidden h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
     >
-      Practise
+      Practice
       <span className="font-normal tabular-nums opacity-75">{n} today</span>
     </Link>
   );

@@ -49,10 +49,7 @@ function Game() {
   const [round, setRound] = useState(0);
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
   const pool = useMemo(
-    () =>
-      notebooks
-        .filter((n) => !only || n.id === only)
-        .flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
+    () => notebooks.filter((n) => !only || n.id === only).flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, only, notebooks.length],
   );
@@ -116,7 +113,13 @@ function Game() {
         const finish = nowMs();
         setEnd(finish);
         const total = finish - (start ?? finish) + misses * 2000;
-        updateProfile((p) => noteStudy(recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }), "match", [...next].map((id) => ({ id }))));
+        updateProfile((p) =>
+          noteStudy(
+            recordStudy(p, { reviews: pairs, correct: Math.max(0, pairs - misses) }),
+            "match",
+            [...next].map((id) => ({ id })),
+          ),
+        );
         if (!best || total < best) {
           setBest(total);
           try {
@@ -200,7 +203,7 @@ function Game() {
           actions={
             <>
               <Link href={only ? `/feed?nb=${only}` : "/feed"} className={quietPill}>
-                Practise
+                Practice
               </Link>
               <button type="button" onClick={again} className={pill}>
                 Play again
@@ -210,10 +213,7 @@ function Game() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col justify-center pt-2">
-          <ul
-            className="grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:max-h-[40rem] lg:grid-cols-4"
-            aria-label="Tiles"
-          >
+          <ul className="grid max-h-[46rem] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:max-h-[40rem] lg:grid-cols-4" aria-label="Tiles">
             {tiles.map((t) => {
               const gone = matched.has(t.pair);
               const isPicked = picked === t.id;

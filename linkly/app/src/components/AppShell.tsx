@@ -121,7 +121,7 @@ export function AppShell({
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const level = levelInfo(profile.xp);
-  const due = ready ? practiceCounts(notebooks, profile).due : 0;
+  const due = ready ? practiceCounts(notebooks, profile).waiting : 0;
 
   // The reading voice is a setting; speak() is called from many places, so it learns the choice here.
   useEffect(() => {

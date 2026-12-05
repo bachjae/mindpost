@@ -28,7 +28,7 @@ const ASKS = ["Explain photosynthesis simply", "How does sunlight relate to chlo
 const STEPS: { art: Art3DName; hue: number; title: string; body: string }[] = [
   { art: "notes", hue: 0, title: "Bring your notes", body: "Paste them or a YouTube link, upload a PDF or slides, snap a photo, or record the lecture." },
   { art: "books", hue: 2, title: "Read them, tidied", body: "Headings, key terms and questions to check yourself." },
-  { art: "puzzle", hue: 3, title: "Practise a little each day", body: "A few minutes of questions, spaced out so it sticks." },
+  { art: "puzzle", hue: 3, title: "Practice a little each day", body: "A few minutes of questions, spaced out so it sticks." },
 ];
 
 const PRIVACY: [Art3DName, number, string][] = [
@@ -82,7 +82,7 @@ export default function Landing() {
       <main>
         <Hero />
 
-        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practise today, and which notebooks are ready.">
+        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practice today, and which notebooks are ready.">
           <div className="flex h-[min(58svh,32rem)] flex-col sm:h-[min(62svh,34rem)]">
             <HeroStage />
           </div>

@@ -40,7 +40,11 @@ function Numbers({ profile }: { profile: Profile }) {
   const best = Math.max(profile.longestStreak ?? 0, streak);
 
   return (
-    <ul aria-label="So far" data-hue={4} className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:justify-between sm:gap-x-6 sm:px-6 sm:pr-10">
+    <ul
+      aria-label="So far"
+      data-hue={4}
+      className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:justify-between sm:gap-x-6 sm:px-6 sm:pr-10"
+    >
       <li className="relative col-span-full flex items-center gap-3.5">
         <span role="progressbar" aria-label="Progress to the next level" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="flex">
           <Ring value={lv.progress} size={58} stroke={5} color="var(--orange)" track="var(--track)">
@@ -121,7 +125,12 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
           By notebook
         </h2>
         {rows.length > FIRST && (
-          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text">
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+            className="-my-1.5 -mr-3 inline-flex h-10 items-center rounded-full px-3 text-[0.875rem] font-medium text-text-2 transition-colors hover:text-text"
+          >
             {all ? "Show fewer" : `Show all ${rows.length}`}
           </button>
         )}
@@ -148,10 +157,10 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practise ${nb.title}${waiting ? `, ${waiting} due today` : ""}`}
+                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} due today` : ""}`}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
-                Practise
+                Practice
                 {!!waiting && <span className="font-normal tabular-nums text-text-2">{waiting} today</span>}
               </Link>
             </li>
@@ -211,7 +220,10 @@ export default function StudyHub() {
             ))}
           </div>
           {waiting > 0 && (
-            <Link href="/review" className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6">
+            <Link
+              href="/review"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[0.9375rem] font-medium tabular-nums text-on-primary transition-colors hover:bg-primary-hover sm:h-12 sm:px-6"
+            >
               Review {waiting}
             </Link>
           )}
@@ -226,7 +238,10 @@ export default function StudyHub() {
             ) : (
               <div data-hue={1} className="lens flex flex-col items-center justify-center gap-4 rounded-[1.5rem] px-5 py-5 [--x:50%]! [--y:30%]!">
                 <Art3D name="notes" className="relative size-24 lg:size-40" />
-                <Link href="/new" className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+                <Link
+                  href="/new"
+                  className="relative flex h-12 items-center justify-center rounded-full bg-primary px-8 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                >
                   Add notes to start
                 </Link>
               </div>

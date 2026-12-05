@@ -1,7 +1,6 @@
 import { Art3D, type Art3DName } from "@/components/Art3D";
 import { ProgressArc } from "@/components/home/Cards";
 
-
 const BOOKS: { art: Art3DName; hue: number; title: string; sub: string; ready: string }[] = [
   { art: "flask", hue: 1, title: "Photosynthesis", sub: "16 cards", ready: "4 ready" },
   { art: "calculator", hue: 3, title: "Economics", sub: "Exam in 12 days", ready: "3 ready" },
@@ -22,7 +21,7 @@ export function HeroStage() {
                 <ProgressArc value={0.72} label="72% of today done" />
                 <p className="serif hero-figure">72%</p>
                 <p className="text-text-2 hero-today">
-                  <span className="hero-full">18 done, </span>7 to practise<span className="hero-full">, about 3 min</span>
+                  <span className="hero-full">18 done, </span>7 to practice<span className="hero-full">, about 3 min</span>
                 </p>
                 <span className="bg-primary text-on-primary hero-keep">Keep going</span>
               </div>

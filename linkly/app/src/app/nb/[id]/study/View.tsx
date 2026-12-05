@@ -56,7 +56,15 @@ export default function StudyPage() {
       hue: 5,
       off: !nb.maps.length,
     },
-    { href: `/session?mode=exam&nb=${nb.id}&n=${n}`, art: "calendar", label: "Practice exam", short: "Exam", sub: nb.maps.some((m) => m.concepts.length > 0) ? `${n} questions` : "Needs a diagram", hue: 4, off: !nb.maps.some((m) => m.concepts.length > 0) },
+    {
+      href: `/session?mode=exam&nb=${nb.id}&n=${n}`,
+      art: "calendar",
+      label: "Practice exam",
+      short: "Exam",
+      sub: nb.maps.some((m) => m.concepts.length > 0) ? `${n} questions` : "Needs a diagram",
+      hue: 4,
+      off: !nb.maps.some((m) => m.concepts.length > 0),
+    },
   ];
 
   const planNote = upcoming ? (days === 0 ? "Today" : `In ${days} ${days === 1 ? "day" : "days"}`) : exams[0] ? `Last practice ${Math.round((exams[0].score / exams[0].total) * 100)}%` : "Set a date";
@@ -69,22 +77,37 @@ export default function StudyPage() {
         <Icon3D name="bolt" className="size-9 sm:size-12 tiny:size-10" />
         <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
           <h2 id="practise-h" className="serif text-[1.375rem] sm:text-[2rem]">
-            {counts.waiting ? `${counts.waiting} to practise` : anything ? "Nothing is due" : "Getting your practice ready"}
+            {counts.waiting ? `${counts.waiting} to practice` : anything ? "Nothing is due" : "Getting your practice ready"}
           </h2>
           <p className="text-[0.875rem] text-text-2 sm:text-[0.9375rem]">
             {counts.waiting ? `Due today, about ${Math.max(1, Math.round(counts.waiting * 0.4))} min` : anything ? "An extra round still counts" : "Cards and questions are on their way"}
           </p>
         </div>
-        <Link href={`/review?nb=${nb.id}`} className="inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover min-[24rem]:px-5 sm:h-12 sm:px-8">
-          {counts.waiting ? "Start review" : "Practise"}
+        <Link
+          href={`/review?nb=${nb.id}`}
+          className="inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover min-[24rem]:px-5 sm:h-12 sm:px-8"
+        >
+          {counts.waiting ? "Start review" : "Practice"}
         </Link>
       </section>
 
-      <ul aria-label="More ways to practise" className="mt-3 grid auto-rows-fr grid-cols-3 gap-2 sm:mt-4 sm:gap-3 lg:grid-cols-6 tiny:mt-3">
+      <ul aria-label="More ways to practice" className="mt-3 grid auto-rows-fr grid-cols-3 gap-2 sm:mt-4 sm:gap-3 lg:grid-cols-6 tiny:mt-3">
         {ways.map(({ href, art, label, short, sub, hue, off }) => {
           const tile = (
-            <span data-hue={hue} className={cn("lens flex h-full min-h-27 flex-col items-center rounded-[1.25rem] px-1.5 pb-3 pt-2.5 text-center [--d:7rem]! [--x:50%]! [--y:0%]! sm:min-h-42 sm:rounded-[1.5rem] sm:px-2.5 sm:pb-4 short:min-h-36 short:pb-3.5 tiny:min-h-32 tiny:pb-3", off && "quiet")}>
-              <Art3D name={art} className={cn("mb-auto size-14 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 sm:size-24 short:size-20 tiny:size-16", off && "opacity-35 grayscale")} />
+            <span
+              data-hue={hue}
+              className={cn(
+                "lens flex h-full min-h-27 flex-col items-center rounded-[1.25rem] px-1.5 pb-3 pt-2.5 text-center [--d:7rem]! [--x:50%]! [--y:0%]! sm:min-h-42 sm:rounded-[1.5rem] sm:px-2.5 sm:pb-4 short:min-h-36 short:pb-3.5 tiny:min-h-32 tiny:pb-3",
+                off && "quiet",
+              )}
+            >
+              <Art3D
+                name={art}
+                className={cn(
+                  "mb-auto size-14 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 sm:size-24 short:size-20 tiny:size-16",
+                  off && "opacity-35 grayscale",
+                )}
+              />
               <span className={cn("mt-1 text-[0.875rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[0.9375rem]", off && "font-medium text-text-2")}>
                 {short ? (
                   <>
@@ -136,7 +159,11 @@ export default function StudyPage() {
                   className="ml-auto h-10 min-w-0 rounded-full bg-[var(--track)] px-3 text-[0.875rem] sm:px-4 sm:text-[0.9375rem]"
                 />
                 {nb.examDate && (
-                  <button type="button" className="h-10 text-[0.875rem] text-text-2 underline underline-offset-4 hover:text-text" onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}>
+                  <button
+                    type="button"
+                    className="h-10 text-[0.875rem] text-text-2 underline underline-offset-4 hover:text-text"
+                    onClick={() => updateNotebook(nb.id, (cur) => setExamDate(cur, undefined))}
+                  >
                     Clear
                   </button>
                 )}
@@ -151,7 +178,13 @@ export default function StudyPage() {
                 <span className="max-sm:hidden">Practice exam</span>
                 <span role="group" aria-label="Practice exam length" className="inline-flex rounded-full bg-[var(--track)] p-1 sm:ml-auto">
                   {[5, 10, 15].map((k) => (
-                    <button key={k} type="button" aria-pressed={n === k} onClick={() => setN(k)} className={cn("h-8 rounded-full px-3.5 text-[0.875rem] tabular-nums", n === k ? "bg-surface font-semibold shadow-[var(--shadow)]" : "text-text-2")}>
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={n === k}
+                      onClick={() => setN(k)}
+                      className={cn("h-8 rounded-full px-3.5 text-[0.875rem] tabular-nums", n === k ? "bg-surface font-semibold shadow-[var(--shadow)]" : "text-text-2")}
+                    >
                       {k}
                     </button>
                   ))}
@@ -231,7 +264,7 @@ function WeakSpots({ nb }: { nb: Notebook }) {
   const note = c.weak ? `${c.weak} shaky` : c.fresh === c.total ? "Not tested yet" : c.known ? `${c.known} of ${c.total} known` : `${c.learning} in progress`;
   return (
     <Fold id="weak" icon="target" title="Weak spots" note={note}>
-      {c.fresh === c.total && !all && <p className="text-text-2">Practise a little and each idea gets its own mark here.</p>}
+      {c.fresh === c.total && !all && <p className="text-text-2">Practice a little and each idea gets its own mark here.</p>}
       {shown.length > 0 && (
         <ul className="divide-y divide-border">
           {shown.map((i) => (
@@ -241,7 +274,15 @@ function WeakSpots({ nb }: { nb: Notebook }) {
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-5 empty:hidden">
         {shaky.length > 0 && (
-          <Link href={`/nb/${nb.id}/ask?mode=drill&q=${encodeURIComponent(shaky.slice(0, 2).map((i) => i.label).join(" and "))}`} className="inline-flex h-10 items-center rounded-full bg-[var(--track)] px-5 text-[0.9375rem] font-medium transition-colors hover:bg-surface-3">
+          <Link
+            href={`/nb/${nb.id}/ask?mode=drill&q=${encodeURIComponent(
+              shaky
+                .slice(0, 2)
+                .map((i) => i.label)
+                .join(" and "),
+            )}`}
+            className="inline-flex h-10 items-center rounded-full bg-[var(--track)] px-5 text-[0.9375rem] font-medium transition-colors hover:bg-surface-3"
+          >
             Drill the shakiest
           </Link>
         )}
@@ -411,7 +452,12 @@ function Made({ items }: { items: { id: string; q: string; a: string; when: stri
 
 function MakeMore({ busy, label, off, onClick }: { busy?: boolean; label: string; off: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy || off} className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] font-medium transition-colors hover:bg-surface-3 disabled:opacity-60">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy || off}
+      className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--track)] px-5 text-[0.9375rem] font-medium transition-colors hover:bg-surface-3 disabled:opacity-60"
+    >
       {busy && <Spinner className="size-3.5" />}
       {label}
     </button>
@@ -431,7 +477,12 @@ function Flashcards({ nb }: { nb: Notebook }) {
     setMaking(true);
     try {
       const before = cards.length;
-      const made = await flashcardsFor(studyText(nb), nb.title, cards.map((c) => c.front), learnerFor(nb, profile));
+      const made = await flashcardsFor(
+        studyText(nb),
+        nb.title,
+        cards.map((c) => c.front),
+        learnerFor(nb, profile),
+      );
       let added = 0;
       updateNotebook(nb.id, (cur) => {
         const next = addStudyCards(cur, made);
@@ -448,7 +499,12 @@ function Flashcards({ nb }: { nb: Notebook }) {
 
   return (
     <Fold icon="cards" title="All flashcards" note={!cards.length ? "None yet" : due ? `${due} of ${cards.length} due` : fresh ? `${fresh} new` : String(cards.length)}>
-      <MakeMore busy={busy} off={studyText(nb).trim().length < 20} onClick={() => void make()} label={busy ? "Writing cards…" : cards.length ? "More cards from notes" : "Make flashcards from notes"} />
+      <MakeMore
+        busy={busy}
+        off={studyText(nb).trim().length < 20}
+        onClick={() => void make()}
+        label={busy ? "Writing cards…" : cards.length ? "More cards from notes" : "Make flashcards from notes"}
+      />
       <Made items={cards.map((c) => ({ id: c.id, q: c.front, a: c.back, when: c.card?.due ? dueText(c.card.due) : "new" }))} />
     </Fold>
   );
@@ -466,7 +522,12 @@ function Quiz({ nb }: { nb: Notebook }) {
   const make = async () => {
     setMaking(true);
     try {
-      const made = await quizFor(studyText(nb), nb.title, qs.map((q) => q.question), learnerFor(nb, profile));
+      const made = await quizFor(
+        studyText(nb),
+        nb.title,
+        qs.map((q) => q.question),
+        learnerFor(nb, profile),
+      );
       let added = 0;
       updateNotebook(nb.id, (cur) => {
         const more = quizCards(made, cur.quiz ?? []);

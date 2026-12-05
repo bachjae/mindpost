@@ -146,21 +146,15 @@ function DiagramsEmpty({ nb }: { nb: Notebook }) {
         <>
           <Spinner className="size-6 text-[var(--accent-text,currentColor)]" />
           <h2 className="serif text-[1.75rem]">Drawing your diagrams…</h2>
-          <p className="max-w-sm text-[0.9375rem] text-text-2">
-            Mindpost is mapping how the ideas in your notes connect. You can read the notes or practise meanwhile.
-          </p>
+          <p className="max-w-sm text-[0.9375rem] text-text-2">Mindpost is mapping how the ideas in your notes connect. You can read the notes or practice meanwhile.</p>
         </>
       ) : (
         <>
           <Art3D name="diagram" className="size-40" />
           <h2 className="serif text-[1.75rem]">No diagrams yet</h2>
-          <p className="max-w-sm text-[0.9375rem] text-text-2">
-            Diagrams map how the ideas in your notes connect: processes, cycles, hierarchies, and cause-and-effect chains.
-          </p>
+          <p className="max-w-sm text-[0.9375rem] text-text-2">Diagrams map how the ideas in your notes connect: processes, cycles, hierarchies, and cause-and-effect chains.</p>
           <Button
-            onClick={() =>
-              updateNotebook(nb.id, (cur) => ({ ...cur, pending: [...new Set([...(cur.pending ?? []), "maps" as const])] }))
-            }
+            onClick={() => updateNotebook(nb.id, (cur) => ({ ...cur, pending: [...new Set([...(cur.pending ?? []), "maps" as const])] }))}
             disabled={studyText(nb).trim().length < 20}
             className="mt-1 h-12 rounded-full px-7"
           >
@@ -246,13 +240,7 @@ export default function NotebookPage() {
   useEffect(() => {
     if (!nb || drawing) return;
     // Drawn once per version of the ideas: a topic whose ideas changed is drawn again.
-    const next = nb.maps.find(
-      (m) =>
-        m.concepts.length >= 2 &&
-        !asked.current.has(`${m.id}:${diagramStamp(m)}`) &&
-        !diagramCurrent(m) &&
-        m.lesson?.diagramFor !== diagramStamp(m),
-    );
+    const next = nb.maps.find((m) => m.concepts.length >= 2 && !asked.current.has(`${m.id}:${diagramStamp(m)}`) && !diagramCurrent(m) && m.lesson?.diagramFor !== diagramStamp(m));
     if (!next) return;
     asked.current.add(`${next.id}:${diagramStamp(next)}`);
     void draw(next, "auto");

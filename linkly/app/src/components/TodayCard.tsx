@@ -21,8 +21,8 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
   const text = done
     ? { figure: doneToday > 0 ? "All done" : "All caught up", note: next ? `Next review ${dueText(next.toISOString())}.` : "Nothing is waiting." }
     : doneToday > 0
-      ? { figure: `${Math.round(value * 100)}%`, note: `${doneToday} done, ${waiting} to practise, about ${mins} min` }
-      : { figure: String(waiting), unit: "to practise", note: `About ${mins} min` };
+      ? { figure: `${Math.round(value * 100)}%`, note: `${doneToday} done, ${waiting} to practice, about ${mins} min` }
+      : { figure: String(waiting), unit: "to practice", note: `About ${mins} min` };
 
   return (
     <section aria-label="Today" data-testid="today" className={className}>
@@ -32,7 +32,7 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
           aria-label={done ? undefined : `Start review: ${waiting} waiting`}
           className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4.5 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:mt-4 sm:h-12 sm:px-7"
         >
-          {done ? "Practise anyway" : doneToday ? "Keep going" : "Start review"}
+          {done ? "Practice anyway" : doneToday ? "Keep going" : "Start review"}
           <ArrowRight className="size-4" weight="bold" aria-hidden />
         </Link>
       </ProgressCard>
