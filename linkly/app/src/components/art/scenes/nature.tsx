@@ -48,7 +48,7 @@ export const waterCycle: Scene = {
         <circle key={x} cx={x} cy={452 + (i % 2) * 5} r="3.500" fill={C.dsoil} stroke="none" />
       ))}
       {/* river */}
-      <path d="M612 262c-30 30 10 44-40 62s-90 28-130 48-74 30-112 34" stroke={C.ink} strokeWidth="21" />
+      <path d="M612 262c-30 30 10 44-40 62s-90 28-130 48-74 30-112 34" stroke={C.ink} strokeWidth="18" />
       <path d="M612 262c-30 30 10 44-40 62s-90 28-130 48-74 30-112 34" stroke={C.water} strokeWidth="15" />
       {/* ocean */}
       <path d="M0 372c30-12 50 10 80 0s50 10 80 0 50 10 80 0 60 6 96 24l-30 104H0z" fill={C.water} />
@@ -109,7 +109,7 @@ export const photosynthesis: Scene = {
       {/* roots */}
       <path d="M400 380v70M400 396c-30 10-50 30-62 60M400 396c30 10 50 30 62 60M400 420c-14 10-22 26-26 44M400 420c14 10 22 26 26 44M338 430c-16 2-30 12-40 26" stroke={C.cream} strokeWidth="6" />
       {/* stem and leaves */}
-      <path d="M400 380V120" stroke={C.ink} strokeWidth="16" />
+      <path d="M400 380V120" stroke={C.ink} strokeWidth="13" />
       <path d="M400 380V120" stroke={C.dleaf} strokeWidth="10" />
       <path d="M398 262C330 270 250 250 210 180c80-20 160 6 188 82z" fill={C.leaf} />
       <path d="M398 262c-50-24-110-52-188-82" stroke={C.dleaf} strokeWidth="2.25" />

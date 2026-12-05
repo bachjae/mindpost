@@ -117,7 +117,7 @@ function fill(r: Raw): Diagram {
   } as Diagram;
 }
 
-export function Lab({ only, dark }: { only: number | null; dark: boolean }) {
+export function Lab({ only, dark, view }: { only: number | null; dark: boolean; view: "picture" | "diagram" }) {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
@@ -131,6 +131,7 @@ export function Lab({ only, dark }: { only: number | null; dark: boolean }) {
               <DiagramView
                 diagram={d}
                 titled={false}
+                diagramNonce={view === "diagram" ? 1 : 0}
                 heading={
                   <div>
                     <h2 className="serif text-[1.375rem] leading-tight">{d.title}</h2>

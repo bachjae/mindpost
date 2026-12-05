@@ -51,7 +51,7 @@ export function Cloud({ x, y, s = 1, fill = C.white }: { x: number; y: number; s
       transform={`translate(${x} ${y}) scale(${s}) translate(-33 -33)`}
       d="M17 46h31a10 10 0 0 0 2-19.8A14 14 0 0 0 23 22a12 12 0 0 0-6 24z"
       fill={fill}
-      strokeWidth={1.75 / s + 0.6}
+      strokeWidth={1.75 / s}
     />
   );
 }

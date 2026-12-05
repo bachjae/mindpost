@@ -36,7 +36,7 @@ export const cell: Scene = {
         {/* vacuole */}
         {has("vacuole") && <path d="M150 250c0-40 40-56 80-50s70 30 60 70-50 54-90 44-50-34-50-64z" fill={C.sky} />}
         {/* ER */}
-        <path d="M490 170c40 10 60 50 60 84s-20 70-60 80M510 150c50 14 76 60 76 104s-26 86-76 100" stroke={C.ink} strokeWidth="13" />
+        <path d="M490 170c40 10 60 50 60 84s-20 70-60 80M510 150c50 14 76 60 76 104s-26 86-76 100" stroke={C.ink} strokeWidth="11" />
         <path d="M490 170c40 10 60 50 60 84s-20 70-60 80M510 150c50 14 76 60 76 104s-26 86-76 100" stroke={C.purple} strokeWidth="8" />
         {/* ribosomes */}
         {[
@@ -67,7 +67,7 @@ export const cell: Scene = {
         ))}
         {/* golgi */}
         {[0, 1, 2, 3].map((i) => (
-          <path key={i} d={`M${540 + i * 6} ${340 + i * 16}c30-12 60-12 ${90 - i * 12} 0`} stroke={C.ink} strokeWidth="14" />
+          <path key={i} d={`M${540 + i * 6} ${340 + i * 16}c30-12 60-12 ${90 - i * 12} 0`} stroke={C.ink} strokeWidth="12" />
         ))}
         {[0, 1, 2, 3].map((i) => (
           <path key={i} d={`M${540 + i * 6} ${340 + i * 16}c30-12 60-12 ${90 - i * 12} 0`} stroke={C.sun} strokeWidth="9" />
@@ -162,16 +162,16 @@ export const neuron: Scene = {
     <>
       <rect width="800" height="500" fill="#F1EDF5" stroke="none" />
       {/* dendrites */}
-      <path d="M140 220L80 150M100 174L50 170M96 168L84 110M150 210l-10-90M140 160l-30-34M130 270L60 300M90 288l-40 40M150 290l-20 90M138 346l-44 30" stroke={C.ink} strokeWidth="13" />
+      <path d="M140 220L80 150M100 174L50 170M96 168L84 110M150 210l-10-90M140 160l-30-34M130 270L60 300M90 288l-40 40M150 290l-20 90M138 346l-44 30" stroke={C.ink} strokeWidth="11" />
       <path d="M140 220L80 150M100 174L50 170M96 168L84 110M150 210l-10-90M140 160l-30-34M130 270L60 300M90 288l-40 40M150 290l-20 90M138 346l-44 30" stroke={C.purple} strokeWidth="8" />
       {/* axon */}
-      <path d="M220 250h380" stroke={C.ink} strokeWidth="15" />
+      <path d="M220 250h380" stroke={C.ink} strokeWidth="13" />
       <path d="M220 250h380" stroke={C.purple} strokeWidth="10" />
       {[270, 350, 430, 510].map((x) => (
         <rect key={x} x={x} y="230" width="64" height="40" rx="18" fill={C.sun} />
       ))}
       {/* terminals */}
-      <path d="M590 250l40-60M590 250l50 0M590 250l40 60" stroke={C.ink} strokeWidth="13" />
+      <path d="M590 250l40-60M590 250l50 0M590 250l40 60" stroke={C.ink} strokeWidth="11" />
       <path d="M590 250l40-60M590 250l50 0M590 250l40 60" stroke={C.purple} strokeWidth="8" />
       {[
         [634, 184],
@@ -226,7 +226,7 @@ export const centralDogma: Scene = {
         <path key={y} d={`M146 ${y}h48`} stroke={C.red} strokeWidth="6" />
       ))}
       {/* mRNA */}
-      <path d="M210 250c40 0 40 68 90 68h350" stroke={C.ink} strokeWidth="13" />
+      <path d="M210 250c40 0 40 68 90 68h350" stroke={C.ink} strokeWidth="11" />
       <path d="M210 250c40 0 40 68 90 68h350" stroke={C.red} strokeWidth="8" />
       {[320, 344, 368, 392, 416, 440, 464, 488, 512, 536, 560, 584, 608, 632].map((x) => (
         <path key={x} d={`M${x} 318v-16`} stroke={C.orange} strokeWidth="6" />
@@ -236,7 +236,7 @@ export const centralDogma: Scene = {
       <ellipse cx="560" cy="346" rx="76" ry="34" fill={C.sand} />
       <path d="M494 300c0-44 30-70 66-70s66 26 66 70z" fill={C.soil} />
       {/* tRNA */}
-      <path d="M640 270v-44M640 226l-18-22M640 226l18-22" stroke={C.ink} strokeWidth="12" />
+      <path d="M640 270v-44M640 226l-18-22M640 226l18-22" stroke={C.ink} strokeWidth="10" />
       <path d="M640 270v-44M640 226l-18-22M640 226l18-22" stroke={C.teal} strokeWidth="7" />
       <circle cx="640" cy="196" r="13" fill={C.sun} />
       {/* growing chain */}
@@ -339,7 +339,7 @@ export const circuit: Scene = {
     <>
       <rect width="800" height="500" fill="#FFF8E6" stroke="none" />
       {/* wire loop */}
-      <path d="M150 190v-80h500v90M650 300v90H530M430 390H340M262 390H150v-80" stroke={C.ink} strokeWidth="12" />
+      <path d="M150 190v-80h500v90M650 300v90H530M430 390H340M262 390H150v-80" stroke={C.ink} strokeWidth="9" />
       <path d="M150 190v-80h500v90M650 300v90H530M430 390H340M262 390H150v-80" stroke={C.orange} strokeWidth="6" />
       {/* battery */}
       <rect x="112" y="190" width="76" height="120" rx="10" fill={C.white} />
