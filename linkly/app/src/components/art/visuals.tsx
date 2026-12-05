@@ -108,7 +108,7 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
   });
 
   const entries: PlateEntry[] = [];
-  // A function is named where it is in view, toward its right end, away from the other curves.
+  // A function is named where it is in view, toward its right end, away from the other curves and the marked points.
   fns.forEach((f, k) => {
     const ys = samples[k];
     let best = -1;
@@ -117,7 +117,8 @@ function plotFit(v: Visual, title: string, ideas: Idea[]): PlateFit | null {
       const y = ys[i];
       if (!Number.isFinite(y) || !inY(y) || py(y) < T + 14 || py(y) > H - B - 10) continue;
       const gap = Math.min(...samples.map((o, j) => (j === k || !Number.isFinite(o[i]) ? Infinity : Math.abs(py(o[i]) - py(y)))));
-      const s = Math.min(gap, 60) + i / N * 20;
+      const near = Math.min(Infinity, ...v.marks.map((m) => Math.hypot(px(m.x) - px(xs[i]), py(m.y) - py(y))));
+      const s = Math.min(gap, 60) + i / N * 20 - Math.max(0, 40 - near) * 3;
       if (s > score) [score, best] = [s, i];
     }
     if (best < 0) return;

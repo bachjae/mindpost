@@ -989,7 +989,7 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .visual-name { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .visual-grid { stroke: var(--border); }
 .visual-axis { stroke: var(--text-2); }
-.visual-tick { fill: var(--muted); }
+.visual-tick { fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .visual-ink { stroke: var(--text); }
 .visual-ink-fill { fill: var(--text); }
 .visual-sea { fill: #e9eef1; @variant dark { fill: #1f2629; } }
