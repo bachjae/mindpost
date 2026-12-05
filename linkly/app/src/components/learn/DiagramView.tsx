@@ -592,7 +592,10 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
   const families = new Set(leafList.map((i) => edges.find((e) => e.to === i)?.from ?? -1)).size;
   const fits = (tw: number, gap: number) => leafList.length * (tw + gap) - gap + (narrow ? 10 : 22) * (families - 1) <= width;
   const small = (narrow && !fits(118, 14)) || deep * 122 + (deep - 1) * 44 > room;
-  const { tw, th, art } = sizes(small, small && !fits(92, 8));
+  const tight = small && !fits(92, 8);
+  const { tw, th, art } = sizes(small, tight);
+  // Tiles so small their names can't be read become an outline instead.
+  const unreadable = tight && Math.min(...entries.map((e) => labelSize(e.label, tw))) < 10.5;
   const vgap = small && !narrow ? 32 : 44;
   const layout = useMemo(() => {
     const kids = (i: number) => edges.filter((e) => e.from === i).map((e) => e.to);
@@ -629,7 +632,7 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     return { boxes: boxes as Box[], w: leaf * slot - gap + shift, h: (depthMax + 1) * th + depthMax * vgap };
   }, [entries, edges, n, narrow, tw, th, vgap]);
 
-  if (layout.w > width) return <Outline edges={edges} />;
+  if (layout.w > width || unreadable) return <Outline edges={edges} />;
   const wires: Wire[] = edges.map((e, k) => {
     const a = layout.boxes[e.from];
     const b = layout.boxes[e.to];
