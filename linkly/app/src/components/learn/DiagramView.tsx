@@ -1282,6 +1282,8 @@ export function DiagramView({
   const [boxRef, width, height] = useSize<HTMLDivElement>();
   const windowHeight = useWindowHeight();
   const narrow = width > 0 && width < 560;
+  // The toolbar goes by the whole figure: a drawing with its key beside it is narrow, its toolbar isn't.
+  const smallFig = figWidth > 0 ? figWidth < 640 : narrow;
 
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -1679,7 +1681,7 @@ export function DiagramView({
             {canPlay && !quiz && (
               <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-primary text-on-primary" : toolOff)}>
                 {playing ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
-                <span className={narrow && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
+                <span className={smallFig && (hasPicture || !!onSketch) ? "sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
               </button>
             )}
             {canQuiz && (
@@ -1689,11 +1691,11 @@ export function DiagramView({
                 aria-pressed={!!quiz}
                 // A pop quiz waits while the diagram test runs.
                 data-studying={quiz ? "" : undefined}
-                aria-label={quiz ? (narrow ? "Stop" : "Stop test") : narrow ? "Test" : "Test me"}
+                aria-label={quiz ? (smallFig ? "Stop" : "Stop test") : smallFig ? "Test" : "Test me"}
                 className={cn(toolBtn, quiz ? "bg-primary text-on-primary" : toolOff)}
               >
                 {quiz && <X className="size-3.5" strokeWidth={2.25} aria-hidden />}
-                {quiz ? "Stop test" : narrow ? "Test" : "Test me"}
+                {quiz ? "Stop test" : smallFig ? "Test" : "Test me"}
               </button>
             )}
           </div>
