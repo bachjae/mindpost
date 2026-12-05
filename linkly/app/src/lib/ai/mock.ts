@@ -5,6 +5,7 @@ import { LINK_TYPES, whyQuestion, type LinkType, type QuestionDepth } from "../t
 import { glyphFor } from "../art/match";
 import { everyday } from "../studyGuide";
 import { maskTerm } from "../pop";
+import { compile } from "../visual/expr";
 
 const STOP = new Set(
   "a an the and or but if then than so of to in on at by for with from into onto about as is are was were be been being it its this that these those there their they them we you your our i he she his her not no yes do does did done can could would should may might will just also very more most less much many some any each every other such own same both all only into over under between through during before after above below up down out off again further once here when where why how what which who whom whose because while until nor too s t don now get got make made use used using one two three first second new like".split(" "),
@@ -739,8 +740,62 @@ function suggest(input: TaskIn<"suggest">): TaskOut<"suggest"> {
   return { links };
 }
 
-/** Demo diagram: pick a template from words in the notes, then fill it with the concepts. */
+/** Demo diagram: the template, plus a picture when the notes give enough to draw one. */
 function diagram(input: TaskIn<"diagram">): TaskOut<"diagram"> {
+  const base = diagramBase(input);
+  const visual = demoVisual(input);
+  return visual ? { ...base, visual } : base;
+}
+
+// A few places the demo can put on a map without a model. Real output gives any place's coordinates.
+const PLACES: Record<string, [number, number]> = {
+  rome: [12.5, 41.9], athens: [23.7, 38], constantinople: [29, 41], istanbul: [29, 41], alexandria: [29.9, 31.2], cairo: [31.2, 30],
+  jerusalem: [35.2, 31.8], baghdad: [44.4, 33.3], damascus: [36.3, 33.5], persepolis: [52.9, 29.9], babylon: [44.4, 32.5], carthage: [10.3, 36.9],
+  samarkand: [67, 39.7], kashgar: [76, 39.5], "chang'an": [108.9, 34.3], "xi'an": [108.9, 34.3], beijing: [116.4, 39.9], delhi: [77.2, 28.6],
+  venice: [12.3, 45.4], genoa: [8.9, 44.4], paris: [2.35, 48.85], london: [-0.1, 51.5], berlin: [13.4, 52.5], moscow: [37.6, 55.75],
+  vienna: [16.4, 48.2], madrid: [-3.7, 40.4], lisbon: [-9.1, 38.7], amsterdam: [4.9, 52.4], waterloo: [4.4, 50.7], normandy: [-0.6, 49.2],
+  stalingrad: [44.5, 48.7], hiroshima: [132.5, 34.4], tokyo: [139.7, 35.7], "new york": [-74, 40.7], washington: [-77, 38.9], boston: [-71.1, 42.4],
+  philadelphia: [-75.2, 40], mecca: [39.8, 21.4], medina: [39.6, 24.5], timbuktu: [-3, 16.8], calicut: [75.8, 11.3], goa: [73.8, 15.5],
+  "cape of good hope": [18.5, -34.4], mexico: [-99.1, 19.4], tenochtitlan: [-99.1, 19.4], cuzco: [-72, -13.5], havana: [-82.4, 23.1],
+};
+
+/** A picture for the demo: a plot when the notes hold "y = ..." maths, a map when they name places. */
+function demoVisual(input: TaskIn<"diagram">): TaskOut<"diagram">["visual"] | undefined {
+  const empty = { plate: "", fns: [], x: [], y: [], marks: [], lines: [], region: "", areas: [] };
+  const text = `${input.title}\n${input.notes}`;
+  const eq = [...text.matchAll(/\b(?:y|f\(x\)|g\(x\))\s*=\s*([0-9x+\-*/^(). a-z√π]{2,40}?)(?=[,;.\n]|$|\s{2})/gi)]
+    .map((m) => m[1].trim())
+    .filter((e) => /x/.test(e) && compile(e));
+  if (eq.length) {
+    const fns = [...new Set(eq)].slice(0, 3).map((e, i) => ({ expr: e, label: i ? `g(x) = ${e}` : `f(x) = ${e}`, detail: "" }));
+    const f = compile(fns[0].expr)!;
+    const marks: { label: string; detail: string; x: number; y: number; when: string }[] = [];
+    // Turning points of the first function, found numerically.
+    for (let x = -4.95; x < 5 && marks.length < 3; x += 0.05) {
+      const a = f(x - 0.05), b = f(x), c = f(x + 0.05);
+      if ([a, b, c].every(Number.isFinite) && ((b > a && b > c) || (b < a && b < c))) {
+        const r = Math.round(x * 10) / 10;
+        marks.push({ label: b > a ? "Local max" : "Local min", detail: `The slope is zero here, at x = ${r}.`, x: r, y: Math.round(f(r) * 100) / 100, when: "" });
+      }
+    }
+    return { ...empty, type: "plot", fns, x: [-5, 5], marks };
+  }
+  const lower = text.toLowerCase();
+  const found = Object.entries(PLACES).filter(([n]) => new RegExp(`\\b${n}\\b`).test(lower));
+  if (found.length >= 2) {
+    const seen = new Set<string>();
+    const marks = found
+      .filter(([, c]) => !seen.has(c.join()) && !!seen.add(c.join()))
+      .sort((a, b) => lower.indexOf(a[0]) - lower.indexOf(b[0]))
+      .slice(0, 10)
+      .map(([n, [x, y]]) => ({ label: titleCase(n), detail: bestSentences(input.notes, n, 1)[0] ?? "", x, y, when: "" }));
+    const route = /route|trade|journey|voyage|march|campaign|road|path/.test(lower);
+    return { ...empty, type: "map", region: "", marks, lines: route ? [{ kind: "route" as const, through: marks.map((m) => m.label), range: [], points: [], label: "", detail: "" }] : [] };
+  }
+  return undefined;
+}
+
+function diagramBase(input: TaskIn<"diagram">): TaskOut<"diagram"> {
   const notesLower = input.notes.toLowerCase();
   const pos = (label: string) => {
     const i = notesLower.indexOf(label.toLowerCase());

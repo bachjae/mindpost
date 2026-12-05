@@ -243,6 +243,26 @@ FILL WHAT YOUR TEMPLATE NEEDS. A template without its data is drawn as a plain l
 Item labels must be written exactly the same wherever they are used (edges, parent).
 draw: true when a picture of the real thing (a cell, a leaf, the heart, a circuit, a map: parts shown where they really are)
 would teach this better than any template; the app will then also draw that picture. Otherwise false. Still fill the template.
+visual: the detailed picture the app draws above the template. Any subject can have one. Pick the type that shows the topic most exactly:
+- "plot": maths and science with a function or formula (calculus, functions, trigonometry, kinematics, decay, growth, waves, economics curves with an equation).
+  fns = 1-4 functions of x written as maths ("x^3 - 3x", "sin(x)", "2^x", "e^(-x/2)", "sqrt(x)", "ln(x)", "|x|"), each with a short label and detail.
+  x = [min, max] of x, y = [min, max] of y (or [] to fit). marks = key points (maxima, roots, intercepts, intersections), with their exact x and y.
+  lines: "asymptote" (range = [x] for a vertical one, through = [] and label "y = 2" style for a horizontal one is fine as a fn instead),
+  "area" (through = [function label], range = [a, b]) for an integral or area under a curve.
+- "geometry": shapes, angles, proofs, vectors, trigonometry on a triangle or circle, forces on a body.
+  marks = named points on a 0-10 grid (x right, y up), e.g. A (1, 1). lines use those point labels in "through":
+  "segment" [A, B], "line" [A, B], "ray" [A, B], "polygon" [A, B, C], "circle" [centre, a point on it] or [centre] with range = [radius],
+  "angle" [arm, vertex, arm] with label = the angle (θ, 35°), "right_angle" [arm, vertex, arm]. Give a line a label and detail when it matters (hypotenuse, radius).
+- "map": history, geography, politics, trade, migration, wars, empires, climate zones.
+  region = the area to show: world, europe, mediterranean, middle east, asia, east asia, south asia, africa, americas, north america, south america or oceania.
+  marks = places with x = longitude and y = latitude (real coordinates, east and north positive), detail = why it matters, when = the year or date.
+  areas = countries to shade, by their modern English names (e.g. "France", "Iran"), each with detail.
+  lines: "route" through 2-10 mark labels in order (a trade route, a campaign, a journey); "territory" with points = [lon, lat, lon, lat, ...] around an empire or front, with a label.
+- "plate": a ready-made textbook drawing. plate = one of: body, plant-cell, animal-cell, heart, digestive, lungs, eye, ear, brain, skin, tooth, bacterium, mitochondrion, neuron, mitosis, dna, virus.
+  Use it when the topic is that thing; the app labels its parts from the items.
+- "none": no picture would add anything (a list of definitions, an argument, a moral theory). Then leave the other visual fields empty.
+Every number in a visual must be correct: check each mark really lies on its function or at its real place. Use the notes' own names for labels.
+Visual fields that don't apply: "" or [].
 Rules: 3-8 items. Labels 1-4 words.
 detail = one concrete sentence: what the item IS and what it DOES in this topic, with a number, example or condition from the notes when there is one. Never just restate the label.
 icon = ONE plain everyday word for a picture of the item (e.g. sun, cloud, heart, coin, factory, crown, magnet). Use "" if nothing fits.

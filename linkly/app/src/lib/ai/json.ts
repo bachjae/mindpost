@@ -1,6 +1,7 @@
 // Helpers shared by every model provider: JSON schemas for prompts, pulling JSON out of
 // free text, and nudging slightly-off model output (common with small models) into shape.
 import { z } from "zod";
+import { compile } from "@/lib/visual/expr";
 import { TASKS, type Task, type TaskOut } from "./schemas";
 
 type Json = Record<string, unknown>;
@@ -329,6 +330,43 @@ export function usableQuestion(q: { question: string; options: string[]; answer:
   return !!q.question.trim() && opts.length >= 2 && opts.length === q.options.length && new Set(opts).size === opts.length && q.answer < opts.length && !/^(all|none) of the above/.test(opts[q.answer] ?? "");
 }
 
+const PLATE_IDS = ["body", "plant-cell", "animal-cell", "heart", "digestive", "lungs", "eye", "ear", "brain", "skin", "tooth", "bacterium", "mitochondrion", "neuron", "mitosis", "dna", "virus"];
+
+/** Problems with a diagram's picture that the model can fix: formulas that don't parse, points off their curve or off the globe. */
+export function visualIssues(v: TaskOut<"diagram">["visual"]): string[] {
+  if (!v || v.type === "none") return [];
+  const out: string[] = [];
+  if (v.type === "plate" && !PLATE_IDS.includes(v.plate)) out.push(`visual.plate must be one of: ${PLATE_IDS.join(", ")} (or use another visual type)`);
+  if (v.type === "plot") {
+    const fns = v.fns.map((f) => ({ f, c: compile(f.expr) }));
+    const bad = fns.filter((x) => !x.c).map((x) => `"${x.f.expr}"`);
+    if (!v.fns.length) out.push('visual type "plot" needs "fns": the functions of x to draw');
+    if (bad.length) out.push(`these visual.fns are not maths the app can read: ${bad.join(", ")}. Write them like "x^2 - 3x", "sin(x)", "e^(-x)"`);
+    for (const m of v.marks) {
+      const near = fns.some(({ c }) => {
+        if (!c) return false;
+        const y = c(m.x);
+        return Number.isFinite(y) && Math.abs(y - m.y) <= 0.05 * Math.max(1, Math.abs(y));
+      });
+      const onAxis = Math.abs(m.y) < 1e-9 || Math.abs(m.x) < 1e-9;
+      if (!near && !onAxis) out.push(`visual mark "${m.label}" at (${m.x}, ${m.y}) is not on any of the functions: check its coordinates`);
+    }
+  }
+  if (v.type === "map") {
+    const off = v.marks.filter((m) => Math.abs(m.x) > 180 || Math.abs(m.y) > 90).map((m) => m.label);
+    if (off.length) out.push(`map marks need x = longitude (-180 to 180) and y = latitude (-90 to 90): fix ${off.join(", ")}`);
+    if (!v.marks.length && !v.areas.length) out.push('visual type "map" needs "marks" (places) or "areas" (countries to shade)');
+  }
+  if (v.type === "geometry") {
+    const names = new Set(v.marks.map((m) => m.label.trim().toLowerCase()));
+    const missing = new Set<string>();
+    for (const l of v.lines) for (const t of l.through) if (!names.has(t.trim().toLowerCase())) missing.add(t);
+    if (missing.size) out.push(`geometry lines use points that are not in visual.marks: ${[...missing].join(", ")}. Add them as marks or use the marks' exact labels`);
+    if (!v.lines.length) out.push('visual type "geometry" needs "lines": the shapes to draw between the points');
+  }
+  return out.slice(0, 4);
+}
+
 /** A card worth keeping: both sides written, and not a copied template ("What is X?", "How does X affect Y?"). */
 export function usableCard(c: { front: string; back: string }): boolean {
   const front = c.front.trim();
@@ -357,6 +395,7 @@ export function qualityIssues<T extends Task>(task: T, out: TaskOut<T>, input?: 
     if (d.kind === "timeline" && !d.items.some((i) => i.when.trim())) issues.push('kind "timeline" needs "when" on each item');
     if (d.kind === "balance" && !(d.items.some((i) => i.side === "left") && d.items.some((i) => i.side === "right")))
       issues.push('kind "balance" needs items on side "left" and on side "right"');
+    issues.push(...visualIssues(d.visual));
   }
   if (task === "extract") {
     // Connections are what the student studies (quiz questions, arrows): maps without any can't be learned from.

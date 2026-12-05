@@ -228,6 +228,45 @@ const SAMPLES: Raw[] = [
       areas: [{ name: "China", detail: "Han China, where silk was made; its making was kept secret for centuries." }],
     },
   },
+  {
+    kind: "process",
+    title: "How a neuron sends a signal",
+    caption: "A signal arrives at the dendrites, is added up in the cell body, and travels down the axon as an action potential to the next cell.",
+    items: [
+      it("Dendrites", "Receive neurotransmitter from other neurons and turn it into small voltage changes."),
+      it("Cell body", "Adds up the incoming signals; if the total passes threshold, a signal fires."),
+      it("Axon hillock", "Where the action potential starts, at about -55 mV."),
+      it("Myelin sheath", "Insulates the axon so the signal jumps between nodes, up to 120 m/s."),
+      it("Node of Ranvier", "Gaps in the myelin where sodium channels open and the signal is renewed."),
+      it("Axon terminals", "Release neurotransmitter across the synapse onto the next cell."),
+    ],
+    visual: { type: "plate", plate: "neuron" },
+  },
+  {
+    kind: "hierarchy",
+    title: "The structure of DNA",
+    caption: "DNA is two strands twisted into a double helix, held together by pairs of bases.",
+    items: [
+      it("Double helix", "Two antiparallel strands wound around each other."),
+      it("Sugar-phosphate backbone", "Alternating deoxyribose and phosphate form each strand's spine.", { parent: "Double helix" }),
+      it("Base pairs", "A pairs with T by two hydrogen bonds; G pairs with C by three.", { parent: "Double helix" }),
+      it("Hydrogen bonds", "Weak bonds that let the strands unzip for copying.", { parent: "Base pairs" }),
+    ],
+    visual: { type: "plate", plate: "dna" },
+  },
+  {
+    kind: "process",
+    title: "How the flu virus infects a cell",
+    caption: "Haemagglutinin lets the virus in; neuraminidase lets the new copies out.",
+    items: [
+      it("Haemagglutinin", "Binds sialic acid on the host cell so the virus is taken in."),
+      it("RNA genome", "Eight RNA segments are copied in the nucleus to make new viruses."),
+      it("Matrix protein", "Gathers the new parts under the cell membrane."),
+      it("Envelope", "The new virus buds out wrapped in the host's membrane."),
+      it("Neuraminidase", "Cuts the new virus free so it can spread."),
+    ],
+    visual: { type: "plate", plate: "virus" },
+  },
 ];
 
 function fill(r: Raw): Diagram {
