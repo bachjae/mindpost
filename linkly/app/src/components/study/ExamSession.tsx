@@ -88,6 +88,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
         const res = await callAi("mark", {
           notes: notesContext(studyText(nb), written.map(({ q }) => q.topic)),
           items: written.map(({ q, i }) => ({ prompt: q.prompt.slice(0, 2000), model: q.model.slice(0, 2000), answer: answers[i].text.trim().slice(0, 2000) })),
+          ...learnerFor(nb, profile),
         });
         written.forEach(({ i }, k) => {
           const r = res.results[k];
@@ -105,7 +106,7 @@ function Paper({ nbId, count, avoid, onAgain }: { nbId: string; count: number; a
     setMarks(out);
     setPhase("done");
     window.scrollTo({ top: 0 });
-  }, [answers, nb, nbId, questions, updateNotebook, updateProfile]);
+  }, [answers, nb, nbId, questions, updateNotebook, updateProfile, profile]);
 
   useEffect(() => {
     if (phase !== "taking") return;

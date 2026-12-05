@@ -282,6 +282,7 @@ export function RecallCard({
         depth,
         notes,
         recentWrong: nb.wrongAnswers.slice(-6).map((w) => ({ question: w.question, answer: w.answer })),
+        ...learnerFor(nb, profile),
       });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       if (verdict !== "correct" && !gaveUp) {
@@ -329,7 +330,7 @@ export function RecallCard({
 
 /** Recall why a recorded misconception is wrong. Two correct answers on different days retire it. */
 export function MisconceptionCard({ nbId, mythId, onFinished, onMarked, onSkip }: { nbId: string; mythId: string; onFinished?: (r: TutorResult) => void; onMarked?: (r: TutorResult) => void; onSkip?: () => void }) {
-  const { getNotebook, updateNotebook, updateProfile } = useLinkly();
+  const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const myth = nb?.myths.find((m) => m.id === mythId);
   const [frozen] = useState(() => ({ title: myth?.title ?? "", statement: myth?.statement ?? "", correction: myth?.correction ?? "" }));
@@ -360,7 +361,7 @@ export function MisconceptionCard({ nbId, mythId, onFinished, onMarked, onSkip }
     setMine(gaveUp ? "" : answer);
     setBusy(true);
     try {
-      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(studyText(nb), [frozen.title]), recentWrong: [] });
+      const out = await callAi("grade", { mode: "myth", myth: { statement: frozen.statement, correction: frozen.correction }, question, answer, attempt: 3, mustReveal: true, notes: notesContext(studyText(nb), [frozen.title]), recentWrong: [], ...learnerFor(nb, profile) });
       const verdict: Verdict = gaveUp || out.verdict === "low_effort" ? "incorrect" : out.verdict;
       setMarked({ verdict, feedback: gaveUp ? "Read the correction below. This one comes back soon." : out.feedback, answer: frozen.correction, sources: out.sources, outsideNotes: out.outsideNotes, result: finish(verdict === "correct") });
     } catch {

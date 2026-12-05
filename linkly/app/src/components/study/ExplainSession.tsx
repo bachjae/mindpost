@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useLinkly } from "@/lib/store/StoreProvider";
 import { callAi, notesContext } from "@/lib/ai/client";
 import { linkStatement } from "@/lib/lesson";
-import { explainRecap, addRecap } from "@/lib/learner";
+import { explainRecap, addRecap, learnerFor } from "@/lib/learner";
 import { addStudyCards, updateMap, studyText } from "@/lib/notebook";
 import type { ExplainResult } from "@/lib/types";
 import { recordStudy } from "@/lib/util";
@@ -22,7 +22,7 @@ import { AnswerField } from "./AnswerField";
 import { SessionBar } from "./SessionBar";
 
 export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string }) {
-  const { getNotebook, updateNotebook, updateProfile } = useLinkly();
+  const { getNotebook, updateNotebook, updateProfile, profile } = useLinkly();
   const nb = getNotebook(nbId);
   const map = nb?.maps.find((m) => m.id === mapId);
   const [text, setText] = useState("");
@@ -63,6 +63,7 @@ export function ExplainSession({ nbId, mapId }: { nbId: string; mapId: string })
         concepts: map.concepts.slice(0, 15).map((c) => ({ label: c.label, description: c.description })),
         links: map.links.slice(0, 24).map((l) => linkStatement(map, l)),
         explanation: text.trim(),
+        ...learnerFor(nb, profile),
       });
       const r: ExplainResult = { ...out, score: Math.round(out.score), at: new Date().toISOString(), text: text.trim() };
       updateNotebook(nbId, (cur) => addRecap(updateMap(cur, mapId, (m) => ({ ...m, explain: r })), explainRecap(r, map.title)));

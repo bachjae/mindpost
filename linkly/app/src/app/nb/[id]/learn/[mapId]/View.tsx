@@ -37,7 +37,7 @@ export default function WalkthroughPage() {
 }
 
 function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
-  const { getNotebook, updateNotebook, ready } = useLinkly();
+  const { getNotebook, updateNotebook, ready, profile } = useLinkly();
   const nb = getNotebook(id);
   const map = nb?.maps.find((m) => m.id === mapId);
   const asked = useRef(false);
@@ -62,7 +62,7 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
     if (!nb || !map || map.lesson?.walk || asked.current || !map.links.length) return;
     asked.current = true;
     setWriting(true);
-    callAi("walkthrough", walkInput(nb, map))
+    callAi("walkthrough", walkInput(nb, map, profile))
       .then((w) =>
         updateNotebook(nb.id, (cur) =>
           updateMap(cur, map.id, (m) => ({
@@ -73,7 +73,7 @@ function Walkthrough({ id, mapId }: { id: string; mapId: string }) {
       )
       .catch(() => {})
       .finally(() => setWriting(false));
-  }, [nb, map, updateNotebook]);
+  }, [nb, map, updateNotebook, profile]);
 
   const steps = useMemo(() => (map ? walkSteps(map, map.lesson?.walk) : []), [map]);
   const pages = useMemo<Page[]>(() => {

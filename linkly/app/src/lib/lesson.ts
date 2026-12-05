@@ -2,7 +2,8 @@
 import { notesContext } from "./ai/client";
 import type { TaskIn } from "./ai/schemas";
 import { studyText } from "./notebook";
-import { linkVerb, type ConceptMap, type LinkRecord, type Notebook, type Walkthrough } from "./types";
+import { learnerFor } from "./learner";
+import { linkVerb, type ConceptMap, type LinkRecord, type Notebook, type Profile, type Walkthrough } from "./types";
 
 export function linkStatement(map: ConceptMap, l: Pick<LinkRecord, "source" | "target" | "type">): string {
   const label = (id: string) => map.concepts.find((c) => c.id === id)?.label ?? "?";
@@ -27,8 +28,9 @@ export function diagramInput(nb: Notebook, map: ConceptMap, focusLinkId?: string
   };
 }
 
-export function walkInput(nb: Notebook, map: ConceptMap): TaskIn<"walkthrough"> {
+export function walkInput(nb: Notebook, map: ConceptMap, profile?: Profile): TaskIn<"walkthrough"> {
   return {
+    ...(profile ? learnerFor(nb, profile) : {}),
     notes: notesContext(studyText(nb), map.concepts.map((c) => c.label)),
     title: map.title.slice(0, 200),
     concepts: map.concepts.slice(0, 15).map((c) => ({ label: c.label.slice(0, 200), description: c.description?.slice(0, 400) })),

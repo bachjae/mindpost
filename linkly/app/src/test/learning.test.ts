@@ -263,3 +263,25 @@ describe("key terms lead to each other", () => {
     expect(linkTerms("Nothing here.", 0, terms)).toEqual([{ text: "Nothing here." }]);
   });
 });
+
+describe("the study profile reaches every task that marks or teaches", () => {
+  it("grade, explain, mark and walkthrough keep the learner note and level", () => {
+    const extra = { learner: "Mixes up evaporation and condensation.", level: "simple" as const };
+    const link = { source: { label: "A" }, target: { label: "B" }, type: "causes" };
+    const parsed = [
+      TASKS.grade.in.parse({ mode: "link", link, question: "Why?", answer: "x", attempt: 1, mustReveal: false, notes: "n", recentWrong: [], ...extra }),
+      TASKS.explain.in.parse({ notes: "n", topic: "t", concepts: [], links: [], explanation: "e", ...extra }),
+      TASKS.mark.in.parse({ notes: "n", items: [{ prompt: "p", model: "m", answer: "a" }], ...extra }),
+      TASKS.walkthrough.in.parse({ notes: "n", title: "t", concepts: [], links: [{ id: "l", statement: "A causes B" }], ...extra }),
+    ];
+    for (const p of parsed) expect(p).toMatchObject(extra);
+  });
+  it("the walkthrough request carries the profile when one is given", async () => {
+    const { walkInput } = await import("@/lib/lesson");
+    const { demoNotebook } = await import("@/lib/demo");
+    const nb = demoNotebook();
+    const input = walkInput(nb, nb.maps[0], { ...DEFAULT_PROFILE, level: "advanced" });
+    expect(input.level).toBe("advanced");
+    expect(typeof input.learner).toBe("string");
+  });
+});
