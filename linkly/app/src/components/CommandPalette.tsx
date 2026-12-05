@@ -154,7 +154,7 @@ export function CommandPalette({
         id: "act-talk",
         group: "Go to",
         title: "Talk",
-        subtitle: "Ask about your notes or explain them out loud",
+        subtitle: "Ask Memo about your notes, or explain them out loud",
         keywords: "talk ask voice chat tutor socratic microphone",
         icon: (
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text">

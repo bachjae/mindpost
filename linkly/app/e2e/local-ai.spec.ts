@@ -57,7 +57,7 @@ test("free on-device AI: pick Qwen, download, and Guide me runs on the device", 
   await page.goto(`/nb/${id}/ask`);
   await page.getByRole("radio", { name: /Guide me/ }).click();
   await expect(page.getByTestId("ai-mode-note")).toHaveCount(0); // a real model is on: no "basic answers" note
-  const box = page.getByPlaceholder("Ask about your notes");
+  const box = page.getByPlaceholder("Ask Memo about your notes");
   await box.fill("How does a plant make glucose?");
   await box.press("Enter");
   await expect(page.getByText("Where in the plant is that light energy turned into sugar?").first()).toBeVisible();

@@ -56,7 +56,7 @@ export function mapsFromExtract(out: TaskOut<"extract">): ConceptMap[] {
   });
 }
 
-/** Add Lin's proposed links as ghost links, skipping bad ids, self-links and pairs already linked. */
+/** Add Memo's proposed links as ghost links, skipping bad ids, self-links and pairs already linked. */
 export function withGhostLinks(map: ConceptMap, proposed: SuggestedLink[]): ConceptMap {
   const ids = new Set(map.concepts.map((c) => c.id));
   const links = [...map.links];
@@ -229,7 +229,7 @@ export function setExamDate(nb: Notebook, date: string | undefined, now = new Da
   };
 }
 
-/** Remember the question Lin asked, so the next one is different. */
+/** Remember the question Memo asked, so the next one is different. */
 export function recordAsked(nb: Notebook, mapId: string, linkId: string, question: string): Notebook {
   return updateMap(nb, mapId, (m) => ({
     ...m,

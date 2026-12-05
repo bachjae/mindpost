@@ -921,3 +921,12 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
 .plain .stage { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; }
 .plain .stage > .disc { z-index: -1; background: var(--c, var(--pop-0)); }
 .plain .stage[data-hue="1"] { --c: var(--pop-1); } .plain .stage[data-hue="2"] { --c: var(--pop-2); } .plain .stage[data-hue="3"] { --c: var(--pop-3); } .plain .stage[data-hue="4"] { --c: var(--pop-4); } .plain .stage[data-hue="5"] { --c: var(--pop-5); }
+
+/* Flat, no glows (Jae: no gradients). Glass panels become solid paper, the coloured discs behind them go,
+   and a notebook's colour shows as a solid tint instead of a blurred light. */
+.plain .frost, .plain.frost, .plain .frost-in { background: var(--surface); backdrop-filter: none; box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain .disc { display: none; }
+.plain :is(.lens, .card-hue, .sheet) { background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain :is(.lens, .card-hue, .sheet)::before, .plain :is(.lens, .card-hue, .sheet)::after { display: none; }
+.plain .card-hue { background: color-mix(in srgb, var(--c) 12%, var(--surface)); }
+.plain .tile-duo, .plain .field { backdrop-filter: none; }

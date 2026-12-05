@@ -24,7 +24,7 @@ export interface OllamaMessage {
 
 /**
  * Ollama silently drops the start of prompts longer than its context window (often 4k tokens),
- * which would cut off Lin's instructions. Size the window to fit the request plus the reply.
+ * which would cut off Memo's instructions. Size the window to fit the request plus the reply.
  */
 export function contextSize(messages: OllamaMessage[]): number {
   const chars = messages.reduce((n, m) => n + m.content.length, 0);

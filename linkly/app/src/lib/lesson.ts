@@ -1,4 +1,4 @@
-// Builds the AI requests for Lin's visual lessons and lines up the narration with the map.
+// Builds the AI requests for Memo's visual lessons and lines up the narration with the map.
 import { notesContext } from "./ai/client";
 import type { TaskIn } from "./ai/schemas";
 import { studyText } from "./notebook";

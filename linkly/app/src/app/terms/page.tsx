@@ -36,7 +36,7 @@ export default function TermsPage() {
           <li>Upload illegal content.</li>
           <li>Upload other people&apos;s copyrighted material that you do not have the rights to use.</li>
           <li>Abuse the service or use automated scraping.</li>
-          <li>Use the tutor to cheat on live graded exams.</li>
+          <li>Use Memo, the AI tutor, to cheat on live graded exams.</li>
         </ul>
       </LegalSection>
 
@@ -45,7 +45,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="AI can be wrong">
-        <p>The tutor is powered by AI and can make mistakes. Verify important things with your course materials. It labels answers that aren&apos;t from your notes.</p>
+        <p>Memo, the tutor, is powered by AI and can make mistakes. Verify important things with your course materials. It labels answers that aren&apos;t from your notes.</p>
       </LegalSection>
 
       <LegalSection title="Suspension">

@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const origin = process.env.APP_URL ?? "https://linkly.vercel.app";
-  const from = process.env.NUDGE_FROM ?? "Lin from Mindpost <lin@linkly.app>";
+  const from = process.env.NUDGE_FROM ?? "Memo from Mindpost <lin@linkly.app>";
   const rows = ((data ?? []) as Row[]).filter((r) => r.fading > 0);
   const sent: string[] = [];
   let failed = 0;

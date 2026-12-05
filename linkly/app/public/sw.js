@@ -1,4 +1,4 @@
-// Mindpost service worker: shows Lin's scroll-time reminders. No offline caching.
+// Mindpost service worker: shows Memo's scroll-time reminders. No offline caching.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

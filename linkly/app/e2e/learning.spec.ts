@@ -99,7 +99,7 @@ test("the reading level goes with what is asked of the AI", async ({ page }) => 
   const sent: { level: string; style: string }[] = [];
   page.on("request", (r) => r.url().includes("/api/ai/chat") && sent.push(r.postDataJSON()));
   await page.goto(`/nb/${id}/ask`);
-  const box = page.getByPlaceholder("Ask about your notes");
+  const box = page.getByPlaceholder("Ask Memo about your notes");
   await box.fill("What is condensation?");
   await box.press("Enter");
   await expect(page.getByRole("log").locator('[data-role="lin"]').first()).toBeVisible();

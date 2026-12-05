@@ -4,6 +4,7 @@ import { Art3D, type Art3DName } from "@/components/Art3D";
 import { AppStart } from "@/components/AppStart";
 import { onGlass } from "@/components/home/Cards";
 import { Hero } from "@/components/landing/Hero";
+import { HeroStage } from "@/components/landing/HeroStage";
 import { TryQuiz } from "@/components/landing/TryQuiz";
 import { APP_BUILD } from "@/lib/api";
 import { cn } from "@/lib/util";
@@ -38,7 +39,8 @@ const PRIVACY: [Art3DName, number, string][] = [
 
 const WRAP = "mx-auto w-full max-w-5xl px-5 sm:px-8";
 /** Every section fits one screen: on a laptop it fills it, with room left for the bar at the top. */
-const SCREEN = "pt-20 sm:pt-28 lg:flex lg:min-h-[min(100svh,72rem)] lg:flex-col lg:justify-center lg:pb-8 lg:pt-28 tiny:pb-6 tiny:pt-24 [@media(min-width:64rem)_and_(max-height:40rem)]:pb-5 [@media(min-width:64rem)_and_(max-height:40rem)]:pt-22";
+const SCREEN =
+  "pt-20 sm:pt-28 lg:flex lg:min-h-[min(100svh,72rem)] lg:flex-col lg:justify-center lg:pb-8 lg:pt-28 tiny:pb-6 tiny:pt-24 [@media(min-width:64rem)_and_(max-height:40rem)]:pb-5 [@media(min-width:64rem)_and_(max-height:40rem)]:pt-22";
 const H2 = "serif text-[2.125rem] sm:text-[3.25rem] tiny:text-[2.625rem] [@media(max-width:40rem)_and_(max-height:44rem)]:text-[1.875rem]";
 
 function Feature({ id, title, body, children }: { id?: string; title: string; body: string; children: React.ReactNode }) {
@@ -68,19 +70,31 @@ export default function Landing() {
           <Link href="/login" className="flex h-10 items-center rounded-full px-3.5 text-[0.875rem] text-text-2 transition-colors hover:bg-[var(--track)] hover:text-text">
             Sign in
           </Link>
-          <Link href="/home" className="flex h-11 [@media(max-height:32rem)]:h-10 items-center rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
+          <Link
+            href="/home"
+            className="flex h-11 [@media(max-height:32rem)]:h-10 items-center rounded-full bg-primary px-5 text-[0.875rem] font-medium text-on-primary transition-colors hover:bg-primary-hover"
+          >
             Open app
           </Link>
         </div>
       </header>
 
       <main>
-        <Hero next="guide" />
+        <Hero next="today" />
+
+        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practise today, and which notebooks are ready.">
+          <div className="flex h-[min(58svh,32rem)] flex-col sm:h-[min(62svh,34rem)]">
+            <HeroStage />
+          </div>
+        </Feature>
 
         <Feature id="guide" title="Messy notes become a study guide" body="Bring notes in any shape. Mindpost sorts them into clear points and marks the key terms.">
           <div className="relative grid items-start sm:grid-cols-12">
             <span aria-hidden className="disc -right-8 -top-10 hidden size-56 bg-[var(--pop-1)] sm:block" />
-            <div data-hue={2} className="lens rounded-[1.75rem] p-5 pb-11 [@media(max-width:40rem)_and_(max-height:44rem)]:pt-4 [@media(max-width:40rem)_and_(max-height:44rem)]:pb-9 [--d:26rem]! [--x:30%]! [--y:60%]! sm:[grid-column:1/7] sm:row-start-1 sm:mt-10 sm:p-9 sm:pb-20 sm:pr-44 tiny:mt-6 tiny:pb-12">
+            <div
+              data-hue={2}
+              className="lens rounded-[1.75rem] p-5 pb-11 [@media(max-width:40rem)_and_(max-height:44rem)]:pt-4 [@media(max-width:40rem)_and_(max-height:44rem)]:pb-9 [--d:26rem]! [--x:30%]! [--y:60%]! sm:[grid-column:1/7] sm:row-start-1 sm:mt-10 sm:p-9 sm:pb-20 sm:pr-44 tiny:mt-6 tiny:pb-12"
+            >
               <p className="text-[0.8125rem] text-text-2">Your notes</p>
               <p className="mt-2 text-[0.9375rem] leading-relaxed sm:mt-3 sm:text-[1rem]">
                 water cycle!! sun heats oceans + lakes, turns to vapor (evaporation). cools higher up, tiny droplets = clouds, condensation. gets heavy, rain/snow. runoff goes back to ocean
@@ -106,18 +120,18 @@ export default function Landing() {
           <TryQuiz />
         </Feature>
 
-        <Feature title="Talk it through" body="Ask about your notes out loud or by typing. Answers point back to the passages they came from.">
+        <Feature title="Talk it through" body="Ask Memo, your tutor, about your notes out loud or by typing. Answers point back to the passages they came from.">
           <div data-hue={4} className="lens rounded-[1.75rem] px-5 pb-8 pt-4 text-center [--d:24rem]! [--x:50%]! [--y:20%]! sm:pb-14 sm:pt-6 tiny:pb-9 tiny:pt-3">
             <div className="relative">
-            <Art3D name="mic" className="mx-auto size-32 [@media(max-width:40rem)_and_(max-height:44rem)]:size-24 sm:size-56 short:size-48 tiny:size-36" />
-            <p className="serif mt-2 text-[1.75rem] leading-tight sm:text-[2.5rem] tiny:mt-0 tiny:text-[2.25rem]">What would you like explained?</p>
-            <ul className="mx-auto mt-5 flex max-w-xl flex-wrap justify-center gap-2 sm:mt-7 lg:max-w-none tiny:mt-5">
-              {ASKS.map((q) => (
-                <li key={q} className="rounded-full frost px-4.5 py-2.5 text-[0.9375rem]">
-                  {q}
-                </li>
-              ))}
-            </ul>
+              <Art3D name="mic" className="mx-auto size-32 [@media(max-width:40rem)_and_(max-height:44rem)]:size-24 sm:size-56 short:size-48 tiny:size-36" />
+              <p className="serif mt-2 text-[1.75rem] leading-tight sm:text-[2.5rem] tiny:mt-0 tiny:text-[2.25rem]">What would you like explained?</p>
+              <ul className="mx-auto mt-5 flex max-w-xl flex-wrap justify-center gap-2 sm:mt-7 lg:max-w-none tiny:mt-5">
+                {ASKS.map((q) => (
+                  <li key={q} className="rounded-full frost px-4.5 py-2.5 text-[0.9375rem]">
+                    {q}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </Feature>
@@ -128,7 +142,11 @@ export default function Landing() {
           </h2>
           <ul className="mt-6 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {ALSO.map(({ art, title, body, hue }) => (
-              <li key={title} data-hue={hue} className="lens grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[1.5rem] py-3 pl-5 pr-2 [@media(max-width:40rem)_and_(max-height:36rem)]:pl-4 [@media(max-width:40rem)_and_(max-height:36rem)]:py-2 [--d:12rem]! sm:flex sm:flex-col sm:items-start sm:rounded-[1.75rem] sm:p-7 sm:[--d:16rem]! lg:min-h-96 tiny:min-h-80">
+              <li
+                key={title}
+                data-hue={hue}
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[1.5rem] py-3 pl-5 pr-2 [@media(max-width:40rem)_and_(max-height:36rem)]:pl-4 [@media(max-width:40rem)_and_(max-height:36rem)]:py-2 [--d:12rem]! sm:flex sm:flex-col sm:items-start sm:rounded-[1.75rem] sm:p-7 sm:[--d:16rem]! lg:min-h-96 tiny:min-h-80"
+              >
                 <div>
                   <h3 className="serif relative text-[1.25rem] sm:text-[1.5rem]">{title}</h3>
                   <p className="relative mt-1 text-[0.875rem] leading-snug text-text-2 sm:text-[1rem] sm:leading-normal">{body}</p>
@@ -166,8 +184,14 @@ export default function Landing() {
           </h2>
           <ul className="mt-6 grid gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
             {PRIVACY.map(([art, hue, line]) => (
-              <li key={art} data-hue={hue} className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-96 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72">
-                <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-newsreader)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">{line}</p>
+              <li
+                key={art}
+                data-hue={hue}
+                className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-96 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72"
+              >
+                <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-newsreader)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">
+                  {line}
+                </p>
                 <Art3D name={art} className="relative size-18 sm:size-28 lg:-mb-4 lg:-mr-4 lg:ml-auto lg:mt-auto lg:size-40 tiny:size-32" />
               </li>
             ))}

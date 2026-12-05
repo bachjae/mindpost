@@ -62,7 +62,7 @@ export function NotebookHeader({ nb, aside, practise = true }: { nb: Notebook; a
           )}
         </p>
       </div>
-      <NotebookTabs nbId={nb.id} className="mt-4" />
+      <NotebookTabs nbId={nb.id} className="mt-6" />
     </header>
   );
 }

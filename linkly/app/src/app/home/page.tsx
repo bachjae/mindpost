@@ -96,9 +96,9 @@ export default function HomePage() {
             </span>{" "}
             <span className="hidden sm:inline-block">Ready to study?</span>
           </h1>
-          <Link href="/talk" aria-label="Ask Mindpost about your notes" title="Ask about your notes" className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
+          <Link href="/talk" aria-label="Ask Memo about your notes" title="Ask about your notes" className="hidden h-11 shrink-0 items-center gap-2 rounded-full frost pl-3 pr-5 text-[0.9375rem] font-semibold text-text transition-transform hover:scale-[1.03] sm:flex">
             <Icon3D name="spark" className="size-7" />
-            Ask Mindpost
+            Ask Memo
           </Link>
         </header>
 

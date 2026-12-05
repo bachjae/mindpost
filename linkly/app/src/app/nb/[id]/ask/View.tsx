@@ -24,8 +24,8 @@ import { useDictation } from "@/lib/voice/useDictation";
 import { cn, isLowEffort, uid } from "@/lib/util";
 
 const MODES: { id: ChatMode; name: string; label: string; title: string; sub: string; placeholder: string }[] = [
-  { id: "explain", name: "Explain", label: "Explain it to me", title: "Ask anything", sub: "Answers come from your own notes.", placeholder: "Ask about your notes" },
-  { id: "guide", name: "Guide", label: "Guide me, don't tell me", title: "Work it out", sub: "Hints and questions. The answer comes only when you need it.", placeholder: "Ask about your notes" },
+  { id: "explain", name: "Explain", label: "Explain it to me", title: "Ask anything", sub: "Answers come from your own notes.", placeholder: "Ask Memo about your notes" },
+  { id: "guide", name: "Guide", label: "Guide me, don't tell me", title: "Work it out", sub: "Hints and questions. The answer comes only when you need it.", placeholder: "Ask Memo about your notes" },
   { id: "drill", name: "Drill", label: "Drill me", title: "Test what you know", sub: "Questions that push back until you can say why.", placeholder: "Answer, or name a topic" },
   { id: "challenge", name: "Challenge", label: "Challenge me", title: "Defend it", sub: "Bring a claim or a plan. Every weak point gets a question.", placeholder: "State your claim or plan" },
 ];
@@ -534,7 +534,7 @@ function TalkInner() {
               )}
 
               <div className="flex items-center justify-between gap-1 px-1">
-                <div role="radiogroup" aria-label="How the tutor talks" className="flex min-w-0 gap-0.5 sm:gap-1.5">
+                <div role="radiogroup" aria-label="How Memo talks" className="flex min-w-0 gap-0.5 sm:gap-1.5">
                   {MODES.map((m) => (
                     <button
                       key={m.id}
