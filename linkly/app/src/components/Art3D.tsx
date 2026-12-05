@@ -27,8 +27,8 @@ const OBJECT: Record<Exclude<Art3DName, Art | "hero">, Icon3DName> = {
  */
 export function Art3D({ name, className, eager = false }: { name: Art3DName; className?: string; eager?: boolean }) {
   if (name === "hero")
-    // eslint-disable-next-line @next/next/no-img-element -- small static webp, also served by the offline app build
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- small static webp, also served by the offline app build
       <img
         src="/art3d/hero.webp"
         alt=""
