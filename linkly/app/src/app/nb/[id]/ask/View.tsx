@@ -259,7 +259,8 @@ function TalkInner() {
   const notesText = studyText(nb);
   const now = MODES.find((m) => m.id === mode) ?? MODES[0];
   const weak = weakIdeas(nb, 2);
-  const left = nb.recaps?.at(-1)?.next;
+  // "Drill me on Evaporation" from an older recap reads as "Drill me on evaporation", like the other starters.
+  const left = nb.recaps?.at(-1)?.next?.replace(/^(Drill me on )(.+)$/, (_, a: string, b: string) => a + inSentence(b, notesText));
   const stretch = messages.slice(from);
   const canWrap = stretch.filter((m) => m.role === "student").length >= WRAP_AFTER;
   const starters =

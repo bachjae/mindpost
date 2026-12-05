@@ -23,6 +23,15 @@ describe("Explain mode without AI", () => {
     expect(r.message).toMatch(/tiny droplets/i);
     expect(r.message.match(/sun heats/gi)?.length).toBe(1);
   });
+  it("gives the two lines in the order the notes do", async () => {
+    const notes =
+      "Evaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.\nCondensation: As water vapor rises it cools and changes into tiny droplets that form clouds.";
+    const r = (await runMock(
+      "chat",
+      TASKS.chat.in.parse({ notes, messages: [{ role: "student", text: "How do evaporation and condensation connect?" }], mode: "explain", realAttempts: 0, allowReveal: false, goal: "" }),
+    )) as TaskOut<"chat">;
+    expect(r.message.indexOf("sun heats")).toBeLessThan(r.message.indexOf("tiny droplets"));
+  });
   it("answers from the line that defines the term, not the overview", async () => {
     const r = await talk([{ role: "student", text: "What is condensation?" }]);
     expect(r.message.startsWith("Condensation") || r.message.includes("tiny droplets")).toBe(true);

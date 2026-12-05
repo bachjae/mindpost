@@ -528,7 +528,7 @@ function recap(input: TaskIn<"recap">): TaskOut<"recap"> {
     if (idea && front.includes("____") && !avoid.has(front.toLowerCase())) cards.push({ front, back: idea });
   }
   const first = keyIdeas(shaky.length ? shaky : about, "")[0] ?? input.title ?? "this";
-  return { learned, shaky, cards: cards.slice(0, 6), ask: shaky[0] ? [`What else explains this: "${quote(shaky[0])}"?`] : [], next: `Drill me on ${first}` };
+  return { learned, shaky, cards: cards.slice(0, 6), ask: shaky[0] ? [`What else explains this: "${quote(shaky[0])}"?`] : [], next: `Drill me on ${inSentence(first, input.notes)}` };
 }
 
 function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
@@ -570,7 +570,13 @@ function chat(input: TaskIn<"chat">): TaskOut<"chat"> {
     if (isNewQuestion || lowEffort) {
       return {
         assessment: NO_ASSESSMENT,
-        message: `${evidence.slice(0, 2).join(" ")} Can you say why that is, in your own words?`,
+        // Two lines read in the order the notes give them, so the first step comes first.
+        message: `${evidence
+          .slice(0, 2)
+          .map((e, i) => ({ e, at: input.notes.indexOf(e) < 0 ? Infinity : input.notes.indexOf(e), i }))
+          .sort((a, b) => a.at - b.at || a.i - b.i)
+          .map((x) => x.e)
+          .join(" ")} Can you say why that is, in your own words?`,
         kind: "reveal",
         countsAsAttempt: false,
         sources,
