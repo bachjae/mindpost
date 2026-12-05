@@ -210,12 +210,15 @@ describe("demo AI: study tasks", () => {
       { id: "a", statement: "Evaporation leads to Condensation" },
       { id: "b", statement: "Condensation leads to Precipitation" },
     ];
-    const out = await runMock("walkthrough", { notes: water, title: "Water cycle", links } as never);
+    const concepts = ["Evaporation", "Condensation", "Precipitation", "Clouds"].map((label) => ({ label }));
+    const water2 = `${water}\nClouds are carried by wind.`;
+    const out = await runMock("walkthrough", { notes: water2, title: "Water cycle", concepts, links });
     const says = out.steps.map((s) => s.say);
     expect(says).toHaveLength(2);
     for (const say of says) expect(say).not.toMatch(/your notes|notes say|notes put/i);
     expect(says[0]).not.toMatch(/^Evaporation leads to Condensation/);
     expect(new Set(says).size).toBe(2);
+    expect(says[1]).not.toMatch(/carried by wind/);
     expect([out.intro, ...says].join(" ").match(/your notes/gi)?.length ?? 0).toBeLessThanOrEqual(1);
   });
   it("finds the gaps in an explanation", async () => {

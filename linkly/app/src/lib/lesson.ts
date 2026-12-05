@@ -57,7 +57,8 @@ export function walkSteps(map: ConceptMap, walk: Walkthrough | undefined): WalkS
   for (const l of map.links) {
     if (seen.has(l.id)) continue;
     const src = map.concepts.find((c) => c.id === l.source);
-    steps.push({ linkId: l.id, say: `${linkStatement(map, l)}.${src?.description ? ` ${src.description}` : ""}` });
+    // The screen shows the link as the step's title, so the description alone, when there is one.
+    steps.push({ linkId: l.id, say: src?.description || `${linkStatement(map, l)}.` });
   }
   return steps;
 }

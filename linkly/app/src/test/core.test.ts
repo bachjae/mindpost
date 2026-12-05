@@ -470,7 +470,8 @@ describe("visual lessons", () => {
     });
     expect(steps.map((s) => s.linkId)).toEqual(["l_co2_glu", "l_sun_glu", "l_h2o_o2", "l_chl_sun"]);
     expect(steps[0].say).toBe("CO2 becomes sugar.");
-    expect(steps[1].say).toMatch(/^Sunlight leads to Glucose\./);
+    expect(steps[1].say).not.toMatch(/^Sunlight leads to Glucose/);
+    expect(steps[1].say.length).toBeGreaterThan(0);
   });
 
   it("repairs a sloppy diagram from a small model", () => {

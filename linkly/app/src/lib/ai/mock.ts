@@ -992,7 +992,10 @@ function sketch(input: TaskIn<"sketch">): TaskOut<"sketch"> {
 function walkthrough(input: TaskIn<"walkthrough">): TaskOut<"walkthrough"> {
   const used = new Set<string>();
   const steps = input.links.map((l) => {
-    const evidence = bestSentences(input.notes, l.statement, 3).find((x) => !used.has(x.trim().toLowerCase()));
+    const ends = (input.concepts ?? []).filter((c) => mentions(l.statement, c.label));
+    const fresh = bestSentences(input.notes, l.statement, 6).filter((x) => !used.has(x.trim().toLowerCase()));
+    const touches = (x: string) => ends.filter((c) => mentions(x, c.label)).length;
+    const evidence = fresh.find((x) => touches(x) >= 2) ?? fresh.find((x) => ends[0] && mentions(x, ends[0].label)) ?? fresh.find((x) => touches(x) >= 1) ?? fresh[0];
     if (evidence) used.add(evidence.trim().toLowerCase());
     const line = evidence?.trim().replace(/^[-*•]\s*/, "");
     return { id: l.id, say: line ? (/[.!?]$/.test(line) ? line : `${line}.`) : `${l.statement}.` };
