@@ -397,6 +397,8 @@ html {
   font-size: 16px;
   background: var(--bg);
   color: var(--text);
+  /* Room for the scrollbar is kept on every page, so a short page and a long one line up and tabs don't jump sideways. */
+  scrollbar-gutter: stable;
 }
 @media (min-width: 1800px) {
   html {

@@ -9,7 +9,7 @@ import { cn } from "@/lib/util";
 
 type Way = { label: string; aria?: string; href: string; icon: Icon3DName; n?: number; off?: boolean; only?: "phone" | "wide"; main?: boolean };
 
-/** One slim row on phones and tablets, a short list beside the notes on wide screens. */
+/** One slim ruled row on phones and tablets, a short ruled list beside the notes on wide screens, drawn like Home's quick actions. */
 export function StudyPanel({ nb, className }: { nb: Notebook; className?: string }) {
   const { profile } = useLinkly();
   const waiting = practiceCounts([nb], profile).waiting;
@@ -32,7 +32,7 @@ export function StudyPanel({ nb, className }: { nb: Notebook; className?: string
   ];
   return (
     <section aria-label="Study this notebook" className={className}>
-      <ul className="lens quiet flex gap-0.5 rounded-[1.375rem] p-1 lg:flex-col lg:rounded-[1.5rem] lg:p-2">
+      <ul className="flex divide-x divide-border overflow-hidden rounded-[1.375rem] border border-border bg-surface lg:flex-col lg:divide-x-0 lg:divide-y lg:rounded-[1.5rem]">
         {ways
           .filter((w) => !(w.main && !waiting))
           .map(({ label, aria, href, icon, n, off, only, main }) => (
@@ -43,8 +43,8 @@ export function StudyPanel({ nb, className }: { nb: Notebook; className?: string
                 aria-disabled={off || undefined}
                 tabIndex={off ? -1 : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 whitespace-nowrap rounded-[1.125rem] px-1.5 py-1.5 text-[0.8125rem] font-medium leading-4 transition-colors sm:flex-row sm:justify-center sm:gap-2.5 sm:px-3 sm:text-[0.9375rem] lg:justify-start lg:gap-3 lg:rounded-2xl lg:px-2.5",
-                  main ? "bg-primary text-on-primary" : off ? "pointer-events-none text-muted" : "hover:bg-[var(--track)]",
+                  "flex h-full flex-col items-center justify-center gap-0.5 whitespace-nowrap px-1.5 py-2 text-[0.8125rem] font-medium leading-4 transition-colors sm:flex-row sm:gap-2.5 sm:px-3 sm:text-[0.9375rem] lg:justify-start lg:gap-3 lg:px-4 lg:py-2.5",
+                  main ? "bg-primary text-on-primary" : off ? "pointer-events-none text-muted" : "hover:bg-[var(--bg)]",
                 )}
               >
                 <Icon3D name={icon} className={cn("size-7 sm:size-8", off && "opacity-40 grayscale")} />

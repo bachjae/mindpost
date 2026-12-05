@@ -46,21 +46,21 @@ export function ProgressArc({ value, label, compact = false }: { value: number; 
 }
 
 type Fact = { label: string; value: string };
-type Progress = { value: number; figure: string; unit?: string; note: string; facts?: Fact[]; children?: React.ReactNode; className?: string };
+type Progress = { value: number; figure: string; unit?: string; note: string; facts?: Fact[]; date?: string; children?: React.ReactNode; className?: string };
 
 /**
  * The day so far. `compact` is Home's card: a dated label, the arc with one big figure under it and the way in; on wider screens the
  * day's facts stand beside it as a short ruled list, the way a well-made dashboard widget gives numbers instead of a picture.
  */
-export function ProgressCard({ value, figure, unit, note, facts, children, className, compact = false }: Progress & { compact?: boolean }) {
+export function ProgressCard({ value, figure, unit, note, facts, date, children, className, compact = false }: Progress & { compact?: boolean }) {
   const arc = <ProgressArc value={value} label={`${Math.round(value * 100)}% of today done`} compact={compact} />;
 
   if (compact)
     return (
       <div className={cn("flex h-full flex-col rounded-[1.75rem] border border-border bg-surface p-5 sm:p-7", className)}>
-        <p className="ui flex items-baseline justify-between gap-3 text-[0.8125rem] text-text-2" suppressHydrationWarning>
+        <p className="ui flex items-baseline justify-between gap-3 text-[0.8125rem] text-text-2">
           <span className="font-medium text-text">Today</span>
-          <span>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span>
+          <span>{date}</span>
         </p>
         <div className={cn("grid flex-1 items-center gap-6 pt-3", !!facts?.length && "sm:grid-cols-[1.15fr_1fr] sm:gap-10")}>
           <div className="min-w-0 text-center">

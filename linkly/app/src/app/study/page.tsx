@@ -43,7 +43,7 @@ function Numbers({ profile }: { profile: Profile }) {
     <ul
       aria-label="So far"
       data-hue={4}
-      className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:justify-between sm:gap-x-6 sm:px-6 sm:pr-10"
+      className="lens grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] items-center gap-x-4 gap-y-3.5 rounded-[1.5rem] px-5 py-4 [--d:12rem]! [--x:3.5rem]! [--y:50%]! sm:flex sm:gap-x-6 sm:px-6 sm:[&>li]:flex-1 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-6"
     >
       <li className="relative col-span-full flex items-center gap-3.5">
         <span role="progressbar" aria-label="Progress to the next level" aria-valuenow={Math.round(lv.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="flex">
@@ -135,11 +135,11 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
           </button>
         )}
       </div>
-      <ul className={cn("relative mt-3 grid flex-1 content-evenly", few ? "gap-5" : "gap-3", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
+      <ul className={cn("relative mt-2 flex flex-1 flex-col justify-center divide-y divide-border", !all && rows.length > FIRST && "max-sm:[&>:nth-child(n+4)]:hidden")}>
         {(all ? rows : rows.slice(0, FIRST)).map(({ nb, waiting }) => {
           const pct = Math.round(knownShare(nb) * 100);
           return (
-            <li key={nb.id} className="flex items-center gap-3">
+            <li key={nb.id} className={cn("flex items-center gap-3", few ? "py-4" : "py-3")}>
               <Art3D name={artFor(nb)} className={cn("-my-1 -ml-1 shrink-0", few ? "size-12 sm:size-14 lg:size-22" : "size-13")} />
               <Link href={`/nb/${nb.id}/study`} className="group min-w-0 flex-1 rounded-lg py-1">
                 <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[0.9375rem] leading-snug underline-offset-4 group-hover:underline">{nb.title}</h3>

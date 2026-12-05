@@ -144,7 +144,7 @@ export default function StudyPage() {
 
       {/* Where you stand, and what was made from the notes. One line opens at a time. */}
       <div className="mt-3 grid items-start gap-3 sm:mt-4 lg:grid-cols-2 tiny:mt-3">
-        <div className="lens quiet divide-y divide-border rounded-[1.5rem] px-2">
+        <div className="lens quiet divide-y divide-border overflow-hidden rounded-[1.5rem]">
           <WeakSpots nb={nb} />
           <Fold id="plan" icon="calendar" title="Exam plan" note={planNote}>
             <div className="space-y-4">
@@ -211,7 +211,7 @@ export default function StudyPage() {
           {!!nb.recaps?.length && <Takeaways nb={nb} />}
         </div>
 
-        <div className="lens quiet divide-y divide-border rounded-[1.5rem] px-2">
+        <div className="lens quiet divide-y divide-border overflow-hidden rounded-[1.5rem]">
           <Flashcards nb={nb} />
           <Quiz nb={nb} />
           {nb.maps.length > 1 && (
@@ -418,13 +418,13 @@ function Fold({ id, icon, title, note, children }: { id?: string; icon: Icon3DNa
   }, [id]);
   return (
     <details ref={ref} id={id} name="practice" className="group scroll-mt-20 lg:scroll-mt-8">
-      <summary className="flex h-13 cursor-pointer list-none items-center gap-3 rounded-xl px-2 sm:px-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-13 cursor-pointer list-none items-center gap-3 px-4 transition-colors hover:bg-[var(--bg)] sm:px-5 [&::-webkit-details-marker]:hidden">
         <Icon3D name={icon} className="size-7" />
         <h3 className="flex-1 truncate text-nowrap! text-[1rem]">{title}</h3>
         <span className="shrink-0 text-[0.875rem] tabular-nums text-text-2">{note}</span>
         <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="px-2 pb-3 pt-1 sm:px-3">{children}</div>
+      <div className="px-4 pb-3 pt-1 sm:px-5">{children}</div>
     </details>
   );
 }

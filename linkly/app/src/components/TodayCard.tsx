@@ -1,4 +1,5 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react";
 import { ProgressCard } from "@/components/home/Cards";
@@ -8,9 +9,14 @@ import { nextDue, practiceCounts } from "@/lib/srs";
 import type { Notebook } from "@/lib/types";
 import { currentStreak, dayKey } from "@/lib/util";
 
+const noop = () => () => {};
+const localDay = () => new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+
 /** Today: how many are waiting before you start, how far you've got once you have. */
 export function TodayCard({ notebooks, href = "/review", className }: { notebooks: Notebook[]; href?: string; className?: string }) {
   const { profile } = useLinkly();
+  // The device's own day, read after mount so a prerendered page never shows the server's date.
+  const today = useSyncExternalStore(noop, localDay, () => "");
   const { waiting } = practiceCounts(notebooks, profile);
   const doneToday = profile.days[dayKey()]?.reviews ?? 0;
   const next = nextDue(notebooks);
@@ -34,7 +40,7 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
 
   return (
     <section aria-label="Today" data-testid="today" className={className}>
-      <ProgressCard compact value={value} facts={facts} {...text}>
+      <ProgressCard compact value={value} facts={facts} date={today} {...text}>
         <Link
           href={href}
           aria-label={done ? undefined : `Start review: ${waiting} waiting`}
