@@ -182,7 +182,7 @@ export function QuickQuestion({
           />
           <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={() => mark(false, true)} className={cn(textButton, "-ml-3.5 h-11")}>
-              Don&apos;t know
+              Don’t know
             </button>
             <button type="submit" disabled={!typed.trim()} title="Press Enter" className={cn(pill, "h-11 min-w-32")}>
               Check

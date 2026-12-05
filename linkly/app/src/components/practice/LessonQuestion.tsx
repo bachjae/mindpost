@@ -157,7 +157,7 @@ export function LessonQuestion({
         {!result ? (
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
             <button type="button" onClick={() => mark(true)} className={cn(textButton, "-ml-3.5 h-11")}>
-              Don&apos;t know
+              Don’t know
             </button>
             <div className="flex items-center gap-4">
               {q.kind === "choice" && <span className="ui hidden text-[0.8125rem] text-muted [@media(pointer:fine)]:sm:inline">Enter to check</span>}
