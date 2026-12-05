@@ -588,8 +588,9 @@ function Tree({ edges, width }: { edges: Edge[]; width: number }) {
     return 1 + Math.max(0, ...entries.map((_, i) => up(i)));
   }, [entries, edges]);
   // The biggest tiles whose bottom row fits across; a deep tree on a short window is drawn smaller.
-  const leaves = entries.filter((_, i) => !edges.some((e) => e.from === i)).length;
-  const fits = (tw: number, gap: number) => leaves * (tw + gap) - gap + 22 * Math.max(0, deep - 2) * 2 <= width;
+  const leafList = entries.map((_, i) => i).filter((i) => !edges.some((e) => e.from === i));
+  const families = new Set(leafList.map((i) => edges.find((e) => e.to === i)?.from ?? -1)).size;
+  const fits = (tw: number, gap: number) => leafList.length * (tw + gap) - gap + (narrow ? 10 : 22) * (families - 1) <= width;
   const small = (narrow && !fits(118, 14)) || deep * 122 + (deep - 1) * 44 > room;
   const { tw, th, art } = sizes(small, small && !fits(92, 8));
   const vgap = small && !narrow ? 32 : 44;
