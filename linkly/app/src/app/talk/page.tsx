@@ -27,7 +27,7 @@ export default function TalkHub() {
           <Art3D name="bubble" eager className={few ? "size-[clamp(6rem,26svh,14rem)]" : "size-[clamp(4.5rem,15svh,9rem)]"} />
           {notebooks.length === 0 ? (
             <>
-              <h1 className="mt-2 text-[2.25rem] sm:text-[3rem]">Talk to your notes</h1>
+              <h1 className="mt-2 text-[2.25rem] sm:text-[3rem]">Talk to Memo</h1>
               <p className="mt-2 max-w-sm text-text-2">Add some notes first, then ask anything about them.</p>
               <ButtonLink href="/new" size="lg" className="mt-5 rounded-full px-7">
                 Add notes
