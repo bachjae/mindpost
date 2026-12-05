@@ -1203,7 +1203,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
     if (m) checks.push(`Q: What does ${m[1].replace(/^the\s+/i, "").trim().toLowerCase()} ${m[2].toLowerCase().replace(/^(\w+?)s\b/, "$1")}?\nA: ${end(sn)}`);
   }
   const guide = [
-    terms.length >= 3 ? `> **In short:** These notes cover ${terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())).join(", ")}${terms.length > 6 ? " and more" : ""}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
+    terms.length >= 3 ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.toLowerCase())), ...(terms.length > 6 ? ["more"] : [])])}.` : firstSentence ? `> **In short:** ${end(firstSentence)}` : "",
     body,
     terms.length ? `## Key terms\n${terms.map((t) => `- **${t.term}**: ${t.def.charAt(0).toUpperCase() + t.def.slice(1)}`).join("\n")}` : "",
     checks.length ? `## Check yourself\n${checks.join("\n\n")}` : "",

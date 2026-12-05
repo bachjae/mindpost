@@ -68,6 +68,7 @@ describe("Notes pasted as markdown, without AI", () => {
     const n = (await runMock("notes", TASKS.notes.in.parse({ source: SOURCE, kind: "notes", title: "Water cycle" }))) as TaskOut<"notes">;
     expect(n.guide).not.toMatch(/:\*\* the sun|\*\*In short\*\*:/);
     expect(n.guide).toContain("## Evaporation, condensation and more");
+    expect(n.guide).toContain("These notes cover the water cycle, evaporation, condensation and precipitation.");
     expect(n.guide).toContain("## In short\n- The sun drives water");
     expect(n.guide).not.toMatch(/- \*\*In short\*\*:/);
     const f = (await runMock("flashcards", TASKS.flashcards.in.parse({ notes: n.guide, title: "Water cycle" }))) as TaskOut<"flashcards">;
