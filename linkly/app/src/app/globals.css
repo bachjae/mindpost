@@ -949,19 +949,39 @@ html:has(> body > .plain), body:has(> .plain) { background: #f6f1e8; @variant da
     --node-cast: 0 8px 18px -12px rgba(0, 0, 0, 0.8);
   }
 }
-.plain .diagram-canvas { border-radius: 1.25rem; padding: 1rem; background: var(--canvas) var(--canvas-dots) 0.5rem 0.5rem / 20px 20px; box-shadow: inset 0 0 0 1px var(--border); }
-@media (max-width: 40rem) { .plain .diagram-canvas { padding: 0.625rem; border-radius: 1rem; } }
-.plain .diagram-canvas .wire-label { background: var(--canvas); }
-.plain .node-card { border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--node-edge), var(--node-cast); }
-@media (hover: hover) { .plain .node-card:hover:not(.is-picked):not(.is-lit) { box-shadow: 0 0 0 1px var(--node-edge-hover), var(--node-cast); } }
+/* Round 3 (Jae: "doesn't match the app"): no dotted board. Ideas sit straight on the page's white card as
+   hairline-ruled cards, like the notebook's own side list; nothing floats on a shadow. */
+.plain .diagram-canvas { padding: 0.5rem 0.25rem; }
+.plain .diagram-canvas .wire-label { background: var(--surface); }
+.plain .node-card { border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border); }
+@media (hover: hover) { .plain .node-card:hover:not(.is-picked):not(.is-lit) { box-shadow: 0 0 0 1px var(--border-strong); } }
 .plain .node-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.plain .diagram-node.is-picked, .plain .diagram-node.is-lit { outline: none; background: var(--surface); box-shadow: 0 0 0 2px var(--ink), var(--node-cast); }
+.plain .diagram-node.is-picked, .plain .diagram-node.is-lit { outline: none; background: var(--surface); box-shadow: 0 0 0 1.5px var(--ink); }
 .plain .node-card.is-hidden { background: color-mix(in srgb, var(--surface) 55%, transparent); box-shadow: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
 .plain .node-card.is-found { background: var(--duo-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--duo-text) 35%, transparent); }
 .plain .node-card.is-wrong { background: var(--miss-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--miss-text) 50%, transparent); outline: none; }
-.plain .node-badge { background: var(--surface); color: var(--text-2); box-shadow: 0 0 0 1px var(--node-edge-hover); }
+.plain .node-badge { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
 .plain .is-picked > .node-badge, .plain .is-lit > .node-badge { background: var(--ink); color: var(--surface); box-shadow: none; }
 .plain svg.art-svg[viewBox="0 0 800 500"] { box-shadow: 0 0 0 1px var(--border); }
+/* Textbook plates: the drawing is printed artwork, so it keeps a paper ground in the dark theme too. */
+.plate-paper { fill: transparent; @variant dark { fill: #f6f1e8; } }
+.plate-leader { stroke: #8f877b; }
+.plate-leader[data-on] { stroke: var(--text); @variant dark { stroke: #d9d3c8; } }
+.plate-dot { fill: #1d1a16; stroke: #fffdf9; }
+.plate-dot[data-on] { fill: #1d1a16; }
+.plate-name { fill: var(--text); }
+.plate-name[data-extra] { fill: var(--text-2); }
+.plate-name[data-found] { fill: var(--duo-text); }
+.plate-label:focus-visible .plate-name { text-decoration: underline; }
+.plate-slot rect { fill: var(--surface); stroke: var(--border-strong); stroke-dasharray: 3 3; }
+.plate-slot text { fill: var(--muted); }
+.plate-slot[data-wrong] rect { stroke: var(--miss-text); stroke-dasharray: none; }
+.plate-tag rect { fill: #fffdf9; stroke: rgba(29, 26, 22, 0.4); }
+.plate-tag text { fill: #1d1a16; }
+.plate-tag[data-on] rect { fill: #1d1a16; stroke: #1d1a16; }
+.plate-tag[data-on] text { fill: #fffdf9; }
+.plate-tag[data-wrong] rect { stroke: var(--miss-text); stroke-width: 2; }
+.plate-label:focus-visible .plate-tag rect { stroke-width: 2.5; }
 .art-spot:focus-visible .art-chip { stroke: var(--art-ink); stroke-width: 2.5; }
 .plain .venn-a { background: color-mix(in srgb, var(--tint-0) 42%, transparent); border-color: rgba(63, 127, 159, 0.32); @variant dark { background: rgba(111, 179, 214, 0.08); border-color: rgba(111, 179, 214, 0.3); } }
 .plain .venn-b { background: color-mix(in srgb, var(--tint-4) 42%, transparent); border-color: rgba(200, 110, 60, 0.3); border-style: solid; @variant dark { background: rgba(255, 122, 53, 0.07); border-color: rgba(255, 122, 53, 0.28); } }

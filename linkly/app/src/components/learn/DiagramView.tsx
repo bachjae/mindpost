@@ -9,6 +9,8 @@ import { Sparkles } from "@/components/Icon3D";
 import { Glyph } from "@/components/art/glyphs";
 import { PictureFrame, Spots } from "@/components/art/SceneView";
 import { fitScene } from "@/components/art/scenes";
+import { PlateView } from "@/components/art/PlateView";
+import { fitPlate } from "@/components/art/plates";
 import { SketchView, sketchEntries } from "@/components/art/SketchView";
 import { glyphFor, tintFor } from "@/lib/art/match";
 import { KIND_LABEL } from "@/lib/diagram";
@@ -157,7 +159,7 @@ function Tile({ i, box, badge, art, row = false }: { i: number; box: Box; badge?
       )}
     >
       {badge !== undefined && (
-        <span className="node-badge absolute -left-2 -top-2 flex size-[1.375rem] items-center justify-center rounded-full text-[0.6875rem] font-semibold tabular-nums">
+        <span className="node-badge absolute -left-2 -top-2 flex size-[1.375rem] items-center justify-center rounded-[0.4375rem] text-[0.6875rem] font-semibold tabular-nums">
           {badge}
         </span>
       )}
@@ -1067,9 +1069,9 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
   // Under a small picture the names run on like a line of text; beside a big one they are a column, or two.
   const two = narrow || list.length > 7 || list.length * 38 + 120 > room;
   return (
-    <section aria-label={title} className={flow ? "-mx-1" : undefined}>
-      {!flow && <p className="px-2 text-[0.875rem] text-text-2">{title}</p>}
-      <ul className={flow ? "flex flex-wrap" : cn("mt-1 grid gap-y-0.5", two ? "grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-1" : "grid-cols-1")}>
+    <section aria-label={title}>
+      <p className={cn("text-[0.8125rem] text-text-2", flow ? "mt-3 px-0.5" : "px-0.5")}>{title}</p>
+      <ul className={cn("mt-1.5 grid border-t border-border", flow || two ? "grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5" : "grid-cols-1")}>
         {list.map((i) => {
           const e = entries[i];
           return (
@@ -1081,17 +1083,22 @@ function Legend({ title, numbered, only, flow = false }: { title: string; number
                 title={e.extra ? "Not in your notes" : undefined}
                 onClick={() => select(i)}
                 className={cn(
-                  "flex w-full items-center rounded-full text-left text-[0.875rem] leading-tight transition-colors",
-                  flow ? "min-h-10 gap-1.5 px-1 pr-2" : cn("gap-2.5 px-2 pointer-coarse:min-h-10", two ? "min-h-8 py-0.5" : "min-h-9 py-1"),
-                  selected === i ? "bg-[var(--track)] font-semibold text-text" : e.extra ? "text-text-2 hover:bg-[var(--track)]" : "text-text hover:bg-[var(--track)]",
+                  "flex min-h-11 w-full items-center gap-2.5 border-b border-border py-1.5 pr-1 text-left text-[0.875rem] leading-tight transition-colors",
+                  selected === i ? "font-semibold text-text" : e.extra ? "text-text-2 hover:text-text" : "text-text hover:text-text-2",
                 )}
               >
                 {numbered ? (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-[0.8125rem] font-semibold tabular-nums text-text" aria-hidden>
+                  <span
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-[0.4375rem] text-[0.75rem] font-semibold tabular-nums",
+                      selected === i ? "bg-text text-surface" : "text-text shadow-[inset_0_0_0_1px_var(--border-strong)]",
+                    )}
+                    aria-hidden
+                  >
                     {list.indexOf(i) + 1}
                   </span>
                 ) : (
-                  <EntryArt entry={e} size={two ? 22 : 26} className="shrink-0" />
+                  <EntryArt entry={e} size={24} className="shrink-0" />
                 )}
                 <span className="min-w-0 [overflow-wrap:break-word]">
                   {e.symbol && <span className="mr-1.5 font-display italic">{e.symbol}</span>}
@@ -1241,8 +1248,8 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-const toolBtn = "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[0.875rem] transition-colors";
-const toolOff = "text-text-2 hover:bg-[var(--track)] hover:text-text";
+const toolBtn = "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[0.875rem] font-medium transition-colors";
+const toolOff = "text-text shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-[var(--track)]";
 
 /** Drawings that sit well in a column, with their key beside them. The rest use the whole width. */
 const BESIDE: Diagram["kind"][] = ["cycle", "graph", "trend"];
@@ -1320,16 +1327,21 @@ export function DiagramView({
   // Templates that need data they didn't get fall back to plain steps.
   const kind = (d.kind === "cause_effect" && !edges.length) || (d.kind === "trend" && !d.trends.length) || (d.kind === "graph" && !d.curves.length) || (d.kind === "formula" && !d.relation.trim()) ? "process" : d.kind;
 
-  const fit = useMemo(() => fitScene(d.title, items), [d.title, items]);
-  const hasPicture = !!fit || !!sketch;
+  // A detailed textbook plate (body, cell, heart…) wins over a hand-drawn scene of the same subject.
+  const plate = useMemo(() => fitPlate(d.title, items), [d.title, items]);
+  const fit = useMemo(() => (plate ? null : fitScene(d.title, items)), [plate, d.title, items]);
+  const hasPicture = !!plate || !!fit || !!sketch;
   const [view, setView] = useState<View | null>(null);
-  const shown: View = view ?? (hasPicture ? "picture" : "diagram");
+  // A plate the topic only names (none of the notes' ideas are on it) opens first only where it is the clearer view.
+  const plateNamed = !!plate && plate.entries.filter((e) => e.item >= 0).length < 2 && ["timeline", "compare", "graph", "trend", "formula", "balance"].includes(d.kind);
+  const shown: View = view ?? (hasPicture && !plateNamed ? "picture" : "diagram");
 
   const itemEntries = useMemo<Entry[]>(() => items.map((it) => ({ label: it.label, detail: it.detail, icon: it.icon, symbol: kind === "formula" && it.value.trim() ? it.value.trim() : undefined })), [items, kind]);
   const sceneEntries = useMemo<Entry[]>(() => (fit ? fit.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [fit, items]);
   const drawnEntries = useMemo<Entry[]>(() => (sketch ? sketchEntries(sketch).map((e) => ({ label: e.label, detail: e.detail })) : []), [sketch]);
-  const pictureIs = fit ? "scene" : sketch ? "sketch" : "none";
-  const entries = shown === "diagram" ? itemEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
+  const plateEntries = useMemo<Entry[]>(() => (plate ? plate.entries.map((e) => ({ label: e.label, detail: e.detail, icon: e.item >= 0 ? items[e.item].icon : undefined, extra: e.item < 0 })) : []), [plate, items]);
+  const pictureIs = plate ? "plate" : fit ? "scene" : sketch ? "sketch" : "none";
+  const entries = shown === "diagram" ? itemEntries : pictureIs === "plate" ? plateEntries : pictureIs === "scene" ? sceneEntries : drawnEntries;
 
   const [selected, setSelected] = useState<number | null>(null);
   const [pickedEdge, setPickedEdge] = useState<number | null>(null);
@@ -1433,7 +1445,7 @@ export function DiagramView({
     !compact &&
     !bare &&
     figWidth >= ASIDE_FROM &&
-    (shown === "picture" ? hasPicture : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : kind === "cause_effect" ? chainBeside : BESIDE.includes(kind));
+    (shown === "picture" ? hasPicture && pictureIs !== "plate" : kind === "hierarchy" ? leaves * 132 <= figWidth - 276 : kind === "cause_effect" ? chainBeside : BESIDE.includes(kind));
   // What sits under a drawing that uses the whole width takes some of its height.
   const under = beside || bare ? 0 : 6;
   const room = compact || !windowHeight ? Infinity : Math.max(MIN_ART, windowHeight - (chrome + under) * 16);
@@ -1452,7 +1464,7 @@ export function DiagramView({
   const quizDone = !!quiz && quiz.at >= quiz.order.length;
   const quizTarget = quiz && !quizDone ? entries[quiz.order[quiz.at]] : null;
   const firstTry = quiz ? Math.max(0, quiz.order.length - quiz.misses) : 0;
-  const label = shown === "picture" ? (fit ? fit.scene.title : (sketch?.title ?? "Picture")) : KIND_LABEL[kind];
+  const label = shown === "picture" ? (plate ? plate.plate.title : fit ? fit.scene.title : (sketch?.title ?? "Picture")) : KIND_LABEL[kind];
 
   const nextBtn = "flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-text-2 transition-colors hover:text-text";
   const stepping = (playing || playAt >= 0) && canPlay;
@@ -1508,7 +1520,7 @@ export function DiagramView({
     </div>
   );
 
-  const summary = bare ? "" : shown === "picture" && sketch && !fit ? sketch.caption || d.caption : d.caption;
+  const summary = bare ? "" : shown === "picture" && sketch && !fit && !plate ? sketch.caption || d.caption : d.caption;
   const tappable = (entries.length > 0 || !!edge) && !(shown === "diagram" && kind === "trend" && !trendExamples(d, items).length);
   const saying = !!edge || !!sel;
   const meaning = sel && (stripLabel(sel.label, sel.detail) || "One of the ideas in this topic.");
@@ -1567,7 +1579,7 @@ export function DiagramView({
   const only = shown === "diagram" && kind === "trend" ? trendExamples(d, items).map((it) => items.indexOf(it)) : undefined;
   const listTitle =
     shown === "picture"
-      ? pictureIs === "scene"
+      ? pictureIs === "scene" || pictureIs === "plate"
         ? "In the picture"
         : "What the picture shows"
       : kind === "trend"
@@ -1577,8 +1589,9 @@ export function DiagramView({
           : kind === "process" || kind === "cycle"
             ? "Step by step"
             : "What each one is";
-  const numbered = shown === "picture" ? pictureIs === "scene" && narrow : kind === "process" || kind === "cycle";
-  const hasList = !compact && !bare && !quiz && (shown === "picture" ? pictureIs !== "none" : !only || only.length > 0);
+  const numbered = shown === "picture" ? (pictureIs === "scene" || pictureIs === "plate") && narrow : kind === "process" || kind === "cycle";
+  // A wide plate names its parts in its margins: a list would say it twice.
+  const hasList = !compact && !bare && !quiz && (shown === "picture" ? pictureIs !== "none" && !(pictureIs === "plate" && !narrow) : !only || only.length > 0);
   const lists = !hasList ? null : beside || (shown === "picture" && narrow) ? (
     <Legend title={listTitle} numbered={numbered} only={only} flow={!beside} />
   ) : (
@@ -1592,7 +1605,21 @@ export function DiagramView({
     <div className={cn("min-w-0 self-start", shown === "diagram" && "diagram-canvas")}>
     <div ref={boxRef} className="min-w-0">
       {shown === "picture" ? (
-        pictureIs === "scene" && fit ? (
+        pictureIs === "plate" && plate ? (
+          <div>
+            <PlateView
+              fit={plate}
+              width={width}
+              maxHeight={Math.min(room === Infinity ? 560 : room, narrow ? 520 : 720)}
+              narrow={narrow}
+              selected={selected}
+              onSelect={select}
+              quiz={quiz ? { found: quiz.found, wrong: quiz.wrong } : null}
+              lit={quiz ? [] : lit}
+            />
+            <p className="mt-1.5 px-1 text-right text-[0.6875rem] text-muted">Art: {plate.plate.credit}</p>
+          </div>
+        ) : pictureIs === "scene" && fit ? (
           // The names on the picture keep their size when it is drawn small.
           <div className={cn("mx-auto", !narrow && width < 720 && "[&_.art-spot>rect+text]:text-[16px]")} style={{ maxWidth: artWidth }}>
             <PictureFrame label={fit.scene.title}>
@@ -1666,7 +1693,7 @@ export function DiagramView({
             </div>
           )}
           {(hasPicture || onSketch) && (
-            <div role="tablist" aria-label="View" className="inline-flex rounded-full bg-[var(--track)] p-0.5">
+            <div role="tablist" aria-label="View" className="mr-1 flex gap-5">
               {(
                 [
                   ["picture", "Picture"],
@@ -1682,8 +1709,8 @@ export function DiagramView({
                     aria-selected={active}
                     onClick={() => switchTo(v)}
                     className={cn(
-                      "flex h-9 items-center rounded-full px-3.5 text-[0.875rem] transition-colors",
-                      active ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "text-text-2 hover:text-text",
+                      "relative flex h-10 items-center text-[0.9375rem] transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-0.5 after:rounded-full after:transition-opacity",
+                      active ? "font-medium text-text after:bg-text after:opacity-100" : "text-text-2 after:opacity-0 hover:text-text",
                     )}
                   >
                     {text}
@@ -1692,7 +1719,7 @@ export function DiagramView({
               })}
             </div>
           )}
-          <div className={cn("flex shrink-0 gap-0.5", !((heading || tools) && figWidth >= ASIDE_FROM) && "ml-auto")}>
+          <div className={cn("flex shrink-0 gap-2", !((heading || tools) && figWidth >= ASIDE_FROM) && "ml-auto")}>
             {canPlay && !quiz && (
               <button type="button" onClick={() => (playing ? setPlaying(false) : startPlay())} aria-pressed={playing} className={cn(toolBtn, playing ? "bg-primary text-on-primary" : toolOff)}>
                 {playing ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}

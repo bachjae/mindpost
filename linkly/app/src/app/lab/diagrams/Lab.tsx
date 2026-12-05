@@ -101,6 +101,47 @@ const SAMPLES: Raw[] = [
       it("Virchow", "Cells come from cells.", { when: "1855" }),
     ],
   },
+  {
+    kind: "hierarchy",
+    title: "Organs of the human body",
+    caption: "Each organ does one main job, and they work together.",
+    items: [
+      it("Body", "The whole organism."),
+      it("Brain", "Controls the body.", { parent: "Body" }),
+      it("Heart", "Pumps blood.", { parent: "Body" }),
+      it("Lungs", "Exchange gases.", { parent: "Body" }),
+      it("Liver", "Cleans the blood.", { parent: "Body" }),
+      it("Stomach", "Digests food.", { parent: "Body" }),
+      it("Kidneys", "Filter the blood.", { parent: "Body" }),
+    ],
+  },
+  {
+    kind: "process",
+    title: "Blood through the heart",
+    caption: "Blood passes through the heart twice: once to the lungs, once to the body.",
+    items: [
+      it("Vena cava", "Brings used blood back from the body."),
+      it("Right atrium", "Collects it."),
+      it("Right ventricle", "Pumps it to the lungs."),
+      it("Pulmonary artery", "Carries it to the lungs."),
+      it("Pulmonary veins", "Bring fresh blood back."),
+      it("Left atrium", "Collects it."),
+      it("Left ventricle", "Pumps it hard to the body."),
+      it("Aorta", "Carries it out to the body."),
+    ],
+  },
+  {
+    kind: "hierarchy",
+    title: "Plant cell",
+    caption: "A plant cell has everything an animal cell has, plus a wall, chloroplasts and a big vacuole.",
+    items: [
+      it("Plant cell", "The unit of a plant."),
+      it("Cell wall", "Cellulose layer that keeps the shape.", { parent: "Plant cell" }),
+      it("Chloroplast", "Makes sugar from light.", { parent: "Plant cell" }),
+      it("Vacuole", "Cell sap that keeps the cell firm.", { parent: "Plant cell" }),
+      it("Nucleus", "Holds the DNA.", { parent: "Plant cell" }),
+    ],
+  },
 ];
 
 function fill(r: Raw): Diagram {
