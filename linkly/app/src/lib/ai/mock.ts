@@ -230,8 +230,29 @@ function guessLinks(concepts: { label: string; description: string }[], sents: s
   for (const a of concepts) {
     if (out.some((l) => l.from === a.label || l.to === a.label)) continue;
     const s = sents.find((x) => statesRelation(x) && mentions(x, a.label) && concepts.some((b) => b !== a && mentions(x, b.label)));
-    const b = s ? concepts.find((c) => c !== a && mentions(s, c.label)) : undefined;
-    if (s && b && !has(a.label, b.label)) out.push({ from: a.label, to: b.label, type: guessType(s) });
+    if (!s) continue;
+    // What comes just before it in the sentence and is joined to it by a relation ("condensation leads to
+    // precipitation" joins precipitation to condensation, not to the chain's first idea; "runoff and
+    // infiltration" joins nothing, since "and" says no more than that both happen).
+    const low = s.toLowerCase();
+    const stem = (label: string) => label.toLowerCase().split(/\s+/)[0].slice(0, 6);
+    const atA = low.indexOf(stem(a.label));
+    if (atA < 0) continue;
+    const before = concepts
+      .filter((c) => c !== a && !has(a.label, c.label) && mentions(s, c.label))
+      .map((c) => ({ c, at: low.lastIndexOf(stem(c.label), atA - 1) }))
+      .filter((x) => x.at >= 0 && x.at < atA && statesRelation(low.slice(x.at, atA)))
+      .sort((x, y) => y.at - x.at)[0];
+    // First in the chain: what comes just after it, joined the same way.
+    const after = before
+      ? undefined
+      : concepts
+          .filter((c) => c !== a && !has(a.label, c.label) && mentions(s, c.label))
+          .map((c) => ({ c, at: low.indexOf(stem(c.label), atA + 1) }))
+          .filter((x) => x.at > atA && statesRelation(low.slice(atA, x.at)))
+          .sort((x, y) => x.at - y.at)[0];
+    if (before) out.push({ from: before.c.label, to: a.label, type: guessType(low.slice(before.at, atA)) });
+    else if (after) out.push({ from: a.label, to: after.c.label, type: guessType(low.slice(atA, after.at)) });
   }
   // Notes about a cycle or a process list its steps in order: each step leads to the next.
   if (out.length < concepts.length / 2 && concepts.length >= 3 && /\b(cycle|process|steps?|stages?|phases?|sequence|pathway)\b/i.test(sents.join(" "))) {

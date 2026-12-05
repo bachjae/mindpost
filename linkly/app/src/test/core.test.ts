@@ -290,6 +290,20 @@ Transpiration is when plants release water vapor from their leaves.`;
     expect(out.maps.some((m) => m.links.length > 0)).toBe(true);
   });
 
+  it("links an idea to its neighbour in a chain sentence, in order, not to the chain's first idea", async () => {
+    const chain = `Evaporation: The sun heats water in oceans and lakes and turns it into water vapor that rises into the air.
+Condensation: As water vapor rises it cools and changes into tiny droplets that form clouds.
+Precipitation: When cloud droplets grow heavy they fall as rain, snow, sleet or hail.
+Runoff: Water that flows over the land surface into streams and rivers and returns to the ocean.
+Infiltration: Water soaks into the soil and becomes groundwater stored in underground aquifers.
+Evaporation leads to condensation, condensation leads to precipitation, and precipitation leads to runoff and infiltration.`;
+    const out = await runMock("extract", { notes: chain });
+    const links = out.maps.flatMap((m) => m.links.map((l) => `${l.from.toLowerCase()}>${l.to.toLowerCase()}`));
+    expect(links).toEqual(expect.arrayContaining(["evaporation>condensation", "condensation>precipitation", "precipitation>runoff", "precipitation>infiltration"]));
+    expect(links).not.toContain("precipitation>evaporation");
+    expect(links).not.toContain("runoff>infiltration");
+  });
+
   it("asks deeper questions and never repeats one", async () => {
     const link = { source: { label: "Evaporation" }, target: { label: "Condensation" }, type: "leads_to" as const };
     const explain = await runMock("question", { link, notes });
