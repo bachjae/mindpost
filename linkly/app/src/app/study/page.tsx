@@ -79,7 +79,7 @@ function Numbers({ profile }: { profile: Profile }) {
 function WeekChart({ profile, className }: { profile: Profile; className?: string }) {
   const today = dayKey();
   const days = lastWeek(today).map((k) => ({ k, n: profile.days[k]?.reviews ?? 0, date: new Date(`${k}T12:00`) }));
-  const max = Math.max(8, ...days.map((d) => d.n));
+  const max = Math.max(1, ...days.map((d) => d.n));
   const total = days.reduce((a, d) => a + d.n, 0);
 
   return (
@@ -96,14 +96,23 @@ function WeekChart({ profile, className }: { profile: Profile; className?: strin
             <span className="sr-only">
               {date.toLocaleDateString(undefined, { weekday: "long" })}: {n}
             </span>
-            <span aria-hidden className={cn("h-4 leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}>
-              {n > 0 && n}
-            </span>
+            {/* Plot: the tallest day fills it, leaving 1.25rem on top for that day's count. */}
             <span aria-hidden className="relative w-full max-w-7 flex-1">
               {n > 0 ? (
-                <span className="absolute inset-x-0 bottom-0 min-h-4 rounded-full" style={{ height: `${(n / max) * 100}%`, background: k === today ? "var(--orange)" : "var(--bar)" }} />
+                <>
+                  <span
+                    className="absolute inset-x-0 bottom-0 min-h-1 rounded-t-[6px]"
+                    style={{ height: `calc((100% - 1.25rem) * ${n / max})`, background: k === today ? "var(--orange)" : "var(--bar)" }}
+                  />
+                  <span
+                    className={cn("absolute left-1/2 -translate-x-1/2 whitespace-nowrap leading-4 tabular-nums", k === today ? "font-semibold text-text" : "text-text-2")}
+                    style={{ bottom: `calc((100% - 1.25rem) * ${n / max} + 0.25rem)` }}
+                  >
+                    {n}
+                  </span>
+                </>
               ) : (
-                <span className="absolute inset-x-0 bottom-0 h-1.5 rounded-full bg-[var(--track)]" />
+                <span className="absolute inset-x-0 bottom-0 h-1 rounded-sm bg-[var(--track)]" />
               )}
             </span>
             <span aria-hidden className={cn(k === today ? "font-semibold text-text" : "text-text-2")}>

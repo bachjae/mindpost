@@ -36,14 +36,6 @@ export function splitPlace(term: string): { term: string; place: string } {
   return { term: m[1], place: m[2] };
 }
 
-/** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
-function askAbout(term: string, notes: string): string {
-  const t = term.trim();
-  const first = t.split(/\s+/)[0];
-  const proper = /^[A-Z0-9]{2,}/.test(first) || new RegExp(`[a-z,;]\\s+${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(notes);
-  return proper ? t : t.charAt(0).toLowerCase() + t.slice(1);
-}
-
 /** A first line for a picture: a real sentence from the notes, never the overview that only lists topics. */
 function captionFrom(notes: string, fallback: string): string {
   const line = sentences(notes)
@@ -1398,7 +1390,7 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
       .match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
     if (m && !LABEL.test(m[1].trim())) {
       const { term, place } = splitPlace(m[1]);
-      add(`${whatIs(term)} ${askAbout(term, input.notes)}?`, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${m[2].trim()}` : m[2].trim());
+      add(`${whatIs(term)} ${inSentence(term, input.notes)}?`, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${m[2].trim()}` : m[2].trim());
     }
   }
   for (const sn of sentences(input.notes)) {
@@ -1474,7 +1466,7 @@ function definitions(text: string): { term: string; def: string }[] {
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
-    if (also) add(also[2], `Another name for the ${also[1].toLowerCase()}.`);
+    if (also) add(also[2], `Another name for the ${inSentence(also[1], text)}.`);
     const called = s.match(new RegExp(`\\b(an?|the)\\s+([a-z][\\w-]*(?:\\s+[a-z][\\w-]*)?)\\s+called\\s+(?:the\\s+)?([A-Za-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}(.*)$`, "i"));
     if (called && !/^also$/i.test(called[2].split(/\s+/).at(-1) ?? "")) {
       const rest = called[4]
@@ -1586,7 +1578,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
         const named = definitions(b).map((d) => d.term);
         const rows = b.split("\n").filter((l) => l.trim());
         const parallel = rows.length >= 2 && rows.every((l) => /^\s*[-*•]\s+/.test(l) && definitions(l).length > 0);
-        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : inSentence(t, text));
         const heading = !parallel || named.length < 2 ? named[0] : named.length >= 3 ? `${named[0]}, ${low(named[1])} and more` : `${named[0]} and ${low(named[1])}`;
         sections.push({ heading: heading ?? subjectOf(b), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
       }
@@ -1638,12 +1630,13 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
         .map((s) => s.heading)
         .filter((h): h is string => !!h && !/^Part \d+$/.test(h) && h !== input.title)
     : [];
-  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : t.replace(/^\w/, (c) => c.toLowerCase()));
+  // Mid-sentence, a term loses the capital it has only for starting a line; names ("Calvin cycle") keep theirs.
+  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : inSentence(t, text));
   const guide = [
     named.length > terms.length && named.length >= 3
       ? `> **In short:** These notes cover ${listOf(named.length <= 5 ? named.map(lower) : [...named.slice(0, 4).map(lower), `${named.length - 4} more topics`])}.`
       : terms.length >= 3
-        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.replace(/^\w/, (c) => c.toLowerCase()))), ...(terms.length > 6 ? ["more"] : [])])}.`
+        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => lower(t.term)), ...(terms.length > 6 ? ["more"] : [])])}.`
         : firstSentence
           ? `> **In short:** ${end(firstSentence)}`
           : "",

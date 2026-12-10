@@ -90,7 +90,7 @@ function Count({ n }: { n: number }) {
 
 const TABS: { href: string; label: string; icon: Icon3DName; match: (p: string) => boolean }[] = [
   { href: "/home", label: "Home", icon: "home", match: (p: string) => p === "/home" || (p.startsWith("/nb/") && !p.endsWith("/ask")) },
-  { href: "/review", label: "Review", icon: "bolt", match: (p: string) => p.startsWith("/review") || p.startsWith("/feed") || p.startsWith("/session") || p.startsWith("/play") },
+  { href: "/review", label: "Review", icon: "bolt", match: (p: string) => p.startsWith("/review") || p.startsWith("/session") || p.startsWith("/play") },
   { href: "/new", label: "Add", icon: "plus", match: (p: string) => p.startsWith("/new") },
   { href: "/talk", label: "Talk", icon: "mic", match: (p: string) => p.startsWith("/talk") || p.endsWith("/ask") },
 ];
