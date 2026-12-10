@@ -21,7 +21,7 @@ export function HeroStage() {
                 <ProgressArc value={0.72} label="72% of today done" />
                 <p className="serif hero-figure">72%</p>
                 <p className="text-text-2 hero-today">
-                  <span className="hero-full">18 done, </span>7 to practice<span className="hero-full">, about 3 min</span>
+                  <span className="hero-full">18 done, </span>7 to review<span className="hero-full">, about 3 min</span>
                 </p>
                 <span className="bg-primary text-on-primary hero-keep">Keep going</span>
               </div>

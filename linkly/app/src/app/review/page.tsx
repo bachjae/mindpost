@@ -122,6 +122,7 @@ function Lesson({ nbId, onAgain }: { nbId: string | null; onAgain: () => void })
         q={q}
         run={run}
         continueLabel={at === queue.length - 1 ? "Finish" : "Continue"}
+        missNote={q.key.endsWith("-again") ? undefined : "You’ll get this one again at the end of the round."}
         onAnswered={(right, xp) => {
           setAnswered(true);
           setRun((r) => (right ? r + 1 : 0));

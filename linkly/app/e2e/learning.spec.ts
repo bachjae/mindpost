@@ -67,9 +67,9 @@ test("weak spots are marked idea by idea, and drilling starts from them", async 
   await writeNotebooks(page, `(nbs) => nbs.map((n) => n.id === ${JSON.stringify(id)} ? { ...n, flashcards: [{ id: "x", front: "What does chlorophyll do?", back: "It absorbs light.", createdAt: ${JSON.stringify(past)}, card: ${JSON.stringify(slip)} }] } : n)` as never);
   await page.goto(`/nb/${id}/study`);
   const row = page.locator("details#weak");
-  await expect(row.locator("summary")).toContainText("1 shaky");
+  await expect(row.locator("summary")).toContainText("1 to relearn");
   await row.locator("summary").click();
-  await expect(row.getByRole("listitem").filter({ hasText: "Chlorophyll" })).toContainText("Shaky");
+  await expect(row.getByRole("listitem").filter({ hasText: "Chlorophyll" })).toContainText("To relearn");
   await row.getByRole("link", { name: "Drill the shakiest" }).click();
   await expect(page.getByText("Drill me on Chlorophyll")).toBeVisible();
   await expect(page.getByRole("log").getByText(/What fills the gap/)).toBeVisible();

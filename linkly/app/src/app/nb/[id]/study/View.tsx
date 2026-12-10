@@ -78,7 +78,7 @@ export default function StudyPage() {
         <Icon3D name="bolt" className="size-9 sm:size-12 tiny:size-10" />
         <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
           <h2 id="practise-h" className="serif text-[1.375rem] sm:text-[2rem]">
-            {counts.waiting ? `${counts.waiting} to practice` : anything ? "Nothing is due" : "Getting your practice ready"}
+            {counts.waiting ? `${counts.waiting} to review` : anything ? "Nothing is due" : "Getting your practice ready"}
           </h2>
           <p className="text-[0.875rem] text-text-2 sm:text-[0.9375rem]">
             {counts.waiting ? `About ${Math.max(1, Math.round(counts.waiting * 0.4))} min` : anything ? "An extra round still counts" : "Cards and questions are on their way"}
@@ -88,7 +88,7 @@ export default function StudyPage() {
           href={`/review?nb=${nb.id}`}
           className="inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover min-[24rem]:px-5 sm:h-12 sm:px-8"
         >
-          {counts.waiting ? "Start review" : "Practice"}
+          {counts.waiting ? "Start review" : "Review anyway"}
         </Link>
       </section>
 
@@ -266,7 +266,7 @@ function WeakSpots({ nb }: { nb: Notebook }) {
   // Untested ideas say nothing yet: they wait behind "Show all".
   const first = ideas.filter((i) => i.level === "weak" || i.level === "learning").slice(0, FEW);
   const shown = all ? ideas : first;
-  const note = c.weak ? `${c.weak} shaky` : c.fresh === c.total ? "Not tested yet" : c.known ? `${c.known} of ${c.total} known` : `${c.learning} in progress`;
+  const note = c.weak ? `${c.weak} to relearn` : c.fresh === c.total ? "Not tested yet" : c.known ? `${c.known} of ${c.total} known` : `${c.learning} in progress`;
   return (
     <Fold id="weak" icon="target" title="Weak spots" note={note}>
       {c.fresh === c.total && !all && <p className="text-text-2">Practice a little and each idea gets its own mark here.</p>}

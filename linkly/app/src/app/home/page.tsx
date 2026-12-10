@@ -36,7 +36,7 @@ const QUICK: { href: string; art: Art3DName; title: string; sub: string }[] = [
   { href: "/new", art: "notes", title: "Add notes", sub: "Paste, upload or record" },
   { href: "/feed", art: "cards", title: "Flashcards", sub: "A minute at a time" },
   { href: "/play", art: "puzzle", title: "Match", sub: "Terms to meanings" },
-  { href: "/study", art: "chart", title: "Progress", sub: "Streak and levels" },
+  { href: "/study", art: "chart", title: "Progress", sub: "Levels and history" },
 ];
 
 function greeting(d = new Date()) {

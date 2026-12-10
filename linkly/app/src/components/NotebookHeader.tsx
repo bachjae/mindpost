@@ -72,15 +72,32 @@ export function NotebookHeader({ nb, aside, practise = true }: { nb: Notebook; a
   );
 }
 
-/** Wide screens only: on phones the row of ways to study starts with it (StudyPanel). */
+/** Wide screens only: on phones it is a full-width bar under the tabs (ReviewBar). */
 function Practise({ id, n }: { id: string; n: number }) {
   return (
     <Link
       href={`/review?nb=${id}`}
-      aria-label={`Practice, ${n} waiting`}
+      aria-label={`Review, ${n} waiting`}
       className="ml-2 hidden h-11 items-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:inline-flex"
     >
-      Practice
+      Review
+      <span className="font-normal tabular-nums opacity-75">{n} today</span>
+    </Link>
+  );
+}
+
+/** Phones only: the one way in to today's review, under the notebook's tabs. The other ways live on the Practice tab. */
+export function ReviewBar({ nb, className }: { nb: Notebook; className?: string }) {
+  const { profile } = useLinkly();
+  const n = practiceCounts([nb], profile).waiting;
+  if (!n) return null;
+  return (
+    <Link
+      href={`/review?nb=${nb.id}`}
+      aria-label={`Review, ${n} waiting`}
+      className={cn("flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover sm:hidden", className)}
+    >
+      Review
       <span className="font-normal tabular-nums opacity-75">{n} today</span>
     </Link>
   );

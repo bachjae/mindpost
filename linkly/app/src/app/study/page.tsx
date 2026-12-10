@@ -159,11 +159,11 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
                 >
                   <span className="block h-full rounded-full bg-[var(--orange)]" style={{ width: `${pct}%` }} />
                 </span>
-                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct >= 5 ? `${pct}% known` : "Just started", standing(nb).match(/^\d+ shaky/)?.[0]].filter(Boolean).join(" · ")}</span>
+                <span className="mt-1.5 block text-[0.8125rem] text-text-2">{[pct >= 5 ? `${pct}% known` : "Just started", standing(nb).match(/^\d+ to relearn/)?.[0]].filter(Boolean).join(" · ")}</span>
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} to practice` : ""}`}
+                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} to review` : ""}`}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
                 Practice

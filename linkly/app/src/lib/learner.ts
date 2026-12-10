@@ -20,7 +20,7 @@ export interface Idea {
   mapId?: string;
 }
 
-export const IDEA_LABEL: Record<IdeaLevel, string> = { weak: "Shaky", learning: "Getting there", known: "Known", new: "Not tested yet" };
+export const IDEA_LABEL: Record<IdeaLevel, string> = { weak: "To relearn", learning: "Getting there", known: "Known", new: "Not tested yet" };
 
 const KNOWN = 0.6;
 const WEAK = 0.35;
@@ -117,12 +117,12 @@ export function ideaCounts(nb: Notebook, now = new Date()): IdeaCounts {
   return { total: ideas.length, known: n("known"), learning: n("learning"), weak: n("weak"), fresh: n("new") };
 }
 
-/** One short line about where the student stands ("3 shaky", "4 of 18 ideas known"), or "" before anything is tested. */
+/** One short line about where the student stands ("3 to relearn", "4 of 18 ideas known"), or "" before anything is tested. */
 export function standing(nb: Notebook, now = new Date()): string {
   const c = ideaCounts(nb, now);
   if (!c.total || c.fresh === c.total) return "";
   if (c.known) return `${c.known} of ${c.total} ideas known`;
-  return c.weak ? `${c.weak} shaky ${c.weak === 1 ? "idea" : "ideas"}` : `${c.learning} of ${c.total} ideas started`;
+  return c.weak ? `${c.weak} to relearn` : `${c.learning} of ${c.total} ideas started`;
 }
 
 /** The ideas to work on, worst first. */

@@ -21,6 +21,7 @@ export function LessonQuestion({
   onAnswered,
   onContinue,
   continueLabel = "Continue",
+  missNote,
 }: {
   q: PopQuestion;
   /** Right answers in a row before this one (for the bonus). */
@@ -29,6 +30,8 @@ export function LessonQuestion({
   onAnswered?: (right: boolean, xp: number) => void;
   onContinue: () => void;
   continueLabel?: string;
+  /** Said under a miss, when the question will be asked again (so a round that grows by one isn't a surprise). */
+  missNote?: string;
 }) {
   const record = useRecordAnswer();
   const { getNotebook } = useLinkly();
@@ -183,7 +186,7 @@ export function LessonQuestion({
                 <div className="ui min-w-0 flex-1">
                   <p className={cn("text-[1rem] font-semibold", result.right ? "text-duo-text" : "text-miss-text")}>
                     {result.right ? (result.streak >= 3 ? `Correct, ${result.streak} in a row` : "Correct") : result.gaveUp ? "Here’s the answer" : "Not quite"}
-                    {result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
+                    {result.right && result.xp > 0 && <span className="ml-2 font-normal text-text-2">+{result.xp} XP</span>}
                   </p>
                   {result.right && q.kind === "type" && !spelledRight(typed, q.answer) && <p className="mt-0.5 text-[0.9375rem] text-text">Spelled {q.answer}</p>}
                   {!result.right && (pickedNote || !(q.kind === "choice" && q.why?.toLowerCase().includes(answerText.toLowerCase()))) && (
@@ -194,6 +197,7 @@ export function LessonQuestion({
                   ) : (
                     q.kind === "choice" && q.why && <p className="mt-1 text-[0.875rem] leading-snug text-text-2">{typeset(q.why)}</p>
                   )}
+                  {!result.right && missNote && <p className="mt-1.5 text-[0.8125rem] font-medium text-text-2">{missNote}</p>}
                 </div>
               </div>
               <button ref={continueRef} type="button" onClick={onContinue} title="Press Enter" className={cn(pill, "h-12 max-sm:w-full sm:min-w-36")}>

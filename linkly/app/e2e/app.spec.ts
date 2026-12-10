@@ -40,7 +40,7 @@ test("a notebook is drawn as a diagram", async ({ page }) => {
   await expect(fig).toBeVisible();
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByTestId("today")).toContainText(/\d+ to practice/);
+  await expect(page.getByTestId("today")).toContainText(/\d+ to review/);
   await expect(page.getByRole("main").getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 

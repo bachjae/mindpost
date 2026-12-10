@@ -16,10 +16,24 @@ const STOP = new Set(
 /** Lines that open with a label ("In short:", "Note:") are summaries or asides, not terms. */
 const LABEL = /^(in short|in summary|summary|overall|to sum up|key points?|note|notes|tip|remember|example|e\.g)$/i;
 
+/** Plurals that don't end in -s ("What are stomata?"). */
+const PLURAL = /^(stomata|bacteria|data|criteria|phenomena|mitochondria|chloroplasts|fungi|nuclei|alveoli|villi|cilia|flagella|larvae|algae|vertebrae|antennae|media|strata|genera|taxa|ova|people|children|teeth|feet|mice|geese|lice|oxen|cacti|stimuli|foci|radii|loci|nebulae|formulae|indices|matrices|vertices|analyses|hypotheses|theses|crises|axes|bases|diagnoses|oases|parentheses|syntheses)$/i;
+
 /** "What are ribosomes?" but "What is osmosis?": a plural name takes "are". */
 export function whatIs(term: string): string {
   const last = term.trim().split(/\s+/).pop() ?? "";
-  return /[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last) ? "What are" : "What is";
+  return PLURAL.test(last) || (/[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last)) ? "What are" : "What is";
+}
+
+/**
+ * "Calvin cycle in stroma" names the Calvin cycle and says where it happens: the name is the part before
+ * "in", "inside", "within" or "during", and the place goes with the meaning ("In stroma, ...").
+ */
+export function splitPlace(term: string): { term: string; place: string } {
+  const m = term.trim().match(/^([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,2}?)\s+((?:in|inside|within|during)\s+.+)$/i);
+  // "Rise in temperature" and "Change in pressure" are one idea: the word before "in" is not a name on its own.
+  if (!m || /\b(rise|increase|decrease|change|changes|drop|fall|growth|role|difference|loss|gain|shift|interest|trust|belief|part|rate|level)$/i.test(m[1])) return { term: term.trim(), place: "" };
+  return { term: m[1], place: m[2] };
 }
 
 /** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
@@ -1382,7 +1396,10 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
       .replace(/^\s*[-*•>]\s*/, "")
       .replace(/\*\*|__/g, "")
       .match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m && !LABEL.test(m[1].trim())) add(`${whatIs(m[1])} ${askAbout(m[1], input.notes)}?`, m[2].trim());
+    if (m && !LABEL.test(m[1].trim())) {
+      const { term, place } = splitPlace(m[1]);
+      add(`${whatIs(term)} ${askAbout(term, input.notes)}?`, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${m[2].trim()}` : m[2].trim());
+    }
   }
   for (const sn of sentences(input.notes)) {
     const q = causeQuestion(sn, input.notes);
@@ -1445,7 +1462,10 @@ function definitions(text: string): { term: string; def: string }[] {
       /^((?!(?:speed|breed|seed|feed|need|creed|bleed)\b)\w{2,}ed|taken|given|seen|driven|blown|shown|known|drawn|grown|frozen|broken|chosen|written|eaten|hidden|fallen|risen|spoken|stolen|woken|proven|also|often|usually|very|not|always|never|still|then|just|really|so|too|more|less|most|able|important|found|made|held|kept|built|being|getting|moving|carried|in|on|at|by|from|with|over|under|up|down|out|like|about|around|part|one of)\b/i.test(
         m[2].trim(),
       );
-    if (m && !pointer && !said) add(m[1].trim(), m[2]);
+    if (m && !pointer && !said) {
+      const { term, place } = splitPlace(m[1]);
+      add(term, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${/^[A-Z0-9]{2}/.test(m[2]) ? m[2] : m[2].charAt(0).toLowerCase() + m[2].slice(1)}` : m[2]);
+    }
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
@@ -1589,7 +1609,10 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   const terms = definitions(lines.filter((l) => !isHeading(l)).join("\n")).slice(0, 12);
   const bold = (line: string) => {
     const t = terms.find((x) => line.toLowerCase().startsWith(x.term.toLowerCase()));
-    return t ? `**${line.slice(0, t.term.length)}**${line.slice(t.term.length)}` : line;
+    if (!t) return line;
+    // Shorthand between a term and its meaning ("Chlorophyll = green pigment", "Osmosis - water moves") reads as a colon.
+    const rest = line.slice(t.term.length).replace(/^\s*(?:=|-|–|—|:)\s*/, (sep) => (sep.trim() ? ": " : sep));
+    return `**${line.slice(0, t.term.length)}**${rest}`;
   };
   const end = (l: string) => (/[.!?:]$/.test(l) ? l : `${l}.`);
   const body = sections
