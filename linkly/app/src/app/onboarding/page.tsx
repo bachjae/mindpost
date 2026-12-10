@@ -130,7 +130,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
           </Button>
         </div>
 
-        <p className="mt-3.5 text-center text-[0.8125rem] text-text-2">
+        <p className="mt-3.5 text-[0.8125rem] text-text-2">
           By continuing you agree to our{" "}
           <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
             Terms

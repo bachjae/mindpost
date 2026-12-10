@@ -424,7 +424,7 @@ function TalkInner() {
           {/* Composer */}
           <div
             className={cn(
-              "sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 -mx-2 sm:bottom-4 sm:mx-0",
+              "sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 sm:bottom-4",
               messages.length > 0 &&
                 "after:pointer-events-none after:absolute after:-inset-x-4.5 after:top-full after:h-[calc(5.25rem+env(safe-area-inset-bottom))] after:bg-bg after:content-[''] sm:after:inset-x-0 sm:after:h-4",
             )}

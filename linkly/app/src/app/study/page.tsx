@@ -163,10 +163,10 @@ function ByNotebook({ notebooks, profile, className }: { notebooks: Notebook[]; 
               </Link>
               <Link
                 href={`/review?nb=${nb.id}`}
-                aria-label={`Practice ${nb.title}${waiting ? `, ${waiting} to review` : ""}`}
+                aria-label={`Review ${nb.title}${waiting ? `, ${waiting} waiting` : ""}`}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--track)] px-3 sm:px-4 text-[0.875rem] font-medium tabular-nums transition-colors hover:bg-surface"
               >
-                Practice
+                Review
                 {!!waiting && <span className="font-normal tabular-nums text-text-2">{waiting} today</span>}
               </Link>
             </li>

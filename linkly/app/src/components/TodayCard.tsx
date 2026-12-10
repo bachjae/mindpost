@@ -20,7 +20,8 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
   // The device's own day, read after mount so a prerendered page never shows the server's date.
   const today = useSyncExternalStore(noop, localDay, () => "");
   const { waiting } = practiceCounts(notebooks, profile);
-  const doneToday = profile.days[dayKey()]?.reviews ?? 0;
+  const day = profile.days[dayKey()];
+  const doneToday = day?.reviews ?? 0;
   const next = nextDue(notebooks);
   const mins = Math.max(1, Math.round(waiting * 0.4));
   const done = waiting === 0;
@@ -40,7 +41,8 @@ export function TodayCard({ notebooks, href = "/review", className }: { notebook
   // The streak lives in the profile chip; here, only today.
   const facts = [
     { label: "Done today", value: String(doneToday) },
-    { label: "To review", value: String(waiting) },
+    // The big number already says how many wait, so the facts don't repeat it.
+    { label: "Right today", value: doneToday ? `${Math.round(((day?.correct ?? 0) / doneToday) * 100)}%` : "None yet" },
     earnSettings(profile).on ? scrollFact() : { label: "Time left", value: done ? "None" : `${mins} min` },
   ];
 

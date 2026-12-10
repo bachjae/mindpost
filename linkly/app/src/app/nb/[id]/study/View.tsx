@@ -47,7 +47,7 @@ export default function StudyPage() {
     { href: `/feed?nb=${nb.id}`, art: "cards", label: "Flashcards", sub: anything ? "Flip and swipe" : "Needs cards", hue: 1, off: !anything },
     { href: `/session?mode=lesson&nb=${nb.id}`, art: "books", label: "Learn", sub: nb.guide ? "Step by step" : "No study notes", hue: 2, off: !nb.guide },
     { href: `/play?nb=${nb.id}`, art: "puzzle", label: "Match", sub: terms >= 3 ? "Pair the terms" : "Needs 3 terms", hue: 3, off: terms < 3 },
-    { href: `/session?nb=${nb.id}`, art: "notes", label: "Write it out", sub: linkCount ? "In your words" : "Needs a diagram", hue: 0, off: !linkCount },
+    { href: `/session?nb=${nb.id}`, art: "notes", label: "Write it out", sub: linkCount ? "In your words" : nb.maps.length ? "Needs linked ideas" : "Needs a diagram", hue: 0, off: !linkCount },
     {
       href: nb.maps.length === 1 ? `/session?mode=explain&nb=${nb.id}&map=${nb.maps[0].id}` : "#explain",
       art: "bubble",

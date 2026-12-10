@@ -1406,8 +1406,9 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
     if (q) add(q, sn);
   }
   if (!cards.length) {
+    // The guide's own summary line ("These notes cover ...") is about the notes, not a fact to learn.
     for (const sn of sentences(input.notes)
-      .filter((x) => x.split(/\s+/).length >= 6)
+      .filter((x) => x.split(/\s+/).length >= 6 && !/^(?:>\s*)?(?:\*\*in short:\*\*\s*)?these notes cover\b/i.test(x))
       .slice(0, count))
       add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
   }
@@ -1448,7 +1449,7 @@ function definitions(text: string): { term: string; def: string }[] {
   };
   for (const raw of sentences(text)) {
     const s = raw.replace(/\*\*/g, "");
-    const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,3}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
+    const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,5}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
     // "The second stage is ...", "So this is ...", "The modern number is ...": words that point at something, not the name of an idea.
     const pointer =
       m &&
@@ -1462,8 +1463,12 @@ function definitions(text: string): { term: string; def: string }[] {
       /^((?!(?:speed|breed|seed|feed|need|creed|bleed)\b)\w{2,}ed|taken|given|seen|driven|blown|shown|known|drawn|grown|frozen|broken|chosen|written|eaten|hidden|fallen|risen|spoken|stolen|woken|proven|also|often|usually|very|not|always|never|still|then|just|really|so|too|more|less|most|able|important|found|made|held|kept|built|being|getting|moving|carried|in|on|at|by|from|with|over|under|up|down|out|like|about|around|part|one of)\b/i.test(
         m[2].trim(),
       );
-    if (m && !pointer && !said) {
-      const { term, place } = splitPlace(m[1]);
+    // Five or six words name an idea only with its place split off ("Light reactions in thylakoid membrane").
+    const split = m ? splitPlace(m[1]) : { term: "", place: "" };
+    const long = !!m && m[1].trim().split(/\s+/).length > 4;
+    const written = !!m && /^\s*(?::|-|–|=)/.test(s.slice(s.indexOf(m[1]) + m[1].length));
+    if (m && !pointer && !said && split.term.split(/\s+/).length <= 4 && (!long || (written && !!split.place))) {
+      const { term, place } = split;
       add(term, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${/^[A-Z0-9]{2}/.test(m[2]) ? m[2] : m[2].charAt(0).toLowerCase() + m[2].slice(1)}` : m[2]);
     }
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
