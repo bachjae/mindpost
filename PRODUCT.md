@@ -14,7 +14,7 @@ The web app (`linkly/app`, Next.js) is the product. The Android app (`linkly/mob
 
 - College students and high school students who study from their own material: lecture recordings, rough notes, slides, photos of handwritten notes, flashcard exports, or just the name of a topic.
 - Their job: turn what they have into notes they can study, then remember it for a test.
-- The public beta is 18+ only (decision L1 in `linkly/docs/decisions.md`). High schoolers are a target audience, but opening to under-18s waits on the legal checks listed under L1.
+- The beta is 13+ and goes mostly to people Jae knows.
 
 ## Product Purpose
 
@@ -40,7 +40,7 @@ Bring in whatever you have, and Mindpost writes clear study notes from it, then 
 - No ads, analytics, trackers or cookie banner during the beta (L4).
 - Uploaded files and photos aren't stored, only their text (L3).
 - Terms use Nebraska law; Terms and Privacy are beta drafts.
-- Undecided: pricing (free for now), when under-18s can join.
+- Undecided: pricing (free for now).
 
 ## Brand Commitments
 
