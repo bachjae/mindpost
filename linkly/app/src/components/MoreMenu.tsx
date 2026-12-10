@@ -86,7 +86,7 @@ export function MoreMenu({ label, items, className }: { label: string; items: Mo
           role="menu"
           aria-label={label}
           onKeyDown={onKey}
-          className="animate-menu absolute right-0 top-full z-40 mt-1.5 min-w-44 origin-top-right rounded-2xl border border-border bg-surface p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)]"
+          className="animate-menu absolute right-0 top-full z-40 mt-1.5 min-w-44 origin-top-right rounded-2xl border border-border bg-surface p-1.5 shadow-[0_6px_16px_-8px_rgb(40_34_24/0.14)]"
         >
           {items.map((it) => (
             <li key={it.label} role="none">

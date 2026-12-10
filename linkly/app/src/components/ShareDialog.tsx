@@ -59,7 +59,7 @@ export function ShareDialog({ notebookId, open, onClose }: { notebookId: string;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="sheet animate-pop-in w-full max-w-md space-y-4 border border-border-strong/60 p-6 shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="share-title" className="sheet animate-pop-in w-full max-w-md space-y-4 border border-border-strong/60 p-6 shadow-[var(--shadow-lift)]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="emblem-hue flex size-9 shrink-0 items-center justify-center rounded-xl">

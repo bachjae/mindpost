@@ -96,7 +96,7 @@ export function LessonQuestion({
       {/* Held near the top, a short way under the progress bar, so the card reads as the page's content, not a dialog floating mid-window. */}
       <div aria-hidden className="max-h-[9vh] min-h-3 flex-1" />
       {/* One card, built like the app's other cards: the notebook's object and name, the question, the answers as ruled rows, and a footer for the buttons and the verdict. */}
-      <section className="animate-rise overflow-hidden rounded-[1.75rem] border border-border bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+      <section className="animate-rise overflow-hidden rounded-[1.75rem] border border-border bg-surface">
         <div className="px-5 pb-5 pt-4 sm:px-7 sm:pb-7 sm:pt-5 low:pb-4">
           <div className="ui flex min-w-0 items-center gap-2.5 text-[0.875rem]">
             {nb && <Art3D name={artFor(nb)} eager className="size-9 shrink-0" />}

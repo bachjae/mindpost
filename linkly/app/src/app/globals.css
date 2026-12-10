@@ -376,10 +376,12 @@
   --color-miss-soft: var(--miss-soft);
   --color-pick: var(--pick);
   --color-pick-soft: var(--pick-soft);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-ui: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-body: "General Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Sentient", Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-body);
+  --font-serif: var(--font-body);
+  --font-ui: var(--font-body);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-weight-extrabold: 700;
   --font-weight-black: 800;
@@ -1283,21 +1285,22 @@ a.link:hover,
   }
 }
 
-/* Plain palette: flat cream, white cards with one soft shadow, warm near-black for actions, orange only for progress and the AI button.
+/* Plain palette ("Bone"): a soft, barely-warm off-white page, near-white cards edged by a hairline instead of a shadow,
+   warm near-black for actions, orange only for progress and the AI button.
    No gradients. Used by home, the landing page and the app's chrome. Declared last so it wins over the rules above. */
 .plain {
-  --bg: #f6f1e8;
-  --side: #f6f1e8;
-  --surface: #ffffff;
-  --surface-2: #f3ede2;
-  --surface-3: #e9e2d5;
-  --border: #e8e0d2;
-  --border-strong: #cfc5b4;
+  --bg: #f2efe9;
+  --side: #f2efe9;
+  --surface: #fbfaf7;
+  --surface-2: #eeeae2;
+  --surface-3: #e4dfd5;
+  --border: #e2ddd3;
+  --border-strong: #cdc6b9;
   --border-glow: transparent;
   --ink: #1d1a16;
   --text: #1d1a16;
   --text-2: #5d564c;
-  --muted: #6c6458;
+  --muted: #675f53;
   --primary: #1d1a16;
   --primary-hover: #3b362f;
   --on-primary: #ffffff;
@@ -1310,13 +1313,13 @@ a.link:hover,
   --tint-5: #f3d2d4;
   --deep: #1f3a2e;
   --deep-2: #2b4b3d;
-  --cream: #f8f3ea;
+  --cream: #f7f5f0;
   --cream-2: #c3d0c6;
   --badge: #fbe3d4;
   --badge-text: #8f3a0c;
-  --tile: #f3ede2;
+  --tile: #eeeae2;
   --pick: #1d1a16;
-  --pick-soft: #f3ede2;
+  --pick-soft: #eeeae2;
   --duo-text: #24663f;
   --duo-soft: #eaf5ec;
   --miss-text: #a3312b;
@@ -1327,13 +1330,13 @@ a.link:hover,
   --pop-3: #c8b9f2;
   --pop-4: #f8ab80;
   --pop-5: #f2b3ba;
-  --glass: rgba(255, 255, 255, 0.5);
+  --glass: rgba(251, 250, 247, 0.6);
   --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-cast: 0 24px 48px -20px rgba(70, 50, 20, 0.22), 0 0 0 1px rgba(70, 50, 20, 0.05);
+  --glass-cast: 0 0 0 1px #e2ddd3, 0 1px 2px rgba(40, 34, 24, 0.04);
   --track: rgba(40, 28, 10, 0.08);
   --bar: #3f7f9f;
-  --shadow: 0 0 0 1px rgba(70, 50, 20, 0.05), 0 1px 2px rgba(70, 50, 20, 0.05), 0 14px 32px -14px rgba(70, 50, 20, 0.16);
-  --shadow-lift: 0 1px 2px rgba(70, 50, 20, 0.05), 0 24px 56px -16px rgba(70, 50, 20, 0.2);
+  --shadow: 0 0 0 1px #e2ddd3;
+  --shadow-lift: 0 0 0 1px #e2ddd3, 0 6px 16px -8px rgba(40, 34, 24, 0.12);
   --accent: var(--primary);
   --accent-hover: var(--primary-hover);
   --accent-text: var(--text);
@@ -1402,10 +1405,10 @@ a.link:hover,
   line-height: 1.25;
 }
 .plain :is(h1, .serif) {
-  font-family: var(--font-newsreader), Georgia, serif;
-  font-weight: 400;
+  font-family: var(--font-heading);
+  font-weight: 500;
   font-variant-numeric: lining-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .plain h1 {
   line-height: 1.05;
@@ -1475,7 +1478,7 @@ a.link:hover,
 }
 html:has(> body > .plain),
 body:has(> .plain) {
-  background: #f6f1e8;
+  background: #f2efe9;
   @variant dark {
     background: #0a0a0b;
   }
@@ -1631,7 +1634,7 @@ body:has(> .plain) {
     var(--tile-cast);
 }
 .plain {
-  --tile-cast: 0 0 0 1px rgba(70, 50, 20, 0.07), 0 10px 22px -14px rgba(70, 50, 20, 0.26);
+  --tile-cast: 0 0 0 1px #e2ddd3;
   @variant dark {
     --tile-cast: 0 10px 22px -14px rgba(0, 0, 0, 0.7);
   }
@@ -1761,9 +1764,9 @@ body:has(> .plain) {
 
 /* Flat, no glows (Jae: no gradients). Glass panels become solid paper, the coloured discs behind them go,
    and a notebook's colour shows as a solid tint instead of a blurred light. */
-.plain .frost, .plain.frost, .plain .frost-in { background: var(--surface); backdrop-filter: none; box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain .frost, .plain.frost, .plain .frost-in { background: var(--surface); backdrop-filter: none; box-shadow: 0 0 0 1px var(--border); }
 .plain .disc { display: none; }
-.plain :is(.lens, .card-hue, .sheet) { background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(29, 26, 22, 0.04); }
+.plain :is(.lens, .card-hue, .sheet) { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .plain :is(.lens, .card-hue, .sheet)::before, .plain :is(.lens, .card-hue, .sheet)::after { display: none; }
 .plain .card-hue { background: color-mix(in srgb, var(--c) 12%, var(--surface)); }
 .plain .tile-duo, .plain .field { backdrop-filter: none; }
