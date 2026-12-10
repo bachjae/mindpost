@@ -215,7 +215,7 @@ export default function Landing() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
-          <span className="mr-auto">Mindpost · 18+ during the beta</span>
+          <span className="mr-auto">Mindpost · 13+ during the beta</span>
           <Link href="/privacy" className="hover:text-text">
             Privacy
           </Link>

@@ -22,7 +22,7 @@ export default function TermsPage() {
 
       <LegalSection title="Who can use it">
         <p>
-          You must be 18 or older during the beta. See our{" "}
+          You must be 13 or older during the beta. See our{" "}
           <Link href="/privacy" className="font-medium text-text underline underline-offset-3 hover:text-accent">
             Privacy policy
           </Link>{" "}

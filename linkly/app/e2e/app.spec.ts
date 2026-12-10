@@ -11,14 +11,14 @@ test("landing page has one way in", async ({ page }) => {
   await page.waitForURL(/onboarding/);
 });
 
-test("under-18s are turned away and the choice sticks", async ({ page }) => {
+test("under-13s are turned away and the choice sticks", async ({ page }) => {
   await page.goto("/onboarding");
   await page.getByLabel("Birth month").selectOption("6");
   await page.getByLabel("Birth year").selectOption(String(new Date().getFullYear() - 12));
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("for adults during the beta")).toBeVisible();
+  await expect(page.getByText("for ages 13 and up")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("for adults during the beta")).toBeVisible();
+  await expect(page.getByText("for ages 13 and up")).toBeVisible();
 });
 
 test("a new user starts with their own notes: no example sets", async ({ page }) => {

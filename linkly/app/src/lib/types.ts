@@ -300,7 +300,7 @@ export interface DayStats {
 export type StudyMethod = "questions" | "typing" | "cards" | "truefalse" | "recall" | "match" | "explain";
 
 export interface Profile {
-  ageConfirmed: boolean; // 18+ during beta
+  ageConfirmed: boolean; // 13+ during beta
   onboarded: boolean;
   streak: number;
   longestStreak: number;

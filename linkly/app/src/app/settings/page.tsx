@@ -326,7 +326,7 @@ export default function SettingsPage() {
                 <Link href="/terms" className="underline underline-offset-4 hover:text-text">
                   terms
                 </Link>
-                . The beta is for 18 and over.
+                . The beta is for 13 and over.
               </p>
             </>
           )}

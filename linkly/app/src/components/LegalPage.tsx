@@ -70,7 +70,7 @@ export function LegalPage({ title, updated, intro, current, children }: { title:
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
-          <span className="mr-auto">Mindpost · 18+ during the beta</span>
+          <span className="mr-auto">Mindpost · 13+ during the beta</span>
           {PAGES.map((p) => (
             <Link key={p.id} href={p.href} aria-current={current === p.id ? "page" : undefined} className={current === p.id ? "text-text" : "hover:text-text"}>
               {p.label}

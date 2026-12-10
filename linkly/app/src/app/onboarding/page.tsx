@@ -8,8 +8,9 @@ import { Art3D } from "@/components/Art3D";
 import { Button, Spinner } from "@/components/ui";
 import { useLinkly } from "@/lib/store/StoreProvider";
 
-const BLOCK_KEY = "linkly:age-blocked";
-const MIN_AGE = 18;
+// The key changed when the beta age went from 18 to 13, so devices blocked under the old rule can check again.
+const BLOCK_KEY = "linkly:age-blocked-13";
+const MIN_AGE = 13;
 
 function AgeGate({ onPass }: { onPass: () => void }) {
   const [year, setYear] = useState("");
@@ -32,8 +33,8 @@ function AgeGate({ onPass }: { onPass: () => void }) {
     return (
       <div data-hue="1" className="lens page mx-auto flex w-full max-w-md flex-col items-center rounded-[1.75rem] px-6 pb-8 pt-7 text-center sm:px-10">
         <Icon3D name="shield" className="size-24" />
-        <h1 className="mt-3 text-balance text-[2rem]">Mindpost is for adults during the beta</h1>
-        <p className="mt-2 text-text-2">You need to be 18 or older to use it right now.</p>
+        <h1 className="mt-3 text-balance text-[2rem]">Mindpost is for ages 13 and up</h1>
+        <p className="mt-2 text-text-2">You need to be 13 or older to use it.</p>
         <Link href="/" className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-[0.9375rem] font-medium text-on-primary transition-colors hover:bg-primary-hover">
           Back to the home page
         </Link>
@@ -85,7 +86,7 @@ function AgeGate({ onPass }: { onPass: () => void }) {
             When were you born?
           </label>
           <p className="mt-0.5 text-[0.875rem] text-text-2">
-            The beta is for 18 and over. Your birth date is never saved.
+            The beta is for 13 and over. Your birth date is never saved.
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5">
