@@ -1466,7 +1466,7 @@ function definitions(text: string): { term: string; def: string }[] {
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
-    if (also) add(also[2], `Another name for the ${inSentence(also[1], text)}.`);
+    if (also) add(also[2], `Another name for the ${inSentence(also[1], text).replace(/^the /, "")}.`);
     const called = s.match(new RegExp(`\\b(an?|the)\\s+([a-z][\\w-]*(?:\\s+[a-z][\\w-]*)?)\\s+called\\s+(?:the\\s+)?([A-Za-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}(.*)$`, "i"));
     if (called && !/^also$/i.test(called[2].split(/\s+/).at(-1) ?? "")) {
       const rest = called[4]

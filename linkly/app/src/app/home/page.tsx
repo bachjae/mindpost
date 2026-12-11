@@ -118,11 +118,12 @@ export default function HomePage() {
 
         <div className="animate-rise grid gap-3 [animation-delay:40ms] sm:gap-4 xl:max-h-[max(22rem,40svh)] xl:min-h-[15.5rem] xl:flex-1 xl:grid-cols-3">
           <TodayCard notebooks={notebooks} className="sm:h-72 lg:h-[17rem] xl:col-span-2 xl:h-full" />
-          {/* The other ways in, as one quiet list: a small object, a name and a line. On a phone, a 2 by 2 grid ruled like the list. */}
-          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0 max-sm:[&>li]:border-border max-sm:[&>li:nth-child(-n+2)]:border-b max-sm:[&>li:nth-child(odd)]:border-r xl:flex xl:flex-col">
+          {/* The other ways in, as one quiet list: a small object, a name and a line. On a phone the dock already has Add,
+              so the other three sit in one ruled row. */}
+          <ul className="divide-y divide-border overflow-hidden rounded-[1.75rem] border border-border bg-surface max-sm:grid max-sm:grid-cols-3 max-sm:divide-y-0 max-sm:[&>li]:border-border max-sm:[&>li:not(:last-child)]:border-r xl:flex xl:flex-col">
             {QUICK.map(({ href, art, title, sub }) => (
-              <li key={href} className="xl:flex-1">
-                <Link href={href} className="group flex h-full items-center gap-3.5 px-4 py-3 transition-colors hover:bg-[var(--bg)] sm:px-5 sm:py-3.5">
+              <li key={href} className={cn("xl:flex-1", href === "/new" && "max-sm:hidden")}>
+                <Link href={href} className="group flex h-full items-center gap-3.5 px-4 py-3 transition-colors hover:bg-[var(--bg)] max-sm:flex-col max-sm:gap-1.5 max-sm:px-2 max-sm:py-3.5 max-sm:text-center sm:px-5 sm:py-3.5">
                   <Art3D name={art} eager className="size-9 shrink-0 transition-transform duration-300 group-hover:scale-110 sm:size-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.9375rem] font-medium">{title}</span>
