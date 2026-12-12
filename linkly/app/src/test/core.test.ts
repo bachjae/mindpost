@@ -309,6 +309,9 @@ describe("notebooks", () => {
     expect(whyQuestion("DNA", "produces", "The Krebs Cycle")).toBe("How does DNA produce the Krebs Cycle?");
     expect(whyQuestion("Darwin", "causes", "evolution theory", "Ideas from Darwin shaped it.")).toBe("Why does Darwin cause evolution theory?");
     expect(whyQuestion("A", "is_part_of", "B")).toMatch(/^Why is A part of B\?/);
+    expect(whyQuestion("Stomata", "leads_to", "Calvin cycle")).toBe("How does stomata lead to the Calvin cycle?");
+    expect(whyQuestion("Light", "increases", "Calvin cycle")).toBe("Why does more light mean more Calvin cycle?");
+    expect(whyQuestion("Mendelian genetics", "leads_to", "Hooke's law")).toBe("How does Mendelian genetics lead to Hooke's law?");
   });
 });
 

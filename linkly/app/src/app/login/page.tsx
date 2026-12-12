@@ -137,7 +137,7 @@ export default function LoginPage() {
                 )}
 
                 <p className="mt-4 text-[0.8125rem] text-text-2">
-                  By continuing you confirm you’re 18 or over and agree to the{" "}
+                  By continuing you confirm you’re 13 or over and agree to the{" "}
                   <Link href="/terms" className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-text">
                     Terms
                   </Link>{" "}

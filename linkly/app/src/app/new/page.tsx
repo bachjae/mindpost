@@ -667,7 +667,7 @@ function Composer() {
         </div>
       </div>
 
-      <div className="mt-3 space-y-1 px-1 text-[0.8125rem] leading-snug text-text-2 sm:mt-4 sm:px-2">
+      <div className="mt-3 space-y-1 text-[0.8125rem] leading-snug text-text-2 sm:mt-4">
         <p>PDF, PowerPoint, Word, Anki and recordings are read on this device. YouTube links are read by Google’s Gemini.</p>
         <AiModeNote />
       </div>

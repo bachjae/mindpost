@@ -16,18 +16,24 @@ const STOP = new Set(
 /** Lines that open with a label ("In short:", "Note:") are summaries or asides, not terms. */
 const LABEL = /^(in short|in summary|summary|overall|to sum up|key points?|note|notes|tip|remember|example|e\.g)$/i;
 
+/** Plurals that don't end in -s ("What are stomata?"). */
+const PLURAL = /^(stomata|bacteria|data|criteria|phenomena|mitochondria|chloroplasts|fungi|nuclei|alveoli|villi|cilia|flagella|larvae|algae|vertebrae|antennae|media|strata|genera|taxa|ova|people|children|teeth|feet|mice|geese|lice|oxen|cacti|stimuli|foci|radii|loci|nebulae|formulae|indices|matrices|vertices|analyses|hypotheses|theses|crises|axes|bases|diagnoses|oases|parentheses|syntheses)$/i;
+
 /** "What are ribosomes?" but "What is osmosis?": a plural name takes "are". */
 export function whatIs(term: string): string {
   const last = term.trim().split(/\s+/).pop() ?? "";
-  return /[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last) ? "What are" : "What is";
+  return PLURAL.test(last) || (/[a-z]s$/.test(last) && !/(ss|is|us|ics)$/.test(last)) ? "What are" : "What is";
 }
 
-/** "What is the water cycle?": the term as it reads mid-sentence, so only names and acronyms keep their capital. */
-function askAbout(term: string, notes: string): string {
-  const t = term.trim();
-  const first = t.split(/\s+/)[0];
-  const proper = /^[A-Z0-9]{2,}/.test(first) || new RegExp(`[a-z,;]\\s+${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(notes);
-  return proper ? t : t.charAt(0).toLowerCase() + t.slice(1);
+/**
+ * "Calvin cycle in stroma" names the Calvin cycle and says where it happens: the name is the part before
+ * "in", "inside", "within" or "during", and the place goes with the meaning ("In stroma, ...").
+ */
+export function splitPlace(term: string): { term: string; place: string } {
+  const m = term.trim().match(/^([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,2}?)\s+((?:in|inside|within|during)\s+.+)$/i);
+  // "Rise in temperature" and "Change in pressure" are one idea: the word before "in" is not a name on its own.
+  if (!m || /\b(rise|increase|decrease|change|changes|drop|fall|growth|role|difference|loss|gain|shift|interest|trust|belief|part|rate|level)$/i.test(m[1])) return { term: term.trim(), place: "" };
+  return { term: m[1], place: m[2] };
 }
 
 /** A first line for a picture: a real sentence from the notes, never the overview that only lists topics. */
@@ -1382,15 +1388,19 @@ function flashcards(input: TaskIn<"flashcards">): TaskOut<"flashcards"> {
       .replace(/^\s*[-*•>]\s*/, "")
       .replace(/\*\*|__/g, "")
       .match(/^([A-Z][^:]{1,48}):\s+(.{12,400})$/);
-    if (m && !LABEL.test(m[1].trim())) add(`${whatIs(m[1])} ${askAbout(m[1], input.notes)}?`, m[2].trim());
+    if (m && !LABEL.test(m[1].trim())) {
+      const { term, place } = splitPlace(m[1]);
+      add(`${whatIs(term)} ${inSentence(term, input.notes)}?`, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${m[2].trim()}` : m[2].trim());
+    }
   }
   for (const sn of sentences(input.notes)) {
     const q = causeQuestion(sn, input.notes);
     if (q) add(q, sn);
   }
   if (!cards.length) {
+    // The guide's own summary line ("These notes cover ...") is about the notes, not a fact to learn.
     for (const sn of sentences(input.notes)
-      .filter((x) => x.split(/\s+/).length >= 6)
+      .filter((x) => x.split(/\s+/).length >= 6 && !/^(?:>\s*)?(?:\*\*in short:\*\*\s*)?these notes cover\b/i.test(x))
       .slice(0, count))
       add(`Fill in: ${sn.replace(/\b(\w{6,})\b(?!.*\b\w{6,}\b)/, "____")}`, sn);
   }
@@ -1431,7 +1441,7 @@ function definitions(text: string): { term: string; def: string }[] {
   };
   for (const raw of sentences(text)) {
     const s = raw.replace(/\*\*/g, "");
-    const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,3}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
+    const m = s.match(/^(?:an?\s+|the\s+)?([A-Za-z][\w'-]*(?:\s+[\w'-]+){0,5}?)\s*(?::| - | – | = | (?:is|are|means|refers to) )\s*(.{12,220})$/);
     // "The second stage is ...", "So this is ...", "The modern number is ...": words that point at something, not the name of an idea.
     const pointer =
       m &&
@@ -1445,11 +1455,18 @@ function definitions(text: string): { term: string; def: string }[] {
       /^((?!(?:speed|breed|seed|feed|need|creed|bleed)\b)\w{2,}ed|taken|given|seen|driven|blown|shown|known|drawn|grown|frozen|broken|chosen|written|eaten|hidden|fallen|risen|spoken|stolen|woken|proven|also|often|usually|very|not|always|never|still|then|just|really|so|too|more|less|most|able|important|found|made|held|kept|built|being|getting|moving|carried|in|on|at|by|from|with|over|under|up|down|out|like|about|around|part|one of)\b/i.test(
         m[2].trim(),
       );
-    if (m && !pointer && !said) add(m[1].trim(), m[2]);
+    // Five or six words name an idea only with its place split off ("Light reactions in thylakoid membrane").
+    const split = m ? splitPlace(m[1]) : { term: "", place: "" };
+    const long = !!m && m[1].trim().split(/\s+/).length > 4;
+    const written = !!m && /^\s*(?::|-|–|=)/.test(s.slice(s.indexOf(m[1]) + m[1].length));
+    if (m && !pointer && !said && split.term.split(/\s+/).length <= 4 && (!long || (written && !!split.place))) {
+      const { term, place } = split;
+      add(term, place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}, ${/^[A-Z0-9]{2}/.test(m[2]) ? m[2] : m[2].charAt(0).toLowerCase() + m[2].slice(1)}` : m[2]);
+    }
     // Said rather than written: "the krebs cycle also called the citric acid cycle", "an enzyme called ATP synthase",
     // "... and that process is called chemiosmosis".
     const also = s.match(new RegExp(`\\b(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2})\\s+also\\s+(?:called|known as)\\s+(?:the\\s+)?([a-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}`, "i"));
-    if (also) add(also[2], `Another name for the ${also[1].toLowerCase()}.`);
+    if (also) add(also[2], `Another name for the ${inSentence(also[1], text).replace(/^the /, "")}.`);
     const called = s.match(new RegExp(`\\b(an?|the)\\s+([a-z][\\w-]*(?:\\s+[a-z][\\w-]*)?)\\s+called\\s+(?:the\\s+)?([A-Za-z][\\w-]*(?:\\s+[\\w-]+){0,2}?)${NAME_END}(.*)$`, "i"));
     if (called && !/^also$/i.test(called[2].split(/\s+/).at(-1) ?? "")) {
       const rest = called[4]
@@ -1561,7 +1578,7 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
         const named = definitions(b).map((d) => d.term);
         const rows = b.split("\n").filter((l) => l.trim());
         const parallel = rows.length >= 2 && rows.every((l) => /^\s*[-*•]\s+/.test(l) && definitions(l).length > 0);
-        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+        const low = (t: string) => (/^[A-Z0-9]{2,}/.test(t) ? t : inSentence(t, text));
         const heading = !parallel || named.length < 2 ? named[0] : named.length >= 3 ? `${named[0]}, ${low(named[1])} and more` : `${named[0]} and ${low(named[1])}`;
         sections.push({ heading: heading ?? subjectOf(b), lines: sentences(b).filter((x) => x.split(/\s+/).length >= 2) });
       }
@@ -1589,7 +1606,10 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
   const terms = definitions(lines.filter((l) => !isHeading(l)).join("\n")).slice(0, 12);
   const bold = (line: string) => {
     const t = terms.find((x) => line.toLowerCase().startsWith(x.term.toLowerCase()));
-    return t ? `**${line.slice(0, t.term.length)}**${line.slice(t.term.length)}` : line;
+    if (!t) return line;
+    // Shorthand between a term and its meaning ("Chlorophyll = green pigment", "Osmosis - water moves") reads as a colon.
+    const rest = line.slice(t.term.length).replace(/^\s*(?:=|-|–|—|:)\s*/, (sep) => (sep.trim() ? ": " : sep));
+    return `**${line.slice(0, t.term.length)}**${rest}`;
   };
   const end = (l: string) => (/[.!?:]$/.test(l) ? l : `${l}.`);
   const body = sections
@@ -1610,12 +1630,13 @@ function notes(input: TaskIn<"notes">): TaskOut<"notes"> {
         .map((s) => s.heading)
         .filter((h): h is string => !!h && !/^Part \d+$/.test(h) && h !== input.title)
     : [];
-  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : t.replace(/^\w/, (c) => c.toLowerCase()));
+  // Mid-sentence, a term loses the capital it has only for starting a line; names ("Calvin cycle") keep theirs.
+  const lower = (t: string) => (/^[A-Z0-9]{2,}\b/.test(t) ? t.replace(/\s*\(.*\)$/, "") : inSentence(t, text));
   const guide = [
     named.length > terms.length && named.length >= 3
       ? `> **In short:** These notes cover ${listOf(named.length <= 5 ? named.map(lower) : [...named.slice(0, 4).map(lower), `${named.length - 4} more topics`])}.`
       : terms.length >= 3
-        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => (/^[A-Z0-9]{2,}\b/.test(t.term) ? t.term.replace(/\s*\(.*\)$/, "") : t.term.replace(/^\w/, (c) => c.toLowerCase()))), ...(terms.length > 6 ? ["more"] : [])])}.`
+        ? `> **In short:** These notes cover ${listOf([...terms.slice(0, 6).map((t) => lower(t.term)), ...(terms.length > 6 ? ["more"] : [])])}.`
         : firstSentence
           ? `> **In short:** ${end(firstSentence)}`
           : "",

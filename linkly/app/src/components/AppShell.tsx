@@ -90,7 +90,7 @@ function Count({ n }: { n: number }) {
 
 const TABS: { href: string; label: string; icon: Icon3DName; match: (p: string) => boolean }[] = [
   { href: "/home", label: "Home", icon: "home", match: (p: string) => p === "/home" || (p.startsWith("/nb/") && !p.endsWith("/ask")) },
-  { href: "/review", label: "Review", icon: "bolt", match: (p: string) => p.startsWith("/review") || p.startsWith("/feed") || p.startsWith("/session") || p.startsWith("/play") },
+  { href: "/review", label: "Review", icon: "bolt", match: (p: string) => p.startsWith("/review") || p.startsWith("/session") || p.startsWith("/play") },
   { href: "/new", label: "Add", icon: "plus", match: (p: string) => p.startsWith("/new") },
   { href: "/talk", label: "Talk", icon: "mic", match: (p: string) => p.startsWith("/talk") || p.endsWith("/ask") },
 ];
@@ -316,45 +316,45 @@ export function AppShell({
 
       {!focus && shown && <PopQuiz />}
 
-      {/* Phones: one floating pill, the AI button at its end */}
+      {/* Phones: one floating bar, every button named. Add is the one dark button, in the middle where a thumb lands. */}
       {!focus && (
-        <nav aria-label="Main" className="plain ui pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-center gap-2.5 px-4 sm:hidden">
-          <div className="pointer-events-auto flex h-15 items-center gap-1 rounded-full frost dock px-1.5">
-            {TABS.filter((t) => t.href !== "/talk").map(({ href, label, icon, match }) => {
-              const active = match(pathname);
+        <nav aria-label="Main" className="plain ui pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-4 sm:hidden">
+          <ul className="pointer-events-auto flex h-16 items-stretch gap-0.5 rounded-[1.75rem] frost dock px-1.5 py-1.5">
+            {TABS.map(({ href, label, icon, match }) => {
+              const add = href === "/new";
+              const active = href === "/talk" ? talking : match(pathname);
+              const count = href === "/review" && due > 0 ? due : 0;
               return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-label={href === "/new" ? "Add notes" : href === "/review" && due > 0 ? `Review, ${due} to practice` : label}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-medium transition-colors",
-                    active ? "bg-surface pl-2.5 pr-4 font-semibold text-text shadow-[var(--shadow)]" : "w-14 text-text-2",
-                  )}
-                >
-                  <span className="relative flex">
-                    <Icon3D name={icon} className="size-8" />
-                    {href === "/review" && due > 0 && !active && <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-[var(--orange)]" aria-hidden />}
-                  </span>
-                  {active && <span aria-hidden>{label}</span>}
-                </Link>
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-label={add ? "Add notes" : count ? `Review, ${count} waiting` : label}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-full w-16 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[0.6875rem] leading-3 transition-colors",
+                      active && !add ? "bg-surface font-semibold text-text shadow-[var(--shadow)]" : "font-medium text-text-2",
+                    )}
+                  >
+                    <span className="relative flex">
+                      {add ? (
+                        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-on-primary">
+                          <Plus weight="bold" className="size-4.5" aria-hidden />
+                        </span>
+                      ) : (
+                        <Icon3D name={icon} className="size-8" />
+                      )}
+                      {!!count && (
+                        <span aria-hidden className="absolute -right-2.5 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[var(--orange)] px-1 text-[0.625rem] font-semibold tabular-nums leading-none text-white">
+                          {count > 99 ? "99+" : count}
+                        </span>
+                      )}
+                    </span>
+                    <span aria-hidden>{label}</span>
+                  </Link>
+                </li>
               );
             })}
-            {/* On a Talk screen the composer has its own dark mic, so here the button turns into the same white tab as the rest. */}
-            <Link
-              href="/talk"
-              aria-label="Talk"
-              aria-current={talking ? "page" : undefined}
-              className={cn(
-                "ml-1 flex h-12 items-center justify-center gap-2 rounded-full text-[0.875rem] font-semibold transition-colors",
-                talking ? "bg-surface pl-2.5 pr-4 text-text shadow-[var(--shadow)]" : "w-12 bg-[var(--deep)]",
-              )}
-            >
-              <Icon3D name="mic" className="size-8" />
-              {talking && <span aria-hidden>Talk</span>}
-            </Link>
-          </div>
+          </ul>
         </nav>
       )}
     </div>

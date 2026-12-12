@@ -81,7 +81,7 @@ export default function Landing() {
       <main>
         <Hero />
 
-        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to practice today, and which notebooks are ready.">
+        <Feature id="today" title="Your day, at a glance" body="Open Mindpost and see what is left to review today, and which notebooks are ready.">
           <div className="flex h-[min(58svh,32rem)] flex-col sm:h-[min(62svh,34rem)]">
             <HeroStage />
           </div>
@@ -188,7 +188,7 @@ export default function Landing() {
                 data-hue={hue}
                 className="lens grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[1.5rem] py-3 pl-5 pr-2 [--d:12rem]! lg:flex lg:min-h-80 lg:flex-col lg:items-start lg:rounded-[1.75rem] lg:p-7 lg:[--d:16rem]! tiny:min-h-72"
               >
-                <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-newsreader)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">
+                <p className="relative text-[0.9375rem] leading-snug text-text-2 sm:text-[1.0625rem] lg:font-[family-name:var(--font-heading)] lg:text-[1.4375rem] lg:leading-tight lg:tracking-[-0.02em] lg:text-text tiny:text-[1.25rem]">
                   {line}
                 </p>
                 <Art3D name={art} className="relative size-18 sm:size-28 lg:-mb-4 lg:-mr-4 lg:ml-auto lg:mt-auto lg:size-40 tiny:size-32" />
@@ -215,7 +215,7 @@ export default function Landing() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-[0.8125rem] text-text-2 sm:px-8">
-          <span className="mr-auto">Mindpost · 18+ during the beta</span>
+          <span className="mr-auto">Mindpost · 13+ during the beta</span>
           <Link href="/privacy" className="hover:text-text">
             Privacy
           </Link>

@@ -40,15 +40,43 @@ export const LINK_TYPES: { id: LinkType; label: string; verb: string; hint?: str
 /** "Term: what it means": a definition line, which says nothing about a whole picture. */
 export const definitionLine = (x: string) => /^[^:]{1,40}:\s/.test(x.trim());
 
+/** Names that start the terms they're in ("Calvin cycle", "Golgi apparatus", "Punnett square"): they keep their capital. */
+const EPONYM = new Set(
+  "calvin krebs golgi mendel mendelian darwin darwinian newtonian kepler boyle hooke bernoulli doppler pythagoras pythagorean avogadro hess faraday lenz maxwell planck bohr heisenberg schrödinger schrodinger einstein hubble mohs richter celsius fahrenheit archimedes broca wernicke pavlov pavlovian piaget maslow freud freudian keynes keynesian marx marxist arrhenius nernst gibbs haber markovnikov hund pauli rutherford dalton mendeleev bunsen petri punnett schwann purkinje langerhans henle bowman malpighian eustachian fallopian hodgkin alzheimer parkinson huntington euclid euclidean cartesian gaussian fibonacci euler fourier hamiltonian lagrangian coriolis wegener mohorovicic lewis bronsted kirchhoff snell rydberg chargaff okazaki michaelis venn erlenmeyer geiger higgs pareto turing boolean bayes bayesian poisson laplace riemann cauchy leibniz descartes".split(
+    " ",
+  ),
+);
+
+/**
+ * A name-led term ("Calvin cycle", "Golgi apparatus", "Doppler effect") reads with "the" mid-sentence:
+ * "What is the Calvin cycle?". Adjective names ("Mendelian genetics"), possessives ("Hooke's law"),
+ * diseases and single words ("Darwin") are left as they are.
+ */
+function named(l: string): string {
+  const words = l.split(/\s+/);
+  if (words.length < 2 || !words.slice(1).every((w) => /^[a-z]/.test(w))) return l;
+  const first = words[0];
+  if (/['’]s$/.test(first) || /(ian|ean|ist|ic|ine)$/i.test(first)) return l;
+  if (/^(alzheimer|parkinson|huntington|hodgkin|crohn|down|tourette|asperger)$/i.test(first)) return l;
+  return `the ${l}`;
+}
+
 export function inSentence(label: string, notes?: string): string {
   const l = label.trim();
   if (!/^[A-Z][a-z]/.test(l)) return l;
   const lower = l.charAt(0).toLowerCase() + l.slice(1);
   if (/^the /i.test(l)) return lower;
+  // The first word is the only one lowered: "Calvin's", "Hardy-Weinberg" are read by their name part.
+  const word = l.split(/\s+/)[0].replace(/['’]s$/, "");
+  if (EPONYM.has(word.split("-")[0].toLowerCase()) || /^[A-Z][a-z]+-[A-Z]/.test(word)) return named(l);
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (notes) {
-    if (new RegExp(`(^|[^\\w])${esc(lower)}(?![\\w])`).test(notes)) return lower;
-    if (new RegExp(`[a-z,;:] ${esc(l)}(?![\\w])`).test(notes)) return l;
+    const text = notes.replace(/\*\*|__/g, "");
+    if (new RegExp(`(^|[^\\w])${esc(lower)}(?![\\w])`).test(text)) return lower;
+    if (new RegExp(`[a-z,;:] ${esc(l)}(?![\\w])`).test(text)) return l;
+    // "In the Calvin cycle ..." with the label written "Calvin cycle in stroma": the first word, capitalised mid-sentence
+    // on a line and never written in lower case, is a name. A capital at the start of a line or sentence says nothing.
+    if (new RegExp(`[a-z,;][ \\t]+${esc(word)}(?![\\w])`).test(text) && !new RegExp(`(^|[^\\w])${esc(word.toLowerCase())}(?![\\w])`).test(text)) return named(l);
   }
   // "Krebs Cycle", "New York": more than one capital word reads as a name.
   if (
@@ -300,7 +328,7 @@ export interface DayStats {
 export type StudyMethod = "questions" | "typing" | "cards" | "truefalse" | "recall" | "match" | "explain";
 
 export interface Profile {
-  ageConfirmed: boolean; // 18+ during beta
+  ageConfirmed: boolean; // 13+ during beta
   onboarded: boolean;
   streak: number;
   longestStreak: number;
@@ -377,6 +405,7 @@ export interface ChatMessage {
 export function whyQuestion(label1: string, type: LinkType, label2: string, notes?: string): string {
   const a = inSentence(label1, notes);
   const b = inSentence(label2, notes);
+  const bare = (x: string) => x.replace(/^the /, "");
   const q: Record<LinkType, string> = {
     causes: `Why does ${a} cause ${b}?`,
     leads_to: `How does ${a} lead to ${b}?`,
@@ -388,8 +417,8 @@ export function whyQuestion(label1: string, type: LinkType, label2: string, note
     used_for: `How is ${a} used for ${b}?`,
     opposite_of: `In what way is ${a} the opposite of ${b}?`,
     similar_to: `How is ${a} similar to ${b}, and how is it different?`,
-    increases: `Why does more ${a} mean more ${b}?`,
-    decreases: `Why does more ${a} mean less ${b}?`,
+    increases: `Why does more ${bare(a)} mean more ${bare(b)}?`,
+    decreases: `Why does more ${bare(a)} mean less ${bare(b)}?`,
   };
   return q[type];
 }

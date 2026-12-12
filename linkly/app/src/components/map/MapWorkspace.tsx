@@ -357,7 +357,7 @@ export function MapWorkspace({
           <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-xs md:hidden" aria-hidden onClick={() => setPanel(null)} />
           <aside
             className={cn(
-              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-2xl border-t border-border-strong bg-surface shadow-2xl",
+              "fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col rounded-t-2xl border-t border-border-strong bg-surface shadow-[0_-6px_20px_-10px_rgb(40_34_24/0.16)]",
               "md:static md:z-auto md:h-auto md:w-[25rem] md:rounded-none md:border-l md:border-t-0 md:border-border md:shadow-none",
             )}
             aria-label={panel.kind === "tutor" ? "Quiz" : "Link details"}

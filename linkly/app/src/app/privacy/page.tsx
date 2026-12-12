@@ -21,7 +21,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Age requirement">
         <p>
-          You must be 18 or older to use Mindpost during the beta, because our AI provider’s terms require adult users. Under-18s may not use it. We do not knowingly collect data from minors. If we
+          You must be 13 or older to use Mindpost during the beta. We do not knowingly collect data from children under 13. If we
           learn we have, we delete it.
         </p>
       </LegalSection>

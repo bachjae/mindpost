@@ -74,7 +74,7 @@ const ConceptNode = memo(function ConceptNode({ data, selected }: NodeProps<Node
   return (
     <div
       className={cn(
-        "ui relative flex min-w-32 max-w-60 items-center gap-2.5 rounded-xl border bg-surface/95 py-2.5 pl-3 pr-3.5 shadow-sm backdrop-blur-sm transition-all",
+        "ui relative flex min-w-32 max-w-60 items-center gap-2.5 rounded-xl border bg-surface/95 py-2.5 pl-3 pr-3.5 backdrop-blur-sm transition-all",
         selected
           ? "border-[var(--accent,var(--ink))] ring-2 ring-[var(--accent-soft,rgba(124,102,220,0.28))]"
           : dashed

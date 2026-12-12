@@ -56,11 +56,24 @@ function Game() {
   const exit = only ? `/nb/${only}/study` : "/home";
   const [round, setRound] = useState(0);
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
-  const pool = useMemo(
-    () => notebooks.filter((n) => !only || n.id === only).flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) }))),
+  const pool = useMemo(() => {
+    // The same term (or meaning) from two notebooks would make two tiles that both fit: keep the first.
+    const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+    const terms = new Set<string>();
+    const meanings = new Set<string>();
+    return notebooks
+      .filter((n) => !only || n.id === only)
+      .flatMap((n) => (n.flashcards ?? []).filter(typable).map((c) => ({ id: c.id, term: c.front.trim(), meaning: maskTerm(c.back, c.front) })))
+      .filter((p) => {
+        const t = norm(p.term);
+        const m = norm(p.meaning);
+        if (terms.has(t) || meanings.has(m)) return false;
+        terms.add(t);
+        meanings.add(m);
+        return true;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, only, notebooks.length],
-  );
+  }, [ready, only, notebooks.length]);
   const tiles = useMemo<Tile[]>(() => {
     const rand = rng(seed + round * 101);
     const picked = shuffled(pool, rand).slice(0, PAIRS);

@@ -9,10 +9,9 @@ import { hueFor } from "@/components/Art3D";
 import { AppShell } from "@/components/AppShell";
 import { Icon3D } from "@/components/Icon3D";
 import { Modal } from "@/components/Modal";
-import { NotebookHeader, NotebookMissing } from "@/components/NotebookHeader";
+import { NotebookHeader, NotebookMissing, ReviewBar } from "@/components/NotebookHeader";
 import { GuideOutline, GuideView } from "@/components/notes/GuideView";
 import { ShareDialog } from "@/components/ShareDialog";
-import { StudyPanel } from "@/components/StudyPanel";
 import { AnswerField } from "@/components/study/AnswerField";
 import { useToast } from "@/components/Toast";
 import { Button, Spinner } from "@/components/ui";
@@ -175,8 +174,8 @@ export default function NotebookPage() {
 
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_13.5rem] lg:items-start lg:gap-8">
         <aside className="min-w-0 lg:sticky lg:top-8 lg:order-2">
-          <StudyPanel nb={nb} />
-          {guide && <GuideOutline guide={guide} className="mt-5 hidden lg:block" />}
+          <ReviewBar nb={nb} />
+          {guide && <GuideOutline guide={guide} className="hidden lg:block" />}
         </aside>
 
         <div className="min-w-0 lg:order-1">

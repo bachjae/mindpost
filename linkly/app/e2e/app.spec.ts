@@ -11,14 +11,14 @@ test("landing page has one way in", async ({ page }) => {
   await page.waitForURL(/onboarding/);
 });
 
-test("under-18s are turned away and the choice sticks", async ({ page }) => {
+test("under-13s are turned away and the choice sticks", async ({ page }) => {
   await page.goto("/onboarding");
   await page.getByLabel("Birth month").selectOption("6");
   await page.getByLabel("Birth year").selectOption(String(new Date().getFullYear() - 12));
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("for adults during the beta")).toBeVisible();
+  await expect(page.getByText("for ages 13 and up")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("for adults during the beta")).toBeVisible();
+  await expect(page.getByText("for ages 13 and up")).toBeVisible();
 });
 
 test("a new user starts with their own notes: no example sets", async ({ page }) => {
@@ -40,7 +40,7 @@ test("a notebook is drawn as a diagram", async ({ page }) => {
   await expect(fig).toBeVisible();
   await expect(fig.locator("[data-node]").first()).toBeVisible();
   await page.goto("/home");
-  await expect(page.getByTestId("today")).toContainText(/\d+ to practice/);
+  await expect(page.getByTestId("today")).toContainText(/\d+ to review/);
   await expect(page.getByRole("main").getByRole("link", { name: /Photosynthesis \(sample\)/ })).toBeVisible();
 });
 
