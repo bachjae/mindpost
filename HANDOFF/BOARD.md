@@ -435,3 +435,6 @@ The code-verifier hit the usage limit before writing its entry. From its logs (s
   right fold, one at a time, (d) sidebar with 14 notebooks at 1280x600. Run these.
 - Visual verifier has NOT run yet.
 
+## Design mocks, 22 Dec 2026
+- App (yellow Memo, v2) and four website looks are in `HANDOFF/mocks/`. Read `HANDOFF/mocks/README.md` first.
+- **Waiting on:** the owner's pick of a website look. No product code has changed.

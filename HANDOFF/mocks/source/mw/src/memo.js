@@ -1,0 +1,9 @@
+const ANIM=Object.assign(@@ANIM@@,{born:{n:48,fps:19,loop:0,s:720,per:12,col:4,z:@@BZ@@}}),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,SH={};
+function pic(u){return SH[u]||(SH[u]=new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u}))}
+function sheet(n){const a=ANIM[n];return a.per?Promise.all([...Array(Math.ceil(a.n/a.per))].map((_,i)=>pic(`img/${n}-${i}.webp`))):pic(`img/a-${n}.webp`).then(i=>i&&[i])}
+// Plays Memo's rendered animations on a canvas. play(name, {then}) runs once, then moves on.
+class Memo{
+constructor(c,n='idle',o={}){this.c=c;this.R=o.res||440;c.width=c.height=this.R;this.x=c.getContext('2d');this.o=o;this.k=0;this.play(n,o)}
+async play(n,{then,rate=1,at=0,done}={}){const k=++this.k,a=ANIM[n],im=await sheet(n);if(k!=this.k||!im||!im[0])return;this.n=n;this.a=a;this.im=im;this.then=then;this.done=done;this.rate=rate;this.t0=performance.now()-at/a.fps*1000;this.f=-1;if(RM){this.draw(a.loop?0:n=='born'?a.n-1:Math.floor(a.n*.45));if(done)done();if(then)setTimeout(()=>k==this.k&&this.play(then),900);return}if(!this.run){this.run=1;requestAnimationFrame(t=>this.tick(t))}}
+tick(t){if(!this.c.isConnected){this.run=0;this.k++;return}if(this.o.vis&&!this.o.vis()){requestAnimationFrame(t=>this.tick(t));return}const a=this.a;let f=Math.floor((t-this.t0)/1000*a.fps*this.rate);if(f>=a.n){if(a.loop)f%=a.n;else{f=a.n-1;if(this.done){this.done();this.done=null}if(this.then){const n=this.then;this.then=null;this.play(n)}}}f=Math.max(0,f);if(f!=this.f)this.draw(f);requestAnimationFrame(t=>this.tick(t))}
+draw(f){this.f=f;const x=this.x,R=this.R,q=R/440,a=this.a,z=a.z[f]||0,s=a.s||440,p=a.per||1e3,c=a.col||6,g=f%p;x.clearRect(0,0,R,R);if(this.o.shadow!==false&&z<1){const w=Math.max(.35,1-z*.55);x.fillStyle=`rgba(40,60,100,${.2*w})`;x.beginPath();x.ellipse(220*q,387*q,82*w*q,14*w*q,0,0,7);x.fill()}const im=this.im[Math.floor(f/p)];if(im)x.drawImage(im,g%c*s,Math.floor(g/c)*s,s,s,0,0,R,R)}}
