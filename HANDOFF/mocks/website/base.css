@@ -1,0 +1,8 @@
+:root{--y:#ffcb1f;--yd:#dd9f00;--hl:#ffe566;--gr:#e8eff9;--ru:#d3dff0;--bt:#fff3c4;--cr:#f7f9fc;--pp:#fdfcf9;--wh:#fff;--ink:#17181c;--soft:#5c6170;--ln:#e3e8f0;--red:#d33f2f;--blu:#3f7fdf;--f:'Gabarito',system-ui,sans-serif;--hand:'Nanum Pen Script',cursive;--e:cubic-bezier(.2,.9,.25,1);--b:cubic-bezier(.3,1.6,.5,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#dfe6f0;color:var(--ink);font:500 17px/1.35 var(--f);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit;font-size:inherit}ul{list-style:none}img,canvas{display:block}img{height:auto}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums}.soft{color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
